@@ -724,7 +724,7 @@ Feito em 2026-11-21. Primeiro governo estadual depois de São Paulo.
 | Rio Grande do Sul | `executivors`: despesa paga por mês e órgão, somada na coleta (ADR-0082) | concluída |
 | Bahia | `executivoba`: despesa paga por mês e órgão, somada na coleta (ADR-0083) | concluída |
 | Despesa do ES | Despesa do Executivo capixaba | não feito: o CKAN publica a despesa por lançamento, com favorecido, em arquivos de até 1,5 GB por ano, sem agregado mensal; a busca filtrada do datastore não soma |
-| Pernambuco | `executivope`: decretos do Executivo pela legislação da Alepe (ADR-0089): 9.576 decretos | concluída |
+| Pernambuco | `executivope`: decretos do Executivo pela legislação da Alepe (ADR-0089): 9.576 decretos | adaptador concluído; a Alepe recusa o runner, e a fonte passou à semente da coleta local em 2026-11-23 (ADR-0091); chegada ao site não validada |
 | Decretos da BA | Legisla Bahia, com exceção de TLS só no passo da BA, autorizada pelo mantenedor em 2026-11-21 (ADR-0090) | concluída |
 | Próximos estados | Decretos de SC (filtros não validados); os outros 18 governos sem fonte estruturada validada | pendente |
 
@@ -800,7 +800,33 @@ Ensaios previstos:
 - A soma dos orçamentos de todos os passos de coleta é de cerca de 900 min. Isso já era assim: em dia normal, quase tudo vem do cache.
 - O risco são as cargas iniciais novas no mesmo dia: ALRN (proposições, votos, presença e tramitação), ALMT (proposições e tramitação) e RS (arquivos mensais). Os três passos passaram a 15 min de orçamento e 20 min de limite. Esgotado o orçamento, o resto segue na execução seguinte, com o cache.
 - Execução que estoura o limite do job não grava o cache, e o trabalho do dia se perde. Por isso o orçamento menor vale mais que a carga mais rápida.
-- Medido em 2026-11-21 na execução 44906890364, com as cargas iniciais de RS, BA, ALMT, ALRN e ALERJ e os orçamentos antigos: 117 min (13:36 a 15:33 UTC). ALMT usou os 25 min do orçamento e publicou 5.493 das 12.616 proposições; a ALRN usou 16 min, com votos e presença completos. Com os orçamentos de 15 min, as próximas execuções ficam abaixo disso.
+- Medido em 2026-11-21 na execução 44906890364, com as cargas iniciais de RS, BA, ALMT, ALRN e ALERJ e os orçamentos antigos: 117 min (13:36 a 15:33 UTC). ALMT usou os 25 min do orçamento e publicou 5.493 das 12.616 proposições; a ALRN usou 16 min, com votos e presença completos.
+- A previsão de 2026-11-21, de que as execuções seguintes ficariam abaixo de 117 min, não se confirmou: a de 2026-11-22 (44993667178) levou 117 min, e a de 2026-11-23 (45125165002), 178 min.
+
+### Prazo da coleta (ADR-0091, 2026-11-23)
+
+A execução de 2026-11-23 terminou a 2 min do limite do job. A Câmara gastou os 75 min do orçamento, com a API respondendo HTTP 504.
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Job | Prazo único da coleta, 150 min depois do início (`ETL_PRAZO_JOB`); passado o prazo, a coleta não começa e o cursor não muda | concluída |
+| Câmara | Orçamento de 75 para 40 min; limite do passo de 90 para 50 min | concluída |
+| `contrib` | Só HTTP 404 e 410 contam como link quebrado; URL sem resposta vira aviso; conexão sem resposta não se repete | concluída |
+| Pernambuco | `executivope` na semente da coleta local; o passo no CI só roda sem a semente | concluída |
+
+Verificação em 2026-11-23:
+
+- Tempo por passo das 30 últimas execuções do `dados`, lido da API do GitHub. Câmara: de 10 a 16 min em dia normal, 75 min em 2026-11-16 e em 2026-11-23. Depois da última coleta: de 6 a 12 min.
+- Ensaio local do prazo: com `ETL_PRAZO_JOB` no passado, a coleta não começa, a saída é 0 e o cursor fica igual; com o prazo a 5 s, a conferência de `contrib` para com 41 URLs por conferir e sai como falha.
+- Conferência de `contrib` da rede local: 50 de 50 URLs, em 24 s. No runner de 2026-11-23, tinham respondido 16 de 50, em 7 min.
+- `fetch executivope` da rede local: status "ok", em 2 min. Simulação da semente: 26 itens.
+- Testes: `ColetaTest` (o prazo encurta o orçamento do passo) e `ContribTest` (só o recurso inexistente conta como link quebrado).
+
+Limitações:
+
+- Não validado no runner: o prazo, a conferência de `contrib` com portais que recusam a conexão e a chegada dos decretos de Pernambuco ao site. A primeira execução agendada depois do push mostra os três.
+- A ALEGO gasta 15 min por dia sem trazer arquivo, enquanto o portal não voltar.
+- A carga inicial da ALMT ainda usa os 15 min do orçamento: em 2026-11-23, 1.982 arquivos novos.
 
 ## Fase 2 (depois da POC)
 

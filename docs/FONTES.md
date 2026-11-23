@@ -591,6 +591,7 @@ Nenhum servidor bloqueou o cliente.
 
 Poder Executivo do Estado de Pernambuco (ADR-0089).
 Validação em 2026-11-21, com o User-Agent do projeto, numa rede no Brasil.
+O runner do GitHub, fora do país, não completa a conexão (execução de 2026-11-23). A fonte vem da semente da coleta local (ADR-0034 e ADR-0091).
 
 | id | Fonte | Nível | Formato | Autenticação | Status | Validado em |
 |---|---|---|---|---|---|---|

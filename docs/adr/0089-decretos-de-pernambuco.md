@@ -25,3 +25,9 @@ Na BA, o Legisla Bahia só negocia TLS com troca de chave RSA, que o Java 25 des
 - A data é a da publicação, não a da assinatura.
 - Os decretos orçamentários (créditos suplementares) entram com os demais: a lista não separa.
 - Não validado: se a Alepe responde ao runner do GitHub, fora do Brasil.
+
+## Atualização em 2026-11-23
+
+- A Alepe não responde ao runner. Na execução do `dados` de 2026-11-23 (45125165002), o passo `fetch executivope` teve 15 conexões sem resposta, nenhum arquivo baixado e nenhum no cache. Os decretos não chegaram ao site.
+- Da rede do mantenedor, a coleta de 2026-11-23 levou 2 min, com status "ok".
+- A fonte entra na semente da coleta local (ADR-0034 e ADR-0091). No CI, o passo só roda sem a semente.

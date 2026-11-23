@@ -73,6 +73,12 @@ O cache bruto dessas casas tem CPF de fornecedor (verbas da ALMG) e telefone e e
 - **Sem tentativa de hora em hora.** Uma casa com falha aborta o envio. Com tentativas de hora em hora, uma falha persistente repetiria a coleta das onze casas o dia todo.
 - Limitações: o fim da sessão e o desligamento ainda encerram a coleta em andamento, que recomeça na entrada seguinte com o cache. O repouso forçado, como o da tampa fechada, suspende a coleta até a máquina acordar.
 
+## Atualização em 2026-11-23: decretos de Minas Gerais e de Pernambuco
+
+- Os decretos de Minas Gerais (`executivomg`, ADR-0075) vêm da ALMG, e os de Pernambuco (`executivope`, ADR-0089), da Alepe. As duas recusam o runner.
+- `executivomg` entrou na lista do envio em 2026-11-21. A primeira semente com ela saiu em 2026-11-23, às 13:52 UTC, com 24 itens: a máquina estava desligada em 2026-11-22.
+- `executivope` entra agora (ADR-0091): o script de envio coleta as treze fontes, o de restauração aceita o cache e o cursor de `executivope`, e o passo no CI só roda sem a semente.
+
 ## Alternativas consideradas
 
 - Release sem cifra: descartada. O repositório é público, e o cache tem CPF e contatos de gabinete.
