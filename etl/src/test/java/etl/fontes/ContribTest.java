@@ -78,6 +78,18 @@ class ContribTest {
         assertTrue(Contrib.avisosDeJuizo("Reunião ordinária da comissão").isEmpty());
     }
 
+    @Test
+    void soORecursoInexistenteContaComoLinkQuebrado() {
+        assertEquals(Contrib.Resposta.OK, Contrib.classificar(200));
+        assertEquals(Contrib.Resposta.OK, Contrib.classificar(302));
+        assertEquals(Contrib.Resposta.QUEBRADA, Contrib.classificar(404));
+        assertEquals(Contrib.Resposta.QUEBRADA, Contrib.classificar(410));
+        // Portal que recusa a rede do CI: sem conexão, 403 ou erro do servidor.
+        assertEquals(Contrib.Resposta.SEM_RESPOSTA, Contrib.classificar(0));
+        assertEquals(Contrib.Resposta.SEM_RESPOSTA, Contrib.classificar(403));
+        assertEquals(Contrib.Resposta.SEM_RESPOSTA, Contrib.classificar(503));
+    }
+
     private void gravar(String tipo, String conteudo) throws IOException {
         Path arquivo = tmp.resolve("contrib/federal/presidente/tse-990000000001/" + tipo + ".yaml");
         Files.createDirectories(arquivo.getParent());

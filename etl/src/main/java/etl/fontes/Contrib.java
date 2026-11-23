@@ -1,10 +1,12 @@
 package etl.fontes;
 
 import java.io.IOException;
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -59,11 +61,34 @@ public final class Contrib implements Fonte {
         return "contrib";
     }
 
-    /** Confere se url_origem e snapshot_url de cada entrada respondem. */
+    /** Resultado da conferência de uma URL de registro manual. */
+    enum Resposta { OK, QUEBRADA, SEM_RESPOSTA }
+
+    /** Host que deixou tantas URLs sem resposta não é mais consultado na execução. */
+    private static final int LIMITE_SEM_RESPOSTA = 2;
+
+    /**
+     * Link quebrado é o que o servidor diz que não existe: 404 ou 410. Sem resposta, com 403 ou com erro do servidor,
+     * a URL pode só recusar a rede do CI: vários portais oficiais não aceitam conexão de fora do país.
+     */
+    static Resposta classificar(int status) {
+        if (status >= 200 && status < 400) {
+            return Resposta.OK;
+        }
+        return status == 404 || status == 410 ? Resposta.QUEBRADA : Resposta.SEM_RESPOSTA;
+    }
+
+    /**
+     * Confere se url_origem e snapshot_url de cada entrada respondem. Link quebrado derruba a conferência.
+     * URL sem resposta vira aviso e conta em urls_sem_resposta.
+     */
     @Override
     public void fetch(Contexto ctx, Coleta coleta) throws Exception {
-        List<String> falhas = new ArrayList<>();
+        List<String> quebradas = new ArrayList<>();
+        List<String> semResposta = new ArrayList<>();
+        Map<String, Integer> semRespostaPorHost = new HashMap<>();
         int verificadas = 0;
+        int porConferir = 0;
         for (Path arquivo : arquivos(ctx)) {
             for (JsonNode entrada : Json.lerYaml(arquivo)) {
                 for (String campo : List.of("url_origem", "snapshot_url")) {
@@ -71,20 +96,51 @@ public final class Contrib implements Fonte {
                     if (url == null) {
                         continue;
                     }
-                    int status = ctx.http().status(url);
+                    if (coleta.orcamentoExaurido()) {
+                        porConferir++;
+                        continue;
+                    }
+                    String host = host(url);
+                    boolean hostSemResposta = semRespostaPorHost.getOrDefault(host, 0) >= LIMITE_SEM_RESPOSTA;
+                    int status = hostSemResposta ? 0 : ctx.http().status(url);
                     verificadas++;
-                    if (status < 200 || status >= 400) {
-                        falhas.add(relativo(ctx, arquivo) + ": " + campo + " respondeu " + status);
+                    switch (classificar(status)) {
+                        case QUEBRADA -> quebradas.add(relativo(ctx, arquivo) + ": " + campo + " respondeu " + status);
+                        case SEM_RESPOSTA -> {
+                            semRespostaPorHost.merge(host, 1, Integer::sum);
+                            semResposta.add(relativo(ctx, arquivo) + ": " + campo + " sem resposta de " + host
+                                    + (status == 0 ? "" : " (HTTP " + status + ")"));
+                        }
+                        case OK -> semRespostaPorHost.remove(host);
                     }
                 }
             }
         }
         coleta.contar("urls_verificadas", verificadas);
-        coleta.contar("urls_com_falha", falhas.size());
-        falhas.forEach(f -> System.out.println("contrib: " + f));
-        System.out.println("contrib: " + (verificadas - falhas.size()) + " de " + verificadas + " URLs responderam");
-        if (!falhas.isEmpty()) {
-            throw new IllegalStateException(falhas.size() + " URL(s) de contrib sem resposta válida");
+        coleta.contar("urls_com_falha", quebradas.size());
+        coleta.contar("urls_sem_resposta", semResposta.size());
+        semResposta.forEach(f -> System.out.println("contrib: AVISO " + f));
+        quebradas.forEach(f -> System.out.println("contrib: " + f));
+        int responderam = verificadas - quebradas.size() - semResposta.size();
+        System.out.println("contrib: " + responderam + " de " + verificadas + " URLs responderam; " + semResposta.size()
+                + " sem resposta desta rede");
+        if (!quebradas.isEmpty()) {
+            throw new IllegalStateException(quebradas.size() + " URL(s) de contrib com link quebrado");
+        }
+        if (porConferir > 0) {
+            throw new IllegalStateException("orçamento de tempo esgotado com " + porConferir + " URL(s) de contrib por conferir");
+        }
+        if (verificadas > 0 && responderam == 0) {
+            throw new IllegalStateException("nenhuma das " + verificadas + " URL(s) de contrib respondeu");
+        }
+    }
+
+    private static String host(String url) {
+        try {
+            String host = URI.create(url).getHost();
+            return host == null ? url : host;
+        } catch (IllegalArgumentException e) {
+            return url;
         }
     }
 

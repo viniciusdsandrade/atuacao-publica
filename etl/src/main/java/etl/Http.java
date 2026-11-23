@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
+import java.net.http.HttpConnectTimeoutException;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
@@ -234,12 +235,15 @@ public final class Http {
         throw new IOException("HTTP " + resposta.statusCode() + " em " + url + " (esperado 206 para Range)");
     }
 
-    /** Status HTTP da URL: HEAD e, se o servidor recusar HEAD, GET. Não lança exceção de rede. */
+    /**
+     * Status HTTP da URL: HEAD e, se o servidor recusar HEAD, GET. Não lança exceção de rede: sem resposta, devolve 0.
+     * Conexão que não completa não ganha nova tentativa: o host que recusa a rede do CI custaria cinco esperas por URL.
+     */
     public int status(String url) throws InterruptedException {
         try {
-            int status = enviar(requisicao(url, "*/*", "HEAD"), HttpResponse.BodyHandlers.discarding()).statusCode();
+            int status = enviar(requisicao(url, "*/*", "HEAD"), HttpResponse.BodyHandlers.discarding(), false).statusCode();
             if (status == 405 || status == 403 || status == 501) {
-                status = enviar(requisicao(url, "*/*", "GET"), HttpResponse.BodyHandlers.discarding()).statusCode();
+                status = enviar(requisicao(url, "*/*", "GET"), HttpResponse.BodyHandlers.discarding(), false).statusCode();
             }
             return status;
         } catch (IOException | IllegalArgumentException e) {
@@ -276,6 +280,11 @@ public final class Http {
 
     private <T> HttpResponse<T> enviar(HttpRequest requisicao, HttpResponse.BodyHandler<T> leitor)
             throws IOException, InterruptedException {
+        return enviar(requisicao, leitor, true);
+    }
+
+    private <T> HttpResponse<T> enviar(HttpRequest requisicao, HttpResponse.BodyHandler<T> leitor, boolean insistirNaConexao)
+            throws IOException, InterruptedException {
         IOException ultimaFalha = null;
         String retryAfter = null;
         for (int tentativa = 0; tentativa < TENTATIVAS; tentativa++) {
@@ -305,6 +314,9 @@ public final class Http {
                 ultimaFalha = e;
                 retryAfter = null;
                 anotar(e.getClass().getSimpleName());
+                if (!insistirNaConexao && e instanceof HttpConnectTimeoutException) {
+                    throw e;
+                }
             } finally {
                 vagas.release();
             }
