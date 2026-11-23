@@ -269,7 +269,8 @@ jobs:
         run: java -Xmx2g -jar etl/target/etl.jar fetch alba
       - name: fetch alerj
         # Assembleia Legislativa do Estado do Rio de Janeiro: deputados, perfis biográficos, verba de gabinete e proposições.
-        # A pesquisa de proposições leva até 1 min por resposta (ADR-0078): esgotado o orçamento, o resto segue na execução seguinte.
+        # O servidor do processo legislativo e o do DOCIGP têm dois endereços cada, e um não aceita conexão: a coleta prefere
+        # o que responde (ADR-0092). A tramitação das proposições são 133 consultas, renovadas uma vez por semana.
         if: env.FONTE == 'todas' || env.FONTE == 'alerj'
         continue-on-error: true
         timeout-minutes: 35

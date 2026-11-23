@@ -1,6 +1,8 @@
 package etl.fontes;
 
 import java.nio.file.Files;
+import java.time.DateTimeException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -9,6 +11,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -24,11 +27,18 @@ import etl.Texto;
  * Proposições da ALERJ na 13ª legislatura, pela pesquisa das visões do sistema de processo legislativo (ADR-0078).
  * O código da proposição é AAAATTNNNNN: ano, tipo e o número, que corre pela legislatura inteira.
  * A pesquisa devolve no máximo 1.000 linhas: a consulta que chega ao limite se divide pelo dígito seguinte do código.
+ * A situação sai da visão de tramitação, pela mesma pesquisa, cem proposições por consulta (ADR-0092).
  */
 final class AlerjProposicoes {
 
     static final String FONTE = "alerj-proposicoes";
-    static final String BASE = "https://alerjln1.alerj.rj.gov.br/scpro2327.nsf/";
+    static final String HOST = "alerjln1.alerj.rj.gov.br";
+    static final String BASE = "https://" + HOST + "/scpro2327.nsf/";
+    /** Visão de tramitação: o cadastro de cada proposição e, abaixo dele, um documento por andamento. */
+    static final String VISAO_DA_TRAMITACAO = "e00a7c3c8652b69a83256cca00646ee5";
+    /** Dígitos do código na consulta de tramitação: AAAATTNNN, cem proposições. */
+    static final int PREFIXO_DA_TRAMITACAO = 9;
+    static final String RESULTADO_FINAL = "Resultado Final";
     static final int LIMITE_DA_PESQUISA = 1000;
     static final int ANO_INICIAL = 2023;
 
@@ -47,6 +57,10 @@ final class AlerjProposicoes {
     private static final Pattern CELULA = Pattern.compile("(?is)<td[^>]*>(.*?)</td>");
     private static final Pattern LINK = Pattern.compile("(?i)href=\"/scpro2327\\.nsf/([0-9a-f]{32})/([0-9a-f]{32})\\?OpenDocument\"[^>]*>(\\d{11})</a>");
     private static final Pattern DATA_US = Pattern.compile("(\\d{2})/(\\d{2})/(\\d{4})");
+    private static final Pattern CODIGO = Pattern.compile("\\d{11}");
+    private static final Pattern DATA_DO_ANDAMENTO = Pattern.compile("(\\d{1,2})/(\\d{1,2})/(\\d{4})");
+    /** "Proposição 20230302721" e "Proposição 2709/2023": repetem a proposição da linha. */
+    private static final Pattern PROPOSICAO_NUMERADA = Pattern.compile("Proposição\\s+[\\d/]+");
 
     private AlerjProposicoes() {
     }
@@ -55,11 +69,48 @@ final class AlerjProposicoes {
     record Linha(String codigo, String visao, String documento, String ementa, String data, List<String> autores) {
     }
 
+    /**
+     * Andamento da tramitação: o tipo do documento, o texto sem o código da proposição e a data, quando a linha traz uma
+     * válida. A distribuição a uma comissão só ganha data com o parecer: sem ele, ainda aguarda.
+     */
+    record Andamento(String codigo, String tipo, String texto, LocalDate data, boolean aguardaParecer) {
+    }
+
     static void coletar(Contexto ctx, Coleta coleta) throws Exception {
         int anoAtual = ctx.hoje().getYear();
         for (Tipo tipo : TIPOS) {
             for (int ano = ANO_INICIAL; ano <= anoAtual && !coleta.orcamentoExaurido(); ano++) {
                 buscar(ctx, coleta, tipo, ano + tipo.codigo(), Politica.porAnoSemanal(ano, ctx.hoje()));
+            }
+        }
+        // Tramitação das proposições do cadastro, das mais novas para as mais velhas. Cada consulta renova uma vez por semana.
+        Set<String> codigos = cadastro(ctx, new HashMap<>()).keySet();
+        for (String prefixo : prefixosDaTramitacao(codigos).descendingSet()) {
+            buscarTramitacao(ctx, coleta, prefixo, codigos);
+        }
+    }
+
+    static TreeSet<String> prefixosDaTramitacao(Set<String> codigos) {
+        TreeSet<String> prefixos = new TreeSet<>();
+        codigos.forEach(c -> prefixos.add(c.substring(0, PREFIXO_DA_TRAMITACAO)));
+        return prefixos;
+    }
+
+    /** No limite da pesquisa, a consulta se divide pelo dígito seguinte, só nos prefixos que têm proposição no cadastro. */
+    private static void buscarTramitacao(Contexto ctx, Coleta coleta, String prefixo, Set<String> codigos) throws Exception {
+        if (coleta.orcamentoExaurido()) {
+            return;
+        }
+        Coleta.Arquivo arq = coleta.obterOpcional(urlDaTramitacao(prefixo), caminhoDaTramitacao(prefixo), "text/html", Politica.SEMANAL);
+        if (arq == null || !Files.exists(Coleta.caminho(ctx, arq))) {
+            return;
+        }
+        if (linhasDaTramitacao(Texto.lerArquivo(Coleta.caminho(ctx, arq))) >= LIMITE_DA_PESQUISA && prefixo.length() < 11) {
+            for (int d = 0; d <= 9; d++) {
+                String seguinte = prefixo + d;
+                if (codigos.stream().anyMatch(c -> c.startsWith(seguinte))) {
+                    buscarTramitacao(ctx, coleta, seguinte, codigos);
+                }
             }
         }
     }
@@ -89,14 +140,9 @@ final class AlerjProposicoes {
 
     /** Proposições por id de deputado, pelo nome do autor como a ALERJ escreve. Autor que não é deputado fica de fora. */
     static Map<String, List<Proposicao>> porDeputado(Contexto ctx, AutoriaPorNome autoria) {
-        Map<String, Linha> porCodigo = new LinkedHashMap<>();
         Map<String, Prov> provs = new HashMap<>();
-        int anoAtual = ctx.hoje().getYear();
-        for (Tipo tipo : TIPOS) {
-            for (int ano = ANO_INICIAL; ano <= anoAtual; ano++) {
-                ler(ctx, tipo, ano + tipo.codigo(), porCodigo, provs);
-            }
-        }
+        Map<String, Linha> porCodigo = cadastro(ctx, provs);
+        Map<String, String> situacoes = situacoes(ctx, porCodigo.keySet());
         Map<String, List<Proposicao>> porDeputado = new LinkedHashMap<>();
         Set<String> semPerfil = new LinkedHashSet<>();
         int autorias = 0;
@@ -114,16 +160,191 @@ final class AlerjProposicoes {
                     continue;
                 }
                 porDeputado.computeIfAbsent(id, k -> new ArrayList<>()).add(new Proposicao(l.codigo(), tipo.sigla(), numero, ano,
-                        tipo.sigla() + " " + numero + "/" + ano, l.ementa(), null, null, l.data(), i + 1, i == 0,
+                        tipo.sigla() + " " + numero + "/" + ano, l.ementa(), situacoes.get(l.codigo()), null, l.data(), i + 1, i == 0,
                         BASE + l.visao() + "/" + l.documento() + "?OpenDocument", provs.get(l.codigo())));
                 autorias++;
             }
         }
         porDeputado.values().forEach(lista -> lista.sort(Comparator.comparing(
                 (Proposicao p) -> p.dataApresentacao() == null ? "" : p.dataApresentacao()).reversed().thenComparing(Proposicao::idFonte)));
-        System.out.println("alerj: " + porCodigo.size() + " proposições e " + autorias + " autorias em " + porDeputado.size()
-                + " deputados; " + semPerfil.size() + " nome(s) de autor sem perfil de deputado");
+        System.out.println("alerj: " + porCodigo.size() + " proposições (" + situacoes.size() + " com situação) e " + autorias
+                + " autorias em " + porDeputado.size() + " deputados; " + semPerfil.size() + " nome(s) de autor sem perfil de deputado");
         return porDeputado;
+    }
+
+    /** Proposições do cadastro em cache, por código. */
+    private static Map<String, Linha> cadastro(Contexto ctx, Map<String, Prov> provs) {
+        Map<String, Linha> porCodigo = new LinkedHashMap<>();
+        int anoAtual = ctx.hoje().getYear();
+        for (Tipo tipo : TIPOS) {
+            for (int ano = ANO_INICIAL; ano <= anoAtual; ano++) {
+                ler(ctx, tipo, ano + tipo.codigo(), porCodigo, provs);
+            }
+        }
+        return porCodigo;
+    }
+
+    /** Situação de cada proposição com tramitação em cache. Sem a tramitação, a proposição fica sem situação. */
+    private static Map<String, String> situacoes(Contexto ctx, Set<String> codigos) {
+        Map<String, String> situacoes = new HashMap<>();
+        for (String prefixo : prefixosDaTramitacao(codigos)) {
+            lerTramitacao(ctx, prefixo, codigos, situacoes);
+        }
+        return situacoes;
+    }
+
+    private static void lerTramitacao(Contexto ctx, String prefixo, Set<String> codigos, Map<String, String> situacoes) {
+        Coleta.Arquivo arq = Coleta.metadados(ctx, "alerj", caminhoDaTramitacao(prefixo));
+        if (arq == null || !Files.exists(Coleta.caminho(ctx, arq))) {
+            return;
+        }
+        String html;
+        try {
+            html = Texto.lerArquivo(Coleta.caminho(ctx, arq));
+        } catch (Exception e) {
+            System.err.println("alerj: erro ao ler " + caminhoDaTramitacao(prefixo) + ": " + e.getMessage());
+            return;
+        }
+        if (linhasDaTramitacao(html) >= LIMITE_DA_PESQUISA && prefixo.length() < 11) {
+            // Resposta cortada no limite: valem as consultas divididas, e a proposição que elas não trazem fica sem situação.
+            for (int d = 0; d <= 9; d++) {
+                lerTramitacao(ctx, prefixo + d, codigos, situacoes);
+            }
+            return;
+        }
+        Map<String, List<Andamento>> porCodigo = new LinkedHashMap<>();
+        for (Andamento a : andamentos(html, ctx.hoje())) {
+            // A pesquisa é por texto: a linha que só cita o prefixo é de outra proposição, com a tramitação incompleta.
+            if (a.codigo().startsWith(prefixo) && codigos.contains(a.codigo())) {
+                porCodigo.computeIfAbsent(a.codigo(), k -> new ArrayList<>()).add(a);
+            }
+        }
+        porCodigo.forEach((codigo, andamentos) -> {
+            String situacao = situacao(andamentos);
+            if (situacao != null) {
+                situacoes.put(codigo, situacao);
+            }
+        });
+    }
+
+    /**
+     * Situação pela tramitação, na ordem: o resultado final que a Assembleia registra ("Lei 10387/2024"); o último
+     * andamento com data; e, na proposição sem nenhum andamento datado, a distribuição que aguarda parecer.
+     * A fonte não tem campo de situação. Na visão, as linhas sem data ficam depois das datadas, fora da ordem do tempo:
+     * por isso a distribuição pendente só vale quando não há andamento com data.
+     */
+    static String situacao(List<Andamento> andamentos) {
+        Andamento resultado = null;
+        Andamento ultimo = null;
+        Andamento pendente = null;
+        for (Andamento a : andamentos) {
+            boolean temTexto = !a.texto().equals(a.tipo());
+            if (RESULTADO_FINAL.equals(a.tipo()) && temTexto && (resultado == null || naoAntes(a, resultado))) {
+                resultado = a;
+            }
+            if (a.data() != null && (ultimo == null || !a.data().isBefore(ultimo.data()))) {
+                ultimo = a;
+            }
+            if (a.data() == null && a.aguardaParecer()) {
+                pendente = a;
+            }
+        }
+        Andamento escolhido = resultado != null ? resultado : ultimo != null ? ultimo : pendente;
+        return escolhido == null ? null : Guarda.sanitizar(escolhido.texto());
+    }
+
+    private static boolean naoAntes(Andamento a, Andamento b) {
+        return a.data() == null || b.data() == null || !a.data().isBefore(b.data());
+    }
+
+    /**
+     * Andamentos da página de resultado, na ordem da visão: as linhas de cada proposição vêm juntas, depois do cadastro
+     * dela. A linha sem código ("Tramitação de Autógrafo; Envio ao Poder Executivo") é da proposição da linha anterior.
+     * Data fora da legislatura ou depois de hoje (um "09/25/0225" na fonte) fica nula.
+     */
+    static List<Andamento> andamentos(String html, LocalDate hoje) {
+        List<Andamento> lista = new ArrayList<>();
+        String codigoAtual = null;
+        Matcher linha = LINHA.matcher(html);
+        while (linha.find()) {
+            List<String> celulas = new ArrayList<>();
+            Matcher celula = CELULA.matcher(linha.group(1));
+            while (celula.find()) {
+                String texto = limpar(celula.group(1));
+                if (texto != null && !texto.isBlank()) {
+                    celulas.add(texto.strip());
+                }
+            }
+            if (celulas.isEmpty()) {
+                continue;
+            }
+            String[] partes = celulas.getFirst().split("=>");
+            String codigo = null;
+            for (int i = 1; i < partes.length && codigo == null; i++) {
+                if (CODIGO.matcher(partes[i].strip()).matches()) {
+                    codigo = partes[i].strip();
+                }
+            }
+            // Linha do cadastro: ementa, código e as comissões de destino entre chaves.
+            if (celulas.getFirst().contains("{")) {
+                codigoAtual = codigo != null ? codigo : codigoAtual;
+                continue;
+            }
+            if (codigo != null) {
+                codigoAtual = codigo;
+            }
+            if (codigoAtual == null) {
+                continue;
+            }
+            String tipo = partes[0].strip();
+            List<String> resto = new ArrayList<>();
+            boolean semParecer = false;
+            for (int i = 1; i < partes.length; i++) {
+                String parte = partes[i].strip();
+                semParecer |= parte.equals("Parecer:");
+                if (parte.isEmpty() || parte.equals(codigoAtual) || parte.endsWith(":") || PROPOSICAO_NUMERADA.matcher(parte).matches()) {
+                    continue;
+                }
+                resto.add(parte);
+            }
+            String texto = resto.isEmpty() ? tipo : tipo + ": " + String.join("; ", resto);
+            boolean distribuicao = tipo.equals("Distribuição") || tipo.equals("Redistribuição");
+            lista.add(new Andamento(codigoAtual, tipo, texto, data(celulas, hoje), distribuicao && semParecer));
+        }
+        return lista;
+    }
+
+    /**
+     * A visão mostra a data em MM/DD/AAAA. Em parte das distribuições, a data do parecer é texto digitado, em dia e mês:
+     * "16/9/2026" e "13/11/2026". Sem os dois dígitos, ou com o primeiro campo acima de 12, vale dia e mês.
+     */
+    private static LocalDate data(List<String> celulas, LocalDate hoje) {
+        for (int i = 1; i < celulas.size(); i++) {
+            Matcher m = DATA_DO_ANDAMENTO.matcher(celulas.get(i));
+            if (!m.matches()) {
+                continue;
+            }
+            int primeiro = Integer.parseInt(m.group(1));
+            int segundo = Integer.parseInt(m.group(2));
+            boolean diaEMes = m.group(1).length() < 2 || m.group(2).length() < 2 || primeiro > 12;
+            try {
+                LocalDate data = LocalDate.of(Integer.parseInt(m.group(3)), diaEMes ? segundo : primeiro, diaEMes ? primeiro : segundo);
+                return data.getYear() < ANO_INICIAL || data.isAfter(hoje) ? null : data;
+            } catch (DateTimeException e) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    /** Linhas de resultado da pesquisa: uma por documento. */
+    static int linhasDaTramitacao(String html) {
+        int linhas = 0;
+        Matcher m = Pattern.compile("\\?OpenDocument").matcher(html);
+        while (m.find()) {
+            linhas++;
+        }
+        return linhas;
     }
 
     private static void ler(Contexto ctx, Tipo tipo, String prefixo, Map<String, Linha> porCodigo, Map<String, Prov> provs) {
@@ -201,6 +422,14 @@ final class AlerjProposicoes {
 
     static String url(Tipo tipo, String prefixo) {
         return BASE + tipo.visao() + "?SearchView&Query=FIELD%20prop_cod_prop%20CONTAINS%20" + prefixo + "*&SearchMax=0&SearchOrder=4";
+    }
+
+    static String urlDaTramitacao(String prefixo) {
+        return BASE + VISAO_DA_TRAMITACAO + "?SearchView&Query=" + prefixo + "*&SearchMax=0&SearchOrder=4";
+    }
+
+    private static String caminhoDaTramitacao(String prefixo) {
+        return "tramitacoes/" + prefixo + ".html";
     }
 
     private static String caminho(Tipo tipo, String prefixo) {

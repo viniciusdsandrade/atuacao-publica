@@ -21,6 +21,7 @@ import java.util.regex.Pattern;
 import etl.Coleta;
 import etl.Coleta.Politica;
 import etl.Contexto;
+import etl.EnderecoQueResponde;
 import etl.Fonte;
 import etl.Guarda;
 import etl.Json;
@@ -116,6 +117,9 @@ public final class Alerj implements Fonte {
     @Override
     public void fetch(Contexto ctx, Coleta coleta) throws Exception {
         System.out.println("alerj: coleta iniciada");
+        // O DOCIGP e o processo legislativo resolvem para dois servidores cada, e um deles não aceita conexão (ADR-0092).
+        EnderecoQueResponde.preferir("docigp.alerj.rj.gov.br");
+        EnderecoQueResponde.preferir(AlerjProposicoes.HOST);
         HistoricoDeputados.registrar(ctx, nome(), extrairDeputados(ctx), provDeputados(ctx), Alerj::paraSnapshot);
         coleta.obter(SITE + "/Deputados/QuemSao", "deputados.html", "text/html", Politica.SEMANAL);
 
@@ -167,7 +171,7 @@ public final class Alerj implements Fonte {
             coleta.falhaParcial("docigp", falha);
         }
 
-        // Proposições pela pesquisa do sistema de processo legislativo (ADR-0078). Cada resposta leva de 15 s a 1 min.
+        // Proposições e tramitação pela pesquisa do sistema de processo legislativo (ADR-0078 e ADR-0092).
         AlerjProposicoes.coletar(ctx, coleta);
     }
 
