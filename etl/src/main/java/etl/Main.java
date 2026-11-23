@@ -152,6 +152,11 @@ public final class Main {
     static int fetch(Contexto ctx, List<Fonte> fontes) {
         int falhas = 0;
         for (Fonte fonte : fontes) {
+            if (Coleta.prazoDoJobEsgotado()) {
+                // Sem coleta, o cursor não muda: a data da última coleta válida não anda sem dado novo.
+                System.err.println(fonte.nome() + ": prazo do job esgotado; coleta não iniciada, vale o cache");
+                continue;
+            }
             Meta.Cursor anterior = Meta.cursor(ctx, fonte.nome());
             Coleta coleta = new Coleta(ctx, fonte.nome());
             String status = "ok";

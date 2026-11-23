@@ -37,6 +37,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: prazo da coleta
+        # A soma dos orçamentos dos passos de coleta passa do limite do job. Job que estoura o limite não grava o cache,
+        # e a coleta do dia se perde. Depois deste instante, nenhum passo de coleta começa, e o passo em curso para.
+        # Sobram 30 min para normalizar, publicar, montar o site e guardar o cache: até 12 min nas execuções medidas.
+        run: echo "ETL_PRAZO_JOB=$(date -u -d '+150 minutes' +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
       - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:
           distribution: temurin
@@ -126,11 +131,13 @@ jobs:
           ETL_ORCAMENTO_MINUTOS: '22'
         run: java -Xmx4g -jar etl/target/etl.jar fetch senado
       - name: fetch camara
+        # Em dia normal, a coleta leva de 10 a 16 min. Com a API respondendo 504, ela gasta o orçamento inteiro:
+        # com 75 min, a execução de 2026-11-23 terminou a 2 min do limite do job.
         if: env.FONTE == 'todas' || env.FONTE == 'camara'
         continue-on-error: true
-        timeout-minutes: 90
+        timeout-minutes: 50
         env:
-          ETL_ORCAMENTO_MINUTOS: '75'
+          ETL_ORCAMENTO_MINUTOS: '40'
         run: java -Xmx4g -jar etl/target/etl.jar fetch camara
       - name: fetch sapl
         # Câmara municipal do piloto: cerca de mil chamadas na primeira carga, renovadas em rodízio semanal.

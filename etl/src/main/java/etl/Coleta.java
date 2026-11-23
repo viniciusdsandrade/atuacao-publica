@@ -96,10 +96,31 @@ public final class Coleta {
         }
     }
 
-    /** ETL_ORCAMENTO_MINUTOS: abaixo do limite de tempo do passo no CI, para o cursor e o cache serem gravados. */
+    /**
+     * ETL_ORCAMENTO_MINUTOS: abaixo do limite de tempo do passo no CI, para o cursor e o cache serem gravados.
+     * ETL_PRAZO_JOB: instante em que a coleta do job inteiro para. A soma dos orçamentos dos passos passa do limite do
+     * job, e job que estoura o limite não grava o cache: perto do prazo, o passo fica só com o tempo que resta.
+     */
     static Duration orcamentoDoAmbiente() {
-        String minutos = System.getenv("ETL_ORCAMENTO_MINUTOS");
-        return minutos == null || minutos.isBlank() ? null : Duration.ofMinutes(Long.parseLong(minutos.strip()));
+        return orcamento(System.getenv("ETL_ORCAMENTO_MINUTOS"), System.getenv("ETL_PRAZO_JOB"), Instant.now());
+    }
+
+    static Duration orcamento(String minutos, String prazoDoJob, Instant agora) {
+        Duration doPasso = minutos == null || minutos.isBlank() ? null : Duration.ofMinutes(Long.parseLong(minutos.strip()));
+        if (prazoDoJob == null || prazoDoJob.isBlank()) {
+            return doPasso;
+        }
+        Duration ateOPrazo = Duration.between(agora, Instant.parse(prazoDoJob.strip()));
+        if (ateOPrazo.isNegative()) {
+            ateOPrazo = Duration.ZERO;
+        }
+        return doPasso == null || ateOPrazo.compareTo(doPasso) < 0 ? ateOPrazo : doPasso;
+    }
+
+    /** O prazo do job já passou: a coleta nem começa, e o cursor da fonte fica como estava. */
+    static boolean prazoDoJobEsgotado() {
+        Duration orcamento = orcamentoDoAmbiente();
+        return orcamento != null && orcamento.isZero();
     }
 
     boolean orcamentoEsgotado() {

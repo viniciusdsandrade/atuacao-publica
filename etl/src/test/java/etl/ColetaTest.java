@@ -90,6 +90,17 @@ class ColetaTest {
     }
 
     @Test
+    void prazoDoJobEncurtaOOrcamentoDoPasso() {
+        Instant agora = Instant.parse("2026-11-23T08:00:00Z");
+        assertEquals(Duration.ofMinutes(15), Coleta.orcamento("15", null, agora));
+        assertEquals(Duration.ofMinutes(15), Coleta.orcamento("15", "2026-11-23T09:00:00Z", agora));
+        assertEquals(Duration.ofMinutes(4), Coleta.orcamento("15", "2026-11-23T08:04:00Z", agora));
+        assertEquals(Duration.ZERO, Coleta.orcamento("15", "2026-11-23T07:59:00Z", agora));
+        assertEquals(Duration.ofMinutes(4), Coleta.orcamento(null, "2026-11-23T08:04:00Z", agora));
+        assertNull(Coleta.orcamento(" ", " ", agora));
+    }
+
+    @Test
     void anoAnteriorFicaAbertoAteMarco() {
         assertEquals(Politica.SEMPRE, Politica.porAno(2025, LocalDate.of(2026, 3, 31)));
         assertEquals(Politica.SE_AUSENTE, Politica.porAno(2025, LocalDate.of(2026, 4, 1)));
