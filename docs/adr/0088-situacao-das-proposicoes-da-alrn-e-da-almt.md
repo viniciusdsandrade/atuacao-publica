@@ -29,3 +29,7 @@ Na ALERJ, a situação só sai no documento de cada proposição, de 20 s a 45 s
 
 - Na ALMT, o último andamento pode ser um passo administrativo ("Ao Expediente"), e não uma situação no sentido estrito.
 - ALERJ e ALEPA seguem sem situação.
+
+## Atualização em 2026-11-23
+
+- A ALERJ ganha a situação pela visão de tramitação, e a ALEPA, a decisão do Governo sobre o projeto (ADR-0092).

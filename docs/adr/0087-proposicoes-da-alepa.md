@@ -29,3 +29,8 @@ O cliente HTTP do ETL não guardava cookie.
 - A situação de cada proposição não é coletada.
 - O estado da cadeia vale só na sessão: falha no meio refaz a cadeia inteira na execução seguinte.
 - Não validado: se a ALEPA responde ao runner do GitHub, fora do Brasil, nesta página.
+
+## Atualização em 2026-11-23
+
+- A situação passa a trazer a decisão do Governo sobre o projeto (sanção, veto total ou veto parcial), pelos códigos que o link de cada cartão traz, sem chamada nova (ADR-0092).
+- A situação da página de detalhe segue sem coleta: a página leva cerca de 7 s no servidor.

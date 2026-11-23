@@ -760,7 +760,10 @@ Feito em 2026-11-21. Primeira das assembleias com poucos blocos.
 | ALRN | Presença nas sessões deliberativas do plenário (ADR-0084): 242 sessões | concluída |
 | ALMT | Proposições pela pesquisa do portal (ADR-0085): 12.616 proposições, 11.181 autorias nos 24 deputados | concluída |
 | ALEPA | Proposições pelo painel DevExpress, com sessão por cookie no cliente HTTP (ADR-0087): 3.680 proposições, 3.178 autorias nos 41 deputados | concluída |
-| Situação das proposições | ALRN pela tramitação de cada processo; ALMT pelo último andamento (ADR-0088). ALERJ e ALEPA sem situação | concluída na ALRN; na ALMT, a carga inicial se espalha pelas execuções |
+| Situação das proposições | ALRN pela tramitação de cada processo; ALMT pelo último andamento (ADR-0088) | concluída na ALRN; na ALMT, a carga inicial se espalha pelas execuções |
+| Situação na ALERJ | Pela visão de tramitação, cem proposições por consulta (ADR-0092): 11.405 das 11.510 proposições com situação | concluída |
+| Decisão do Governo na ALEPA | Sanção, veto total ou veto parcial, pelos códigos do link de cada cartão (ADR-0092): 1.563 das 3.178 autorias | concluída; a situação da página de detalhe segue sem coleta |
+| Endereço que responde | O cliente HTTP prefere, nos hosts da ALERJ, o endereço que aceita conexão (ADR-0092): a coleta caiu de 10 min 53 s para 1 min 10 s | concluída |
 | ALEMS | Proposições, votos e presença | não feito: toda chamada do sistema público exige captcha de prova de trabalho. O projeto não contorna captcha |
 
 Verificação em 2026-11-21:
@@ -769,6 +772,21 @@ Verificação em 2026-11-21:
 - 13.162 autorias ligadas a 70 deputados; 66 nomes de autor sem perfil (quem saiu antes do início da coleta, comissões, outros Poderes, nomes parciais).
 - Na amostra de 1.000 PLs de 2023, 1.223 de 1.409 autorias se ligam.
 - Ensaio de `publish`: 67 perfis da ALERJ com o bloco de proposições, sem rejeição nova. ETL com 470 testes, quatro novos.
+
+Verificação em 2026-11-23 (ADR-0092):
+
+- ALERJ: os dois endereços de `alerjln1.alerj.rj.gov.br` e de `docigp.alerj.rj.gov.br` testados um a um. Em cada nome, um não aceita conexão em 8 s a 12 s, e o outro responde em 0,2 s.
+- ALERJ: coleta real da tramitação, 133 consultas. Nenhuma chegou ao limite de 1.000 linhas. 50.431 linhas de andamento, 40.312 com data válida; as datadas em MM/DD/AAAA estão em ordem de data na visão em todas as 7.374 proposições que as têm.
+- ALERJ: 3.492 proposições com resultado final, 4.298 com o último andamento datado e 3.615 só com a distribuição que aguarda parecer; 94 não têm andamento. A contagem feita fora do ETL, sobre o mesmo cache, dá as mesmas 11.405.
+- ALERJ: situação conferida no documento de seis proposições (três com "Tramitação de Autógrafo", que não traz o código, e três sorteadas): as seis batem.
+- ALEPA: códigos conferidos em 44 páginas de detalhe, sem exceção (ADR-0092).
+- Ensaio de `publish` com o cache local: 2.913 perfis, sem rejeição da ALERJ, da ALEPA ou por causa da situação. 67 perfis da ALERJ e 41 da ALEPA com o bloco de proposições; nas proposições recentes dos perfis, 1.309 de 1.332 da ALERJ e 306 de 788 da ALEPA trazem situação.
+- Testes: `AlerjProposicoesTest` (sete novos) e `AlepaProposicoesTest` (um novo). ETL com 502 testes.
+
+Limitações:
+
+- Não validado: o comportamento do resolvedor no runner e a publicação no CI.
+- ALERJ: a proposição que aguarda a comissão seguinte sai com o último parecer dado; a data digitada em dia e mês com o dia até 12 é lida como mês e dia (ADR-0092).
 
 ## Checklist da virada de legislatura de 2027
 
@@ -819,6 +837,7 @@ Verificação em 2026-11-23:
 - Tempo por passo das 30 últimas execuções do `dados`, lido da API do GitHub. Câmara: de 10 a 16 min em dia normal, 75 min em 2026-11-16 e em 2026-11-23. Depois da última coleta: de 6 a 12 min.
 - Ensaio local do prazo: com `ETL_PRAZO_JOB` no passado, a coleta não começa, a saída é 0 e o cursor fica igual; com o prazo a 5 s, a conferência de `contrib` para com 41 URLs por conferir e sai como falha.
 - Conferência de `contrib` da rede local: 50 de 50 URLs, em 24 s. No runner de 2026-11-23, tinham respondido 16 de 50, em 7 min.
+- Conferência de status contra um endereço que não aceita conexão: uma tentativa, 30 s. Antes, cinco tentativas. Contra um endereço que recusa a conexão: uma tentativa, na hora.
 - `fetch executivope` da rede local: status "ok", em 2 min. Simulação da semente: 26 itens.
 - Testes: `ColetaTest` (o prazo encurta o orçamento do passo) e `ContribTest` (só o recurso inexistente conta como link quebrado).
 

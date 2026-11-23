@@ -33,6 +33,11 @@ O sistema de processo legislativo da legislatura continua em Lotus Domino (`aler
 - Voto por deputado não existe na fonte. A presença sai por mês, sem a data da sessão, e não é coletada.
 - Não validado: se o servidor responde ao runner do GitHub, fora do Brasil. A conexão oscila também da rede do mantenedor.
 
+## Atualização em 2026-11-23
+
+- A demora de 15 s a 1 min por resposta era a espera por um dos dois endereços do servidor, que não aceita conexão. O outro responde em 0,2 s. O cliente HTTP passa a preferir o endereço que responde (ADR-0092).
+- A situação deixa de ser nula: sai da visão de tramitação, cem proposições por consulta (ADR-0092).
+
 ## Alternativas consideradas
 
 - **Ler o documento de cada proposição**: descartada. São cerca de 23 mil documentos, de 20 s a 45 s cada.

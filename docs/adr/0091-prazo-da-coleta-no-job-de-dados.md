@@ -30,7 +30,7 @@ O que vem depois da última coleta (normalização, publicação, site e cache) 
 4. O orçamento da Câmara cai de 75 para 40 min, e o limite do passo, de 90 para 50 min.
 5. Na conferência de `contrib`, link quebrado é o que o servidor diz que não existe: HTTP 404 ou 410. Só ele derruba a conferência.
 6. URL sem conexão, com HTTP 403 ou com erro do servidor vira aviso e conta em `urls_sem_resposta`. Isso não prova link quebrado: o portal pode só recusar a rede do CI.
-7. Na conferência de status, conexão que não completa não ganha nova tentativa. O host que deixa duas URLs sem resposta não é mais consultado na execução.
+7. Na conferência de status, conexão recusada ou que não completa não ganha nova tentativa. O host que deixa duas URLs sem resposta não é mais consultado na execução.
 8. A conferência falha quando o orçamento acaba com URL por conferir, ou quando nenhuma URL responde.
 9. `executivope` entra na semente da coleta local (ADR-0034). No CI, o passo só roda sem a semente.
 
