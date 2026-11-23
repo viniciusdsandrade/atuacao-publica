@@ -948,6 +948,21 @@
   status: validado com limitação
   validado_em: 2026-11-21
 
+- id: alesc-legislacao
+  nome: Assembleia Legislativa de Santa Catarina, pesquisa da legislação estadual
+  orgao: Assembleia Legislativa do Estado de Santa Catarina
+  esfera: estadual
+  ente: SC
+  categoria: dados
+  nivel_confianca: T0
+  url_base: https://leis.alesc.sc.gov.br/
+  formato: HTML
+  autenticacao: nenhuma
+  licenca: null
+  limitacoes: "Pesquisa por tipo de ato e ano, 50 por página. O resultado vem em JSON dentro da página. A base não traz todos os decretos numerados do ano."
+  status: validado com limitação
+  validado_em: 2026-11-23
+
 - id: pi-diario-oficial
   nome: Diário Oficial do Estado do Piauí
   orgao: Imprensa oficial do estado (PI)
