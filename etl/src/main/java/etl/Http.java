@@ -3,6 +3,7 @@ package etl;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.ConnectException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpConnectTimeoutException;
@@ -237,7 +238,7 @@ public final class Http {
 
     /**
      * Status HTTP da URL: HEAD e, se o servidor recusar HEAD, GET. Não lança exceção de rede: sem resposta, devolve 0.
-     * Conexão que não completa não ganha nova tentativa: o host que recusa a rede do CI custaria cinco esperas por URL.
+     * Conexão recusada ou que não completa não ganha nova tentativa: o host que recusa a rede do CI custaria cinco esperas por URL.
      */
     public int status(String url) throws InterruptedException {
         try {
@@ -314,7 +315,7 @@ public final class Http {
                 ultimaFalha = e;
                 retryAfter = null;
                 anotar(e.getClass().getSimpleName());
-                if (!insistirNaConexao && e instanceof HttpConnectTimeoutException) {
+                if (!insistirNaConexao && (e instanceof HttpConnectTimeoutException || e instanceof ConnectException)) {
                     throw e;
                 }
             } finally {
