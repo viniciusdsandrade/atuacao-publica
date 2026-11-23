@@ -603,6 +603,26 @@ O runner do GitHub, fora do país, não completa a conexão (execução de 2026-
 - Cada linha: "Decreto do Executivo n° 60.155", "Publicada no DOE dd/mm/AAAA", a ementa e o link do texto (`texto.aspx?id=...`).
 - A data é a da publicação no Diário Oficial. Quatro decretos de 2025 saem sem publicação na lista e ficam de fora.
 
+## Governo do Estado de Santa Catarina (Executivo Estadual)
+
+Poder Executivo do Estado de Santa Catarina (ADR-0093).
+Validação em 2026-11-23, com um cliente genérico, numa rede no Brasil.
+Não validado: se o portal responde ao runner do GitHub, fora do país.
+
+| id | Fonte | Nível | Formato | Autenticação | Status | Validado em |
+|---|---|---|---|---|---|---|
+| `alesc-legislacao` | Pesquisa da legislação estadual da ALESC | T0 | HTML | nenhuma | validado com limitação | 2026-11-23 |
+
+### `alesc-legislacao`: decretos do Governador
+
+- Pesquisa: `https://leis.alesc.sc.gov.br/executivo?tipo_ato_normativo=Decreto%20Executivo&ano={AAAA}&sort=data_asc&pageSize=50&page={n}`. A Procuradoria-Geral do Estado aponta essa pesquisa para os decretos do Chefe do Poder Executivo.
+- O filtro de tipo é a descrição ("Decreto Executivo"). Com o código do tipo (16), a pesquisa volta vazia.
+- O resultado vem dentro da página, nos dados que o site manda ao navegador (`self.__next_f.push`): o objeto `resultadoPesquisa`, com `pagination` (`totalItems`, `hasMoreItems`, `maxItems`) e `entries`.
+- Cada ato: `ato-normativo:id` (o da página `/ato-normativo/executivo/{id}`), `ato-normativo:numero`, `ato-normativo:ano`, `ato-normativo:data-ato-normativo`, `cm:title`, `cm:description` (a ementa), `ato-normativo:tema` e `ato-normativo:tipo-ato-normativo`.
+- Em 2026-11-23: 531 decretos em 2022, 304 em 2023, 282 em 2024, 485 em 2025 e 397 em 2026. Cada página leva menos de 1 s.
+- O número recomeça a cada governo: 1.662 a 2.400 em 2022; 1 a 1.821 de 2023 a 2026. A base não traz todos os números da faixa.
+- Outros tipos na mesma pesquisa, não coletados: Decreto-Lei, Instrução Normativa, Medida Provisória e Resolução.
+
 ## Governo do Estado da Bahia (Executivo Estadual)
 
 Poder Executivo do Estado da Bahia (ADR-0083).

@@ -726,7 +726,8 @@ Feito em 2026-11-21. Primeiro governo estadual depois de São Paulo.
 | Despesa do ES | Despesa do Executivo capixaba | não feito: o CKAN publica a despesa por lançamento, com favorecido, em arquivos de até 1,5 GB por ano, sem agregado mensal; a busca filtrada do datastore não soma |
 | Pernambuco | `executivope`: decretos do Executivo pela legislação da Alepe (ADR-0089): 9.576 decretos | adaptador concluído; a Alepe recusa o runner, e a fonte passou à semente da coleta local em 2026-11-23 (ADR-0091); chegada ao site não validada |
 | Decretos da BA | Legisla Bahia, com exceção de TLS só no passo da BA, autorizada pelo mantenedor em 2026-11-21 (ADR-0090) | concluída |
-| Próximos estados | Decretos de SC (filtros não validados); os outros 18 governos sem fonte estruturada validada | pendente |
+| Santa Catarina | `executivosc`: decretos do Executivo pela pesquisa da legislação da ALESC (ADR-0093): 1.999 decretos | concluída; resposta ao runner não validada |
+| Próximos estados | Os outros 18 governos sem fonte estruturada validada | pendente |
 
 Verificação em 2026-11-21:
 
@@ -737,6 +738,14 @@ Verificação em 2026-11-21:
 - Site: a nota do bloco do governo estadual passa a ser por UF, e a contagem da despesa de Goiás sai como lançamentos.
 - Espírito Santo, na mesma data: coleta real do calendário, 2.624 compromissos de 2022 a 2026. No ensaio, Renato Casagrande sai com 2.203 e Ricardo Ferraço com 421. ETL com 466 testes, dois novos do adaptador.
 - RS e BA, na mesma data: 51 meses de despesa do Executivo gaúcho (2022-01 a 2026-07, sem 2022-04, 2023-02, 2023-06 e 2023-08) e 59 meses do baiano (2022-01 a 2026-11). No ensaio, Eduardo Leite sai com 51 meses e Jerônimo Rodrigues com 47. ETL com 481 testes.
+
+Verificação em 2026-11-23 (ADR-0093, Santa Catarina):
+
+- Filtros da pesquisa validados: tipo pela descrição, ano, ordem por data, 50 por página. Com o código do tipo, a pesquisa volta vazia.
+- Coleta real pelo ETL: 42 páginas em 18 s, 1.999 decretos de 2022 a 2026. Em cada ano, os decretos lidos são o total que a fonte informa. Uma coleta feita fora do ETL, com as mesmas consultas, deu os mesmos 1.999 identificadores.
+- Ensaio de `publish`: 2.913 perfis, sem rejeição de Santa Catarina. Carlos Moisés sai com 531 decretos, de 2022; Jorginho Mello, com 1.468, de 2023 em diante.
+- ETL com 505 testes, três novos do adaptador. Site com 28 testes unitários.
+- Limitações: a base não traz todos os decretos numerados, e tem registro com erro (ADR-0093). Não validado: a resposta do portal ao runner.
 
 Resultado do levantamento, por fonte testada:
 
