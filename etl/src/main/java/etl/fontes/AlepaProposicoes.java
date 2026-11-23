@@ -49,6 +49,9 @@ final class AlepaProposicoes {
     /** "Página 1 de 88 (880 itens)"; o acento vem como entidade HTML ("P&#225;gina"). */
     private static final Pattern PAGINAS = Pattern.compile("P(?:á|&#225;|&aacute;)gina \\d+ de (\\d+)");
     private static final Pattern ESTADO = Pattern.compile("'stateObject':(\\{.*?'callbackState':'[^']*'[^}]*\\})");
+    /** Códigos que o link de cada cartão traz: a decisão do Governo sobre o projeto e o alcance do veto (ADR-0092). */
+    private static final Pattern DECISAO = Pattern.compile("[?&]decisao=(-?\\d+)");
+    private static final Pattern VETO = Pattern.compile("[?&]veto=(-?\\d+)");
 
     private AlepaProposicoes() {
     }
@@ -152,7 +155,7 @@ final class AlepaProposicoes {
                             }
                             porDeputado.computeIfAbsent(id, k -> new ArrayList<>()).add(new Proposicao(tipo.sigla() + "-" + c.id(),
                                     tipo.sigla(), c.numero(), c.ano(), tipo.sigla() + " " + c.numero() + "/" + c.ano(),
-                                    c.ementa() == null ? null : Guarda.sanitizar(c.ementa()), null, null, c.data(), i + 1, i == 0,
+                                    c.ementa() == null ? null : Guarda.sanitizar(c.ementa()), decisaoDoGoverno(c.detalhe()), null, c.data(), i + 1, i == 0,
                                     SITE + c.detalhe(), prov));
                             autorias++;
                         }
@@ -165,6 +168,31 @@ final class AlepaProposicoes {
         System.out.println("alepa: " + vistas.size() + " proposições e " + autorias + " autorias em " + porDeputado.size()
                 + " deputados; " + semPerfil.size() + " nome(s) de autor sem perfil de deputado");
         return porDeputado;
+    }
+
+    /**
+     * Decisão do Governo sobre o projeto, pelos códigos do link do cartão: decisao=0 é a sanção; decisao=1 é o veto,
+     * total com veto=0 e parcial com veto=1. Sem decisão (decisao=-1), fica nula: a situação da proposição
+     * ("EM ANDAMENTO", "ARQUIVADO") só sai na página de detalhe, que a coleta não lê.
+     * O que a Assembleia decide depois sobre o veto não entra.
+     */
+    static String decisaoDoGoverno(String detalhe) {
+        Matcher decisao = detalhe == null ? null : DECISAO.matcher(detalhe);
+        if (decisao == null || !decisao.find()) {
+            return null;
+        }
+        if (decisao.group(1).equals("0")) {
+            return "Decisão do Governo: sanção";
+        }
+        Matcher veto = VETO.matcher(detalhe);
+        if (!decisao.group(1).equals("1") || !veto.find()) {
+            return null;
+        }
+        return switch (veto.group(1)) {
+            case "0" -> "Decisão do Governo: veto total";
+            case "1" -> "Decisão do Governo: veto parcial";
+            default -> null;
+        };
     }
 
     /** Mesma grafia dos votos (Alepa.GRAFIAS_DAS_VOTACOES): "DEP. CARLOS BORDALO" é o perfil "Deputado Bordalo". */

@@ -49,6 +49,19 @@ class AlepaProposicoesTest {
     }
 
     @Test
+    void decisaoDoGovernoPelosCodigosDoLink() {
+        String base = "/Legislativo/DetalhesProposicao?IdProposicao=1&tipo=PROJETO%20DE%20LEI%20ORDIN%C3%81RIA";
+        assertEquals("Decisão do Governo: sanção", AlepaProposicoes.decisaoDoGoverno(base + "&situacao=0&decisao=0&veto=-1"));
+        assertEquals("Decisão do Governo: veto total", AlepaProposicoes.decisaoDoGoverno(base + "&situacao=0&decisao=1&veto=0"));
+        assertEquals("Decisão do Governo: veto parcial", AlepaProposicoes.decisaoDoGoverno(base + "&situacao=0&decisao=1&veto=1"));
+        // Sem decisão do Governo, e os tipos que não vão à sanção (PEC, PDL e PR).
+        assertNull(AlepaProposicoes.decisaoDoGoverno(base + "&situacao=0&decisao=-1&veto=-1"));
+        assertNull(AlepaProposicoes.decisaoDoGoverno(base + "&situacao=1&decisao=-1&veto=-1"));
+        assertNull(AlepaProposicoes.decisaoDoGoverno(base));
+        assertNull(AlepaProposicoes.decisaoDoGoverno(null));
+    }
+
+    @Test
     void grafiaDoPerfilComoNosVotos() {
         assertEquals("DEPUTADO BORDALO", AlepaProposicoes.grafiaDoPerfil("DEP. CARLOS BORDALO"));
         assertEquals("DEP. LÍVIA DUARTE", AlepaProposicoes.grafiaDoPerfil("DEP. LÍVIA DUARTE"));
