@@ -162,6 +162,7 @@ test('título e nota dos atos e das despesas do Executivo dependem da esfera', (
   assert.match(notaDoBloco('atos_normativos', 'estadual', 'BA') ?? '', /Legisla Bahia/);
   assert.match(notaDoBloco('atos_normativos', 'estadual', 'PE') ?? '', /Assembleia Legislativa/);
   assert.match(notaDoBloco('atos_normativos', 'estadual', 'SC') ?? '', /pela data do ato/);
+  assert.match(notaDoBloco('atos_normativos', 'estadual', 'MS') ?? '', /decretos "E"/);
   assert.equal(unidadeDoBloco('despesas_executivo', 'estadual', 'BA'), 'lançamentos');
   assert.match(notaDoBloco('atos_normativos', 'estadual', 'ES') ?? '', /ainda não tem fonte validada/);
   assert.equal(unidadeDoBloco('despesas_executivo', 'estadual', 'GO'), 'lançamentos');
