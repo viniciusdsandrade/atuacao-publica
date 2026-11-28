@@ -1,7 +1,6 @@
 package etl.fontes;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.Reader;
 import java.math.BigDecimal;
 import java.nio.file.Files;
@@ -19,11 +18,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
-import javax.xml.stream.XMLInputFactory;
-import javax.xml.stream.XMLStreamConstants;
-import javax.xml.stream.XMLStreamReader;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import tools.jackson.databind.JsonNode;
@@ -65,8 +59,6 @@ public final class Alesp implements Fonte {
 
     public static final String UF = "SP";
     public static final String API = "https://legis-api-portal-prd.al.sp.gov.br";
-    /** Repositório anterior. Responde 503 desde novembro de 2026; o cache ainda pode ter os arquivos dele (ADR-0094). */
-    public static final String REPO = "https://www.al.sp.gov.br/repositorioDados";
     /**
      * Arquivos do portal de dados abertos (ADR-0094). Os nomes dos elementos mudaram em relação ao repositório anterior,
      * e cada arquivo passou a trazer a matrícula do deputado.
@@ -186,7 +178,6 @@ public final class Alesp implements Fonte {
     static final class Acumulado {
         final List<Mandato> mandatos = new ArrayList<>();
         final List<Despesa> despesas = new ArrayList<>();
-        final Set<String> chavesDespesa = new HashSet<>();
         final List<OrgaoOuFrente> orgaos = new ArrayList<>();
         final List<Voto> votos = new ArrayList<>();
         final List<Proposicao> proposicoes = new ArrayList<>();
@@ -211,9 +202,6 @@ public final class Alesp implements Fonte {
 
         JsonNode listaTodos = Json.ler(Coleta.caminho(ctx, arqTodos));
         Map<String, Acumulado> acumulados = new LinkedHashMap<>();
-        Map<Integer, String> matriculaPorIdParlamentar = new HashMap<>();
-        Map<String, String> matriculaPorNome = new HashMap<>();
-        Map<Integer, String> matriculaPorIdAutor = new HashMap<>();
         List<Pessoa> pessoas = new ArrayList<>();
 
         for (JsonNode p : listaTodos) {
@@ -224,18 +212,6 @@ public final class Alesp implements Fonte {
             if (matricula == null || matricula.isBlank()) {
                 continue;
             }
-            Integer idParl = Json.inteiro(p, "idParlamentar");
-            if (idParl != null) {
-                matriculaPorIdParlamentar.put(idParl, matricula);
-            }
-            String nomeP = Json.texto(p, "txNomeParlamentar");
-            if (nomeP != null && !nomeP.isBlank()) {
-                matriculaPorNome.put(Texto.normalizarNome(nomeP), matricula);
-            }
-            String nomePlen = Json.texto(p, "txNomePlenario");
-            if (nomePlen != null && !nomePlen.isBlank()) {
-                matriculaPorNome.put(Texto.normalizarNome(nomePlen), matricula);
-            }
 
             Acumulado ac = new Acumulado();
             acumulados.put(matricula, ac);
@@ -243,15 +219,6 @@ public final class Alesp implements Fonte {
             Coleta.Arquivo arqDet = Coleta.metadados(ctx, "alesp", "detalhes/" + matricula + ".json");
             JsonNode det = (arqDet != null && Files.exists(Coleta.caminho(ctx, arqDet)))
                     ? Json.ler(Coleta.caminho(ctx, arqDet)) : p;
-
-            int idAutor = det.path("idAutor").asInt(0);
-            if (idAutor > 0) {
-                matriculaPorIdAutor.put(idAutor, matricula);
-            }
-            String detNome = Json.texto(det, "txNomeParlamentar");
-            if (detNome != null && !detNome.isBlank()) {
-                matriculaPorNome.put(Texto.normalizarNome(detNome), matricula);
-            }
 
             String nome = primeiro(Json.texto(det, "txNomeParlamentar"), Json.texto(p, "txNomeParlamentar"));
             String partido = primeiro(Json.texto(det, "txPartido"), Json.texto(p, "txPartido"));
@@ -280,12 +247,10 @@ public final class Alesp implements Fonte {
             ac.fontes.computeIfAbsent("mandatos", k -> new ArrayList<>()).add(FonteUsada.de(FONTE_DEPUTADOS, arqTodos));
         }
 
-        // Cada bloco vem do portal de dados abertos quando o cache já tem o arquivo dele. Enquanto não tiver, vale a
-        // cópia do repositório anterior, no formato antigo: o bloco não some se o endereço novo falhar na primeira coleta.
+        // Cada bloco vem do portal de dados abertos. Sem o arquivo dele no cache, o bloco fica vazio. O repositório
+        // anterior, de formato próprio, deixou de ser lido depois da primeira coleta do endereço novo no CI (ADR-0094).
         if (noCache(ctx, ARQ_DESPESAS)) {
             despesasDoPortal(ctx, acumulados);
-        } else {
-            processarDespesas(ctx, acumulados);
         }
 
         // Comissões permanentes e órgãos
@@ -293,19 +258,10 @@ public final class Alesp implements Fonte {
 
         if (noCache(ctx, ARQ_VOTACOES) && temReunioes(ctx)) {
             votacoesDoPortal(ctx, acumulados);
-        } else {
-            // No formato antigo, o voto traz o identificador interno do deputado: deputados.xml liga à matrícula.
-            Coleta.Arquivo arqDepXml = Coleta.metadados(ctx, "alesp", "deputados.xml");
-            if (arqDepXml != null && Files.exists(Coleta.caminho(ctx, arqDepXml))) {
-                carregarIndicesDeputadosXml(Coleta.caminho(ctx, arqDepXml), matriculaPorIdParlamentar, matriculaPorNome);
-            }
-            processarVotacoes(ctx, acumulados, matriculaPorIdParlamentar, matriculaPorNome);
         }
 
         if (noCache(ctx, ARQ_PROPOSITURAS) && noCache(ctx, ARQ_AUTORES)) {
             proposicoesDoPortal(ctx, acumulados);
-        } else {
-            processarProposicoes(ctx, acumulados, matriculaPorIdAutor);
         }
 
         // Presença nas reuniões de comissão: só existe no portal de dados abertos.
@@ -323,7 +279,7 @@ public final class Alesp implements Fonte {
             String matricula = e.getKey();
             Acumulado ac = e.getValue();
             // Cada registro acrescentava a mesma fonte de novo: fica uma vez por bloco.
-            ac.fontes.replaceAll((bloco, lista) -> List.copyOf(new java.util.LinkedHashSet<>(lista)));
+            ac.fontes.replaceAll((bloco, lista) -> List.copyOf(new LinkedHashSet<>(lista)));
             // A participação sai dos mesmos votos: cita o arquivo de votações, com a data de captura dele.
             List<FonteUsada> deVotos = ac.fontes.getOrDefault("votos", List.of());
             List<Participacao> part = participacao(ac.participacao, deVotos.isEmpty() ? null
@@ -763,99 +719,6 @@ public final class Alesp implements Fonte {
         }
     }
 
-    public record DespesaComMatricula(String matricula, Despesa despesa) {
-    }
-
-    static void processarDespesas(Contexto ctx, Map<String, Acumulado> acumulados) throws Exception {
-        Coleta.Arquivo arqDesp = Coleta.metadados(ctx, "alesp", "despesas_gabinetes.xml");
-        if (arqDesp == null) {
-            return;
-        }
-        Path caminho = Coleta.caminho(ctx, arqDesp);
-        if (!Files.exists(caminho)) {
-            return;
-        }
-
-        Prov prov = Prov.de(FONTE_DESPESAS, REPO + "/deputados/despesas_gabinetes.xml", arqDesp);
-        FonteUsada fonteUsada = FonteUsada.de(FONTE_DESPESAS, arqDesp);
-
-        XMLInputFactory factory = XMLInputFactory.newInstance();
-        factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, Boolean.FALSE);
-        factory.setProperty(XMLInputFactory.SUPPORT_DTD, Boolean.FALSE);
-
-        try (InputStream in = Files.newInputStream(caminho)) {
-            XMLStreamReader reader = factory.createXMLStreamReader(in, "UTF-8");
-            while (reader.hasNext()) {
-                int event = reader.next();
-                if (event == XMLStreamConstants.START_ELEMENT && "despesa".equals(reader.getLocalName())) {
-                    DespesaComMatricula dm = lerDespesa(reader, prov);
-                    if (dm != null) {
-                        Acumulado ac = acumulados.get(dm.matricula());
-                        if (ac != null) {
-                            Despesa d = dm.despesa();
-                            String chave = d.ano() + "|" + d.mes() + "|" + d.categoria() + "|" + d.valor() + "|" + d.fornecedorNome();
-                            if (ac.chavesDespesa.add(chave)) {
-                                ac.despesas.add(d);
-                                ac.fontes.computeIfAbsent("despesas", k -> new ArrayList<>()).add(fonteUsada);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        for (Acumulado ac : acumulados.values()) {
-            ac.despesas.sort(Comparator.comparing(Despesa::ano).thenComparing(Despesa::mes).reversed());
-        }
-    }
-
-    public static DespesaComMatricula lerDespesa(XMLStreamReader reader, Prov prov) throws Exception {
-        String anoStr = null, mat = null, mesStr = null, valorStr = null, cnpjRaw = null, tipo = null, fornRaw = null;
-        while (reader.hasNext()) {
-            int event = reader.next();
-            if (event == XMLStreamConstants.START_ELEMENT) {
-                String tag = reader.getLocalName();
-                String text = reader.getElementText();
-                if ("Ano".equals(tag)) anoStr = text;
-                else if ("Matricula".equals(tag)) mat = text;
-                else if ("Mes".equals(tag)) mesStr = text;
-                else if ("Valor".equals(tag)) valorStr = text;
-                else if ("CNPJ".equals(tag)) cnpjRaw = text;
-                else if ("Tipo".equals(tag)) tipo = text;
-                else if ("Fornecedor".equals(tag)) fornRaw = text;
-            } else if (event == XMLStreamConstants.END_ELEMENT && "despesa".equals(reader.getLocalName())) {
-                break;
-            }
-        }
-        if (anoStr == null || mesStr == null || valorStr == null || mat == null) {
-            return null;
-        }
-        int ano;
-        int mes;
-        try {
-            ano = Integer.parseInt(anoStr.strip());
-            mes = Integer.parseInt(mesStr.strip());
-        } catch (NumberFormatException e) {
-            return null;
-        }
-        if (ano < 2022 || mes < 1 || mes > 12) {
-            return null;
-        }
-        BigDecimal valor = Texto.valor(valorStr);
-        if (valor == null) {
-            return null;
-        }
-
-        // Privacidade: descarta estritamente CPF (11 dígitos) e limpa nome
-        String cnpj = Texto.cnpj(cnpjRaw);
-        String fornecedor = Guarda.semCpf(fornRaw);
-        LocalDate data = LocalDate.of(ano, mes, 1);
-
-        Despesa d = new Despesa(data, ano, mes, primeiro(tipo, "sem categoria na fonte"),
-                fornecedor, cnpj, valor, null, null, prov);
-        return new DespesaComMatricula(mat.strip(), d);
-    }
-
     static void processarColegiados(Contexto ctx, Map<String, Acumulado> acumulados) throws Exception {
         Coleta.Arquivo arqColegiados = Coleta.metadados(ctx, "alesp", "colegiado-ocupacoes.json");
         if (arqColegiados == null) {
@@ -911,185 +774,6 @@ public final class Alesp implements Fonte {
         }
     }
 
-    static void processarVotacoes(Contexto ctx, Map<String, Acumulado> acumulados,
-                                 Map<Integer, String> matriculaPorIdParlamentar,
-                                 Map<String, String> matriculaPorNome) throws Exception {
-        Coleta.Arquivo arqVot = Coleta.metadados(ctx, "alesp", "comissoes_permanentes_votacoes.xml");
-        if (arqVot == null) {
-            return;
-        }
-        Path caminho = Coleta.caminho(ctx, arqVot);
-        if (!Files.exists(caminho)) {
-            return;
-        }
-
-        Map<String, String> dataPorIdReuniao = carregarDatasReunioes(ctx);
-
-        Prov prov = Prov.de(FONTE_COMISSOES_VOTACOES,
-                REPO + "/processo_legislativo/comissoes_permanentes_votacoes.xml", arqVot);
-        FonteUsada fonteUsada = FonteUsada.de(FONTE_COMISSOES_VOTACOES, arqVot);
-
-        XMLInputFactory factory = XMLInputFactory.newInstance();
-        factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, Boolean.FALSE);
-        factory.setProperty(XMLInputFactory.SUPPORT_DTD, Boolean.FALSE);
-
-        try (InputStream in = Files.newInputStream(caminho)) {
-            XMLStreamReader reader = factory.createXMLStreamReader(in, "UTF-8");
-            while (reader.hasNext()) {
-                int event = reader.next();
-                if (event == XMLStreamConstants.START_ELEMENT && "ReuniaoComissaoVotacao".equals(reader.getLocalName())) {
-                    String votoTexto = null, tipoVoto = null, idDepStr = null, idDoc = null, idReuniao = null, nomeDep = null;
-                    while (reader.hasNext()) {
-                        int sub = reader.next();
-                        if (sub == XMLStreamConstants.START_ELEMENT) {
-                            String tag = reader.getLocalName();
-                            String text = reader.getElementText();
-                            if ("Voto".equals(tag)) votoTexto = text;
-                            else if ("TipoVoto".equals(tag)) tipoVoto = text;
-                            else if ("IdDeputado".equals(tag)) idDepStr = text;
-                            else if ("Deputado".equals(tag)) nomeDep = text;
-                            else if ("IdDocumento".equals(tag)) idDoc = text;
-                            else if ("IdReuniao".equals(tag)) idReuniao = text;
-                        } else if (sub == XMLStreamConstants.END_ELEMENT && "ReuniaoComissaoVotacao".equals(reader.getLocalName())) {
-                            break;
-                        }
-                    }
-
-                    String mat = null;
-                    if (idDepStr != null) {
-                        try {
-                            mat = matriculaPorIdParlamentar.get(Integer.parseInt(idDepStr.strip()));
-                        } catch (NumberFormatException ignored) {
-                        }
-                    }
-                    if (mat == null && nomeDep != null && !nomeDep.isBlank()) {
-                        mat = matriculaPorNome.get(Texto.normalizarNome(nomeDep));
-                    }
-
-                    if (mat != null) {
-                        Acumulado ac = acumulados.get(mat);
-                        if (ac != null) {
-                            String data = idReuniao != null ? dataPorIdReuniao.get(idReuniao.strip()) : null;
-                            if (data != null && data.compareTo("2022-01-01") >= 0) {
-                                String votoPadrao = converterTipoVoto(tipoVoto, votoTexto);
-                                String votacaoId = "comissao-" + idReuniao.strip() + "-" + (idDoc != null ? idDoc.strip() : "0");
-                                Voto v = new Voto(votacaoId, data, "Comissão Permanente",
-                                        "Documento " + (idDoc != null ? idDoc.strip() : "s/n"),
-                                        votoTexto != null && !votoTexto.isBlank() ? votoTexto.strip() : null,
-                                        votoPadrao, null, null, null, null, prov);
-                                ac.votos.add(v);
-                                ac.fontes.computeIfAbsent("votos", k -> new ArrayList<>()).add(fonteUsada);
-
-                                String ano = data.substring(0, 4);
-                                int[] cont = ac.participacao.computeIfAbsent(ano, k -> new int[2]);
-                                cont[0]++;
-                                cont[1]++;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        for (Acumulado ac : acumulados.values()) {
-            ac.votos.sort(Comparator.comparing(Voto::data).reversed());
-        }
-    }
-
-    static void carregarIndicesDeputadosXml(Path caminho, Map<Integer, String> porId, Map<String, String> porNome) {
-        XMLInputFactory factory = XMLInputFactory.newInstance();
-        factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, Boolean.FALSE);
-        factory.setProperty(XMLInputFactory.SUPPORT_DTD, Boolean.FALSE);
-        try (InputStream in = Files.newInputStream(caminho)) {
-            XMLStreamReader reader = factory.createXMLStreamReader(in, "UTF-8");
-            while (reader.hasNext()) {
-                int event = reader.next();
-                if (event == XMLStreamConstants.START_ELEMENT && "Deputado".equals(reader.getLocalName())) {
-                    String idDepStr = null, idSplStr = null, matStr = null, nome = null;
-                    while (reader.hasNext()) {
-                        int sub = reader.next();
-                        if (sub == XMLStreamConstants.START_ELEMENT) {
-                            String tag = reader.getLocalName();
-                            String text = reader.getElementText();
-                            if ("IdDeputado".equals(tag)) idDepStr = text;
-                            else if ("IdSPL".equals(tag)) idSplStr = text;
-                            else if ("Matricula".equals(tag)) matStr = text;
-                            else if ("NomeParlamentar".equals(tag)) nome = text;
-                        } else if (sub == XMLStreamConstants.END_ELEMENT && "Deputado".equals(reader.getLocalName())) {
-                            break;
-                        }
-                    }
-                    if (matStr != null && !matStr.isBlank()) {
-                        String mat = matStr.strip();
-                        if (idDepStr != null) {
-                            try { porId.put(Integer.parseInt(idDepStr.strip()), mat); } catch (NumberFormatException ignored) {}
-                        }
-                        if (idSplStr != null) {
-                            try { porId.put(Integer.parseInt(idSplStr.strip()), mat); } catch (NumberFormatException ignored) {}
-                        }
-                        if (nome != null && !nome.isBlank()) {
-                            porNome.put(Texto.normalizarNome(nome), mat);
-                        }
-                    }
-                }
-            }
-        } catch (Exception e) {
-            System.err.println("alesp: erro ao ler deputados.xml: " + e.getMessage());
-        }
-    }
-
-    static Map<String, String> carregarDatasReunioes(Contexto ctx) {
-        Map<String, String> datas = new HashMap<>();
-        Coleta.Arquivo arqReunioes = Coleta.metadados(ctx, "alesp", "comissoes_permanentes_reunioes.xml");
-        if (arqReunioes == null) {
-            return datas;
-        }
-        Path caminho = Coleta.caminho(ctx, arqReunioes);
-        if (!Files.exists(caminho)) {
-            return datas;
-        }
-        XMLInputFactory factory = XMLInputFactory.newInstance();
-        factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, Boolean.FALSE);
-        factory.setProperty(XMLInputFactory.SUPPORT_DTD, Boolean.FALSE);
-        try (InputStream in = Files.newInputStream(caminho)) {
-            XMLStreamReader reader = factory.createXMLStreamReader(in, "UTF-8");
-            while (reader.hasNext()) {
-                int event = reader.next();
-                if (event == XMLStreamConstants.START_ELEMENT && "ReuniaoComissao".equals(reader.getLocalName())) {
-                    String idReuniao = null;
-                    String dataStr = null;
-                    while (reader.hasNext()) {
-                        int sub = reader.next();
-                        if (sub == XMLStreamConstants.START_ELEMENT) {
-                            String tag = reader.getLocalName();
-                            String text = reader.getElementText();
-                            if ("IdReuniao".equals(tag)) idReuniao = text;
-                            else if ("Data".equals(tag)) dataStr = text;
-                        } else if (sub == XMLStreamConstants.END_ELEMENT && "ReuniaoComissao".equals(reader.getLocalName())) {
-                            break;
-                        }
-                    }
-                    if (idReuniao != null && dataStr != null && dataStr.length() >= 10) {
-                        datas.put(idReuniao.strip(), dataStr.substring(0, 10));
-                    }
-                }
-            }
-        } catch (Exception e) {
-            System.err.println("alesp: erro ao ler comissoes_permanentes_reunioes.xml: " + e.getMessage());
-        }
-        return datas;
-    }
-
-    private static String converterTipoVoto(String tipo, String texto) {
-        if ("F".equalsIgnoreCase(tipo)) return "Favorável";
-        if ("C".equalsIgnoreCase(tipo)) return "Contrário";
-        if ("P".equalsIgnoreCase(tipo)) return "Em separado";
-        if (texto != null && !texto.isBlank()) {
-            return texto.strip();
-        }
-        return "Registrado";
-    }
-
     static List<Participacao> participacao(Map<String, int[]> contagens, Prov prov) {
         if (prov == null) {
             return List.of();
@@ -1124,139 +808,6 @@ public final class Alesp implements Fonte {
             case "1000000003" -> new TipoNatureza("Requerimento de Comissão", "REQ");
             default -> new TipoNatureza("Proposição", "PROP");
         };
-    }
-
-    static void processarProposicoes(Contexto ctx, Map<String, Acumulado> acumulados,
-                                     Map<Integer, String> matriculaPorIdAutor) throws Exception {
-        Coleta.Arquivo arqAutores = Coleta.metadados(ctx, "alesp", "documento_autor.zip");
-        Coleta.Arquivo arqProps = Coleta.metadados(ctx, "alesp", "proposituras.zip");
-        if (arqAutores == null || arqProps == null) {
-            return;
-        }
-        Path camAutores = Coleta.caminho(ctx, arqAutores);
-        Path camProps = Coleta.caminho(ctx, arqProps);
-        if (!Files.exists(camAutores) || !Files.exists(camProps)) {
-            return;
-        }
-
-        XMLInputFactory factory = XMLInputFactory.newInstance();
-        factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, Boolean.FALSE);
-        factory.setProperty(XMLInputFactory.SUPPORT_DTD, Boolean.FALSE);
-
-        Map<String, List<String>> matriculasPorDocumento = new HashMap<>();
-
-        // 1. Ler documento_autor.xml em streaming do zip
-        try (ZipInputStream zis = new ZipInputStream(Files.newInputStream(camAutores))) {
-            ZipEntry entry;
-            while ((entry = zis.getNextEntry()) != null) {
-                if ("documento_autor.xml".equalsIgnoreCase(entry.getName())) {
-                    XMLStreamReader reader = factory.createXMLStreamReader(zis, "UTF-8");
-                    while (reader.hasNext()) {
-                        int event = reader.next();
-                        if (event == XMLStreamConstants.START_ELEMENT && "DocumentoAutor".equals(reader.getLocalName())) {
-                            String idAutorStr = null, idDoc = null;
-                            while (reader.hasNext()) {
-                                int sub = reader.next();
-                                if (sub == XMLStreamConstants.START_ELEMENT) {
-                                    String tag = reader.getLocalName();
-                                    String text = reader.getElementText();
-                                    if ("IdAutor".equals(tag)) idAutorStr = text;
-                                    else if ("IdDocumento".equals(tag)) idDoc = text;
-                                } else if (sub == XMLStreamConstants.END_ELEMENT && "DocumentoAutor".equals(reader.getLocalName())) {
-                                    break;
-                                }
-                            }
-                            if (idAutorStr != null && idDoc != null) {
-                                try {
-                                    int idAut = Integer.parseInt(idAutorStr.strip());
-                                    String mat = matriculaPorIdAutor.get(idAut);
-                                    if (mat != null) {
-                                        matriculasPorDocumento.computeIfAbsent(idDoc.strip(), k -> new ArrayList<>()).add(mat);
-                                    }
-                                } catch (NumberFormatException ignored) {
-                                }
-                            }
-                        }
-                    }
-                    break;
-                }
-            }
-        }
-
-        if (matriculasPorDocumento.isEmpty()) {
-            return;
-        }
-
-        Prov prov = Prov.de(FONTE_PROPOSITURAS, REPO + "/processo_legislativo/proposituras.zip", arqProps);
-        FonteUsada fonteUsada = FonteUsada.de(FONTE_PROPOSITURAS, arqProps);
-        // O arquivo repete o mesmo documento em registros iguais (197 dos 30.603 documentos de 2022 em diante, na
-        // captura de 2024): cada documento entra uma vez no perfil (ADR-0068).
-        Set<String> documentosLidos = new HashSet<>();
-
-        // 2. Ler proposituras.xml em streaming do zip
-        try (ZipInputStream zis = new ZipInputStream(Files.newInputStream(camProps))) {
-            ZipEntry entry;
-            while ((entry = zis.getNextEntry()) != null) {
-                if ("proposituras.xml".equalsIgnoreCase(entry.getName())) {
-                    XMLStreamReader reader = factory.createXMLStreamReader(zis, "UTF-8");
-                    while (reader.hasNext()) {
-                        int event = reader.next();
-                        if (event == XMLStreamConstants.START_ELEMENT && "propositura".equals(reader.getLocalName())) {
-                            String anoStr = null, idDoc = null, idNat = null, nroStr = null, ementaRaw = null, dtPub = null;
-                            while (reader.hasNext()) {
-                                int sub = reader.next();
-                                if (sub == XMLStreamConstants.START_ELEMENT) {
-                                    String tag = reader.getLocalName();
-                                    String text = reader.getElementText();
-                                    if ("AnoLegislativo".equals(tag)) anoStr = text;
-                                    else if ("IdDocumento".equals(tag)) idDoc = text;
-                                    else if ("IdNatureza".equals(tag)) idNat = text;
-                                    else if ("NroLegislativo".equals(tag)) nroStr = text;
-                                    else if ("Ementa".equals(tag)) ementaRaw = text;
-                                    else if ("DtPublicacao".equals(tag)) dtPub = text;
-                                } else if (sub == XMLStreamConstants.END_ELEMENT && "propositura".equals(reader.getLocalName())) {
-                                    break;
-                                }
-                            }
-
-                            if (idDoc != null && anoStr != null) {
-                                try {
-                                    int ano = Integer.parseInt(anoStr.strip());
-                                    if (ano >= 2022) {
-                                        List<String> mats = matriculasPorDocumento.get(idDoc.strip());
-                                        if (mats != null && !mats.isEmpty() && documentosLidos.add(idDoc.strip())) {
-                                            Integer nro = nroStr == null || nroStr.isBlank() ? null : Integer.parseInt(nroStr.strip());
-                                            TipoNatureza nat = natureza(idNat);
-                                            String ident = nro != null ? (nat.sigla() + " " + nro + "/" + ano) : (nat.nome() + " " + idDoc.strip());
-                                            String ementa = Guarda.semCpf(ementaRaw);
-                                            String dataApresentacao = (dtPub != null && dtPub.length() >= 10) ? dtPub.substring(0, 10) : null;
-                                            String urlTexto = SITE + "/propositura/" + idDoc.strip();
-
-                                            Proposicao prop = new Proposicao(idDoc.strip(), nat.nome(), nro, ano, ident,
-                                                    ementa, "Apresentada", null, dataApresentacao, null, true, urlTexto, prov);
-
-                                            for (String mat : new LinkedHashSet<>(mats)) {
-                                                Acumulado ac = acumulados.get(mat);
-                                                if (ac != null) {
-                                                    ac.proposicoes.add(prop);
-                                                    ac.fontes.computeIfAbsent("proposicoes", k -> new ArrayList<>()).add(fonteUsada);
-                                                }
-                                            }
-                                        }
-                                    }
-                                } catch (NumberFormatException ignored) {
-                                }
-                            }
-                        }
-                    }
-                    break;
-                }
-            }
-        }
-
-        for (Acumulado ac : acumulados.values()) {
-            ac.proposicoes.sort(Comparator.comparing(Proposicao::dataApresentacao, Comparator.nullsLast(Comparator.reverseOrder())));
-        }
     }
 
     private static String primeiro(String... valores) {

@@ -51,8 +51,6 @@ public final class ExecutivoSp implements Fonte {
 
     public static final String URL_AGENDAS = "https://spagendas.sp.gov.br";
     public static final String URL_TRANSPARENCIA = "https://www.transparencia.sp.gov.br";
-    /** Endereço anterior das normas. Responde 503 desde novembro de 2026; o cache ainda pode ter o ZIP dele (ADR-0094). */
-    public static final String URL_LEGISLACAO = "https://www.al.sp.gov.br/repositorioDados/legislacao/legislacao_normas.zip";
     /** Normas da base de legislação da ALESP, no portal de dados abertos (ADR-0094). Os nomes dos elementos mudaram. */
     public static final String URL_NORMAS = "https://www3.al.sp.gov.br/repositorio/dados-abertos/output/xml/normas.xml";
     static final String ARQ_NORMAS = "dados-abertos/normas.xml.gz";
@@ -155,14 +153,10 @@ public final class ExecutivoSp implements Fonte {
                 }
             }
 
-            // Atos normativos: do portal de dados abertos quando o cache já tem o arquivo dele. Enquanto não tiver, vale a
-            // cópia do ZIP anterior, no formato antigo.
+            // Atos normativos, do portal de dados abertos. O ZIP do endereço anterior deixou de ser lido (ADR-0094).
             Coleta.Arquivo arqNormas = Coleta.metadados(ctx, "executivosp", ARQ_NORMAS);
-            Coleta.Arquivo arqZip = Coleta.metadados(ctx, "executivosp", "legislacao_normas.zip");
             if (arqNormas != null && Files.exists(Coleta.caminho(ctx, arqNormas))) {
                 atos.addAll(atosDoPortal(Coleta.caminho(ctx, arqNormas), arqNormas));
-            } else if (arqZip != null && Files.exists(Coleta.caminho(ctx, arqZip))) {
-                processarNormasEstaduais(Coleta.caminho(ctx, arqZip), arqZip, atos);
             }
         }
 
@@ -463,75 +457,5 @@ public final class ExecutivoSp implements Fonte {
         return new Ato(UF, "sp-" + tipo.toLowerCase() + "-" + (numero != null ? numero : idNorma), tipo, numero,
                 norma.get("data").substring(0, 10), rotulo + (numero != null ? numero : idNorma),
                 Guarda.semCpf(norma.get("ementa")), prov);
-    }
-
-    public static void processarNormasEstaduais(Path caminhoZip, Coleta.Arquivo arq, List<Ato> destino) throws Exception {
-        try (ZipFile zip = new ZipFile(caminhoZip.toFile())) {
-            ZipEntry entry = zip.getEntry("legislacao_normas.xml");
-            if (entry == null) {
-                return;
-            }
-            try (InputStream in = zip.getInputStream(entry)) {
-                processarNormasEstaduaisXml(in, arq, destino);
-            }
-        }
-        destino.sort(Comparator.comparing(Ato::data).reversed().thenComparing(Ato::idFonte));
-    }
-
-    public static void processarNormasEstaduaisXml(InputStream in, Coleta.Arquivo arq, List<Ato> destino) throws Exception {
-        XMLInputFactory factory = XMLInputFactory.newInstance();
-        factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, Boolean.FALSE);
-        factory.setProperty(XMLInputFactory.SUPPORT_DTD, Boolean.FALSE);
-
-        XMLStreamReader reader = factory.createXMLStreamReader(in, "UTF-8");
-        while (reader.hasNext()) {
-            int event = reader.next();
-            if (event == XMLStreamConstants.START_ELEMENT && "LegislacaoNorma".equals(reader.getLocalName())) {
-                String dataStr = null, ementaRaw = null, idNorma = null, numero = null, idTipo = null, promulg = null, urlFicha = null;
-                while (reader.hasNext()) {
-                    int sub = reader.next();
-                    if (sub == XMLStreamConstants.START_ELEMENT) {
-                        String tag = reader.getLocalName();
-                        String text = reader.getElementText();
-                        if ("Data".equals(tag)) dataStr = text;
-                        else if ("Ementa".equals(tag)) ementaRaw = text;
-                        else if ("IdNorma".equals(tag)) idNorma = text;
-                        else if ("Numero".equals(tag)) numero = text;
-                        else if ("IdTipo".equals(tag)) idTipo = text;
-                        else if ("Promulg".equals(tag)) promulg = text;
-                        else if ("URLFicha".equals(tag)) urlFicha = text;
-                    } else if (sub == XMLStreamConstants.END_ELEMENT && "LegislacaoNorma".equals(reader.getLocalName())) {
-                        break;
-                    }
-                }
-
-                if (dataStr != null && dataStr.length() >= 10 && "E".equalsIgnoreCase(promulg)) {
-                    String data = dataStr.substring(0, 10);
-                    if (data.compareTo("2022-01-01") >= 0) {
-                        String tipo = switch (idTipo != null ? idTipo.strip() : "") {
-                            case "3" -> "DEC";
-                            case "9" -> "LEI";
-                            case "2" -> "LCP";
-                            default -> null;
-                        };
-                        if (tipo != null) {
-                            String rotuloTipo = switch (tipo) {
-                                case "DEC" -> "Decreto nº ";
-                                case "LEI" -> "Lei nº ";
-                                case "LCP" -> "Lei Complementar nº ";
-                                default -> "Norma nº ";
-                            };
-                            String numLimpo = numero != null ? numero.strip() : null;
-                            String nome = numLimpo != null ? rotuloTipo + numLimpo : rotuloTipo + (idNorma != null ? idNorma.strip() : "");
-                            String idFonte = "sp-" + tipo.toLowerCase() + "-" + (numLimpo != null ? numLimpo : idNorma);
-                            String ementa = Guarda.semCpf(ementaRaw);
-                            String urlOrigem = urlFicha != null && !urlFicha.isBlank() ? urlFicha.strip() : URL_LEGISLACAO;
-                            Prov prov = Prov.de(FONTE_LEGISLACAO, urlOrigem, arq);
-                            destino.add(new Ato(UF, idFonte, tipo, numLimpo, data, nome, ementa, prov));
-                        }
-                    }
-                }
-            }
-        }
     }
 }
