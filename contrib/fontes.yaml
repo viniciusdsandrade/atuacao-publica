@@ -963,6 +963,21 @@
   status: validado com limitação
   validado_em: 2026-11-23
 
+- id: ac-legis
+  nome: LEGIS, Portal da Legislação do Estado do Acre
+  orgao: Governo do Estado do Acre
+  esfera: estadual
+  ente: AC
+  categoria: dados
+  nivel_confianca: T0
+  url_base: https://legis.ac.gov.br/
+  formato: HTML
+  autenticacao: nenhuma
+  licenca: null
+  limitacoes: "Uma página de 12 MB traz todas as normas do portal. Só os decretos normativos editados ou alterados depois de maio de 2020, sem os de pessoal, como o portal avisa. O portal tem natureza consultiva e não substitui o Diário Oficial."
+  status: validado com limitação
+  validado_em: 2026-11-28
+
 - id: df-sinj
   nome: Sistema Integrado de Normas Jurídicas do Distrito Federal (SINJ-DF)
   orgao: Governo do Distrito Federal

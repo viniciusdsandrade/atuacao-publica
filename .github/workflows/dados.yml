@@ -11,7 +11,7 @@ on:
       fonte:
         description: Fonte a coletar. As demais seguem do cache de dados brutos.
         type: choice
-        options: [todas, camara, senado, tse, executivo, sapl, tcesp, cgu, agenda, contrib, alesp, executivosp, executivomg, executivogo, executivoes, executivors, executivoba, executivope, executivosc, executivoms, executivodf, almg, alep, alba, alerj, alrs, alece, alesc, alego, ales, alepa, alepe, cldf, almt, alems, alpb, aleam, aleal, alero, alepi, alrn, aleto, alese, alema, aleac, alerr, alap, cmsp, caraguatatuba, paulinia]
+        options: [todas, camara, senado, tse, executivo, sapl, tcesp, cgu, agenda, contrib, alesp, executivosp, executivomg, executivogo, executivoes, executivors, executivoba, executivope, executivosc, executivoms, executivodf, executivoac, almg, alep, alba, alerj, alrs, alece, alesc, alego, ales, alepa, alepe, cldf, almt, alems, alpb, aleam, aleal, alero, alepi, alrn, aleto, alese, alema, aleac, alerr, alap, cmsp, caraguatatuba, paulinia]
         default: todas
 
 permissions:
@@ -268,6 +268,15 @@ jobs:
         env:
           ETL_ORCAMENTO_MINUTOS: '7'
         run: java -Xmx2g -jar etl/target/etl.jar fetch executivodf
+      - name: fetch executivoac
+        # Poder Executivo do Estado do Acre: decretos no LEGIS, o portal da legislação do Estado, pela tabela de decretos
+        # da página do menu (ADR-0101). A página tem 12 MB; o cache guarda só a tabela.
+        if: env.FONTE == 'todas' || env.FONTE == 'executivoac'
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          ETL_ORCAMENTO_MINUTOS: '7'
+        run: java -Xmx2g -jar etl/target/etl.jar fetch executivoac
       - name: fetch almg
         # Assembleia Legislativa do Estado de Minas Gerais: deputados, comissões e verbas indenizatórias.
         if: (env.FONTE == 'todas' || env.FONTE == 'almg') && !contains(env.SEMENTE, ' almg ')

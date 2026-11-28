@@ -2685,8 +2685,10 @@ final class Vinculo {
     }
 
     /** Fonte da CLI com agenda, atos e despesas do governo de cada UF (ADR-0014). */
-    static final Map<String, String> EXECUTIVOS_ESTADUAIS = Map.of("SP", "executivosp", "MG", "executivomg", "GO", "executivogo", "ES", "executivoes", "RS", "executivors",
-            "BA", "executivoba", "PE", "executivope", "SC", "executivosc", "MS", "executivoms", "DF", "executivodf");
+    static final Map<String, String> EXECUTIVOS_ESTADUAIS = Map.ofEntries(Map.entry("SP", "executivosp"), Map.entry("MG", "executivomg"),
+            Map.entry("GO", "executivogo"), Map.entry("ES", "executivoes"), Map.entry("RS", "executivors"), Map.entry("BA", "executivoba"),
+            Map.entry("PE", "executivope"), Map.entry("SC", "executivosc"), Map.entry("MS", "executivoms"), Map.entry("DF", "executivodf"),
+            Map.entry("AC", "executivoac"));
 
     /**
      * Despesas do Poder Executivo estadual (ADR-0014) no perfil do governador já empossado.
