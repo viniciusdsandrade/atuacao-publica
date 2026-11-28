@@ -1621,9 +1621,24 @@
   formato: JSON e PDF
   autenticacao: nenhuma
   licenca: null
-  limitacoes: "Sessões plenárias e matérias votadas em JSON; votos nominais individuais em plenário apenas em PDF do painel."
+  limitacoes: "Sessões plenárias e matérias votadas em JSON. Os votos nominais individuais em plenário saem só no relatório do painel, em PDF, lido pela fonte alesp-plenario-votacoes."
   status: validado com limitação
-  validado_em: 2026-11-03
+  validado_em: 2026-11-28
+
+- id: alesp-plenario-votacoes
+  nome: Assembleia Legislativa do Estado de São Paulo, votações nominais do plenário
+  orgao: Assembleia Legislativa do Estado de São Paulo
+  esfera: estadual
+  ente: SP
+  categoria: dados
+  nivel_confianca: T0
+  url_base: https://legis-api-portal-prd.al.sp.gov.br/votacao/
+  formato: JSON e PDF
+  autenticacao: nenhuma
+  licenca: null
+  limitacoes: "A lista de cada ano vem em JSON, e o voto de cada deputado, no relatório do painel em PDF. O ETL lê o relatório do gerador FortesReport pelas colunas e confere a contagem com os totais impressos; 2 dos 163 relatórios desde 2022 são de outro gerador e ficam de fora. O relatório traz só o nome do deputado, ligado ao perfil pelo nome e por uma tabela fixa de grafias. Votação simbólica não tem relatório."
+  status: validado com limitação
+  validado_em: 2026-11-28
 
 - id: alesp-noticias
   nome: Assembleia Legislativa do Estado de São Paulo, notícias oficiais

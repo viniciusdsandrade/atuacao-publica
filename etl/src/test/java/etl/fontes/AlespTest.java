@@ -141,7 +141,7 @@ class AlespTest {
         assertEquals("Documento 1100004533", votos.getFirst().proposicao(), "sem o arquivo de proposituras, fica o número");
         assertEquals("2026-10-27", votos.getFirst().data(), "a data é a do dia local da reunião");
         assertEquals("Favorável", votos.getFirst().voto());
-        assertEquals(1, acumulados.get("300608").participacao.get("2026")[0]);
+        assertFalse(acumulados.get("300608").participacao.containsKey("2026"), "o voto em comissão não conta na participação");
     }
 
     @Test

@@ -149,6 +149,9 @@ public final class Alesp implements Fonte {
         // Tramitação: 603 MB, com todos os andamentos da base. O cache guarda só o último andamento de cada propositura
         // de 2022 em diante. Sem o arquivo de proposituras no cache, não há como saber quais são, e o arquivo não é pedido.
         // É o maior arquivo e fica por último: se demorar, não toma o orçamento dos demais.
+        // Votações nominais do plenário: a lista de cada ano e o relatório de cada votação (ADR-0102).
+        AlespPlenario.fetch(ctx, coleta, INICIO_COBERTURA.getYear());
+
         Set<String> desde2022 = propositurasDesde2022(ctx);
         if (!desde2022.isEmpty()) {
             coleta.obterDerivado(DADOS + "/tramitacao.xml", ARQ_ANDAMENTOS, XML, semanal,
@@ -182,7 +185,11 @@ public final class Alesp implements Fonte {
         final List<Voto> votos = new ArrayList<>();
         final List<Proposicao> proposicoes = new ArrayList<>();
         final List<Evento> eventos = new ArrayList<>();
+        /** Por ano, as votações nominais de plenário e os votos registrados nelas. */
         final Map<String, int[]> participacao = new TreeMap<>();
+        final Map<String, Map<String, Integer>> porTipo = new TreeMap<>();
+        /** Por ano, a lista de votações do plenário de que a participação sai. */
+        final Map<String, Prov> provParticipacao = new TreeMap<>();
         final Map<String, List<FonteUsada>> fontes = new LinkedHashMap<>();
     }
 
@@ -202,6 +209,8 @@ public final class Alesp implements Fonte {
 
         JsonNode listaTodos = Json.ler(Coleta.caminho(ctx, arqTodos));
         Map<String, Acumulado> acumulados = new LinkedHashMap<>();
+        // Os relatórios de votação do plenário trazem só o nome: o índice liga o nome à matrícula.
+        Map<String, String> matriculaPorNome = new HashMap<>();
         List<Pessoa> pessoas = new ArrayList<>();
 
         for (JsonNode p : listaTodos) {
@@ -221,6 +230,10 @@ public final class Alesp implements Fonte {
                     ? Json.ler(Coleta.caminho(ctx, arqDet)) : p;
 
             String nome = primeiro(Json.texto(det, "txNomeParlamentar"), Json.texto(p, "txNomeParlamentar"));
+            for (String grafia : new String[] {Json.texto(det, "txNomeParlamentar"), Json.texto(p, "txNomeParlamentar"),
+                    Json.texto(p, "txNomePlenario")}) {
+                AlespPlenario.indexar(matriculaPorNome, grafia, matricula);
+            }
             String partido = primeiro(Json.texto(det, "txPartido"), Json.texto(p, "txPartido"));
             boolean emExercicio = det.path("isEmExercicio").asBoolean(false);
             String situacao = emExercicio ? "Exercício" : "Fim de mandato";
@@ -260,6 +273,9 @@ public final class Alesp implements Fonte {
             votacoesDoPortal(ctx, acumulados);
         }
 
+        // Votações nominais do plenário, pelos relatórios do painel (ADR-0102). Só elas contam na participação.
+        AlespPlenario.votosDoPlenario(ctx, acumulados, matriculaPorNome, INICIO_COBERTURA.getYear());
+
         if (noCache(ctx, ARQ_PROPOSITURAS) && noCache(ctx, ARQ_AUTORES)) {
             proposicoesDoPortal(ctx, acumulados);
         }
@@ -280,13 +296,8 @@ public final class Alesp implements Fonte {
             Acumulado ac = e.getValue();
             // Cada registro acrescentava a mesma fonte de novo: fica uma vez por bloco.
             ac.fontes.replaceAll((bloco, lista) -> List.copyOf(new LinkedHashSet<>(lista)));
-            // A participação sai dos mesmos votos: cita o arquivo de votações, com a data de captura dele.
-            List<FonteUsada> deVotos = ac.fontes.getOrDefault("votos", List.of());
-            List<Participacao> part = participacao(ac.participacao, deVotos.isEmpty() ? null
-                    : new Prov(deVotos.getFirst().fonteId(), deVotos.getFirst().urlOrigem(), deVotos.getFirst().capturadoEm()));
-            if (!part.isEmpty() && !deVotos.isEmpty()) {
-                ac.fontes.put("participacao_votacoes", deVotos);
-            }
+            // A participação sai dos votos de plenário e cita, em cada ano, a lista de votações do ano.
+            List<Participacao> part = participacao(ac.participacao, ac.porTipo, ac.provParticipacao);
             Blocos blocos = new Blocos(ac.mandatos, part, ac.votos, ac.despesas, ac.proposicoes, ac.eventos, ac.orgaos, ac.fontes);
             Json.gravar(pastaBlocos.resolve(matricula + ".json"), Json.SAIDA.valueToTree(blocos));
         }
@@ -542,9 +553,6 @@ public final class Alesp implements Fonte {
                     proposicao != null ? proposicao : "Documento " + (processo == null ? "s/n" : processo),
                     texto, votoPadrao(texto), null, null, null, null, prov));
             ac.fontes.computeIfAbsent("votos", k -> new ArrayList<>()).add(fonteUsada);
-            int[] cont = ac.participacao.computeIfAbsent(data.substring(0, 4), k -> new int[2]);
-            cont[0]++;
-            cont[1]++;
         });
         for (Acumulado ac : acumulados.values()) {
             ac.votos.sort(Comparator.comparing(Voto::data).reversed());
@@ -774,15 +782,14 @@ public final class Alesp implements Fonte {
         }
     }
 
-    static List<Participacao> participacao(Map<String, int[]> contagens, Prov prov) {
-        if (prov == null) {
-            return List.of();
-        }
+    static List<Participacao> participacao(Map<String, int[]> contagens, Map<String, Map<String, Integer>> porTipo,
+                                           Map<String, Prov> provPorAno) {
         List<Participacao> lista = new ArrayList<>();
         contagens.forEach((ano, valores) -> {
-            int total = valores[0];
-            int votou = valores[1];
-            lista.add(new Participacao(ano, total, votou, total - votou, Map.of(), prov));
+            if (provPorAno.containsKey(ano)) {
+                lista.add(new Participacao(ano, valores[0], valores[1], valores[0] - valores[1], porTipo.getOrDefault(ano, Map.of()),
+                        provPorAno.get(ano)));
+            }
         });
         lista.sort(Comparator.comparing(Participacao::periodo).reversed());
         return lista;
