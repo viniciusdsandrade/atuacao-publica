@@ -72,7 +72,7 @@ public final class Alesp implements Fonte {
     public static final String DADOS = "https://www3.al.sp.gov.br/repositorio/dados-abertos/output/xml";
     public static final String SITE = "https://www.al.sp.gov.br";
 
-    static final String ARQ_REUNIOES = "dados-abertos/reunioes-comissoes.xml.gz";
+    static final int MAX_PAGINAS_REUNIOES = 10;
     static final String ARQ_VOTACOES = "dados-abertos/votacoes-comissoes.xml.gz";
     static final String ARQ_DESPESAS = "dados-abertos/despesas.xml.gz";
     static final String ARQ_PROPOSITURAS = "dados-abertos/proposituras.xml.gz";
@@ -100,12 +100,24 @@ public final class Alesp implements Fonte {
     public void fetch(Contexto ctx, Coleta coleta) throws Exception {
         coleta.obter(API + "/parlamentar-portal/todos", "parlamentares-todos.json", "application/json", Politica.SEMANAL);
         coleta.obter(API + "/colegiado-ocupacao/todos", "colegiado-ocupacoes.json", "application/json", Politica.SEMANAL);
-        // Os cinco arquivos se cruzam pelos identificadores (reunião, processo): renovam no mesmo dia da semana.
-        // Juntos, somam 477 MB. O cache guarda o recorte usado de cada um, compactado. O recorte que não acha nenhum
+        // Os quatro arquivos e as reuniões se cruzam pelos identificadores (reunião, processo): ficam na mesma pasta do
+        // cache e renovam no mesmo dia da semana.
+        // Os arquivos somam 475 MB. O cache guarda o recorte usado de cada um, compactado. O recorte que não acha nenhum
         // registro falha e deixa a cópia anterior: é o que acontece se a fonte trocar de novo o nome dos elementos.
         Politica semanal = Politica.SEMANAL_EM_LISTA;
-        coleta.obterDerivado(DADOS + "/reunioes-comissoes.xml", ARQ_REUNIOES, XML, semanal, (baixado, destino) ->
-                Xml.recortar(baixado, destino, "reunioesComissao", "reuniaoComissao", reuniao -> reuniao));
+        // Reuniões de comissão, por ano, pela API: ela dá a data e a hora locais. O arquivo de reuniões do portal de
+        // dados abertos dá o instante em UTC, sem o fuso, e a reunião da noite sairia com o dia seguinte.
+        for (int ano = INICIO_COBERTURA.getYear(); ano <= ctx.hoje().getYear(); ano++) {
+            Politica politica = Politica.porAnoSemanalEmLista(ano, ctx.hoje());
+            for (int pagina = 0; pagina < MAX_PAGINAS_REUNIOES; pagina++) {
+                Coleta.Arquivo arq = coleta.obterOpcional(API + "/colegiado/reunioes?ano=" + ano + "&page=" + pagina + "&size=500",
+                        arquivoDasReunioes(ano, pagina), "application/json", politica);
+                if (arq == null || !Files.exists(Coleta.caminho(ctx, arq))
+                        || Json.ler(Coleta.caminho(ctx, arq)).path("last").asBoolean(true)) {
+                    break;
+                }
+            }
+        }
         coleta.obterDerivado(DADOS + "/votacoes-comissoes.xml", ARQ_VOTACOES, XML, semanal, (baixado, destino) ->
                 Xml.recortar(baixado, destino, "reunioesVotacao", "reuniaoVotacao", voto -> voto));
         coleta.obterDerivado(DADOS + "/despesas.xml", ARQ_DESPESAS, XML, semanal, (baixado, destino) ->
@@ -259,7 +271,7 @@ public final class Alesp implements Fonte {
         // Comissões permanentes e órgãos
         processarColegiados(ctx, acumulados);
 
-        if (noCache(ctx, ARQ_VOTACOES) && noCache(ctx, ARQ_REUNIOES)) {
+        if (noCache(ctx, ARQ_VOTACOES) && temReunioes(ctx)) {
             votacoesDoPortal(ctx, acumulados);
         } else {
             // No formato antigo, o voto traz o identificador interno do deputado: deputados.xml liga à matrícula.
@@ -343,6 +355,19 @@ public final class Alesp implements Fonte {
             }
         }
         ac.mandatos.sort(Comparator.comparing(Mandato::inicio));
+    }
+
+    static String arquivoDasReunioes(int ano, int pagina) {
+        return "dados-abertos/reunioes-" + ano + "-" + pagina + ".json";
+    }
+
+    private static boolean temReunioes(Contexto ctx) {
+        for (int ano = INICIO_COBERTURA.getYear(); ano <= ctx.hoje().getYear(); ano++) {
+            if (noCache(ctx, arquivoDasReunioes(ano, 0))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean noCache(Contexto ctx, String caminho) {
@@ -429,13 +454,7 @@ public final class Alesp implements Fonte {
     }
 
     static void votacoesDoPortal(Contexto ctx, Map<String, Acumulado> acumulados) throws IOException {
-        Map<String, String> diaDaReuniao = new HashMap<>();
-        Xml.paraCada(Coleta.caminho(ctx, Coleta.metadados(ctx, "alesp", ARQ_REUNIOES)), "reuniaoComissao", r -> {
-            String dia = dia(r.get("data"));
-            if (dia != null && r.get("idReuniao") != null) {
-                diaDaReuniao.put(r.get("idReuniao"), dia);
-            }
-        });
+        Map<String, String> diaDaReuniao = diasDasReunioes(ctx);
 
         // Identificação da propositura votada ("PL 869/2026"). Sem o arquivo de proposituras, fica o número do documento.
         Map<String, String> identificacao = new HashMap<>();
@@ -483,12 +502,25 @@ public final class Alesp implements Fonte {
         }
     }
 
-    /**
-     * Dia de um instante da fonte ("2026-11-24T17:00:00.000+00:00"). O portal dá o instante em UTC e não declara o fuso
-     * da reunião: fica o dia do instante. A reunião que começa às 21h ou depois sai com o dia seguinte (ADR-0094).
-     */
-    static String dia(String instante) {
-        return instante != null && instante.matches("\\d{4}-\\d{2}-\\d{2}.*") ? instante.substring(0, 10) : null;
+    /** Dia de cada reunião de comissão, pela data e hora locais que a API dá em dtReuniao ("2022-12-20T22:40"). */
+    static Map<String, String> diasDasReunioes(Contexto ctx) {
+        Map<String, String> dias = new HashMap<>();
+        for (int ano = INICIO_COBERTURA.getYear(); ano <= ctx.hoje().getYear(); ano++) {
+            for (int pagina = 0; pagina < MAX_PAGINAS_REUNIOES; pagina++) {
+                Coleta.Arquivo arq = Coleta.metadados(ctx, "alesp", arquivoDasReunioes(ano, pagina));
+                if (arq == null || !Files.exists(Coleta.caminho(ctx, arq))) {
+                    break;
+                }
+                for (JsonNode reuniao : Json.ler(Coleta.caminho(ctx, arq)).path("content")) {
+                    String id = Json.texto(reuniao, "idReuniao");
+                    String data = Json.texto(reuniao, "dtReuniao");
+                    if (id != null && data != null && data.matches("\\d{4}-\\d{2}-\\d{2}.*")) {
+                        dias.put(id, data.substring(0, 10));
+                    }
+                }
+            }
+        }
+        return dias;
     }
 
     /**

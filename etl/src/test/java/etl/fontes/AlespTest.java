@@ -280,11 +280,10 @@ class AlespTest {
 
     @Test
     void votoDoPortalLigaPelaMatriculaEDataPelaReuniao(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tempDir) throws Exception {
-        etl.Contexto ctx = new etl.Contexto(tempDir, tempDir.resolve("data"), null, null, Instant.now(), null);
-        noCache(ctx, Alesp.ARQ_REUNIOES, "<reunioesComissao>"
-                + "<reuniaoComissao><situacao>Realizada</situacao><data>2026-10-27T17:30:00.000+00:00</data><idReuniao>1100000038</idReuniao></reuniaoComissao>"
-                + "<reuniaoComissao><situacao>Realizada</situacao><data>2021-12-07T17:00:00.000+00:00</data><idReuniao>9000</idReuniao></reuniaoComissao>"
-                + "</reunioesComissao>");
+        etl.Contexto ctx = new etl.Contexto(tempDir, tempDir.resolve("data"), null, null, Instant.parse("2026-11-28T12:00:00Z"), null);
+        // A reunião começou às 22h50 de 2026-10-27. No arquivo do portal de dados abertos, o instante em UTC já é do dia 28.
+        noCache(ctx, Alesp.arquivoDasReunioes(2026, 0), "{\"content\":[{\"idReuniao\":1100000038,\"dtReuniao\":\"2026-10-27T22:50\"}],\"last\":true}");
+        noCache(ctx, Alesp.arquivoDasReunioes(2022, 0), "{\"content\":[{\"idReuniao\":9000,\"dtReuniao\":\"2021-12-07T14:00\"}],\"last\":true}");
         String voto = "<reuniaoVotacao><idReuniao>1100000038</idReuniao><idComissao>12447</idComissao><idProcesso>1100004533</idProcesso>"
                 + "<idDeputado>300608</idDeputado><deputado>Alex Madureira</deputado><voto>Favorável ao voto do relator</voto></reuniaoVotacao>";
         // O arquivo oficial repete o mesmo voto em registros iguais.
@@ -301,16 +300,9 @@ class AlespTest {
         assertEquals(1, votos.size(), "voto repetido entra uma vez; o de 2021 e o de outra matrícula ficam fora");
         assertEquals("comissao-1100000038-1100004533", votos.getFirst().votacaoId());
         assertEquals("Documento 1100004533", votos.getFirst().proposicao(), "sem o arquivo de proposituras, fica o número");
-        assertEquals("2026-10-27", votos.getFirst().data());
+        assertEquals("2026-10-27", votos.getFirst().data(), "a data é a do dia local da reunião");
         assertEquals("Favorável", votos.getFirst().voto());
         assertEquals(1, acumulados.get("300608").participacao.get("2026")[0]);
-    }
-
-    @Test
-    void diaDaReuniaoEODoInstanteDaFonte() {
-        assertEquals("2026-11-24", Alesp.dia("2026-11-24T17:00:00.000+00:00"));
-        assertNull(Alesp.dia("24/11/2026"));
-        assertNull(Alesp.dia(null));
     }
 
     @Test
@@ -339,9 +331,8 @@ class AlespTest {
 
     @Test
     void votoDoPortalIdentificaAProposituraMesmoAnteriorA2022(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tempDir) throws Exception {
-        etl.Contexto ctx = new etl.Contexto(tempDir, tempDir.resolve("data"), null, null, Instant.now(), null);
-        noCache(ctx, Alesp.ARQ_REUNIOES, "<reunioesComissao><reuniaoComissao><data>2026-10-27T17:30:00.000+00:00</data>"
-                + "<idReuniao>1100000038</idReuniao></reuniaoComissao></reunioesComissao>");
+        etl.Contexto ctx = new etl.Contexto(tempDir, tempDir.resolve("data"), null, null, Instant.parse("2026-11-28T12:00:00Z"), null);
+        noCache(ctx, Alesp.arquivoDasReunioes(2026, 0), "{\"content\":[{\"idReuniao\":1100000038,\"dtReuniao\":\"2026-10-27T14:30\"}],\"last\":true}");
         noCache(ctx, Alesp.ARQ_VOTACOES, "<reunioesVotacao><reuniaoVotacao><idReuniao>1100000038</idReuniao><idProcesso>777</idProcesso>"
                 + "<idDeputado>300608</idDeputado><voto>Contrário ao projeto</voto></reuniaoVotacao></reunioesVotacao>");
         // O recorte do cache guarda a identificação do projeto antigo, sem a ementa.
