@@ -1591,7 +1591,7 @@
   formato: XML
   autenticacao: nenhuma
   licenca: Creative Commons Attribution (rodapé do portal de dados abertos, sem versão)
-  limitacoes: "proposituras.xml (144 MB) e autores.xml (75 MB), gerados todo dia. A documentação da fonte não explica os campos tipoAutor e tipoAutoria de autores.xml (ADR-0094)."
+  limitacoes: "proposituras.xml (144 MB), autores.xml (75 MB) e tramitacao.xml (603 MB), gerados todo dia. A situação é o texto do último andamento, sem a data. A documentação da fonte não explica os campos tipoAutor e tipoAutoria de autores.xml (ADR-0094 e ADR-0100)."
   status: validado com limitação
   validado_em: 2026-11-28
 

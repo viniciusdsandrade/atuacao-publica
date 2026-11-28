@@ -80,6 +80,11 @@ public final class Alesp implements Fonte {
     static final String ARQ_DESPESAS = "dados-abertos/despesas.xml.gz";
     static final String ARQ_PROPOSITURAS = "dados-abertos/proposituras.xml.gz";
     static final String ARQ_AUTORES = "dados-abertos/autores.xml.gz";
+    static final String ARQ_ANDAMENTOS = "dados-abertos/ultimo-andamento.json.gz";
+    /** Avisos do sistema na tramitação. Não são andamento e não contam como o último. */
+    private static final List<String> AVISOS_DA_TRAMITACAO = List.of("Esta propositura tramita exclusivamente no Alesp Sem Papel",
+            "O presente processo foi convertido para o formato digital");
+    static final int MAX_SITUACAO = 300;
     private static final String XML = "application/xml";
 
     private static final int LEGISLATURA_19 = 19;
@@ -105,8 +110,8 @@ public final class Alesp implements Fonte {
         coleta.obter(API + "/colegiado-ocupacao/todos", "colegiado-ocupacoes.json", "application/json", Politica.SEMANAL);
         // Os arquivos do portal e as reuniões se cruzam pelos identificadores (reunião, processo): ficam na mesma pasta do
         // cache e renovam no mesmo dia da semana.
-        // Os arquivos somam 483 MB. O cache guarda o recorte usado de cada um, compactado. O recorte que não acha nenhum
-        // registro falha e deixa a cópia anterior: é o que acontece se a fonte trocar de novo o nome dos elementos.
+        // Sem a tramitação, os arquivos somam 483 MB. O cache guarda o recorte usado de cada um, compactado. O recorte que
+        // não acha nenhum registro falha e deixa a cópia anterior: é o que acontece se a fonte trocar de novo o nome dos elementos.
         Politica semanal = Politica.SEMANAL_EM_LISTA;
         // Reuniões de comissão, por ano, pela API: ela dá a data e a hora locais. O arquivo de reuniões do portal de
         // dados abertos dá o instante em UTC, sem o fuso, e a reunião da noite sairia com o dia seguinte.
@@ -147,6 +152,15 @@ public final class Alesp implements Fonte {
                     }
                 }
             }
+        }
+
+        // Tramitação: 603 MB, com todos os andamentos da base. O cache guarda só o último andamento de cada propositura
+        // de 2022 em diante. Sem o arquivo de proposituras no cache, não há como saber quais são, e o arquivo não é pedido.
+        // É o maior arquivo e fica por último: se demorar, não toma o orçamento dos demais.
+        Set<String> desde2022 = propositurasDesde2022(ctx);
+        if (!desde2022.isEmpty()) {
+            coleta.obterDerivado(DADOS + "/tramitacao.xml", ARQ_ANDAMENTOS, XML, semanal,
+                    (baixado, destino) -> ultimosAndamentos(baixado, destino, desde2022));
         }
     }
 
@@ -432,6 +446,74 @@ public final class Alesp implements Fonte {
         return fica;
     }
 
+    /** Identificadores das proposituras de 2022 em diante, pelo arquivo de proposituras do cache. Sem o arquivo, vazio. */
+    static Set<String> propositurasDesde2022(Contexto ctx) throws IOException {
+        Set<String> ids = new HashSet<>();
+        if (noCache(ctx, ARQ_PROPOSITURAS)) {
+            Xml.paraCada(Coleta.caminho(ctx, Coleta.metadados(ctx, "alesp", ARQ_PROPOSITURAS)), "propositura", p -> {
+                Integer ano = inteiro(p.get("anoLegislativo"));
+                if (ano != null && ano >= INICIO_COBERTURA.getYear() && p.get("idDocumento") != null) {
+                    ids.add(p.get("idDocumento"));
+                }
+            });
+        }
+        return ids;
+    }
+
+    /**
+     * Recorte de tramitacao.xml para o cache: o último andamento de cada propositura pedida, pelo número de ordem.
+     * O texto já sai pronto para a situação. Sem nenhum andamento, a derivação falha e a cópia anterior fica.
+     */
+    static void ultimosAndamentos(Path baixado, Path destino, Set<String> proposituras) throws IOException {
+        Map<String, Integer> ordem = new HashMap<>();
+        Map<String, String> ultimo = new TreeMap<>();
+        Xml.paraCada(baixado, "tramitacao", t -> {
+            String id = t.get("idProcesso");
+            if (id == null || !proposituras.contains(id)) {
+                return;
+            }
+            String texto = situacao(t.get("descricao"));
+            if (texto == null || aviso(texto)) {
+                return;
+            }
+            Integer n = inteiro(t.get("nrOrdem"));
+            if (!ordem.containsKey(id) || (n != null && n >= ordem.get(id))) {
+                ordem.put(id, n == null ? 0 : n);
+                ultimo.put(id, texto);
+            }
+        });
+        if (ultimo.isEmpty()) {
+            throw new IOException("nenhum andamento no recorte da tramitação: arquivo vazio ou em outro formato");
+        }
+        Json.gravarGz(destino, ultimo);
+    }
+
+    private static boolean aviso(String texto) {
+        for (String inicio : AVISOS_DA_TRAMITACAO) {
+            if (texto.startsWith(inicio)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Texto do andamento para a situação da proposição: numa linha, sem CPF, telefone ou e-mail, com até MAX_SITUACAO
+     * caracteres. O texto mais longo é cortado numa palavra e termina em reticências.
+     */
+    static String situacao(String descricao) {
+        String limpo = Guarda.sanitizar(descricao);
+        if (limpo == null) {
+            return null;
+        }
+        limpo = limpo.replaceAll("\\s+", " ").strip();
+        if (limpo.length() <= MAX_SITUACAO) {
+            return limpo;
+        }
+        int corte = limpo.lastIndexOf(' ', MAX_SITUACAO);
+        return limpo.substring(0, corte > 0 ? corte : MAX_SITUACAO).strip() + "…";
+    }
+
     static void despesasDoPortal(Contexto ctx, Map<String, Acumulado> acumulados) throws IOException {
         Coleta.Arquivo arq = Coleta.metadados(ctx, "alesp", ARQ_DESPESAS);
         Prov prov = Prov.de(FONTE_DESPESAS, DADOS + "/despesas.xml", arq);
@@ -611,11 +693,19 @@ public final class Alesp implements Fonte {
             }
         });
 
+        // Situação: o último andamento da tramitação. Sem ele no cache, a proposição sai como "Apresentada".
+        Coleta.Arquivo arqAndamentos = noCache(ctx, ARQ_ANDAMENTOS) ? Coleta.metadados(ctx, "alesp", ARQ_ANDAMENTOS) : null;
+        JsonNode andamentos = arqAndamentos == null ? Json.SAIDA.createObjectNode() : Json.ler(Coleta.caminho(ctx, arqAndamentos));
+
         Prov prov = Prov.de(FONTE_PROPOSITURAS, DADOS + "/proposituras.xml", arqProps);
+        // O bloco cita os três arquivos de que sai: o das proposituras, o dos autores e, com andamento, o da tramitação.
         FonteUsada fonteUsada = FonteUsada.de(FONTE_PROPOSITURAS, arqProps);
+        FonteUsada fonteAutores = FonteUsada.de(FONTE_PROPOSITURAS, arqAutores);
+        FonteUsada fonteAndamentos = arqAndamentos == null ? null : FonteUsada.de(FONTE_PROPOSITURAS, arqAndamentos);
         Set<String> lidos = new HashSet<>();
         Xml.paraCada(Coleta.caminho(ctx, arqProps), "propositura", p -> {
-            Proposicao prop = proposicao(p, prov);
+            String andamento = Json.texto(andamentos, p.getOrDefault("idDocumento", ""));
+            Proposicao prop = proposicao(p, andamento, prov);
             Set<String> matriculas = prop == null ? null : matriculasPorDocumento.get(prop.idFonte());
             if (matriculas == null || !lidos.add(prop.idFonte())) {
                 return;
@@ -623,7 +713,12 @@ public final class Alesp implements Fonte {
             for (String matricula : matriculas) {
                 Acumulado ac = acumulados.get(matricula);
                 ac.proposicoes.add(prop);
-                ac.fontes.computeIfAbsent("proposicoes", k -> new ArrayList<>()).add(fonteUsada);
+                List<FonteUsada> usadas = ac.fontes.computeIfAbsent("proposicoes", k -> new ArrayList<>());
+                usadas.add(fonteUsada);
+                usadas.add(fonteAutores);
+                if (andamento != null) {
+                    usadas.add(fonteAndamentos);
+                }
             }
         });
         for (Acumulado ac : acumulados.values()) {
@@ -639,8 +734,11 @@ public final class Alesp implements Fonte {
         return numero == null || ano == null || "PROP".equals(nat.sigla()) ? null : nat.sigla() + " " + numero + "/" + ano;
     }
 
-    /** Propositura de 2022 em diante. A data de publicação vem em dd/mm/aaaa. */
-    static Proposicao proposicao(Map<String, String> p, Prov prov) {
+    /**
+     * Propositura de 2022 em diante. A data de publicação vem em dd/mm/aaaa. A situação é o último andamento da tramitação;
+     * sem andamento, "Apresentada".
+     */
+    static Proposicao proposicao(Map<String, String> p, String ultimoAndamento, Prov prov) {
         String id = Texto.vazioParaNulo(p.get("idDocumento"));
         Integer ano = inteiro(p.get("anoLegislativo"));
         if (id == null || ano == null || ano < INICIO_COBERTURA.getYear()) {
@@ -649,7 +747,8 @@ public final class Alesp implements Fonte {
         Integer numero = inteiro(p.get("nroLegislativo"));
         TipoNatureza nat = natureza(p.get("idNatureza"));
         String identificacao = numero != null ? nat.sigla() + " " + numero + "/" + ano : nat.nome() + " " + id;
-        return new Proposicao(id, nat.nome(), numero, ano, identificacao, Guarda.semCpf(p.get("ementa")), "Apresentada", null,
+        return new Proposicao(id, nat.nome(), numero, ano, identificacao, Guarda.semCpf(p.get("ementa")),
+                ultimoAndamento == null ? "Apresentada" : ultimoAndamento, null,
                 Texto.dataBr(p.get("dtPublicacao")), null, true, SITE + "/propositura/" + id, prov);
     }
 

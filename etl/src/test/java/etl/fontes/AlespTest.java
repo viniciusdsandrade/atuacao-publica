@@ -326,6 +326,7 @@ class AlespTest {
         assertEquals(1, acumulados.get("300630").proposicoes.size());
         assertEquals("PL 869/2026", acumulados.get("300630").proposicoes.getFirst().identificacao());
         assertEquals("2026-11-30", acumulados.get("300630").proposicoes.getFirst().dataApresentacao());
+        assertEquals("Apresentada", acumulados.get("300630").proposicoes.getFirst().situacao(), "sem a tramitação no cache");
         assertEquals(0, acumulados.get("300631").proposicoes.size(), "apoiador não é autor");
     }
 
@@ -378,6 +379,39 @@ class AlespTest {
         assertEquals("Comissão de Finanças, Orçamento e Planejamento; Comissão de Educação e Cultura", eventos.getFirst().orgao());
         assertEquals("registrada", eventos.getFirst().presenca());
         assertEquals("Realizada", eventos.getFirst().situacao());
+    }
+
+    @Test
+    void situacaoEOUltimoAndamentoQueNaoEAviso(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tempDir) throws Exception {
+        java.nio.file.Path tramitacao = tempDir.resolve("tramitacao.xml");
+        java.nio.file.Files.writeString(tramitacao, "<tramitacoes>"
+                + "<tramitacao><idProcesso>5001</idProcesso><descricao>Publicado no Diário da Assembleia</descricao><nrOrdem>1</nrOrdem></tramitacao>"
+                + "<tramitacao><idProcesso>5001</idProcesso><descricao>Publicada a Lei nº 18.300, de 10/03/2026</descricao><nrOrdem>12</nrOrdem></tramitacao>"
+                + "<tramitacao><idProcesso>5001</idProcesso><descricao>Entrada na Comissão de Saúde</descricao><nrOrdem>3</nrOrdem></tramitacao>"
+                // O aviso do sistema vem por último na lista e não é andamento.
+                + "<tramitacao><idProcesso>5002</idProcesso><descricao>Publicado no Diário da Assembleia</descricao><nrOrdem>1</nrOrdem></tramitacao>"
+                + "<tramitacao><idProcesso>5002</idProcesso><descricao>Esta propositura tramita exclusivamente no Alesp Sem Papel. Acesse a íntegra.</descricao><nrOrdem>2</nrOrdem></tramitacao>"
+                + "<tramitacao><idProcesso>9999</idProcesso><descricao>Arquivo - Arquivado</descricao><nrOrdem>4</nrOrdem></tramitacao>"
+                + "</tramitacoes>");
+        java.nio.file.Path destino = tempDir.resolve("ultimo-andamento.json.gz");
+
+        Alesp.ultimosAndamentos(tramitacao, destino, java.util.Set.of("5001", "5002"));
+
+        var andamentos = etl.Json.ler(destino);
+        assertEquals("Publicada a Lei nº 18.300, de 10/03/2026", andamentos.get("5001").stringValue());
+        assertEquals("Publicado no Diário da Assembleia", andamentos.get("5002").stringValue());
+        assertFalse(andamentos.has("9999"), "processo que não é propositura da cobertura fica fora do cache");
+        assertEquals("Publicada a Lei nº 18.300, de 10/03/2026",
+                Alesp.proposicao(Map.of("idDocumento", "5001", "anoLegislativo", "2026", "idNatureza", "1", "nroLegislativo", "7"),
+                        andamentos.get("5001").stringValue(), PROV).situacao());
+    }
+
+    @Test
+    void situacaoSaiNumaLinhaSemCpfECortadaNaPalavra() {
+        assertEquals("Publicado o Ofício do Processo , com a resposta", Alesp.situacao("Publicado o Ofício do Processo 123.456.789-01,\n com a resposta"));
+        String longa = Alesp.situacao("Publicado o Despacho de Arquivamento " + "palavra ".repeat(60));
+        assertEquals(true, longa.length() <= Alesp.MAX_SITUACAO + 1 && longa.endsWith("palavra…"));
+        assertNull(Alesp.situacao("   "));
     }
 
     /** Grava o arquivo no cache bruto da ALESP, com gzip quando o caminho termina em .gz, e o meta ao lado. */
