@@ -340,6 +340,20 @@ Não validado com snapshot:
 - PB: Diário do Poder Legislativo nº 9.107, de 2026-04-02 (`https://www.al.pb.leg.br/wp-content/uploads/2026/04/DPL-02.04.2026.pdf`).
 - MG: o Jornal Minas Gerais só entrega as edições por uma API com token. Não há URL estável de publicação.
 
+### Sucessão de 2022 em São Paulo e no Rio Grande do Sul (ADR-0097)
+
+Validação em 2026-11-28: as páginas citadas responderam 200, e cada trecho citado foi conferido no snapshot e na página atual.
+
+| id | Fonte | Nível | Formato | Status | Validado em |
+|---|---|---|---|---|---|
+| `alesp-noticias` | Notícias da Alesp (`https://www.al.sp.gov.br/noticia/`) | T0 | HTML | validado | 2026-11-28 |
+| `alrs-portal` | Portal da Assembleia do Rio Grande do Sul (`https://ww4.al.rs.gov.br/`) | T0 | HTML | validado | 2026-11-28 |
+
+- São Paulo: notícia de 2022-04-01 (`https://www.al.sp.gov.br/noticia/?id=436383`), com snapshot de 2022-04-08.
+- Rio Grande do Sul: notícia de 2022-03-31 (`https://ww4.al.rs.gov.br/noticia/327906`). O snapshot, de 2022-08-02, é da mesma matéria no endereço anterior do portal (`https://www.al.rs.gov.br/eleicoes/DetalheAgencia/tabid/789/IdMateria/327906/Default.aspx`), que hoje responde 500.
+- Assinatura dos decretos de São Paulo nos dias da troca: `https://www.al.sp.gov.br/repositorio/legislacao/decreto/2022/decreto-66622-31.03.2022.html` (João Doria) e `.../decreto-66625-01.04.2022.html` (Rodrigo Garcia).
+- Não validado com snapshot: a notícia do governo paulista (`www.saopaulo.sp.gov.br/spnoticias/`), que recusa cliente automatizado, e o endereço atual da notícia gaúcha.
+
 ## Piloto municipal
 
 Prefeitura e câmara de vereadores de Campinas (SP), código IBGE 3509502.

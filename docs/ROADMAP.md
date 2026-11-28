@@ -699,6 +699,8 @@ Feito em 2026-11-21.
 | AM | Saída do governador e do vice em 2026-04-04, pelo expediente do Diário Oficial do Estado (com snapshot); o dia vem do diário da Aleam, sem snapshot | concluída |
 | AM, governo em exercício | Roberto Cidade, presidente da Assembleia, como governador desde 2026-04-05 (ADR-0086); 27 governos com governador em exercício | concluída |
 | MT | Data da saída do titular: a posse do sucessor, 2026-03-31, pela ALMT; o IOMAT (sem snapshot) diz efeito em 2026-04-01 | concluída |
+| SP, sucessão de 2022 | João Doria até 2022-04-01 e Rodrigo Garcia de 2022-04-01 a 2023-01-01, pela notícia da Alesp (ADR-0097) | concluída |
+| RS, sucessão de 2022 | Eduardo Leite até 2022-03-31 e Ranolfo Vieira Júnior de 2022-03-31 a 2023-01-01, pela notícia da Assembleia (ADR-0097) | concluída |
 
 Verificação em 2026-11-21:
 
@@ -708,6 +710,15 @@ Verificação em 2026-11-21:
   - Com `ETL_AGORA=2026-11-21`, os sete vices saem como governador em exercício, e 26 governos têm governador em exercício. No AM, governador e vice saem fora de exercício desde 2026-04-04; 19 vices seguem em exercício.
   - Com `ETL_AGORA=2027-01-07`, Mailza Gomes, Daniel Vilela, Otaviano Pivetta e Lucas Ribeiro saem com o mandato vigente da eleição de 2026. Ricardo Ferraço, Mateus Simões e Hana Ghassan saem com o mandato encerrado em 2027-01-06.
 - Uma primeira versão tirava de exercício, em 2027, o vice eleito governador em 2026: a correção da sucessão mudava o papel principal do mesmo cargo. O ensaio em 2027-01-07 achou o erro.
+
+Verificação em 2026-11-28 (ADR-0097, sucessão de 2022):
+
+- Os atos de São Paulo de 2022 saíam todos no perfil de João Doria, e a despesa gaúcha de 2022, toda no de Eduardo Leite.
+- Decretos de São Paulo conferidos no repositório de legislação da Alesp: os de 2022-03-31 trazem a assinatura de João Doria, e os de 2022-04-01, a de Rodrigo Garcia.
+- `normalize contrib`: 31 registros manuais e 51 regras de mandato válidos. As 62 URLs de `contrib` responderam. Cada trecho citado foi conferido no snapshot e na página atual.
+- Ensaio de `publish`: 3.004 perfis, sem rejeição nova. João Doria sai com 236 atos, até 2022-03-31; Rodrigo Garcia, com 904, de 2022-04-01 a 2022-12-30.
+- No mesmo ensaio, Eduardo Leite segue com o mandato vigente e 43 meses de despesa; Ranolfo Vieira Júnior sai com 9 meses, de março a dezembro de 2022.
+- Não levantado: os outros estados com troca de governador em 2022. Nenhum tem bloco do Executivo de 2022 no site.
 
 ## Executivo de Minas Gerais (ADR-0075)
 
