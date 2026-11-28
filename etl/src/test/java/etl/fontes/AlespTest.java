@@ -134,6 +134,11 @@ class AlespTest {
         assertEquals("Indicação", ind.nome());
         assertEquals("IND", ind.sigla());
 
+        // Nomes da tabela da fonte: a natureza 7 não é só de congratulações.
+        assertEquals("Requerimento", Alesp.natureza("7").nome());
+        assertEquals("REQ", Alesp.natureza("7").sigla());
+        assertEquals("Proposta de Emenda à Constituição", Alesp.natureza("5").nome());
+
         var desconhecida = Alesp.natureza("999");
         assertEquals("Proposição", desconhecida.nome());
         assertEquals("PROP", desconhecida.sigla());

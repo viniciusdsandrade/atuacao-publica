@@ -923,6 +923,7 @@ public final class Alesp implements Fonte {
     public record TipoNatureza(String nome, String sigla) {
     }
 
+    /** Natureza da propositura, com o nome da tabela da fonte (naturezas-documento.xml). A sigla é a do projeto. */
     public static TipoNatureza natureza(String idNat) {
         if (idNat == null) return new TipoNatureza("Proposição", "PROP");
         return switch (idNat.strip()) {
@@ -930,9 +931,10 @@ public final class Alesp implements Fonte {
             case "2" -> new TipoNatureza("Projeto de Lei Complementar", "PLC");
             case "3" -> new TipoNatureza("Projeto de Resolução", "PR");
             case "4" -> new TipoNatureza("Projeto de Decreto Legislativo", "PDL");
-            case "5" -> new TipoNatureza("Proposta de Emenda Constitucional", "PEC");
+            case "5" -> new TipoNatureza("Proposta de Emenda à Constituição", "PEC");
             case "6" -> new TipoNatureza("Moção", "MOC");
-            case "7" -> new TipoNatureza("Requerimento de Congratulações", "RCN");
+            // A natureza 7 reúne votos de congratulações, votos de pesar e comissões de representação.
+            case "7" -> new TipoNatureza("Requerimento", "REQ");
             case "8" -> new TipoNatureza("Requerimento de Informação", "RIC");
             case "9" -> new TipoNatureza("Indicação", "IND");
             case "1000000003" -> new TipoNatureza("Requerimento de Comissão", "REQ");
