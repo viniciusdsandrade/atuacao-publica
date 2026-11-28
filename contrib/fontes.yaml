@@ -963,6 +963,21 @@
   status: validado com limitação
   validado_em: 2026-11-23
 
+- id: ms-legislacao
+  nome: Governo do Estado de Mato Grosso do Sul, base de legislação estadual
+  orgao: Governo do Estado de Mato Grosso do Sul
+  esfera: estadual
+  ente: MS
+  categoria: dados
+  nivel_confianca: T0
+  url_base: https://aacpdappls.net.ms.gov.br/appls/legislacao/secoge/govato.nsf
+  formato: XML
+  autenticacao: nenhuma
+  licenca: null
+  limitacoes: "Visões por tipo de norma e ano, lidas em XML (ReadViewEntries). A base avisa que o texto é informativo e que vale o publicado no Diário Oficial."
+  status: validado
+  validado_em: 2026-11-28
+
 - id: pi-diario-oficial
   nome: Diário Oficial do Estado do Piauí
   orgao: Imprensa oficial do estado (PI)

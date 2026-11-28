@@ -43,6 +43,7 @@ import etl.fontes.ExecutivoBa;
 import etl.fontes.ExecutivoEs;
 import etl.fontes.ExecutivoGo;
 import etl.fontes.ExecutivoMg;
+import etl.fontes.ExecutivoMs;
 import etl.fontes.ExecutivoPe;
 import etl.fontes.ExecutivoSc;
 import etl.fontes.ExecutivoRs;
@@ -78,6 +79,7 @@ public final class Main {
         registrar(new ExecutivoBa());
         registrar(new ExecutivoPe());
         registrar(new ExecutivoSc());
+        registrar(new ExecutivoMs());
         registrar(new Almg());
         registrar(new Alep());
         registrar(new Alba());
@@ -110,8 +112,8 @@ public final class Main {
     }
 
     /** Fontes que rodam quando o comando não recebe fonte. contrib e fontes rodam só quando pedidas no fetch. */
-    private static final List<String> FETCH_PADRAO = List.of("camara", "senado", "tse", "executivo", "sapl", "tcesp", "cgu", "agenda", "alesp", "executivosp", "executivomg", "executivogo", "executivoes", "executivors", "executivoba", "executivope", "executivosc", "almg", "alep", "alba", "alerj", "alrs", "alece", "alesc", "alego", "ales", "alepa", "alepe", "cldf", "almt", "alems", "alpb", "aleam", "aleal", "alero", "alepi", "alrn", "aleto", "alese", "alema", "aleac", "alerr", "alap", "cmsp", "caraguatatuba", "paulinia");
-    private static final List<String> NORMALIZE_PADRAO = List.of("camara", "senado", "tse", "executivo", "contrib", "sapl", "tcesp", "cgu", "agenda", "alesp", "executivosp", "executivomg", "executivogo", "executivoes", "executivors", "executivoba", "executivope", "executivosc", "almg", "alep", "alba", "alerj", "alrs", "alece", "alesc", "alego", "ales", "alepa", "alepe", "cldf", "almt", "alems", "alpb", "aleam", "aleal", "alero", "alepi", "alrn", "aleto", "alese", "alema", "aleac", "alerr", "alap", "cmsp", "caraguatatuba", "paulinia");
+    private static final List<String> FETCH_PADRAO = List.of("camara", "senado", "tse", "executivo", "sapl", "tcesp", "cgu", "agenda", "alesp", "executivosp", "executivomg", "executivogo", "executivoes", "executivors", "executivoba", "executivope", "executivosc", "executivoms", "almg", "alep", "alba", "alerj", "alrs", "alece", "alesc", "alego", "ales", "alepa", "alepe", "cldf", "almt", "alems", "alpb", "aleam", "aleal", "alero", "alepi", "alrn", "aleto", "alese", "alema", "aleac", "alerr", "alap", "cmsp", "caraguatatuba", "paulinia");
+    private static final List<String> NORMALIZE_PADRAO = List.of("camara", "senado", "tse", "executivo", "contrib", "sapl", "tcesp", "cgu", "agenda", "alesp", "executivosp", "executivomg", "executivogo", "executivoes", "executivors", "executivoba", "executivope", "executivosc", "executivoms", "almg", "alep", "alba", "alerj", "alrs", "alece", "alesc", "alego", "ales", "alepa", "alepe", "cldf", "almt", "alems", "alpb", "aleam", "aleal", "alero", "alepi", "alrn", "aleto", "alese", "alema", "aleac", "alerr", "alap", "cmsp", "caraguatatuba", "paulinia");
 
     public static void main(String[] args) {
         // O validador de schema usa SLF4J sem provedor; o aviso de "no providers" não interessa aqui.
