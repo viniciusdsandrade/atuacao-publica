@@ -295,6 +295,7 @@ class AlespTest {
         var votos = acumulados.get("300608").votos;
         assertEquals(1, votos.size(), "voto repetido entra uma vez; o de 2021 e o de outra matrícula ficam fora");
         assertEquals("comissao-1100000038-1100004533", votos.getFirst().votacaoId());
+        assertEquals("Documento 1100004533", votos.getFirst().proposicao(), "sem o arquivo de proposituras, fica o número");
         assertEquals("2026-10-27", votos.getFirst().data());
         assertEquals("Favorável", votos.getFirst().voto());
         assertEquals(1, acumulados.get("300608").participacao.get("2026")[0]);
@@ -329,6 +330,28 @@ class AlespTest {
         assertEquals("PL 869/2026", acumulados.get("300630").proposicoes.getFirst().identificacao());
         assertEquals("2026-11-30", acumulados.get("300630").proposicoes.getFirst().dataApresentacao());
         assertEquals(0, acumulados.get("300631").proposicoes.size(), "apoiador não é autor");
+    }
+
+    @Test
+    void votoDoPortalIdentificaAProposituraMesmoAnteriorA2022(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tempDir) throws Exception {
+        etl.Contexto ctx = new etl.Contexto(tempDir, tempDir.resolve("data"), null, null, Instant.now(), null);
+        noCache(ctx, Alesp.ARQ_REUNIOES, "<reunioesComissao><reuniaoComissao><data>2026-10-27T17:30:00.000+00:00</data>"
+                + "<idReuniao>1100000038</idReuniao></reuniaoComissao></reunioesComissao>");
+        noCache(ctx, Alesp.ARQ_VOTACOES, "<reunioesVotacao><reuniaoVotacao><idReuniao>1100000038</idReuniao><idProcesso>777</idProcesso>"
+                + "<idDeputado>300608</idDeputado><voto>Contrário ao projeto</voto></reuniaoVotacao></reunioesVotacao>");
+        // O recorte do cache guarda a identificação do projeto antigo, sem a ementa.
+        Map<String, String> antiga = Alesp.recortarPropositura(Map.of("idDocumento", "777", "idNatureza", "1", "nroLegislativo", "45",
+                "anoLegislativo", "2019", "ementa", "Dispõe sobre o transporte.", "dtPublicacao", "12/02/2019"));
+        assertEquals(Map.of("idDocumento", "777", "idNatureza", "1", "nroLegislativo", "45", "anoLegislativo", "2019"), antiga);
+        noCache(ctx, Alesp.ARQ_PROPOSITURAS, "<proposituras><propositura><idDocumento>777</idDocumento><idNatureza>1</idNatureza>"
+                + "<nroLegislativo>45</nroLegislativo><anoLegislativo>2019</anoLegislativo></propositura></proposituras>");
+        Map<String, Alesp.Acumulado> acumulados = new HashMap<>();
+        acumulados.put("300608", new Alesp.Acumulado());
+
+        Alesp.votacoesDoPortal(ctx, acumulados);
+
+        assertEquals("PL 45/2019", acumulados.get("300608").votos.getFirst().proposicao());
+        assertEquals("Contrário", acumulados.get("300608").votos.getFirst().voto());
     }
 
     /** Grava o arquivo no cache bruto da ALESP, com gzip quando o caminho termina em .gz, e o meta ao lado. */

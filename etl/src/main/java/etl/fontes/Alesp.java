@@ -368,10 +368,20 @@ public final class Alesp implements Fonte {
         return fica;
     }
 
-    /** Recorte de proposituras.xml para o cache: de 2022 em diante. */
+    /**
+     * Recorte de proposituras.xml para o cache. A ementa e a data ficam só de 2022 em diante, que é o que vai para o
+     * perfil. Da propositura anterior fica a identificação: o voto em comissão de hoje pode ser sobre um projeto antigo.
+     */
     static Map<String, String> recortarPropositura(Map<String, String> p) {
         Integer ano = inteiro(p.get("anoLegislativo"));
-        return ano == null || ano < INICIO_COBERTURA.getYear() ? null : p;
+        if (ano != null && ano >= INICIO_COBERTURA.getYear()) {
+            return p;
+        }
+        Map<String, String> fica = new LinkedHashMap<>();
+        for (String campo : List.of("idDocumento", "idNatureza", "nroLegislativo", "anoLegislativo")) {
+            fica.put(campo, p.get(campo));
+        }
+        return fica;
     }
 
     /** Recorte de autores.xml para o cache: só a autoria de deputado, que traz a matrícula, sem o nome. */
@@ -427,6 +437,18 @@ public final class Alesp implements Fonte {
             }
         });
 
+        // Identificação da propositura votada ("PL 869/2026"). Sem o arquivo de proposituras, fica o número do documento.
+        Map<String, String> identificacao = new HashMap<>();
+        if (noCache(ctx, ARQ_PROPOSITURAS)) {
+            Xml.paraCada(Coleta.caminho(ctx, Coleta.metadados(ctx, "alesp", ARQ_PROPOSITURAS)), "propositura", p -> {
+                String id = Texto.vazioParaNulo(p.get("idDocumento"));
+                String nome = identificacao(p);
+                if (id != null && nome != null) {
+                    identificacao.put(id, nome);
+                }
+            });
+        }
+
         Coleta.Arquivo arq = Coleta.metadados(ctx, "alesp", ARQ_VOTACOES);
         Prov prov = Prov.de(FONTE_COMISSOES_VOTACOES, DADOS + "/votacoes-comissoes.xml", arq);
         FonteUsada fonteUsada = FonteUsada.de(FONTE_COMISSOES_VOTACOES, arq);
@@ -447,7 +469,9 @@ public final class Alesp implements Fonte {
                 return;
             }
             String texto = Texto.vazioParaNulo(v.get("voto"));
-            ac.votos.add(new Voto(votacaoId, data, "Comissão Permanente", "Documento " + (processo == null ? "s/n" : processo),
+            String proposicao = processo == null ? null : identificacao.get(processo);
+            ac.votos.add(new Voto(votacaoId, data, "Comissão Permanente",
+                    proposicao != null ? proposicao : "Documento " + (processo == null ? "s/n" : processo),
                     texto, votoPadrao(texto), null, null, null, null, prov));
             ac.fontes.computeIfAbsent("votos", k -> new ArrayList<>()).add(fonteUsada);
             int[] cont = ac.participacao.computeIfAbsent(data.substring(0, 4), k -> new int[2]);
@@ -520,6 +544,14 @@ public final class Alesp implements Fonte {
         for (Acumulado ac : acumulados.values()) {
             ac.proposicoes.sort(Comparator.comparing(Proposicao::dataApresentacao, Comparator.nullsLast(Comparator.reverseOrder())));
         }
+    }
+
+    /** Identificação da propositura ("PL 869/2026"). Sem número, sem ano ou com natureza fora da tabela, null. */
+    static String identificacao(Map<String, String> p) {
+        Integer numero = inteiro(p.get("nroLegislativo"));
+        Integer ano = inteiro(p.get("anoLegislativo"));
+        TipoNatureza nat = natureza(p.get("idNatureza"));
+        return numero == null || ano == null || "PROP".equals(nat.sigla()) ? null : nat.sigla() + " " + numero + "/" + ano;
     }
 
     /** Propositura de 2022 em diante. A data de publicação vem em dd/mm/aaaa. */
