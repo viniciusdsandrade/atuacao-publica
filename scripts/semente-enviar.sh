@@ -39,8 +39,9 @@ for fonte in "${FONTES[@]}"; do
   fi
 done
 [[ ${#itens[@]} -gt 0 ]] || { echo "semente: nenhum cache das casas em data/; nada a enviar"; exit 1; }
-# Sem os metadados do macOS (arquivos ._*) no pacote.
-COPYFILE_DISABLE=1 tar -czf "$pasta/semente.tar.gz" -C data "${itens[@]}"
+# Sem os metadados do macOS no pacote: nem os arquivos ._*, nem os atributos estendidos, que o tar do runner
+# não conhece e anuncia uma vez por arquivo.
+COPYFILE_DISABLE=1 tar --no-xattrs -czf "$pasta/semente.tar.gz" -C data "${itens[@]}"
 
 SEMENTE_CHAVE=$(openssl rand -base64 48)
 export SEMENTE_CHAVE
