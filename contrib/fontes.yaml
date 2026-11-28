@@ -1565,6 +1565,21 @@
   status: validado com limitação
   validado_em: 2026-11-28
 
+- id: alesp-comissoes-presenca
+  nome: Assembleia Legislativa do Estado de São Paulo, presença nas reuniões de comissão
+  orgao: Assembleia Legislativa do Estado de São Paulo
+  esfera: estadual
+  ente: SP
+  categoria: dados
+  nivel_confianca: T0
+  url_base: https://www3.al.sp.gov.br/repositorio/dados-abertos/output/xml/presenca-comissoes.xml
+  formato: XML
+  autenticacao: nenhuma
+  licenca: Creative Commons Attribution (rodapé do portal de dados abertos, sem versão)
+  limitacoes: "Lista só quem esteve presente em cada reunião das comissões permanentes. Quase não traz CPI. A data vem da API de reuniões do processo legislativo. Os dados abertos não têm lista de presença do plenário."
+  status: validado com limitação
+  validado_em: 2026-11-28
+
 - id: alesp-proposituras
   nome: Assembleia Legislativa do Estado de São Paulo, proposituras e autores
   orgao: Assembleia Legislativa do Estado de São Paulo

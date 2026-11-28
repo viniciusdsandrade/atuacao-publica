@@ -350,6 +350,36 @@ class AlespTest {
         assertEquals("Contrário", acumulados.get("300608").votos.getFirst().voto());
     }
 
+    @Test
+    void presencaEmComissaoEntraUmaVezPorReuniao(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tempDir) throws Exception {
+        etl.Contexto ctx = new etl.Contexto(tempDir, tempDir.resolve("data"), null, null, Instant.parse("2026-11-28T12:00:00Z"), null);
+        noCache(ctx, Alesp.arquivoDasReunioes(2026, 0), "{\"content\":[{\"idReuniao\":1100000038,\"dtReuniao\":\"2026-10-27T22:50\","
+                + "\"tituloReuniao\":\"5ª Reunião Conjunta\",\"status\":{\"idStatus\":3,\"txNome\":\"Realizada\"},"
+                + "\"colegiadosRelacionados\":[{\"id\":12445,\"nome\":\"Comissão de Finanças, Orçamento e Planejamento\",\"sigla\":\"CFOP\"},"
+                + "{\"id\":12447,\"nome\":\"Comissão de Educação e Cultura\",\"sigla\":\"CEC\"}]}],\"last\":true}");
+        // Na reunião conjunta, o arquivo repete o deputado em cada comissão.
+        noCache(ctx, Alesp.ARQ_PRESENCAS, "<presencasDeputadoReuniao>"
+                + "<presencaDeputadoReuniao><dataReuniao>2026-10-28T01:50:00.000+00:00</dataReuniao><idComissao>12445</idComissao>"
+                + "<idDeputado>300608</idDeputado><idReuniao>1100000038</idReuniao><deputado>Alex Madureira</deputado></presencaDeputadoReuniao>"
+                + "<presencaDeputadoReuniao><dataReuniao>2026-10-28T01:50:00.000+00:00</dataReuniao><idComissao>12447</idComissao>"
+                + "<idDeputado>300608</idDeputado><idReuniao>1100000038</idReuniao><deputado>Alex Madureira</deputado></presencaDeputadoReuniao>"
+                + "<presencaDeputadoReuniao><dataReuniao>2019-05-07T17:00:00.000+00:00</dataReuniao><idComissao>12445</idComissao>"
+                + "<idDeputado>300608</idDeputado><idReuniao>7000</idReuniao><deputado>Alex Madureira</deputado></presencaDeputadoReuniao>"
+                + "</presencasDeputadoReuniao>");
+        Map<String, Alesp.Acumulado> acumulados = new HashMap<>();
+        acumulados.put("300608", new Alesp.Acumulado());
+
+        Alesp.presencasDoPortal(ctx, acumulados);
+
+        var eventos = acumulados.get("300608").eventos;
+        assertEquals(1, eventos.size(), "uma presença por reunião; a reunião fora da cobertura fica de fora");
+        assertEquals("reuniao-1100000038", eventos.getFirst().idFonte());
+        assertEquals("2026-10-27", eventos.getFirst().data(), "a data é a do dia local da reunião");
+        assertEquals("Comissão de Finanças, Orçamento e Planejamento; Comissão de Educação e Cultura", eventos.getFirst().orgao());
+        assertEquals("registrada", eventos.getFirst().presenca());
+        assertEquals("Realizada", eventos.getFirst().situacao());
+    }
+
     /** Grava o arquivo no cache bruto da ALESP, com gzip quando o caminho termina em .gz, e o meta ao lado. */
     private static void noCache(etl.Contexto ctx, String caminho, String xml) throws Exception {
         java.nio.file.Path destino = ctx.raw().resolve("alesp").resolve(caminho);

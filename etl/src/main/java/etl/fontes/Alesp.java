@@ -35,6 +35,7 @@ import etl.Fonte;
 import etl.Guarda;
 import etl.Json;
 import etl.Registros.Despesa;
+import etl.Registros.Evento;
 import etl.Registros.FonteUsada;
 import etl.Registros.LinkOficial;
 import etl.Registros.Mandato;
@@ -59,6 +60,7 @@ public final class Alesp implements Fonte {
     public static final String FONTE_COMISSOES = "alesp-comissoes";
     public static final String FONTE_COMISSOES_REUNIOES = "alesp-comissoes-reunioes";
     public static final String FONTE_COMISSOES_VOTACOES = "alesp-comissoes-votacoes";
+    public static final String FONTE_COMISSOES_PRESENCA = "alesp-comissoes-presenca";
     public static final String FONTE_PROPOSITURAS = "alesp-proposituras";
 
     public static final String UF = "SP";
@@ -74,6 +76,7 @@ public final class Alesp implements Fonte {
 
     static final int MAX_PAGINAS_REUNIOES = 10;
     static final String ARQ_VOTACOES = "dados-abertos/votacoes-comissoes.xml.gz";
+    static final String ARQ_PRESENCAS = "dados-abertos/presenca-comissoes.xml.gz";
     static final String ARQ_DESPESAS = "dados-abertos/despesas.xml.gz";
     static final String ARQ_PROPOSITURAS = "dados-abertos/proposituras.xml.gz";
     static final String ARQ_AUTORES = "dados-abertos/autores.xml.gz";
@@ -100,9 +103,9 @@ public final class Alesp implements Fonte {
     public void fetch(Contexto ctx, Coleta coleta) throws Exception {
         coleta.obter(API + "/parlamentar-portal/todos", "parlamentares-todos.json", "application/json", Politica.SEMANAL);
         coleta.obter(API + "/colegiado-ocupacao/todos", "colegiado-ocupacoes.json", "application/json", Politica.SEMANAL);
-        // Os quatro arquivos e as reuniões se cruzam pelos identificadores (reunião, processo): ficam na mesma pasta do
+        // Os arquivos do portal e as reuniões se cruzam pelos identificadores (reunião, processo): ficam na mesma pasta do
         // cache e renovam no mesmo dia da semana.
-        // Os arquivos somam 475 MB. O cache guarda o recorte usado de cada um, compactado. O recorte que não acha nenhum
+        // Os arquivos somam 483 MB. O cache guarda o recorte usado de cada um, compactado. O recorte que não acha nenhum
         // registro falha e deixa a cópia anterior: é o que acontece se a fonte trocar de novo o nome dos elementos.
         Politica semanal = Politica.SEMANAL_EM_LISTA;
         // Reuniões de comissão, por ano, pela API: ela dá a data e a hora locais. O arquivo de reuniões do portal de
@@ -120,6 +123,8 @@ public final class Alesp implements Fonte {
         }
         coleta.obterDerivado(DADOS + "/votacoes-comissoes.xml", ARQ_VOTACOES, XML, semanal, (baixado, destino) ->
                 Xml.recortar(baixado, destino, "reunioesVotacao", "reuniaoVotacao", voto -> voto));
+        coleta.obterDerivado(DADOS + "/presenca-comissoes.xml", ARQ_PRESENCAS, XML, semanal, (baixado, destino) ->
+                Xml.recortar(baixado, destino, "presencasDeputadoReuniao", "presencaDeputadoReuniao", presenca -> presenca));
         coleta.obterDerivado(DADOS + "/despesas.xml", ARQ_DESPESAS, XML, semanal, (baixado, destino) ->
                 Xml.recortar(baixado, destino, "despesas", "despesa", Alesp::recortarDespesa));
         coleta.obterDerivado(DADOS + "/proposituras.xml", ARQ_PROPOSITURAS, XML, semanal, (baixado, destino) ->
@@ -159,7 +164,7 @@ public final class Alesp implements Fonte {
     }
 
     public record Blocos(List<Mandato> mandatos, List<Participacao> participacaoVotacoes, List<Voto> votos,
-                         List<Despesa> despesas, List<Proposicao> proposicoes,
+                         List<Despesa> despesas, List<Proposicao> proposicoes, List<Evento> eventos,
                          @JsonProperty("orgaos_e_frentes") List<OrgaoOuFrente> orgaosEFrentes,
                          Map<String, List<FonteUsada>> fontes) {
     }
@@ -171,6 +176,7 @@ public final class Alesp implements Fonte {
         final List<OrgaoOuFrente> orgaos = new ArrayList<>();
         final List<Voto> votos = new ArrayList<>();
         final List<Proposicao> proposicoes = new ArrayList<>();
+        final List<Evento> eventos = new ArrayList<>();
         final Map<String, int[]> participacao = new TreeMap<>();
         final Map<String, List<FonteUsada>> fontes = new LinkedHashMap<>();
     }
@@ -288,6 +294,11 @@ public final class Alesp implements Fonte {
             processarProposicoes(ctx, acumulados, matriculaPorIdAutor);
         }
 
+        // Presença nas reuniões de comissão: só existe no portal de dados abertos.
+        if (noCache(ctx, ARQ_PRESENCAS) && temReunioes(ctx)) {
+            presencasDoPortal(ctx, acumulados);
+        }
+
         // Gravação
         Path saida = ctx.normalizado().resolve("alesp");
         Path pastaBlocos = saida.resolve("blocos");
@@ -306,7 +317,7 @@ public final class Alesp implements Fonte {
             if (!part.isEmpty() && !deVotos.isEmpty()) {
                 ac.fontes.put("participacao_votacoes", deVotos);
             }
-            Blocos blocos = new Blocos(ac.mandatos, part, ac.votos, ac.despesas, ac.proposicoes, ac.orgaos, ac.fontes);
+            Blocos blocos = new Blocos(ac.mandatos, part, ac.votos, ac.despesas, ac.proposicoes, ac.eventos, ac.orgaos, ac.fontes);
             Json.gravar(pastaBlocos.resolve(matricula + ".json"), Json.SAIDA.valueToTree(blocos));
         }
 
@@ -454,7 +465,7 @@ public final class Alesp implements Fonte {
     }
 
     static void votacoesDoPortal(Contexto ctx, Map<String, Acumulado> acumulados) throws IOException {
-        Map<String, String> diaDaReuniao = diasDasReunioes(ctx);
+        Map<String, Reuniao> reunioes = reunioes(ctx);
 
         // Identificação da propositura votada ("PL 869/2026"). Sem o arquivo de proposituras, fica o número do documento.
         Map<String, String> identificacao = new HashMap<>();
@@ -478,7 +489,7 @@ public final class Alesp implements Fonte {
             String matricula = v.get("idDeputado");
             Acumulado ac = matricula == null ? null : acumulados.get(matricula);
             String reuniao = v.get("idReuniao");
-            String data = reuniao == null ? null : diaDaReuniao.get(reuniao);
+            String data = reuniao == null || !reunioes.containsKey(reuniao) ? null : reunioes.get(reuniao).dia();
             if (ac == null || data == null || data.compareTo(INICIO_COBERTURA.toString()) < 0) {
                 return;
             }
@@ -502,9 +513,13 @@ public final class Alesp implements Fonte {
         }
     }
 
-    /** Dia de cada reunião de comissão, pela data e hora locais que a API dá em dtReuniao ("2022-12-20T22:40"). */
-    static Map<String, String> diasDasReunioes(Contexto ctx) {
-        Map<String, String> dias = new HashMap<>();
+    /** Reunião de comissão na API: o dia, o título, a comissão (ou as comissões, na reunião conjunta) e a situação. */
+    record Reuniao(String dia, String titulo, String orgao, String situacao) {
+    }
+
+    /** Reuniões de comissão pelo identificador. O dia sai da data e hora locais que a API dá em dtReuniao ("2022-12-20T22:40"). */
+    static Map<String, Reuniao> reunioes(Contexto ctx) {
+        Map<String, Reuniao> reunioes = new HashMap<>();
         for (int ano = INICIO_COBERTURA.getYear(); ano <= ctx.hoje().getYear(); ano++) {
             for (int pagina = 0; pagina < MAX_PAGINAS_REUNIOES; pagina++) {
                 Coleta.Arquivo arq = Coleta.metadados(ctx, "alesp", arquivoDasReunioes(ano, pagina));
@@ -514,13 +529,51 @@ public final class Alesp implements Fonte {
                 for (JsonNode reuniao : Json.ler(Coleta.caminho(ctx, arq)).path("content")) {
                     String id = Json.texto(reuniao, "idReuniao");
                     String data = Json.texto(reuniao, "dtReuniao");
-                    if (id != null && data != null && data.matches("\\d{4}-\\d{2}-\\d{2}.*")) {
-                        dias.put(id, data.substring(0, 10));
+                    if (id == null || data == null || !data.matches("\\d{4}-\\d{2}-\\d{2}.*")) {
+                        continue;
                     }
+                    List<String> comissoes = new ArrayList<>();
+                    for (JsonNode colegiado : reuniao.path("colegiadosRelacionados")) {
+                        String nome = Json.texto(colegiado, "nome");
+                        if (nome != null && !comissoes.contains(nome)) {
+                            comissoes.add(nome);
+                        }
+                    }
+                    reunioes.put(id, new Reuniao(data.substring(0, 10), Json.texto(reuniao, "tituloReuniao"),
+                            comissoes.isEmpty() ? null : String.join("; ", comissoes), Json.texto(reuniao.path("status"), "txNome")));
                 }
             }
         }
-        return dias;
+        return reunioes;
+    }
+
+    /**
+     * Presença nas reuniões de comissão, pelo arquivo do portal de dados abertos: a fonte lista só quem esteve presente.
+     * Na reunião conjunta, o arquivo repete o deputado em cada comissão: a presença entra uma vez por reunião.
+     */
+    static void presencasDoPortal(Contexto ctx, Map<String, Acumulado> acumulados) throws IOException {
+        Map<String, Reuniao> reunioes = reunioes(ctx);
+        Coleta.Arquivo arq = Coleta.metadados(ctx, "alesp", ARQ_PRESENCAS);
+        Prov prov = Prov.de(FONTE_COMISSOES_PRESENCA, DADOS + "/presenca-comissoes.xml", arq);
+        FonteUsada fonteUsada = FonteUsada.de(FONTE_COMISSOES_PRESENCA, arq);
+        Set<String> lidas = new HashSet<>();
+        Xml.paraCada(Coleta.caminho(ctx, arq), "presencaDeputadoReuniao", p -> {
+            // A presença traz a matrícula do deputado no campo idDeputado.
+            String matricula = p.get("idDeputado");
+            Acumulado ac = matricula == null ? null : acumulados.get(matricula);
+            String id = p.get("idReuniao");
+            Reuniao reuniao = id == null ? null : reunioes.get(id);
+            if (ac == null || reuniao == null || reuniao.dia().compareTo(INICIO_COBERTURA.toString()) < 0
+                    || !lidas.add(matricula + "|" + id)) {
+                return;
+            }
+            ac.eventos.add(new Evento("reuniao-" + id, reuniao.dia(), "Reunião de comissão", reuniao.titulo(), reuniao.orgao(),
+                    reuniao.situacao(), "registrada", prov));
+            ac.fontes.computeIfAbsent("eventos", k -> new ArrayList<>()).add(fonteUsada);
+        });
+        for (Acumulado ac : acumulados.values()) {
+            ac.eventos.sort(Comparator.comparing(Evento::data).reversed());
+        }
     }
 
     /**
