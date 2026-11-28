@@ -751,7 +751,9 @@ Feito em 2026-11-21. Primeiro governo estadual depois de São Paulo.
 | Santa Catarina | `executivosc`: decretos do Executivo pela pesquisa da legislação da ALESC (ADR-0093): 1.999 decretos | concluída; no site desde 2026-11-24 |
 | Mato Grosso do Sul | `executivoms`: decretos do Executivo pela base de legislação do Governo do Estado (ADR-0095): 1.512 decretos | concluída; resposta ao runner não validada |
 | Distrito Federal | `executivodf`: decretos do Governador pelo SINJ-DF (ADR-0099): 6.906 decretos | concluída; resposta ao runner não validada |
-| Próximos estados | Os outros 17 governos sem nenhum bloco do Executivo. A sondagem de 2026-11-28 lista os portais que respondem | pendente |
+| Acre | `executivoac`: decretos normativos pelo LEGIS (ADR-0101): 721 decretos, base parcial | concluída; resposta ao runner não validada |
+| Amazonas e Mato Grosso | Decretos do Executivo | não feito: o Legisla.AM tem 38 decretos de 2022 a 2026; a base da ALMT não tem decreto do Executivo, e a do governo de MT pede o desafio do Cloudflare (ADR-0101) |
+| Próximos estados | Os outros 16 governos sem nenhum bloco do Executivo. A sondagem de 2026-11-28 lista os portais que respondem | pendente |
 
 Verificação em 2026-11-21:
 
@@ -795,6 +797,17 @@ Verificação em 2026-11-28 (ADR-0099, Distrito Federal):
 - Assinaturas conferidas nas páginas do SINJ-DF: os 206 decretos de 2023-01-09 a 2023-03-15, um a um, e os dos dias da troca de 2026.
 - ETL com dois testes novos do adaptador.
 - Não validado: a resposta do SINJ-DF ao runner.
+
+Verificação em 2026-11-28 (ADR-0101, Acre, Amazonas e Mato Grosso):
+
+- Acre: a página de decretos do LEGIS traz a tabela inteira numa consulta. Coleta real pelo ETL: 1 consulta em 1,5 s, 721 decretos de 2022 a 2026.
+- A base é parcial, como o portal avisa: da série principal, 71% dos números de 2022 a 2026.
+- Amazonas: a categoria "Decretos Numerados" do Legisla.AM tem 38 decretos de 2022 a 2026, numa numeração que vai de 45.550 a 54.565.
+- Mato Grosso: os oito tipos de norma da busca da ALMT não incluem decreto do Executivo.
+- Ensaio de `publish`: 3.021 perfis, sem rejeição nova. Gladson Cameli sai com 655 decretos, até 2026-04-01; Mailza Gomes, com 66, de 2026-04-02 em diante.
+- ETL com 529 testes. Site com 29 testes unitários e a checagem de tipos.
+- ETL com dois testes novos do adaptador do Acre.
+- Não validado: a resposta do LEGIS ao runner. Em 2026-11-28, respondeu 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha.
 
 Sondagem de 2026-11-28, para os próximos estados (uma requisição por portal, da rede do mantenedor; estrutura não validada):
 

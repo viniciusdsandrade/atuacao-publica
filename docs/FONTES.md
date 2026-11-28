@@ -729,6 +729,27 @@ Não validado: se o SINJ-DF responde ao runner do GitHub, fora do país.
 - O Decreto nº 44.230 está cadastrado com a data de 2022-02-13. O texto diz 13 de fevereiro de 2023.
 - Cada norma avisa que o texto não substitui o publicado no Diário Oficial do Distrito Federal.
 
+## Governo do Estado do Acre (Executivo Estadual)
+
+Poder Executivo do Estado do Acre (ADR-0101).
+Validação em 2026-11-28, com um cliente genérico e com o cliente do projeto, numa rede no Brasil.
+Não validado: se o LEGIS responde ao runner do GitHub, fora do país. Em 2026-11-28, respondeu 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha.
+
+| id | Fonte | Nível | Formato | Autenticação | Status | Validado em |
+|---|---|---|---|---|---|---|
+| `ac-legis` | LEGIS, Portal da Legislação do Estado do Acre | T0 | HTML | nenhuma | validado com limitação | 2026-11-28 |
+
+### `ac-legis`: decretos do Governador
+
+- Portal: `https://legis.ac.gov.br/`.
+- Página usada: `https://legis.ac.gov.br/principal/3`, a de decretos do menu. Responde a GET, com 12 MB, e traz todas as normas do portal, numa tabela por tipo.
+- Tabela de decretos (`tbody_decretos`): em cada linha, o link `detalhar/{id}`, o título ("Decreto nº 11.975, de 05/11/2026"), a data de publicação no Diário Oficial e a ementa.
+- Em 2026-11-28: 1.536 decretos na tabela, 721 de 2022 a 2026.
+- O portal avisa que publica só os decretos normativos editados ou alterados depois de maio de 2020, sem os de pessoal.
+- Da série principal de 2022 a 2026, de 10.967 a 11.975, a tabela tem 716 números: 71% da faixa.
+- Os decretos conjuntos têm numeração própria, de 1 a 4. O ETL identifica cada decreto pelo `id` do portal.
+- O portal avisa que tem natureza consultiva e não substitui o Diário Oficial do Estado.
+
 ## Governo do Estado da Bahia (Executivo Estadual)
 
 Poder Executivo do Estado da Bahia (ADR-0083).
