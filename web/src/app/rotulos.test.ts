@@ -288,6 +288,10 @@ test('nota de eventos cita as assembleias SAPL adicionadas (ADR-0063 e ADR-0064)
   }
 });
 
+test('nota de eventos diz que a presença da ALESP é só de comissão (ADR-0100)', () => {
+  assert.match(notaDoBloco('eventos', 'estadual') ?? '', /ALESP, lista quem esteve presente em cada reunião de comissão permanente/);
+});
+
 test('todas as âncoras de fonte mapeadas em Estado existem nos títulos de docs/FONTES.md', () => {
   const md = fs.readFileSync(path.resolve(import.meta.dirname, '../../../docs/FONTES.md'), 'utf8');
   const estadoTs = fs.readFileSync(path.resolve(import.meta.dirname, './estado/estado.ts'), 'utf8');
