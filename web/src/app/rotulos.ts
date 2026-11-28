@@ -122,7 +122,7 @@ export const NOTAS: Record<string, string> = {
   participacao_votacoes:
     'Conta votos registrados em votações nominais. Não é presença. A Câmara e o Senado registram ausências de forma diferente.',
   eventos:
-    'Na Câmara dos Deputados, no piloto municipal e nas assembleias em SAPL (ALPB, ALEAM, ALERO, ALEPI e ALEAC), a fonte lista só quem esteve presente. Na ALESP, lista quem esteve presente em cada reunião de comissão permanente, e não há lista de presença do plenário nos dados abertos. Na ALESC, lista também a ausência justificada em cada sessão ordinária; na ALBA e na Câmara Municipal de Caraguatatuba, a falta justificada e a falta sem justificativa em cada sessão plenária. O site não calcula taxa de presença.',
+    'Na Câmara dos Deputados, no piloto municipal e nas assembleias em SAPL (ALPB, ALEAM, ALERO, ALEPI e ALEAC), a fonte lista só quem esteve presente. Na ALESP, lista quem esteve presente em cada reunião de comissão permanente; a presença em plenário não é coletada. Na ALESC, lista também a ausência justificada em cada sessão ordinária; na ALBA e na Câmara Municipal de Caraguatatuba, a falta justificada e a falta sem justificativa em cada sessão plenária. O site não calcula taxa de presença.',
   despesas: 'Valores líquidos informados pela casa legislativa. Compensações negativas entram na soma.',
   atos_normativos: 'A fonte não informa quem assinou cada ato.',
   despesas_executivo:

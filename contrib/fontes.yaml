@@ -1576,7 +1576,7 @@
   formato: XML
   autenticacao: nenhuma
   licenca: Creative Commons Attribution (rodapé do portal de dados abertos, sem versão)
-  limitacoes: "Lista só quem esteve presente em cada reunião das comissões permanentes. Quase não traz CPI. A data vem da API de reuniões do processo legislativo. Os dados abertos não têm lista de presença do plenário."
+  limitacoes: "Lista só quem esteve presente em cada reunião das comissões permanentes. Quase não traz CPI. A data vem da API de reuniões do processo legislativo. A presença em plenário, por deputado e mês, vem de outra consulta da API, não coletada."
   status: validado com limitação
   validado_em: 2026-11-28
 
