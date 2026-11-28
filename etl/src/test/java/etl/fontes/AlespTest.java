@@ -1,6 +1,7 @@
 package etl.fontes;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
@@ -8,6 +9,8 @@ import java.io.StringReader;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
 import javax.xml.stream.XMLInputFactory;
 import javax.xml.stream.XMLStreamConstants;
 import javax.xml.stream.XMLStreamReader;
@@ -224,5 +227,123 @@ class AlespTest {
         assertEquals("300607", porId.get(1139));
         assertEquals("300607", porId.get(1000000335));
         assertEquals("300607", porNome.get("AGENTE FEDERAL DANILO BALAS"));
+    }
+
+    @Test
+    void recorteDaDespesaTiraOCpfAntesDoCache() {
+        Map<String, String> pessoaFisica = new HashMap<>(Map.of("id", "7", "ano", "2024", "mes", "8", "matricula", "300607",
+                "valor", "1200", "cpf", "12345678901", "cnpj", "", "tipo", "L - LOCAÇÃO DE BENS IMÓVEIS",
+                "tipoFornecedor", "PF", "fornecedor", "JOAO DA SILVA 123.456.789-01"));
+
+        Map<String, String> fica = Alesp.recortarDespesa(pessoaFisica);
+
+        assertEquals("JOAO DA SILVA", fica.get("fornecedor"));
+        assertNull(fica.get("cnpj"));
+        assertFalse(fica.containsKey("cpf"), "o CPF do fornecedor não vai para o cache");
+        assertFalse(fica.containsValue("12345678901"));
+        pessoaFisica.put("ano", "2021");
+        assertNull(Alesp.recortarDespesa(pessoaFisica), "despesa anterior a 2022 fica fora do cache");
+    }
+
+    @Test
+    void despesaDoPortalGuardaSoCnpjDe14Digitos() {
+        Despesa d = Alesp.despesa(Map.of("id", "2674758", "ano", "2026", "mes", "10", "matricula", "300395",
+                "valor", "257.26", "cnpj", "32706615000124", "tipo", "A - COMBUSTÍVEIS E LUBRIFICANTES",
+                "fornecedor", "AUTO POSTO HEXA EIRELI"), PROV);
+
+        assertEquals(new BigDecimal("257.26"), d.valor());
+        assertEquals("32706615000124", d.fornecedorCnpj());
+        assertEquals("A - COMBUSTÍVEIS E LUBRIFICANTES", d.categoria());
+        assertEquals(LocalDate.of(2026, 10, 1), d.data());
+        assertNull(Alesp.despesa(Map.of("ano", "2026", "mes", "10", "valor", "10", "cnpj", "12345678901",
+                "fornecedor", "FULANO"), PROV).fornecedorCnpj(), "documento de 11 dígitos não é publicado");
+        assertNull(Alesp.despesa(Map.of("ano", "2026", "mes", "13", "valor", "10"), PROV));
+    }
+
+    @Test
+    void votoPadronizadoSaiDoComecoDoTextoOficial() {
+        assertEquals("Favorável", Alesp.votoPadrao("Favorável ao voto do relator"));
+        // No repositório anterior, o voto favorável à propositura vinha com o código "P" e saía como "Em separado".
+        assertEquals("Favorável", Alesp.votoPadrao("Favorável ao projeto"));
+        assertEquals("Favorável", Alesp.votoPadrao("favorável ao projeto e ao substitutivo nº 1, e contrário à emenda nº 1"));
+        assertEquals("Contrário", Alesp.votoPadrao("Contrário à moção"));
+        assertEquals("Em separado", Alesp.votoPadrao("Com o Voto em Separado"));
+        assertEquals("Em separado", Alesp.votoPadrao("Com o seu Voto em Separado"));
+        assertEquals("Abstenção", Alesp.votoPadrao("Abstenção"));
+        assertEquals("Registrado", Alesp.votoPadrao(null));
+    }
+
+    @Test
+    void votoDoPortalLigaPelaMatriculaEDataPelaReuniao(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tempDir) throws Exception {
+        etl.Contexto ctx = new etl.Contexto(tempDir, tempDir.resolve("data"), null, null, Instant.now(), null);
+        noCache(ctx, Alesp.ARQ_REUNIOES, "<reunioesComissao>"
+                + "<reuniaoComissao><situacao>Realizada</situacao><data>2026-10-27T17:30:00.000+00:00</data><idReuniao>1100000038</idReuniao></reuniaoComissao>"
+                + "<reuniaoComissao><situacao>Realizada</situacao><data>2021-12-07T17:00:00.000+00:00</data><idReuniao>9000</idReuniao></reuniaoComissao>"
+                + "</reunioesComissao>");
+        String voto = "<reuniaoVotacao><idReuniao>1100000038</idReuniao><idComissao>12447</idComissao><idProcesso>1100004533</idProcesso>"
+                + "<idDeputado>300608</idDeputado><deputado>Alex Madureira</deputado><voto>Favorável ao voto do relator</voto></reuniaoVotacao>";
+        // O arquivo oficial repete o mesmo voto em registros iguais.
+        noCache(ctx, Alesp.ARQ_VOTACOES, "<reunioesVotacao>" + voto + voto
+                + "<reuniaoVotacao><idReuniao>9000</idReuniao><idProcesso>5</idProcesso><idDeputado>300608</idDeputado><voto>Contrário</voto></reuniaoVotacao>"
+                + "<reuniaoVotacao><idReuniao>1100000038</idReuniao><idProcesso>1100004533</idProcesso><idDeputado>999999</idDeputado><voto>Abstenção</voto></reuniaoVotacao>"
+                + "</reunioesVotacao>");
+        Map<String, Alesp.Acumulado> acumulados = new HashMap<>();
+        acumulados.put("300608", new Alesp.Acumulado());
+
+        Alesp.votacoesDoPortal(ctx, acumulados);
+
+        var votos = acumulados.get("300608").votos;
+        assertEquals(1, votos.size(), "voto repetido entra uma vez; o de 2021 e o de outra matrícula ficam fora");
+        assertEquals("comissao-1100000038-1100004533", votos.getFirst().votacaoId());
+        assertEquals("2026-10-27", votos.getFirst().data());
+        assertEquals("Favorável", votos.getFirst().voto());
+        assertEquals(1, acumulados.get("300608").participacao.get("2026")[0]);
+    }
+
+    @Test
+    void diaDaReuniaoEODoInstanteDaFonte() {
+        assertEquals("2026-11-24", Alesp.dia("2026-11-24T17:00:00.000+00:00"));
+        assertNull(Alesp.dia("24/11/2026"));
+        assertNull(Alesp.dia(null));
+    }
+
+    @Test
+    void proposicaoDoPortalSoParaOAutorComDataBrasileira(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tempDir) throws Exception {
+        etl.Contexto ctx = new etl.Contexto(tempDir, tempDir.resolve("data"), null, null, Instant.now(), null);
+        // A Mesa assina como autora (sem matrícula), e os deputados entram como apoiadores (tipoAutoria "S").
+        noCache(ctx, Alesp.ARQ_AUTORES, "<autores>"
+                + "<autor><idProcesso>5001</idProcesso><idAutor>300630</idAutor><tipoAutoria>A</tipoAutoria></autor>"
+                + "<autor><idProcesso>5001</idProcesso><idAutor>300631</idAutor><tipoAutoria>S</tipoAutoria></autor>"
+                + "</autores>");
+        noCache(ctx, Alesp.ARQ_PROPOSITURAS, "<proposituras><propositura><idDocumento>5001</idDocumento>"
+                + "<ementa>Dispõe sobre a transparência dos gastos.</ementa><nroLegislativo>869</nroLegislativo>"
+                + "<anoLegislativo>2026</anoLegislativo><idNatureza>1</idNatureza><dtPublicacao>30/11/2026</dtPublicacao>"
+                + "</propositura></proposituras>");
+        Map<String, Alesp.Acumulado> acumulados = new HashMap<>();
+        acumulados.put("300630", new Alesp.Acumulado());
+        acumulados.put("300631", new Alesp.Acumulado());
+
+        Alesp.proposicoesDoPortal(ctx, acumulados);
+
+        assertEquals(1, acumulados.get("300630").proposicoes.size());
+        assertEquals("PL 869/2026", acumulados.get("300630").proposicoes.getFirst().identificacao());
+        assertEquals("2026-11-30", acumulados.get("300630").proposicoes.getFirst().dataApresentacao());
+        assertEquals(0, acumulados.get("300631").proposicoes.size(), "apoiador não é autor");
+    }
+
+    /** Grava o arquivo no cache bruto da ALESP, com gzip quando o caminho termina em .gz, e o meta ao lado. */
+    private static void noCache(etl.Contexto ctx, String caminho, String xml) throws Exception {
+        java.nio.file.Path destino = ctx.raw().resolve("alesp").resolve(caminho);
+        java.nio.file.Files.createDirectories(destino.getParent());
+        byte[] bytes = xml.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        if (caminho.endsWith(".gz")) {
+            try (var saida = new java.util.zip.GZIPOutputStream(java.nio.file.Files.newOutputStream(destino))) {
+                saida.write(bytes);
+            }
+        } else {
+            java.nio.file.Files.write(destino, bytes);
+        }
+        var arq = new etl.Coleta.Arquivo(Alesp.DADOS, "raw/alesp/" + caminho, "hash", bytes.length, Instant.now());
+        etl.Json.gravar(destino.resolveSibling(destino.getFileName() + ".meta.json"), arq, true);
     }
 }

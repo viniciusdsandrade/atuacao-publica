@@ -1293,6 +1293,21 @@
   status: validado
   validado_em: 2026-11-03
 
+- id: sp-legislacao
+  nome: Assembleia Legislativa do Estado de São Paulo, normas da base de legislação
+  orgao: Assembleia Legislativa do Estado de São Paulo
+  esfera: estadual
+  ente: SP
+  categoria: dados
+  nivel_confianca: T0
+  url_base: https://www3.al.sp.gov.br/repositorio/dados-abertos/output/xml/normas.xml
+  formato: XML
+  autenticacao: nenhuma
+  licenca: Creative Commons Attribution (rodapé do portal de dados abertos, sem versão)
+  limitacoes: "Arquivo único de 113 MB, com as normas desde 1835. Entram decretos, leis e leis complementares promulgados pelo Executivo, de 2022 em diante (ADR-0094)."
+  status: validado
+  validado_em: 2026-11-28
+
 - id: to-diario-oficial
   nome: Diário Oficial do Estado do Tocantins
   orgao: Imprensa oficial do estado (TO)
@@ -1468,12 +1483,12 @@
   categoria: dados
   nivel_confianca: T0
   url_base: https://legis-api-portal-prd.al.sp.gov.br/parlamentar-portal/
-  formato: JSON e XML
+  formato: JSON
   autenticacao: nenhuma
   licenca: null
-  limitacoes: "A API REST /parlamentar-portal lista parlamentares de todas as legislaturas. deputados.xml traz apenas os em exercício."
+  limitacoes: "A API REST /parlamentar-portal lista parlamentares de todas as legislaturas. O arquivo deputados.xml do portal de dados abertos, só com os deputados em exercício, não é mais coletado (ADR-0094)."
   status: validado
-  validado_em: 2026-11-03
+  validado_em: 2026-11-28
 
 - id: alesp-despesas
   nome: Assembleia Legislativa do Estado de São Paulo, despesas com verba de gabinete
@@ -1482,13 +1497,13 @@
   ente: SP
   categoria: dados
   nivel_confianca: T0
-  url_base: https://www.al.sp.gov.br/repositorioDados/deputados/despesas_gabinetes.xml
+  url_base: https://www3.al.sp.gov.br/repositorio/dados-abertos/output/xml/despesas.xml
   formato: XML
   autenticacao: nenhuma
-  licenca: null
-  limitacoes: "Arquivo único de ~171 MB cobrindo desde 2015. Traz CNPJ e CPF de fornecedores; o ETL descarta CPFs na ingestão."
+  licenca: Creative Commons Attribution (rodapé do portal de dados abertos, sem versão)
+  limitacoes: "Arquivo único de 207 MB, com as despesas desde 2002. Traz o CPF do fornecedor pessoa física, em campo próprio e dentro do nome: o ETL tira o CPF antes de gravar o cache (ADR-0094)."
   status: validado com limitação
-  validado_em: 2026-11-03
+  validado_em: 2026-11-28
 
 - id: alesp-comissoes
   nome: Assembleia Legislativa do Estado de São Paulo, comissões e membros
@@ -1497,13 +1512,13 @@
   ente: SP
   categoria: dados
   nivel_confianca: T0
-  url_base: https://www.al.sp.gov.br/repositorioDados/processo_legislativo/comissoes
-  formato: XML
+  url_base: https://legis-api-portal-prd.al.sp.gov.br/colegiado-ocupacao/todos
+  formato: JSON
   autenticacao: nenhuma
   licenca: null
-  limitacoes: "comissoes_membros.xml e comissoes.xml registram histórico de composição e papéis."
+  limitacoes: "Ocupação de cada colegiado, com papel e período. O portal de dados abertos publica só a composição atual das comissões permanentes (membros-comissoes.xml)."
   status: validado
-  validado_em: 2026-11-03
+  validado_em: 2026-11-28
 
 - id: alesp-comissoes-votacoes
   nome: Assembleia Legislativa do Estado de São Paulo, votações em comissões permanentes
@@ -1512,13 +1527,13 @@
   ente: SP
   categoria: dados
   nivel_confianca: T0
-  url_base: https://www.al.sp.gov.br/repositorioDados/processo_legislativo/comissoes_permanentes_votacoes.xml
+  url_base: https://www3.al.sp.gov.br/repositorio/dados-abertos/output/xml/votacoes-comissoes.xml
   formato: XML
   autenticacao: nenhuma
-  licenca: null
-  limitacoes: "Votações nominais estruturadas em comissões permanentes. Votações de plenário vêm em PDF."
-  status: validado
-  validado_em: 2026-11-03
+  licenca: Creative Commons Attribution (rodapé do portal de dados abertos, sem versão)
+  limitacoes: "Voto de cada deputado nas comissões permanentes, com o texto do voto, só sobre propositura. A data vem de reunioes-comissoes.xml, como instante em UTC, sem o fuso (ADR-0094). Votações de plenário vêm em PDF."
+  status: validado com limitação
+  validado_em: 2026-11-28
 
 - id: alesp-proposituras
   nome: Assembleia Legislativa do Estado de São Paulo, proposituras e autores
@@ -1527,13 +1542,13 @@
   ente: SP
   categoria: dados
   nivel_confianca: T0
-  url_base: https://www.al.sp.gov.br/repositorioDados/processo_legislativo/
-  formato: XML em ZIP
+  url_base: https://www3.al.sp.gov.br/repositorio/dados-abertos/output/xml/
+  formato: XML
   autenticacao: nenhuma
-  licenca: null
-  limitacoes: "proposituras.zip e documento_autor.zip com atualização diária."
-  status: validado
-  validado_em: 2026-11-03
+  licenca: Creative Commons Attribution (rodapé do portal de dados abertos, sem versão)
+  limitacoes: "proposituras.xml (144 MB) e autores.xml (75 MB), gerados todo dia. A documentação da fonte não explica os campos tipoAutor e tipoAutoria de autores.xml (ADR-0094)."
+  status: validado com limitação
+  validado_em: 2026-11-28
 
 - id: alesp-sessoes
   nome: Assembleia Legislativa do Estado de São Paulo, sessões plenárias e pautas

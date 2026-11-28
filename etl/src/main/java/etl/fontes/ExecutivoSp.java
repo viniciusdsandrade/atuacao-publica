@@ -1,5 +1,6 @@
 package etl.fontes;
 
+import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.net.URLEncoder;
@@ -11,6 +12,7 @@ import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -33,6 +35,7 @@ import etl.Json;
 import etl.Meta;
 import etl.Registros.Prov;
 import etl.Texto;
+import etl.Xml;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -48,7 +51,13 @@ public final class ExecutivoSp implements Fonte {
 
     public static final String URL_AGENDAS = "https://spagendas.sp.gov.br";
     public static final String URL_TRANSPARENCIA = "https://www.transparencia.sp.gov.br";
+    /** Endereço anterior das normas. Responde 503 desde novembro de 2026; o cache ainda pode ter o ZIP dele (ADR-0094). */
     public static final String URL_LEGISLACAO = "https://www.al.sp.gov.br/repositorioDados/legislacao/legislacao_normas.zip";
+    /** Normas da base de legislação da ALESP, no portal de dados abertos (ADR-0094). Os nomes dos elementos mudaram. */
+    public static final String URL_NORMAS = "https://www3.al.sp.gov.br/repositorio/dados-abertos/output/xml/normas.xml";
+    static final String ARQ_NORMAS = "dados-abertos/normas.xml.gz";
+    /** Tipos de norma que entram, pelo código da fonte (tipos-normas.xml): decreto, lei e lei complementar. */
+    private static final Map<String, String> TIPOS = Map.of("3", "DEC", "9", "LEI", "2", "LCP");
     public static final String UF = "SP";
 
     // UUID do Gabinete do Governador na plataforma SP-Agendas
@@ -86,8 +95,10 @@ public final class ExecutivoSp implements Fonte {
         coleta.obter(URL_AGENDAS + "/Home/GetCargosPorOrgao?orgaoId=" + ORGAO_GABINETE_GOVERNADOR,
                 "cargos-gabinete.json", "application/json", Politica.SEMANAL);
 
-        // Atos normativos e decretos do Estado de São Paulo
-        coleta.obter(URL_LEGISLACAO, "legislacao_normas.zip", "application/zip", Politica.SEMANAL);
+        // Normas do Estado: um arquivo de 113 MB, com tudo desde 1835. O cache guarda o recorte dos atos do Executivo
+        // de 2022 em diante, compactado.
+        coleta.obterDerivado(URL_NORMAS, ARQ_NORMAS, "application/xml", Politica.SEMANAL, (baixado, destino) ->
+                Xml.recortar(baixado, destino, "normas", "norma", n -> doExecutivo(n) ? n : null));
 
         // Exportação de compromissos por ano na plataforma SP-Agendas (formato XLSX com parâmetros em dd/MM/yyyy)
         for (int ano = anoInicio; ano <= anoAtual; ano++) {
@@ -144,10 +155,14 @@ public final class ExecutivoSp implements Fonte {
                 }
             }
 
-            // Processa atos normativos estaduais se existirem
-            Coleta.Arquivo arqNormas = Coleta.metadados(ctx, "executivosp", "legislacao_normas.zip");
+            // Atos normativos: do portal de dados abertos quando o cache já tem o arquivo dele. Enquanto não tiver, vale a
+            // cópia do ZIP anterior, no formato antigo.
+            Coleta.Arquivo arqNormas = Coleta.metadados(ctx, "executivosp", ARQ_NORMAS);
+            Coleta.Arquivo arqZip = Coleta.metadados(ctx, "executivosp", "legislacao_normas.zip");
             if (arqNormas != null && Files.exists(Coleta.caminho(ctx, arqNormas))) {
-                processarNormasEstaduais(Coleta.caminho(ctx, arqNormas), arqNormas, atos);
+                atos.addAll(atosDoPortal(Coleta.caminho(ctx, arqNormas), arqNormas));
+            } else if (arqZip != null && Files.exists(Coleta.caminho(ctx, arqZip))) {
+                processarNormasEstaduais(Coleta.caminho(ctx, arqZip), arqZip, atos);
             }
         }
 
@@ -404,6 +419,50 @@ public final class ExecutivoSp implements Fonte {
             return String.format("%02d:%02d", h, min);
         }
         return "09:00";
+    }
+
+    /** Norma promulgada pelo Executivo (promulg "E"), de um dos tipos que entram, de 2022 em diante. */
+    static boolean doExecutivo(Map<String, String> norma) {
+        String data = norma.get("data");
+        return "E".equalsIgnoreCase(norma.get("promulg")) && TIPOS.containsKey(norma.get("idTipo"))
+                && data != null && data.length() >= 10 && data.compareTo("2022-01-01") >= 0;
+    }
+
+    /** Atos do Executivo no arquivo de normas do portal de dados abertos, do mais recente para o mais antigo. */
+    static List<Ato> atosDoPortal(Path arquivo, Coleta.Arquivo arq) throws IOException {
+        // O arquivo anterior repetia a mesma norma em registros iguais: cada norma entra uma vez.
+        Map<String, Ato> porId = new LinkedHashMap<>();
+        Xml.paraCada(arquivo, "norma", n -> {
+            Ato ato = ato(n, arq);
+            if (ato != null) {
+                porId.putIfAbsent(ato.idFonte(), ato);
+            }
+        });
+        List<Ato> atos = new ArrayList<>(porId.values());
+        atos.sort(Comparator.comparing(Ato::data).reversed().thenComparing(Ato::idFonte));
+        return atos;
+    }
+
+    static Ato ato(Map<String, String> norma, Coleta.Arquivo arq) {
+        if (!doExecutivo(norma)) {
+            return null;
+        }
+        String tipo = TIPOS.get(norma.get("idTipo"));
+        String rotulo = switch (tipo) {
+            case "DEC" -> "Decreto nº ";
+            case "LEI" -> "Lei nº ";
+            default -> "Lei Complementar nº ";
+        };
+        String numero = Texto.vazioParaNulo(norma.get("numero"));
+        String idNorma = Texto.vazioParaNulo(norma.get("idNorma"));
+        if (numero == null && idNorma == null) {
+            return null;
+        }
+        String urlFicha = Texto.vazioParaNulo(norma.get("urlFicha"));
+        Prov prov = Prov.de(FONTE_LEGISLACAO, urlFicha != null ? urlFicha : URL_NORMAS, arq);
+        return new Ato(UF, "sp-" + tipo.toLowerCase() + "-" + (numero != null ? numero : idNorma), tipo, numero,
+                norma.get("data").substring(0, 10), rotulo + (numero != null ? numero : idNorma),
+                Guarda.semCpf(norma.get("ementa")), prov);
     }
 
     public static void processarNormasEstaduais(Path caminhoZip, Coleta.Arquivo arq, List<Ato> destino) throws Exception {

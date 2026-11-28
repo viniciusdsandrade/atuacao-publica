@@ -1,5 +1,6 @@
 package etl.fontes;
 
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.Reader;
 import java.math.BigDecimal;
@@ -14,6 +15,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -43,6 +45,7 @@ import etl.Registros.Proposicao;
 import etl.Registros.Prov;
 import etl.Registros.Voto;
 import etl.Texto;
+import etl.Xml;
 
 /**
  * Adaptador da Assembleia Legislativa do Estado de São Paulo (ALESP) (ADR-0013).
@@ -60,8 +63,21 @@ public final class Alesp implements Fonte {
 
     public static final String UF = "SP";
     public static final String API = "https://legis-api-portal-prd.al.sp.gov.br";
+    /** Repositório anterior. Responde 503 desde novembro de 2026; o cache ainda pode ter os arquivos dele (ADR-0094). */
     public static final String REPO = "https://www.al.sp.gov.br/repositorioDados";
+    /**
+     * Arquivos do portal de dados abertos (ADR-0094). Os nomes dos elementos mudaram em relação ao repositório anterior,
+     * e cada arquivo passou a trazer a matrícula do deputado.
+     */
+    public static final String DADOS = "https://www3.al.sp.gov.br/repositorio/dados-abertos/output/xml";
     public static final String SITE = "https://www.al.sp.gov.br";
+
+    static final String ARQ_REUNIOES = "dados-abertos/reunioes-comissoes.xml.gz";
+    static final String ARQ_VOTACOES = "dados-abertos/votacoes-comissoes.xml.gz";
+    static final String ARQ_DESPESAS = "dados-abertos/despesas.xml.gz";
+    static final String ARQ_PROPOSITURAS = "dados-abertos/proposituras.xml.gz";
+    static final String ARQ_AUTORES = "dados-abertos/autores.xml.gz";
+    private static final String XML = "application/xml";
 
     private static final int LEGISLATURA_19 = 19;
     private static final int LEGISLATURA_20 = 20;
@@ -83,15 +99,21 @@ public final class Alesp implements Fonte {
     @Override
     public void fetch(Contexto ctx, Coleta coleta) throws Exception {
         coleta.obter(API + "/parlamentar-portal/todos", "parlamentares-todos.json", "application/json", Politica.SEMANAL);
-        coleta.obter(REPO + "/deputados/deputados.xml", "deputados.xml", "application/xml", Politica.SEMANAL);
-        coleta.obter(REPO + "/deputados/despesas_gabinetes.xml", "despesas_gabinetes.xml", "application/xml", Politica.SEMANAL);
         coleta.obter(API + "/colegiado-ocupacao/todos", "colegiado-ocupacoes.json", "application/json", Politica.SEMANAL);
-        coleta.obter(REPO + "/processo_legislativo/comissoes_permanentes_reunioes.xml",
-                "comissoes_permanentes_reunioes.xml", "application/xml", Politica.SEMANAL);
-        coleta.obter(REPO + "/processo_legislativo/comissoes_permanentes_votacoes.xml",
-                "comissoes_permanentes_votacoes.xml", "application/xml", Politica.SEMANAL);
-        coleta.obter(REPO + "/processo_legislativo/proposituras.zip", "proposituras.zip", "application/zip", Politica.SEMANAL);
-        coleta.obter(REPO + "/processo_legislativo/documento_autor.zip", "documento_autor.zip", "application/zip", Politica.SEMANAL);
+        // Os cinco arquivos se cruzam pelos identificadores (reunião, processo): renovam no mesmo dia da semana.
+        // Juntos, somam 477 MB. O cache guarda o recorte usado de cada um, compactado. O recorte que não acha nenhum
+        // registro falha e deixa a cópia anterior: é o que acontece se a fonte trocar de novo o nome dos elementos.
+        Politica semanal = Politica.SEMANAL_EM_LISTA;
+        coleta.obterDerivado(DADOS + "/reunioes-comissoes.xml", ARQ_REUNIOES, XML, semanal, (baixado, destino) ->
+                Xml.recortar(baixado, destino, "reunioesComissao", "reuniaoComissao", reuniao -> reuniao));
+        coleta.obterDerivado(DADOS + "/votacoes-comissoes.xml", ARQ_VOTACOES, XML, semanal, (baixado, destino) ->
+                Xml.recortar(baixado, destino, "reunioesVotacao", "reuniaoVotacao", voto -> voto));
+        coleta.obterDerivado(DADOS + "/despesas.xml", ARQ_DESPESAS, XML, semanal, (baixado, destino) ->
+                Xml.recortar(baixado, destino, "despesas", "despesa", Alesp::recortarDespesa));
+        coleta.obterDerivado(DADOS + "/proposituras.xml", ARQ_PROPOSITURAS, XML, semanal, (baixado, destino) ->
+                Xml.recortar(baixado, destino, "proposituras", "propositura", Alesp::recortarPropositura));
+        coleta.obterDerivado(DADOS + "/autores.xml", ARQ_AUTORES, XML, semanal, (baixado, destino) ->
+                Xml.recortar(baixado, destino, "autores", "autor", Alesp::recortarAutor));
 
         Coleta.Arquivo arqTodos = Coleta.metadados(ctx, "alesp", "parlamentares-todos.json");
         if (arqTodos != null) {
@@ -226,23 +248,33 @@ public final class Alesp implements Fonte {
             ac.fontes.computeIfAbsent("mandatos", k -> new ArrayList<>()).add(FonteUsada.de(FONTE_DEPUTADOS, arqTodos));
         }
 
-        // Índices legados e nomes de deputados.xml
-        Coleta.Arquivo arqDepXml = Coleta.metadados(ctx, "alesp", "deputados.xml");
-        if (arqDepXml != null && Files.exists(Coleta.caminho(ctx, arqDepXml))) {
-            carregarIndicesDeputadosXml(Coleta.caminho(ctx, arqDepXml), matriculaPorIdParlamentar, matriculaPorNome);
+        // Cada bloco vem do portal de dados abertos quando o cache já tem o arquivo dele. Enquanto não tiver, vale a
+        // cópia do repositório anterior, no formato antigo: o bloco não some se o endereço novo falhar na primeira coleta.
+        if (noCache(ctx, ARQ_DESPESAS)) {
+            despesasDoPortal(ctx, acumulados);
+        } else {
+            processarDespesas(ctx, acumulados);
         }
-
-        // Despesas de gabinete em streaming
-        processarDespesas(ctx, acumulados);
 
         // Comissões permanentes e órgãos
         processarColegiados(ctx, acumulados);
 
-        // Votações nominais em comissões em streaming
-        processarVotacoes(ctx, acumulados, matriculaPorIdParlamentar, matriculaPorNome);
+        if (noCache(ctx, ARQ_VOTACOES) && noCache(ctx, ARQ_REUNIOES)) {
+            votacoesDoPortal(ctx, acumulados);
+        } else {
+            // No formato antigo, o voto traz o identificador interno do deputado: deputados.xml liga à matrícula.
+            Coleta.Arquivo arqDepXml = Coleta.metadados(ctx, "alesp", "deputados.xml");
+            if (arqDepXml != null && Files.exists(Coleta.caminho(ctx, arqDepXml))) {
+                carregarIndicesDeputadosXml(Coleta.caminho(ctx, arqDepXml), matriculaPorIdParlamentar, matriculaPorNome);
+            }
+            processarVotacoes(ctx, acumulados, matriculaPorIdParlamentar, matriculaPorNome);
+        }
 
-        // Proposições e autoria em streaming
-        processarProposicoes(ctx, acumulados, matriculaPorIdAutor);
+        if (noCache(ctx, ARQ_PROPOSITURAS) && noCache(ctx, ARQ_AUTORES)) {
+            proposicoesDoPortal(ctx, acumulados);
+        } else {
+            processarProposicoes(ctx, acumulados, matriculaPorIdAutor);
+        }
 
         // Gravação
         Path saida = ctx.normalizado().resolve("alesp");
@@ -311,6 +343,208 @@ public final class Alesp implements Fonte {
             }
         }
         ac.mandatos.sort(Comparator.comparing(Mandato::inicio));
+    }
+
+    private static boolean noCache(Contexto ctx, String caminho) {
+        Coleta.Arquivo arq = Coleta.metadados(ctx, "alesp", caminho);
+        return arq != null && Files.exists(Coleta.caminho(ctx, arq));
+    }
+
+    /**
+     * Recorte de despesas.xml para o cache: de 2022 em diante, só os campos usados. O CPF do fornecedor pessoa física
+     * não vai para o cache, nem no campo dele, nem dentro do nome.
+     */
+    static Map<String, String> recortarDespesa(Map<String, String> d) {
+        Integer ano = inteiro(d.get("ano"));
+        if (ano == null || ano < INICIO_COBERTURA.getYear()) {
+            return null;
+        }
+        Map<String, String> fica = new LinkedHashMap<>();
+        for (String campo : List.of("id", "ano", "mes", "matricula", "valor", "tipo")) {
+            fica.put(campo, d.get(campo));
+        }
+        fica.put("cnpj", Texto.cnpj(d.get("cnpj")));
+        fica.put("fornecedor", Guarda.semCpf(d.get("fornecedor")));
+        return fica;
+    }
+
+    /** Recorte de proposituras.xml para o cache: de 2022 em diante. */
+    static Map<String, String> recortarPropositura(Map<String, String> p) {
+        Integer ano = inteiro(p.get("anoLegislativo"));
+        return ano == null || ano < INICIO_COBERTURA.getYear() ? null : p;
+    }
+
+    /** Recorte de autores.xml para o cache: só a autoria de deputado, que traz a matrícula, sem o nome. */
+    static Map<String, String> recortarAutor(Map<String, String> a) {
+        if (Texto.vazioParaNulo(a.get("idAutor")) == null) {
+            return null;
+        }
+        Map<String, String> fica = new LinkedHashMap<>();
+        for (String campo : List.of("idProcesso", "idAutor", "tipoAutoria")) {
+            fica.put(campo, a.get(campo));
+        }
+        return fica;
+    }
+
+    static void despesasDoPortal(Contexto ctx, Map<String, Acumulado> acumulados) throws IOException {
+        Coleta.Arquivo arq = Coleta.metadados(ctx, "alesp", ARQ_DESPESAS);
+        Prov prov = Prov.de(FONTE_DESPESAS, DADOS + "/despesas.xml", arq);
+        FonteUsada fonteUsada = FonteUsada.de(FONTE_DESPESAS, arq);
+        // O identificador do lançamento é único no arquivo. Se um dia repetir, o valor não soma duas vezes.
+        Set<String> lidos = new HashSet<>();
+        Xml.paraCada(Coleta.caminho(ctx, arq), "despesa", d -> {
+            Acumulado ac = acumulados.get(d.get("matricula"));
+            Despesa despesa = ac == null ? null : despesa(d, prov);
+            String id = d.get("id");
+            if (despesa != null && (id == null || lidos.add(id))) {
+                ac.despesas.add(despesa);
+                ac.fontes.computeIfAbsent("despesas", k -> new ArrayList<>()).add(fonteUsada);
+            }
+        });
+        for (Acumulado ac : acumulados.values()) {
+            ac.despesas.sort(Comparator.comparing(Despesa::ano).thenComparing(Despesa::mes).reversed());
+        }
+    }
+
+    /** Lançamento de despesa de gabinete de 2022 em diante. Só o CNPJ de 14 dígitos fica; o CPF sai também do nome. */
+    static Despesa despesa(Map<String, String> d, Prov prov) {
+        Integer ano = inteiro(d.get("ano"));
+        Integer mes = inteiro(d.get("mes"));
+        BigDecimal valor = Texto.valor(d.get("valor"));
+        if (ano == null || mes == null || valor == null || ano < INICIO_COBERTURA.getYear() || mes < 1 || mes > 12) {
+            return null;
+        }
+        return new Despesa(LocalDate.of(ano, mes, 1), ano, mes, primeiro(d.get("tipo"), "sem categoria na fonte"),
+                Guarda.semCpf(d.get("fornecedor")), Texto.cnpj(d.get("cnpj")), valor, null, null, prov);
+    }
+
+    static void votacoesDoPortal(Contexto ctx, Map<String, Acumulado> acumulados) throws IOException {
+        Map<String, String> diaDaReuniao = new HashMap<>();
+        Xml.paraCada(Coleta.caminho(ctx, Coleta.metadados(ctx, "alesp", ARQ_REUNIOES)), "reuniaoComissao", r -> {
+            String dia = dia(r.get("data"));
+            if (dia != null && r.get("idReuniao") != null) {
+                diaDaReuniao.put(r.get("idReuniao"), dia);
+            }
+        });
+
+        Coleta.Arquivo arq = Coleta.metadados(ctx, "alesp", ARQ_VOTACOES);
+        Prov prov = Prov.de(FONTE_COMISSOES_VOTACOES, DADOS + "/votacoes-comissoes.xml", arq);
+        FonteUsada fonteUsada = FonteUsada.de(FONTE_COMISSOES_VOTACOES, arq);
+        // O arquivo repete o mesmo voto em registros iguais (11 casos desde 2022, na captura de 2026-11-28).
+        Set<String> lidos = new HashSet<>();
+        Xml.paraCada(Coleta.caminho(ctx, arq), "reuniaoVotacao", v -> {
+            // O voto traz a matrícula do deputado no campo idDeputado.
+            String matricula = v.get("idDeputado");
+            Acumulado ac = matricula == null ? null : acumulados.get(matricula);
+            String reuniao = v.get("idReuniao");
+            String data = reuniao == null ? null : diaDaReuniao.get(reuniao);
+            if (ac == null || data == null || data.compareTo(INICIO_COBERTURA.toString()) < 0) {
+                return;
+            }
+            String processo = Texto.vazioParaNulo(v.get("idProcesso"));
+            String votacaoId = "comissao-" + reuniao + "-" + (processo == null ? "0" : processo);
+            if (!lidos.add(matricula + "|" + votacaoId)) {
+                return;
+            }
+            String texto = Texto.vazioParaNulo(v.get("voto"));
+            ac.votos.add(new Voto(votacaoId, data, "Comissão Permanente", "Documento " + (processo == null ? "s/n" : processo),
+                    texto, votoPadrao(texto), null, null, null, null, prov));
+            ac.fontes.computeIfAbsent("votos", k -> new ArrayList<>()).add(fonteUsada);
+            int[] cont = ac.participacao.computeIfAbsent(data.substring(0, 4), k -> new int[2]);
+            cont[0]++;
+            cont[1]++;
+        });
+        for (Acumulado ac : acumulados.values()) {
+            ac.votos.sort(Comparator.comparing(Voto::data).reversed());
+        }
+    }
+
+    /**
+     * Dia de um instante da fonte ("2026-11-24T17:00:00.000+00:00"). O portal dá o instante em UTC e não declara o fuso
+     * da reunião: fica o dia do instante. A reunião que começa às 21h ou depois sai com o dia seguinte (ADR-0094).
+     */
+    static String dia(String instante) {
+        return instante != null && instante.matches("\\d{4}-\\d{2}-\\d{2}.*") ? instante.substring(0, 10) : null;
+    }
+
+    /**
+     * Voto padronizado, pelo começo do texto oficial ("Favorável ao voto do relator"): o portal não traz mais o código do
+     * tipo de voto. O texto que começa de outro jeito ("Abstenção", "Em branco") sai como a fonte escreveu.
+     */
+    static String votoPadrao(String texto) {
+        if (texto == null) {
+            return "Registrado";
+        }
+        String t = texto.toLowerCase(Locale.ROOT);
+        if (t.startsWith("favorável")) {
+            return "Favorável";
+        }
+        if (t.startsWith("contrário")) {
+            return "Contrário";
+        }
+        if (t.startsWith("com o voto em separado") || t.startsWith("com o seu voto em separado")) {
+            return "Em separado";
+        }
+        return texto;
+    }
+
+    static void proposicoesDoPortal(Contexto ctx, Map<String, Acumulado> acumulados) throws IOException {
+        Coleta.Arquivo arqAutores = Coleta.metadados(ctx, "alesp", ARQ_AUTORES);
+        Coleta.Arquivo arqProps = Coleta.metadados(ctx, "alesp", ARQ_PROPOSITURAS);
+
+        // O autor vem com a matrícula no campo idAutor. O apoiador (tipoAutoria "S") não é autor e fica de fora.
+        Map<String, Set<String>> matriculasPorDocumento = new HashMap<>();
+        Xml.paraCada(Coleta.caminho(ctx, arqAutores), "autor", a -> {
+            String matricula = a.get("idAutor");
+            String documento = a.get("idProcesso");
+            if ("A".equals(a.get("tipoAutoria")) && matricula != null && documento != null && acumulados.containsKey(matricula)) {
+                matriculasPorDocumento.computeIfAbsent(documento, k -> new LinkedHashSet<>()).add(matricula);
+            }
+        });
+
+        Prov prov = Prov.de(FONTE_PROPOSITURAS, DADOS + "/proposituras.xml", arqProps);
+        FonteUsada fonteUsada = FonteUsada.de(FONTE_PROPOSITURAS, arqProps);
+        Set<String> lidos = new HashSet<>();
+        Xml.paraCada(Coleta.caminho(ctx, arqProps), "propositura", p -> {
+            Proposicao prop = proposicao(p, prov);
+            Set<String> matriculas = prop == null ? null : matriculasPorDocumento.get(prop.idFonte());
+            if (matriculas == null || !lidos.add(prop.idFonte())) {
+                return;
+            }
+            for (String matricula : matriculas) {
+                Acumulado ac = acumulados.get(matricula);
+                ac.proposicoes.add(prop);
+                ac.fontes.computeIfAbsent("proposicoes", k -> new ArrayList<>()).add(fonteUsada);
+            }
+        });
+        for (Acumulado ac : acumulados.values()) {
+            ac.proposicoes.sort(Comparator.comparing(Proposicao::dataApresentacao, Comparator.nullsLast(Comparator.reverseOrder())));
+        }
+    }
+
+    /** Propositura de 2022 em diante. A data de publicação vem em dd/mm/aaaa. */
+    static Proposicao proposicao(Map<String, String> p, Prov prov) {
+        String id = Texto.vazioParaNulo(p.get("idDocumento"));
+        Integer ano = inteiro(p.get("anoLegislativo"));
+        if (id == null || ano == null || ano < INICIO_COBERTURA.getYear()) {
+            return null;
+        }
+        Integer numero = inteiro(p.get("nroLegislativo"));
+        TipoNatureza nat = natureza(p.get("idNatureza"));
+        String identificacao = numero != null ? nat.sigla() + " " + numero + "/" + ano : nat.nome() + " " + id;
+        return new Proposicao(id, nat.nome(), numero, ano, identificacao, Guarda.semCpf(p.get("ementa")), "Apresentada", null,
+                Texto.dataBr(p.get("dtPublicacao")), null, true, SITE + "/propositura/" + id, prov);
+    }
+
+    private static Integer inteiro(String texto) {
+        if (texto == null || texto.isBlank()) {
+            return null;
+        }
+        try {
+            return Integer.valueOf(texto.strip());
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     public record DespesaComMatricula(String matricula, Despesa despesa) {
