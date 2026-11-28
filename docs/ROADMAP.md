@@ -727,7 +727,8 @@ Feito em 2026-11-21. Primeiro governo estadual depois de São Paulo.
 | Pernambuco | `executivope`: decretos do Executivo pela legislação da Alepe (ADR-0089): 9.576 decretos | adaptador concluído; a Alepe recusa o runner, e a fonte passou à semente da coleta local em 2026-11-23 (ADR-0091); no site desde 2026-11-24 |
 | Decretos da BA | Legisla Bahia, com exceção de TLS só no passo da BA, autorizada pelo mantenedor em 2026-11-21 (ADR-0090) | concluída |
 | Santa Catarina | `executivosc`: decretos do Executivo pela pesquisa da legislação da ALESC (ADR-0093): 1.999 decretos | concluída; no site desde 2026-11-24 |
-| Próximos estados | Os outros 18 governos sem fonte estruturada validada | pendente |
+| Mato Grosso do Sul | `executivoms`: decretos do Executivo pela base de legislação do Governo do Estado (ADR-0095): 1.512 decretos | concluída; resposta ao runner não validada |
+| Próximos estados | Os outros 18 governos sem nenhum bloco do Executivo. A sondagem de 2026-11-28 lista os portais que respondem | pendente |
 
 Verificação em 2026-11-21:
 
@@ -753,6 +754,22 @@ Conferência no CI e no site em 2026-11-28:
 - Pernambuco: os decretos chegam pela semente desde a execução de 2026-11-24.
 - No site, na publicação de 2026-11-28: oito governos com algum bloco do Executivo (BA, ES, GO, MG, PE, RS, SC e SP) e dezenove sem nenhum.
 - Decretos no site: Carlos Moisés 531 e Jorginho Mello 1.481 (SC); Paulo Câmara 2.249 e Raquel Lyra 7.353 (PE); Jerônimo Rodrigues 2.429 (BA).
+
+Verificação em 2026-11-28 (ADR-0095, Mato Grosso do Sul):
+
+- Visões da base lidas em XML, uma consulta por ano e por série. Coleta real pelo ETL: 12 consultas em 4 s.
+- 1.512 decretos de 2022 a 2026: 967 numerados, de 15.849 a 16.814, sem lacuna, e 545 decretos "E", de 1 ao total de cada ano.
+- Um decreto "E" de 2026 aparece nas duas visões. Fica uma vez.
+- Ensaio de `publish`: 3.004 perfis, sem rejeição de Mato Grosso do Sul. Eduardo Riedel sai com 1.105 decretos, de 2023 em diante; Reinaldo Azambuja, com os 407 de 2022.
+- ETL com 520 testes, quatro novos do adaptador. Site com 28 testes unitários e a checagem de tipos.
+- Não validado: a resposta da base ao runner.
+
+Sondagem de 2026-11-28, para os próximos estados (uma requisição por portal, da rede do mantenedor; estrutura não validada):
+
+- Respondem: DF (SINJ-DF, `www.sinj.df.gov.br/sinj`), AM (Legisla.AM, `legisla.imprensaoficial.am.gov.br`), AC (LEGIS, `legis.ac.gov.br`), MT (busca de legislação da ALMT, `www.al.mt.gov.br/norma-juridica`), TO (`www.al.to.leg.br/legislacaoEstadual`), RN (`adcon.rn.gov.br/ACERVO/gac`), PR (`www.legislacao.pr.gov.br/legislacao`), SE (`legislacao.se.gov.br`, aplicação em JavaScript) e PA (`www.sistemas.pa.gov.br/sisleis`, redireciona).
+- RJ: a base de decretos da ALERJ (`alerjln1.alerj.rj.gov.br/decest.nsf`) abre a página inicial. Na visão `decretoestadual`, a conexão foi fechada sem resposta.
+- Bloqueados: RO (`ditel.casacivil.ro.gov.br`, "Request Rejected"), AL (`www.gabinetecivil.al.gov.br`, página bloqueada) e o portal de legislação de MT (`legislacao.mt.gov.br`, desafio do Cloudflare).
+- SAPL de AL, PI e PB: o tipo de norma "decreto" existe, sem registro desde 2022 (1 norma em AL, 144 até 2017 no PI e 5 de 2020 na PB).
 
 Resultado do levantamento, por fonte testada:
 

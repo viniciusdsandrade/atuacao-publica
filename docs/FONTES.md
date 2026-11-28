@@ -646,6 +646,30 @@ Não validado: se o portal responde ao runner do GitHub, fora do país.
 - O número recomeça a cada governo: 1.662 a 2.400 em 2022; 1 a 1.821 de 2023 a 2026. A base não traz todos os números da faixa.
 - Outros tipos na mesma pesquisa, não coletados: Decreto-Lei, Instrução Normativa, Medida Provisória e Resolução.
 
+## Governo do Estado de Mato Grosso do Sul (Executivo Estadual)
+
+Poder Executivo do Estado de Mato Grosso do Sul (ADR-0095).
+Validação em 2026-11-28, com um cliente genérico e com o cliente do projeto, numa rede no Brasil.
+Não validado: se a base responde ao runner do GitHub, fora do país.
+
+| id | Fonte | Nível | Formato | Autenticação | Status | Validado em |
+|---|---|---|---|---|---|---|
+| `ms-legislacao` | Base de legislação do Governo de Mato Grosso do Sul | T0 | XML | nenhuma | validado | 2026-11-28 |
+
+### `ms-legislacao`: decretos do Governador
+
+- Base: `https://aacpdappls.net.ms.gov.br/appls/legislacao/secoge/govato.nsf` ("Consultar Legislação", da Governadoria), em Lotus Domino.
+- Visões usadas: `Decreto` (decretos numerados em sequência) e `DecretoE` (decretos "E", numerados a cada ano).
+- Lista de anos: `{base}/{visão}?ReadViewEntries&Count=200`. Cada linha traz a posição (`position`), o ano (`wano`) e o total de decretos (`children`).
+- Decretos de um ano: `{base}/{visão}?ReadViewEntries&Start={posição}&Expand={posição}&Count={total+1}`.
+- Cada decreto: o identificador do documento (`unid`), o título (`wnumero`) e a ementa (`wementa`). O título traz o número e a data do ato.
+- Documento: `{base}/{visão}/{unid}?OpenDocument`.
+- Em 2026-11-28: 967 decretos numerados (230 em 2022, 280 em 2023, 187 em 2024, 179 em 2025 e 91 em 2026) e 545 decretos "E" (177, 130, 98, 47 e 93).
+- A numeração dos decretos numerados é contínua, de 15.849 a 16.814, sem lacuna.
+- Um decreto "E" de 2026 aparece também na visão dos numerados. O ETL fica com um.
+- A base avisa que os textos são informativos e que vale o publicado no Diário Oficial.
+- Outras visões da base, não coletadas: Lei Estadual, Lei Complementar, Emenda Constitucional, Decreto "E" Conjunto, Decreto-Lei, Resolução e Mensagem Vetada.
+
 ## Governo do Estado da Bahia (Executivo Estadual)
 
 Poder Executivo do Estado da Bahia (ADR-0083).
