@@ -1,0 +1,27 @@
+# Posse da vice-governadora no governo do Distrito Federal, com a renúncia do titular (ADR-0098).
+# A data da posse vem da própria notícia, publicada em 2026-03-30: "Celina Leão assumiu o Governo do Distrito Federal
+# nesta segunda-feira (30)".
+- tipo: mandato
+  data: 2026-03-30
+  cargo: governador
+  inicio: 2026-03-30
+  fim: 2027-01-06
+  situacao: "Governadora em exercício desde 2026-03-30, empossada pela Câmara Legislativa com a renúncia do titular"
+  texto_oficial: "Celina tomou posse após o governador Ibaneis Rocha renunciar ao cargo, no sábado (28), a fim de cumprir o prazo de desincompatibilização exigido pela legislação eleitoral"
+  fonte_id: cldf-portal
+  url_origem: https://www.cl.df.gov.br/-/celina-leao-toma-posse-como-governadora-do-distrito-federal
+  snapshot_url: https://web.archive.org/web/20260414215909/https://www.cl.df.gov.br/-/celina-leao-toma-posse-como-governadora-do-distrito-federal
+  capturado_em: 2026-11-28T17:57:40Z
+  contribuidor: viniciusdsandrade
+- tipo: mandato
+  data: 2026-03-30
+  cargo: vice_governador
+  inicio: 2023-01-01
+  fim: 2026-03-30
+  situacao: "Mandato de vice encerrado em 2026-03-30, com a posse no governo"
+  texto_oficial: "Celina tomou posse após o governador Ibaneis Rocha renunciar ao cargo, no sábado (28), a fim de cumprir o prazo de desincompatibilização exigido pela legislação eleitoral"
+  fonte_id: cldf-portal
+  url_origem: https://www.cl.df.gov.br/-/celina-leao-toma-posse-como-governadora-do-distrito-federal
+  snapshot_url: https://web.archive.org/web/20260414215909/https://www.cl.df.gov.br/-/celina-leao-toma-posse-como-governadora-do-distrito-federal
+  capturado_em: 2026-11-28T17:57:40Z
+  contribuidor: viniciusdsandrade

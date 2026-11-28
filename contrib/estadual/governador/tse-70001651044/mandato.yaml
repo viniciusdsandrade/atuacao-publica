@@ -1,0 +1,16 @@
+# Renúncia ao governo do Distrito Federal no prazo de desincompatibilização das eleições de 2026 (ADR-0098).
+# O arquivo de candidaturas de 2026 do TSE não traz candidatura dele: a situação repete só o que a fonte diz.
+# A renúncia é de 2026-03-28, um sábado, e a sucessora tomou posse em 2026-03-30. O mandato termina na posse da sucessora,
+# como no ADR-0074: o decreto de 2026-03-27 sai assinado por Ibaneis Rocha, e os de 2026-03-30, por Celina Leão.
+- tipo: mandato
+  data: 2026-03-28
+  cargo: governador
+  inicio: 2023-01-01
+  fim: 2026-03-30
+  situacao: "Renunciou ao mandato de governador em 2026-03-28, no prazo de desincompatibilização da legislação eleitoral; a sucessora tomou posse em 2026-03-30"
+  texto_oficial: "Celina tomou posse após o governador Ibaneis Rocha renunciar ao cargo, no sábado (28), a fim de cumprir o prazo de desincompatibilização exigido pela legislação eleitoral"
+  fonte_id: cldf-portal
+  url_origem: https://www.cl.df.gov.br/-/celina-leao-toma-posse-como-governadora-do-distrito-federal
+  snapshot_url: https://web.archive.org/web/20260414215909/https://www.cl.df.gov.br/-/celina-leao-toma-posse-como-governadora-do-distrito-federal
+  capturado_em: 2026-11-28T17:57:40Z
+  contribuidor: viniciusdsandrade
