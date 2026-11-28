@@ -31,3 +31,8 @@ Na BA, o Legisla Bahia só negocia TLS com troca de chave RSA, que o Java 25 des
 - A Alepe não responde ao runner. Na execução do `dados` de 2026-11-23 (45125165002), o passo `fetch executivope` teve 15 conexões sem resposta, nenhum arquivo baixado e nenhum no cache. Os decretos não chegaram ao site.
 - Da rede do mantenedor, a coleta de 2026-11-23 levou 2 min, com status "ok".
 - A fonte entra na semente da coleta local (ADR-0034 e ADR-0091). No CI, o passo só roda sem a semente.
+
+## Atualização em 2026-11-28
+
+- Os decretos chegam ao site pela semente desde a execução do `dados` de 2026-11-24 (45340580541), com a coleta local das 05:26 UTC do mesmo dia.
+- No site, na publicação de 2026-11-28: Paulo Câmara com 2.249 decretos, de 2022, e Raquel Lyra com 7.353, até 2026-11-20.

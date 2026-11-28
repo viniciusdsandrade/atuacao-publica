@@ -51,3 +51,10 @@ Medido em 2026-11-23, da rede do mantenedor:
 - **Ler o documento de cada proposição da ALERJ**: descartada. São 11.510 chamadas, contra 133 pela visão de tramitação.
 - **Usar a distribuição pendente como estado atual, mesmo com andamento datado**: descartada. Em 442 proposições arquivadas, a distribuição sem parecer aparece depois do arquivamento.
 - **Ler o detalhe de cada proposição da ALEPA**: descartada. Com 7 s por página, a carga inicial leva mais de 7 horas, e a renovação semanal das proposições em andamento, mais de 20 min por dia.
+
+## Atualização em 2026-11-28
+
+- O resolvedor funciona no runner do GitHub. Nas cinco execuções do `dados` de 2026-11-24 a 2026-11-28, o passo `fetch alerj` terminou sem falha, em 2 a 7 min.
+- A execução de 2026-11-24 (45340580541) fez a primeira carga da tramitação: 160 arquivos em 7 min.
+- No site, na publicação de 2026-11-28: os 70 perfis da ALERJ têm o bloco de proposições, e 1.382 das 1.392 proposições recentes trazem situação.
+- Na mesma publicação, os 41 perfis da ALEPA têm o bloco, e 306 das 788 proposições recentes trazem a decisão do Governo, como no ensaio.

@@ -724,9 +724,9 @@ Feito em 2026-11-21. Primeiro governo estadual depois de São Paulo.
 | Rio Grande do Sul | `executivors`: despesa paga por mês e órgão, somada na coleta (ADR-0082) | concluída |
 | Bahia | `executivoba`: despesa paga por mês e órgão, somada na coleta (ADR-0083) | concluída |
 | Despesa do ES | Despesa do Executivo capixaba | não feito: o CKAN publica a despesa por lançamento, com favorecido, em arquivos de até 1,5 GB por ano, sem agregado mensal; a busca filtrada do datastore não soma |
-| Pernambuco | `executivope`: decretos do Executivo pela legislação da Alepe (ADR-0089): 9.576 decretos | adaptador concluído; a Alepe recusa o runner, e a fonte passou à semente da coleta local em 2026-11-23 (ADR-0091); chegada ao site não validada |
+| Pernambuco | `executivope`: decretos do Executivo pela legislação da Alepe (ADR-0089): 9.576 decretos | adaptador concluído; a Alepe recusa o runner, e a fonte passou à semente da coleta local em 2026-11-23 (ADR-0091); no site desde 2026-11-24 |
 | Decretos da BA | Legisla Bahia, com exceção de TLS só no passo da BA, autorizada pelo mantenedor em 2026-11-21 (ADR-0090) | concluída |
-| Santa Catarina | `executivosc`: decretos do Executivo pela pesquisa da legislação da ALESC (ADR-0093): 1.999 decretos | concluída; resposta ao runner não validada |
+| Santa Catarina | `executivosc`: decretos do Executivo pela pesquisa da legislação da ALESC (ADR-0093): 1.999 decretos | concluída; no site desde 2026-11-24 |
 | Próximos estados | Os outros 18 governos sem fonte estruturada validada | pendente |
 
 Verificação em 2026-11-21:
@@ -746,6 +746,13 @@ Verificação em 2026-11-23 (ADR-0093, Santa Catarina):
 - Ensaio de `publish`: 2.913 perfis, sem rejeição de Santa Catarina. Carlos Moisés sai com 531 decretos, de 2022; Jorginho Mello, com 1.468, de 2023 em diante.
 - ETL com 505 testes, três novos do adaptador. Site com 28 testes unitários.
 - Limitações: a base não traz todos os decretos numerados, e tem registro com erro (ADR-0093). Não validado: a resposta do portal ao runner.
+
+Conferência no CI e no site em 2026-11-28:
+
+- Santa Catarina: o portal responde ao runner. A execução de 2026-11-24 (45340580541) baixou as 42 páginas em 18 s. As quatro seguintes levaram de 8 s a 9 s, sem falha.
+- Pernambuco: os decretos chegam pela semente desde a execução de 2026-11-24.
+- No site, na publicação de 2026-11-28: oito governos com algum bloco do Executivo (BA, ES, GO, MG, PE, RS, SC e SP) e dezenove sem nenhum.
+- Decretos no site: Carlos Moisés 531 e Jorginho Mello 1.481 (SC); Paulo Câmara 2.249 e Raquel Lyra 7.353 (PE); Jerônimo Rodrigues 2.429 (BA).
 
 Resultado do levantamento, por fonte testada:
 
@@ -794,8 +801,13 @@ Verificação em 2026-11-23 (ADR-0092):
 
 Limitações:
 
-- Não validado: o comportamento do resolvedor no runner e a publicação no CI.
+- Não validado em 2026-11-23: o comportamento do resolvedor no runner e a publicação no CI. Conferidos em 2026-11-28, abaixo.
 - ALERJ: a proposição que aguarda a comissão seguinte sai com o último parecer dado; a data digitada em dia e mês com o dia até 12 é lida como mês e dia (ADR-0092).
+
+Conferência no CI e no site em 2026-11-28 (ADR-0092):
+
+- O resolvedor funciona no runner: nas cinco execuções de 2026-11-24 a 2026-11-28, o `fetch alerj` terminou sem falha, em 2 a 7 min. A primeira carga da tramitação, em 2026-11-24, baixou 160 arquivos em 7 min.
+- No site, na publicação de 2026-11-28: 70 perfis da ALERJ com proposições, e 1.382 das 1.392 recentes com situação; 41 perfis da ALEPA, e 306 das 788 recentes com a decisão do Governo.
 
 ## Checklist da virada de legislatura de 2027
 
@@ -855,6 +867,14 @@ Limitações:
 - Não validado no runner: o prazo, a conferência de `contrib` com portais que recusam a conexão e a chegada dos decretos de Pernambuco ao site. A primeira execução agendada depois do push mostra os três.
 - A ALEGO gasta 15 min por dia sem trazer arquivo, enquanto o portal não voltar.
 - A carga inicial da ALMT ainda usa os 15 min do orçamento: em 2026-11-23, 1.982 arquivos novos.
+
+Conferência no runner em 2026-11-28:
+
+- Cinco execuções agendadas, de 2026-11-24 a 2026-11-28, todas com sucesso: 93, 108, 83, 89 e 82 min.
+- O prazo chega a cada passo de coleta (`ETL_PRAZO_JOB`, 150 min depois do início). Nenhuma execução chegou a ele: o corte no prazo segue sem ocorrer no runner.
+- Câmara: de 13 a 16 min. Conferência de `contrib`: de 2 min 25 s a 3 min 22 s, contra 7 min antes.
+- Os decretos de Pernambuco chegam ao site pela semente desde 2026-11-24.
+- A ALEGO segue gastando 15 min por dia sem baixar arquivo. A ALMT ainda usa os 15 min: 10.299 arquivos no cache em 2026-11-27.
 
 ## Fase 2 (depois da POC)
 

@@ -45,3 +45,9 @@ Validado em 2026-11-23, da rede do mantenedor:
 
 - **Diário Oficial do Estado**: descartada. O portal não tem pesquisa estruturada por tipo de ato.
 - **Ler o texto de cada decreto**: descartada. A lista já traz número, data e ementa.
+
+## Atualização em 2026-11-28
+
+- O portal responde ao runner do GitHub. Na execução do `dados` de 2026-11-24 (45340580541), a primeira depois do push, o passo `fetch executivosc` baixou as 42 páginas em 18 s, sem falha.
+- Nas quatro execuções seguintes, de 2026-11-25 a 2026-11-28, o passo levou de 8 s a 9 s: 8 ou 9 páginas do ano aberto e 34 do cache.
+- No site, na publicação de 2026-11-28: Carlos Moisés com 531 decretos, e Jorginho Mello com 1.481, até 2026-11-24.

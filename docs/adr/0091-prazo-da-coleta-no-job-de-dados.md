@@ -48,3 +48,12 @@ O que vem depois da última coleta (normalização, publicação, site e cache) 
 - Com a API da Câmara em falha, 40 min renovam menos arquivos por dia que 75. O que falta segue na execução seguinte, com o cache.
 - Não validado: o comportamento no runner. O prazo e o orçamento foram ensaiados na máquina local; a conferência de `contrib`, só numa rede em que todos os portais respondem.
 - Não validado: a chegada dos decretos de Pernambuco ao site, que depende da primeira semente enviada depois desta mudança.
+
+## Atualização em 2026-11-28
+
+- Cinco execuções agendadas depois do push, de 2026-11-24 a 2026-11-28, todas com sucesso: 93, 108, 83, 89 e 82 min. O limite do job é 180 min.
+- O prazo chega ao runner: cada passo de coleta recebe `ETL_PRAZO_JOB`, 150 min depois do início do job. Nenhuma execução chegou ao prazo. O corte da coleta no prazo segue sem ocorrer no runner.
+- Câmara: de 13 a 16 min por execução, sem esgotar o orçamento de 40 min.
+- Conferência de `contrib`: de 2 min 25 s a 3 min 22 s por execução, sem falha. Antes, 7 min.
+- Pernambuco: os decretos chegam ao site pela semente desde a execução de 2026-11-24 (ADR-0089).
+- A ALEGO segue gastando os 15 min do orçamento, sem baixar arquivo. A ALMT ainda usa os 15 min por dia na carga inicial da tramitação: 10.299 arquivos no cache em 2026-11-27.
