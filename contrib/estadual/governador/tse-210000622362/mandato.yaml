@@ -1,0 +1,27 @@
+# Posse do vice-governador no governo do Rio Grande do Sul, com a renúncia do titular (ADR-0097).
+# O snapshot é da mesma notícia (matéria 327906) no endereço anterior do portal da Assembleia, que hoje responde 500.
+# O endereço atual, citado em url_origem, não tem snapshot.
+- tipo: mandato
+  data: 2022-03-31
+  cargo: governador
+  inicio: 2022-03-31
+  fim: 2023-01-01
+  situacao: "Governador de 2022-03-31 a 2023-01-01, empossado pela Assembleia Legislativa com a renúncia do titular"
+  texto_oficial: "Na tarde desta quinta-feira (31), o Parlamento gaúcho deu posse ao até então vice-governador Ranolfo Vieira Júnior para o cargo de governador do Estado do Rio Grande do Sul. Na sessão solene extraordinária, no Plenário 20 de Setembro, Ranolfo proferiu o compromisso constitucional e tomou posse em função da renúncia de Eduardo Leite, oficializada à Casa Legislativa na tarde de ontem."
+  fonte_id: alrs-portal
+  url_origem: https://ww4.al.rs.gov.br/noticia/327906
+  snapshot_url: https://web.archive.org/web/20220802065133/https://www.al.rs.gov.br/eleicoes/DetalheAgencia/tabid/789/IdMateria/327906/Default.aspx
+  capturado_em: 2026-11-28T17:45:35Z
+  contribuidor: viniciusdsandrade
+- tipo: mandato
+  data: 2022-03-31
+  cargo: vice_governador
+  inicio: 2019-01-01
+  fim: 2022-03-31
+  situacao: "Mandato de vice encerrado em 2022-03-31, com a posse no governo"
+  texto_oficial: "Na tarde desta quinta-feira (31), o Parlamento gaúcho deu posse ao até então vice-governador Ranolfo Vieira Júnior para o cargo de governador do Estado do Rio Grande do Sul. Na sessão solene extraordinária, no Plenário 20 de Setembro, Ranolfo proferiu o compromisso constitucional e tomou posse em função da renúncia de Eduardo Leite, oficializada à Casa Legislativa na tarde de ontem."
+  fonte_id: alrs-portal
+  url_origem: https://ww4.al.rs.gov.br/noticia/327906
+  snapshot_url: https://web.archive.org/web/20220802065133/https://www.al.rs.gov.br/eleicoes/DetalheAgencia/tabid/789/IdMateria/327906/Default.aspx
+  capturado_em: 2026-11-28T17:45:35Z
+  contribuidor: viniciusdsandrade

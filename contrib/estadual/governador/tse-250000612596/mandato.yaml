@@ -1,0 +1,15 @@
+# Renúncia ao governo de São Paulo para concorrer nas eleições de 2022 (ADR-0097).
+# O ofício de renúncia é de 2022-03-31, e o sucessor tomou posse em 2022-04-01. O mandato termina na posse do sucessor,
+# como no ADR-0074: os decretos de 2022-03-31 saem assinados por João Doria, e os de 2022-04-01, por Rodrigo Garcia.
+- tipo: mandato
+  data: 2022-03-31
+  cargo: governador
+  inicio: 2019-01-01
+  fim: 2022-04-01
+  situacao: "Renunciou ao mandato de governador em 2022-03-31 para concorrer nas eleições de 2022; o sucessor tomou posse em 2022-04-01"
+  texto_oficial: "Rodrigo Garcia tomou posse após o então governador João Doria comunicar a Alesp de que renunciou ao cargo para concorrer à Presidência da República nas eleições de outubro. A decisão atende às regras da legislação eleitoral e vale para todos os governadores. O ofício foi protocolado na Assembleia Legislativa paulista na tarde desta quinta-feira (31)."
+  fonte_id: alesp-noticias
+  url_origem: https://www.al.sp.gov.br/noticia/?id=436383
+  snapshot_url: https://web.archive.org/web/20220408014255/https://www.al.sp.gov.br/noticia/?id=436383
+  capturado_em: 2026-11-28T17:45:35Z
+  contribuidor: viniciusdsandrade

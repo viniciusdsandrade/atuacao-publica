@@ -1,0 +1,25 @@
+# Posse do vice-governador no governo de São Paulo, com a renúncia do titular (ADR-0097).
+- tipo: mandato
+  data: 2022-04-01
+  cargo: governador
+  inicio: 2022-04-01
+  fim: 2023-01-01
+  situacao: "Governador de 2022-04-01 a 2023-01-01, empossado pelo presidente da Assembleia Legislativa com a renúncia do titular"
+  texto_oficial: "O presidente da Assembleia Legislativa de São Paulo, deputado Carlão Pignatari, deu posse ao novo governador do Estado, Rodrigo Garcia, em cerimônia realizada na manhã desta sexta-feira (1º) na unidade do Bom Prato, em Paraisópolis, zona sul da capital paulista."
+  fonte_id: alesp-noticias
+  url_origem: https://www.al.sp.gov.br/noticia/?id=436383
+  snapshot_url: https://web.archive.org/web/20220408014255/https://www.al.sp.gov.br/noticia/?id=436383
+  capturado_em: 2026-11-28T17:45:35Z
+  contribuidor: viniciusdsandrade
+- tipo: mandato
+  data: 2022-04-01
+  cargo: vice_governador
+  inicio: 2019-01-01
+  fim: 2022-04-01
+  situacao: "Mandato de vice encerrado em 2022-04-01, com a posse no governo"
+  texto_oficial: "O presidente da Assembleia Legislativa de São Paulo, deputado Carlão Pignatari, deu posse ao novo governador do Estado, Rodrigo Garcia, em cerimônia realizada na manhã desta sexta-feira (1º) na unidade do Bom Prato, em Paraisópolis, zona sul da capital paulista."
+  fonte_id: alesp-noticias
+  url_origem: https://www.al.sp.gov.br/noticia/?id=436383
+  snapshot_url: https://web.archive.org/web/20220408014255/https://www.al.sp.gov.br/noticia/?id=436383
+  capturado_em: 2026-11-28T17:45:35Z
+  contribuidor: viniciusdsandrade
