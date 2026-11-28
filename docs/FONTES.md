@@ -695,6 +695,29 @@ Não validado: se a base responde ao runner do GitHub, fora do país.
 - A base avisa que os textos são informativos e que vale o publicado no Diário Oficial.
 - Outras visões da base, não coletadas: Lei Estadual, Lei Complementar, Emenda Constitucional, Decreto "E" Conjunto, Decreto-Lei, Resolução e Mensagem Vetada.
 
+## Governo do Distrito Federal (Executivo Distrital)
+
+Poder Executivo do Distrito Federal (ADR-0099).
+Validação em 2026-11-28, com um cliente genérico e com o cliente do projeto, numa rede no Brasil.
+Não validado: se o SINJ-DF responde ao runner do GitHub, fora do país.
+
+| id | Fonte | Nível | Formato | Autenticação | Status | Validado em |
+|---|---|---|---|---|---|---|
+| `df-sinj` | Sistema Integrado de Normas Jurídicas do Distrito Federal (SINJ-DF) | T0 | JSON e HTML | nenhuma | validado | 2026-11-28 |
+
+### `df-sinj`: decretos do Governador
+
+- Sistema: `https://www.sinj.df.gov.br/sinj/`.
+- Pesquisa: `{base}ashx/Datatable/ResultadoDePesquisaNormaDatatable.ashx?tipo_pesquisa=norma&ch_tipo_norma=27000000&nm_tipo_norma=Decreto&ano_assinatura={ano}&iDisplayStart={início}&iDisplayLength=500&sEcho=1`. Responde a GET, em JSON.
+- Cada norma vem em `aaData[]._source`: a chave (`ch_norma`), o número (`nr_norma`), a data de assinatura (`dt_assinatura`, dd/mm/aaaa), a ementa (`ds_ementa`), a situação (`nm_situacao`) e as origens (`origens`, com `nm_orgao` e `sg_orgao`).
+- O total do ano vem em `iTotalDisplayRecords`. A lista vem pela data, do mais novo ao mais antigo.
+- Página da norma: `{base}Norma/{ch_norma}/Decreto_{número}_{dd_mm_aaaa}.html`. O sistema acha a norma pela chave.
+- Em 2026-11-28: 1.202 decretos em 2022, 1.282 em 2023, 1.333 em 2024, 1.409 em 2025 e 1.686 em 2026.
+- Origem: Gabinete do Governador (`GAG`), que passa a "Gabinete da Governadora" em abril de 2026. Seis decretos de janeiro de 2023 são do Gabinete de Intervenção Federal na Secretaria de Segurança Pública (`GIF-SSP`), com numeração própria. O ETL fica só com os do `GAG`.
+- A numeração vai de 42.894 a 49.815, com 16 números fora das listas.
+- O Decreto nº 44.230 está cadastrado com a data de 2022-02-13. O texto diz 13 de fevereiro de 2023.
+- Cada norma avisa que o texto não substitui o publicado no Diário Oficial do Distrito Federal.
+
 ## Governo do Estado da Bahia (Executivo Estadual)
 
 Poder Executivo do Estado da Bahia (ADR-0083).

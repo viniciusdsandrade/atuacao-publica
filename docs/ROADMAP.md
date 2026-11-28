@@ -750,7 +750,8 @@ Feito em 2026-11-21. Primeiro governo estadual depois de São Paulo.
 | Decretos da BA | Legisla Bahia, com exceção de TLS só no passo da BA, autorizada pelo mantenedor em 2026-11-21 (ADR-0090) | concluída |
 | Santa Catarina | `executivosc`: decretos do Executivo pela pesquisa da legislação da ALESC (ADR-0093): 1.999 decretos | concluída; no site desde 2026-11-24 |
 | Mato Grosso do Sul | `executivoms`: decretos do Executivo pela base de legislação do Governo do Estado (ADR-0095): 1.512 decretos | concluída; resposta ao runner não validada |
-| Próximos estados | Os outros 18 governos sem nenhum bloco do Executivo. A sondagem de 2026-11-28 lista os portais que respondem | pendente |
+| Distrito Federal | `executivodf`: decretos do Governador pelo SINJ-DF (ADR-0099): 6.906 decretos | concluída; resposta ao runner não validada |
+| Próximos estados | Os outros 17 governos sem nenhum bloco do Executivo. A sondagem de 2026-11-28 lista os portais que respondem | pendente |
 
 Verificação em 2026-11-21:
 
@@ -785,6 +786,15 @@ Verificação em 2026-11-28 (ADR-0095, Mato Grosso do Sul):
 - Ensaio de `publish`: 3.004 perfis, sem rejeição de Mato Grosso do Sul. Eduardo Riedel sai com 1.105 decretos, de 2023 em diante; Reinaldo Azambuja, com os 407 de 2022.
 - ETL com 520 testes, quatro novos do adaptador. Site com 28 testes unitários e a checagem de tipos.
 - Não validado: a resposta da base ao runner.
+
+Verificação em 2026-11-28 (ADR-0099, Distrito Federal):
+
+- Pesquisa de normas do SINJ-DF lida em JSON, 500 por página. Coleta real pelo ETL: 16 consultas em 13 s.
+- 6.906 decretos do Gabinete do Governador de 2022 a 2026, sem número repetido e todos com ementa. Ficam de fora seis decretos do Gabinete de Intervenção Federal, de janeiro de 2023.
+- Ensaio de `publish`: 3.021 perfis, sem rejeição do Distrito Federal. Ibaneis Rocha sai com 5.532 decretos, até 2026-03-27; Celina Leão, com 1.374, de 2026-03-30 em diante.
+- Assinaturas conferidas nas páginas do SINJ-DF: os 206 decretos de 2023-01-09 a 2023-03-15, um a um, e os dos dias da troca de 2026.
+- ETL com dois testes novos do adaptador.
+- Não validado: a resposta do SINJ-DF ao runner.
 
 Sondagem de 2026-11-28, para os próximos estados (uma requisição por portal, da rede do mantenedor; estrutura não validada):
 
