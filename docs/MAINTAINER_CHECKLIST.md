@@ -53,11 +53,11 @@ O pipeline de dados não roda e não publica nada até o mantenedor ativar:
 
 ## Atualizar a semente da coleta local (ADR-0034)
 
-ALMG, ALRS, ALES, ALEPE, CLDF, ALEMA e ALAP recusam conexão de fora do Brasil; na ALBA e na ALERR, as APIs respondem 403 ao runner do GitHub. Na ALESE, o sistema legislativo (`aleselegis.al.se.leg.br`) não aceita conexão do runner. Na Câmara Municipal de Caraguatatuba, o sistema legislativo (`sistema.camaracaragua.sp.gov.br`) também não. Enquanto o túnel não estiver ativo, os dados dessas onze casas vêm da sua rede.
+ALMG, ALRS, ALES, ALEPE, CLDF, ALEMA e ALAP recusam conexão de fora do Brasil; na ALBA e na ALERR, as APIs respondem 403 ao runner do GitHub. Na ALESE, o sistema legislativo (`aleselegis.al.se.leg.br`) não aceita conexão do runner. Na Câmara Municipal de Caraguatatuba, o sistema legislativo (`sistema.camaracaragua.sp.gov.br`) também não. Na ALEGO, o portal e a API de transparência não completam a conexão com o runner desde 2026-11-09 (ADR-0096). Enquanto o túnel não estiver ativo, os dados dessas doze casas vêm da sua rede.
 
 1. Na raiz do repositório, compile o ETL: `cd etl && ./mvnw -q package -DskipTests && cd ..`.
-2. Com o `gh` autenticado, rode `scripts/semente-enviar.sh`. Ele coleta as onze casas, cifra o cache com uma chave nova e envia o pacote à release `semente-coleta-local`, trocando o segredo `SEMENTE_CHAVE`.
-3. A execução seguinte do `dados` restaura a semente e publica as onze casas. O relatório mostra a data da coleta local.
+2. Com o `gh` autenticado, rode `scripts/semente-enviar.sh`. Ele coleta as doze casas, cifra o cache com uma chave nova e envia o pacote à release `semente-coleta-local`, trocando o segredo `SEMENTE_CHAVE`.
+3. A execução seguinte do `dados` restaura a semente e publica as doze casas. O relatório mostra a data da coleta local.
 4. Repita quando o alerta de fonte sem coleta válida abrir issue para uma delas, ou quando quiser dados mais novos. O alerta abre issue quando a última coleta local de uma casa passa de 3 dias.
 5. Com o túnel ativo, apague a release (`gh release delete semente-coleta-local --cleanup-tag`) e o segredo.
 
@@ -65,7 +65,7 @@ ALMG, ALRS, ALES, ALEPE, CLDF, ALEMA e ALAP recusam conexão de fora do Brasil; 
 
 O envio à mão acima vira uma coleta diária, feita pelo launchd num clone separado do de trabalho.
 
-1. Na raiz do clone de trabalho, com o `gh` autenticado: `scripts/semente-agendar.sh --copiar-cache`. Ele cria o clone em `~/.atuacao-publica/semente/repo`, leva para lá o cache das onze casas e agenda a coleta para as 01:30, no horário da máquina, e para a entrada na sessão. `--hora HH:MM` muda o horário, e `--destino PASTA` muda a pasta.
+1. Na raiz do clone de trabalho, com o `gh` autenticado: `scripts/semente-agendar.sh --copiar-cache`. Ele cria o clone em `~/.atuacao-publica/semente/repo`, leva para lá o cache das doze casas e agenda a coleta para as 01:30, no horário da máquina, e para a entrada na sessão. `--hora HH:MM` muda o horário, e `--destino PASTA` muda a pasta.
 2. A cada execução, o clone vai para a `main` remota, o ETL é compilado e `scripts/semente-enviar.sh` roda. O registro fica em `~/.atuacao-publica/semente/logs/semente.log`. Cada envio grava a hora UTC em `~/.atuacao-publica/semente/ultimo-envio`.
 3. Para rodar na hora: `launchctl kickstart gui/$(id -u)/atuacao-publica.semente`. A coleta só acontece se o último envio não cobre o horário diário. Para forçar, apague antes `~/.atuacao-publica/semente/ultimo-envio`.
 4. Para ensaiar sem coletar e sem enviar: `launchctl setenv SEMENTE_SIMULAR 1`, rode como no passo 3 e depois `launchctl unsetenv SEMENTE_SIMULAR`. A simulação ignora o registro de envio.

@@ -83,7 +83,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: scripts/cache-conferir.sh
-      - name: semente da coleta local para ALMG, ALRS, ALES, ALEPE, CLDF, ALBA, ALEMA, ALERR, ALAP, ALESE, Câmara de Caraguatatuba e decretos de MG e PE
+      - name: semente da coleta local para ALMG, ALRS, ALES, ALEPE, CLDF, ALBA, ALEMA, ALERR, ALAP, ALESE, ALEGO, Câmara de Caraguatatuba e decretos de MG e PE
         # Essas casas recusam conexão ou respondem 403 de fora do Brasil.
         # O mantenedor coleta na rede dele e envia o cache cifrado (ADR-0034). Sem o segredo, o passo não faz nada.
         # As casas restauradas pulam a coleta abaixo.
@@ -323,7 +323,9 @@ jobs:
         run: java -Xmx2g -jar etl/target/etl.jar fetch alesc
       - name: fetch alego
         # Assembleia Legislativa do Estado de Goiás: deputados em exercício, comissões, frentes e perfis.
-        if: env.FONTE == 'todas' || env.FONTE == 'alego'
+        # O portal não completa a conexão com o runner desde 2026-11-09 e responde a uma rede no Brasil: a semente da
+        # coleta local traz o cache (ADR-0034 e ADR-0096). Sem a semente, o passo roda e para na terceira conexão sem resposta.
+        if: (env.FONTE == 'todas' || env.FONTE == 'alego') && !contains(env.SEMENTE, ' alego ')
         continue-on-error: true
         timeout-minutes: 20
         env:
