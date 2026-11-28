@@ -960,10 +960,10 @@ Feito em 2026-11-28. Os dados de São Paulo estavam parados no site desde a capt
 |---|---|---|
 | Causa | O repositório anterior responde 503 desde 2026-11-17. A ALESP publica os arquivos num portal novo, com outros nomes de campo | conferida |
 | Leitor | `etl.Xml`: leitura em fluxo e recorte para o cache, compactado. O recorte sem registro falha e deixa a cópia anterior | concluída |
-| ALESP | Despesas, votos em comissão e proposições pelos arquivos novos, com a matrícula do deputado em cada um | concluída; resposta ao runner não validada |
-| Governo de São Paulo | Decretos, leis e leis complementares pelo arquivo novo de normas, cada norma uma vez | concluída; resposta ao runner não validada |
+| ALESP | Despesas, votos em comissão e proposições pelos arquivos novos, com a matrícula do deputado em cada um | concluída; coletada no runner em 2026-11-28 |
+| Governo de São Paulo | Decretos, leis e leis complementares pelo arquivo novo de normas, cada norma uma vez | concluída; coletada no runner em 2026-11-28 |
 | Catálogo | `sp-legislacao`, citada nos atos publicados, entra em `contrib/fontes.yaml` | concluída |
-| Transição | Sem o arquivo novo no cache, a normalização lê a cópia do repositório anterior | concluída; sai depois da primeira coleta no CI |
+| Transição | Sem o arquivo novo no cache, a normalização lia a cópia do repositório anterior | encerrada em 2026-11-28: a leitura do formato antigo saiu do código |
 
 Verificação em 2026-11-28:
 
@@ -981,12 +981,13 @@ Verificação em 2026-11-28:
 
 Limitações:
 
-- Não validado: a resposta de `www3.al.sp.gov.br` ao runner. A primeira execução do `dados` depois do push mostra. Em 2026-11-28, o host e a API respondem a sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha.
+- A resposta de `www3.al.sp.gov.br` ao runner foi conferida na execução 46176766065, de 2026-11-28: `fetch alesp` com 29 arquivos baixados e 135 do cache, em 6 min, e `fetch executivosp` com 2 baixados e 5 do cache, em 1 min, sem falha. No site, `_meta/alesp.json` e `_meta/executivosp.json` saem com status `ok`.
 - A documentação da fonte não explica `tipoAutoria`. O "S" é lido como apoiador.
 
 Pendências:
 
-- Depois da primeira coleta no CI: tirar do código a leitura do formato antigo e, do cache, os arquivos do repositório anterior.
+- A leitura do formato antigo saiu do código em 2026-11-28, depois da primeira coleta no CI. O ETL ficou com 523 testes: saíram os 7 do formato antigo, e a proposição repetida passou a ser testada no formato novo.
+- Os arquivos do repositório anterior seguem no cache do CI, sem uso. Apagá-los fica para o mantenedor.
 - A tramitação e a presença nas comissões entraram em 2026-11-28 (ADR-0100). As votações nominais de plenário seguem só em PDF.
 
 ### Presença em comissão e situação das proposições da ALESP (ADR-0100, 2026-11-28)

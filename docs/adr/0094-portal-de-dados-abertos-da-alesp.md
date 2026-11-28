@@ -48,7 +48,7 @@ O que mudou nos dados:
 10. Cada norma entra uma vez nos atos do Governador.
 11. O voto em comissão cita a propositura votada ("PL 780/2025"), pelo arquivo de proposituras. Antes, citava o número interno ("Documento 1000621615").
 12. A natureza 7 sai como "Requerimento", e a 5, como "Proposta de Emenda à Constituição", os nomes da tabela da fonte. O projeto chamava a 7 de "Requerimento de Congratulações", mas ela também reúne votos de pesar e comissões de representação.
-13. Enquanto o cache não tiver o arquivo novo de um bloco, a normalização lê a cópia do repositório anterior, no formato antigo. O bloco não some se o endereço novo falhar na primeira coleta do CI.
+13. Enquanto o cache não tiver o arquivo novo de um bloco, a normalização lê a cópia do repositório anterior, no formato antigo. O bloco não some se o endereço novo falhar na primeira coleta do CI. Essa leitura saiu do código depois da primeira coleta no CI (ver a atualização abaixo).
 
 ## Consequências
 
@@ -78,7 +78,7 @@ A fonte `sp-legislacao`, citada nos atos publicados, não estava no catálogo de
 
 ## Limitações
 
-- Não validado: se `www3.al.sp.gov.br` responde ao runner do GitHub. A primeira execução do `dados` depois do push mostra. Em 2026-11-28, o host e a API do processo legislativo responderam 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha.
+- `www3.al.sp.gov.br` responde ao runner do GitHub: conferido na execução de 2026-11-28 (ver a atualização abaixo). Antes dela, o host e a API do processo legislativo responderam 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha.
 - A data do voto depende de a API listar a reunião. As 375 reuniões com voto desde 2022 estão nela.
 - Pelo arquivo de reuniões do portal novo, 9 reuniões que começaram às 21h ou depois, com 93 votos, sairiam com a data do dia seguinte.
 - O significado de `tipoAutor` e de `tipoAutoria` não está na documentação da fonte. A leitura de "S" como apoiador vem da descrição do conjunto e dos dados.
@@ -86,7 +86,7 @@ A fonte `sp-legislacao`, citada nos atos publicados, não estava no catálogo de
 - Os votos sobre processo que não é propositura e os Requerimentos a Comissão deixam de ser publicados, porque saíram dos arquivos.
 - A proposição continua com a situação "Apresentada". O portal novo tem um arquivo de tramitação, ainda não usado.
 - Os arquivos da ALESP renovam uma vez por semana, como antes.
-- A leitura do formato antigo segue no código até a primeira coleta do endereço novo no CI. Os arquivos antigos seguem no cache do CI até lá.
+- Os arquivos do repositório anterior seguem no cache do CI, sem uso. Apagá-los fica para o mantenedor.
 - A licença está só no rodapé do portal ("Creative Commons Attribution"), sem versão. Os conjuntos não trazem o campo de licença preenchido.
 
 ## Alternativas consideradas
@@ -100,3 +100,16 @@ A fonte `sp-legislacao`, citada nos atos publicados, não estava no catálogo de
 ## Atualização em 2026-11-28
 
 A situação da proposição passou a vir da tramitação, e a presença em reunião de comissão entrou no bloco de eventos (ADR-0100).
+
+## Atualização em 2026-11-28: primeira coleta no CI
+
+A execução 46176766065 do `dados`, em 2026-11-28, coletou o endereço novo no runner do GitHub, sem falha:
+
+- `fetch alesp`: 29 arquivos baixados e 135 do cache, em 6 min.
+- `fetch executivosp`: 2 arquivos baixados e 5 do cache, em 1 min.
+- Normalização: 153 deputados da ALESP e 5.647 atos do Governador.
+- No site publicado, `_meta/alesp.json` e `_meta/executivosp.json` saem com status `ok`.
+
+Com isso, a leitura do formato antigo saiu do código: as despesas, os votos em comissão e as proposições da ALESP, e o ZIP de normas do Governo de São Paulo.
+Sem o arquivo novo no cache, o bloco fica vazio.
+O recorte que não acha registro falha e deixa a cópia anterior, e o bloco não some se o portal mudar de novo os nomes dos elementos.
