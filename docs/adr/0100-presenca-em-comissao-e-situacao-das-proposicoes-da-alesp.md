@@ -59,3 +59,8 @@ O cache ganha 0,4 MB de presença e 0,4 MB de andamentos.
 - **Guardar a tramitação inteira no cache**: descartada. São 603 MB, e o site usa só o último andamento.
 - **Datar a presença pelo arquivo de presença**: descartada. A data vem em UTC, sem o fuso, como no arquivo de reuniões (ADR-0094).
 - **Ler os PDFs de votação de plenário**: descartada. O ETL não tem leitor de PDF, e as dependências são fixas (AGENTS.md).
+
+## Atualização em 2026-11-28
+
+Os votos nominais de plenário entraram pelo relatório do painel, lido com a JDK, sem biblioteca de PDF (ADR-0102).
+A participação da ALESP passou a contar só essas votações.

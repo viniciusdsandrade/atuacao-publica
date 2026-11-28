@@ -81,6 +81,17 @@ Não é presença. É a contagem de votos registrados em votações nominais.
 5. `sem_registro`: a seção "NÃO VOTARAM", que entra como `Não votou`.
 6. `por_tipo`: contagem de cada seção.
 
+### ALESP
+
+1. Universo: votações da lista anual de votações nominais do plenário (`/votacao/{ano}` da API do processo legislativo), desde 2022, com o relatório do painel de cada uma, em PDF (ADR-0102).
+2. Vínculo: nome do deputado no relatório, sem acento e sem pontuação, igual ao nome do perfil. Grafia diferente da do perfil fica numa tabela fixa, conferida deputado a deputado.
+3. O deputado licenciado na data não entra.
+4. `votacoes_nominais`: votações em que o deputado aparece, por ano.
+5. `votos_registrados`: votos `Sim`, `Não`, `Abstenção` ou `Obstrução`.
+6. `sem_registro`: voto "---" no relatório. O do presidente da sessão, que não vota por regra, sai como `Presidente`; o dos demais, como `Não votou`.
+7. `por_tipo`: contagem de cada valor.
+8. Os votos em comissão entram no bloco de votos e não na participação.
+
 ### Limites
 
 - Votação simbólica não tem voto individual e fica fora.

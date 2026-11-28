@@ -988,7 +988,7 @@ Pendências:
 
 - A leitura do formato antigo saiu do código em 2026-11-28, depois da primeira coleta no CI. O ETL ficou com 523 testes: saíram os 7 do formato antigo, e a proposição repetida passou a ser testada no formato novo.
 - Os arquivos do repositório anterior seguem no cache do CI, sem uso. Apagá-los fica para o mantenedor.
-- A tramitação e a presença nas comissões entraram em 2026-11-28 (ADR-0100). As votações nominais de plenário seguem só em PDF.
+- A tramitação e a presença nas comissões entraram em 2026-11-28 (ADR-0100). As votações nominais de plenário entraram no mesmo dia, pelo relatório do painel (ADR-0102).
 
 ### Presença em comissão e situação das proposições da ALESP (ADR-0100, 2026-11-28)
 
@@ -996,7 +996,7 @@ Pendências:
 |---|---|---|
 | Presença | Presença em reunião de comissão no bloco de eventos, com a data local da reunião na API | concluída; resposta ao runner não validada |
 | Situação | Último andamento da tramitação, sem os avisos do sistema, numa linha e com até 300 caracteres | concluída; resposta ao runner não validada |
-| Votos de plenário | Votações nominais de plenário | não feito: só em PDF |
+| Votos de plenário | Votações nominais de plenário | concluída em 2026-11-28 pelo relatório do painel, em PDF (ADR-0102) |
 | Presença em plenário | Lista por deputado e mês na API (`/lista-presenca-parlamentar/{matrícula}/{mês}/{ano}`) | pendente: cerca de 9.000 consultas desde 2022 |
 
 Verificação em 2026-11-28:
@@ -1009,6 +1009,27 @@ Verificação em 2026-11-28:
 - Ensaio de `publish`: 3.021 perfis, sem rejeição nova. Os 153 perfis da ALESP saem sem bloco desatualizado.
 - ETL com 527 testes, três novos da ALESP: presença uma vez por reunião, último andamento sem os avisos e texto da situação.
 - Não validado: o tempo do download da tramitação no runner.
+
+### Votações nominais do plenário da ALESP (ADR-0102, 2026-11-28)
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Leitor | Relatório do painel (FortesReport, PDF 1.2) lido com a JDK, pelas colunas, com a contagem conferida nos totais impressos | concluída |
+| Votos | Votos de plenário no bloco de votos, com a propositura, o resultado, o partido na data e o endereço do relatório | concluída; coleta no runner não validada |
+| Participação | Só as votações nominais do plenário, como na ALRN. O voto em comissão sai da conta | concluída |
+| Vínculo | Nome do perfil e tabela fixa de 17 grafias, conferidas uma a uma | concluída; "Patrícia Bezerra" sem perfil |
+
+Verificação em 2026-11-28:
+
+- Coleta real, da rede do mantenedor: 188 arquivos baixados, em menos de 1 min, sem falha. O cache das votações de plenário ocupa 1,9 MB.
+- 161 de 163 relatórios lidos, com a contagem igual aos totais impressos. Os 2 restantes, das eleições da Mesa de 2023 e 2025, são de outro gerador.
+- 14.480 votos em 144 deputados. Saem 630 votos "Licenciado" e os 24 de "Patrícia Bezerra".
+- Ensaio de `publish`: 3.021 perfis, sem rejeição vinda dos dados da ALESP.
+- ETL com 528 testes, cinco novos do leitor de relatórios.
+
+Pendências:
+
+- A presença em plenário, pela lista por deputado e mês da API, segue sem coleta.
 
 ## Fase 2 (depois da POC)
 

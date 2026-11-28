@@ -483,7 +483,8 @@ Em 2026-11-28, os arquivos de dados abertos passaram ao portal novo da ALESP, co
 | `alesp-comissoes-votacoes` | ALESP, votações em comissões permanentes | T0 | XML | nenhuma | validado com limitação | 2026-11-28 |
 | `alesp-comissoes-presenca` | ALESP, presença nas reuniões de comissão | T0 | XML | nenhuma | validado com limitação | 2026-11-28 |
 | `alesp-proposituras` | ALESP, proposituras e autores | T0 | XML | nenhuma | validado com limitação | 2026-11-28 |
-| `alesp-sessoes` | ALESP, sessões plenárias e pautas | T0 | JSON e PDF | nenhuma | validado com limitação | 2026-11-03 |
+| `alesp-sessoes` | ALESP, sessões plenárias e pautas | T0 | JSON e PDF | nenhuma | validado com limitação | 2026-11-28 |
+| `alesp-plenario-votacoes` | ALESP, votações nominais do plenário | T0 | JSON e PDF | nenhuma | validado com limitação | 2026-11-28 |
 | `alesp-legislacao` | ALESP, legislação estadual | T0 | HTML | nenhuma | validado | 2026-11-19 |
 
 ### Portal de dados abertos da ALESP (ADR-0094)
@@ -552,10 +553,25 @@ Em 2026-11-28, os arquivos de dados abertos passaram ao portal novo da ALESP, co
 - Limitações:
   - A documentação da fonte não explica `tipoAutor` nem `tipoAutoria`. O conjunto se descreve como "autores e apoiadores". O ETL trata `tipoAutoria` "A" como autor e deixa "S" de fora (ADR-0094).
   - `proposituras.xml` não traz o Requerimento a Comissão (natureza 1000000003).
-  - Matérias votadas em plenário estão abertas em JSON, mas os votos nominais individuais dos deputados em plenário são publicados em PDF do painel eletrônico (`urlArquivoPrincipal`).
-  - O projeto não realiza parsing de PDF do painel nesta fase, priorizando dados primários estruturados.
-  - Conferido em 2026-11-28: `/votacao/{ano}` lista 12 votações nominais em 2026 e 39 em 2025, cada uma com o PDF. `/sessoes-plenarias/{id}/votacoes` vem vazio. Nenhum conjunto do portal de dados abertos traz voto de plenário.
+  - Matérias votadas em plenário estão abertas em JSON, mas os votos nominais individuais dos deputados em plenário saem só no relatório do painel, em PDF (`urlArquivoPrincipal`). A fonte `alesp-plenario-votacoes` lê o relatório (ver abaixo).
+  - Conferido em 2026-11-28: `/votacao/{ano}` lista 36 votações nominais em 2022, 35 em 2023, 41 em 2024, 39 em 2025 e 12 em 2026, cada uma com o PDF. `/sessoes-plenarias/{id}/votacoes` repete a lista da sessão, sem os votos. Nenhum conjunto do portal de dados abertos traz voto de plenário.
   - A presença em plenário está na API, por deputado e mês: `/lista-presenca-parlamentar/{matrícula}/{mês}/{ano}`, com a sessão, a data e a situação ("Presente", "Justificada", "Em Comissão de Representação" e outras). Não é coletada.
+
+### `alesp-plenario-votacoes`: votações nominais do plenário
+
+- URLs base:
+  - `https://legis-api-portal-prd.al.sp.gov.br/votacao/{ano}`: lista das votações nominais do ano, em JSON.
+  - `https://www.al.sp.gov.br/repositorio/ementario/votacoes/{arquivo}.pdf`: relatório do painel de cada votação, pelo campo `urlArquivoPrincipal` da lista.
+- Campos da lista: `idSessao`, `tipoSessao`, `dataSessao`, `tituloSessao`, `descricao`, `idTipoProposicao` (a mesma tabela de `idNatureza`), `numeroProposicao`, `anoProposicao`, `ementaProposicao`, `resultadoVotacao` e `urlArquivoPrincipal`.
+- O relatório: 161 dos 163 desde 2022 saem do FortesReport (PDF 1.2), numa página, com o conteúdo sem compressão e em WinAnsi. A tabela tem duas colunas de deputados, com marca (L, G ou P), nome, partido e voto. O pé traz os totais e o resultado (ADR-0102).
+- Valores do voto: Sim, Não, Abstenção, Obstrução, Licenciado e "---" (sem voto registrado). A marca P é a do presidente da sessão.
+- Conferido em 2026-11-28: nos 161 relatórios, a contagem das linhas bate com os totais impressos. Os 2 restantes, das eleições da Mesa de 2023-03-15 e 2025-03-15, são PDF 1.7, de outro gerador.
+- O host dos relatórios respondeu 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha.
+- Limitações:
+  - O relatório traz só o nome. 17 grafias diferentes da do perfil ficam numa tabela fixa. "Patrícia Bezerra" (PSDB, 2022, 24 votos) fica sem perfil.
+  - O significado das marcas L e G não está no relatório.
+  - Votação simbólica não tem relatório.
+  - A licença não está declarada.
 
 ### `alesp-legislacao`: legislação estadual
 
