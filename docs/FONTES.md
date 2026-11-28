@@ -454,7 +454,7 @@ Em 2026-11-28, os arquivos de dados abertos passaram ao portal novo da ALESP, co
 | `alesp-deputados` | ALESP, portal de parlamentares e API REST | T0 | JSON | nenhuma | validado | 2026-11-28 |
 | `alesp-despesas` | ALESP, despesas de gabinete | T0 | XML | nenhuma | validado com limitação | 2026-11-28 |
 | `alesp-comissoes` | ALESP, comissões e membros | T0 | JSON | nenhuma | validado | 2026-11-28 |
-| `alesp-comissoes-reunioes` | ALESP, reuniões de comissões permanentes | T0 | XML | nenhuma | validado | 2026-11-28 |
+| `alesp-comissoes-reunioes` | ALESP, reuniões de comissões permanentes | T0 | JSON | nenhuma | validado | 2026-11-28 |
 | `alesp-comissoes-votacoes` | ALESP, votações em comissões permanentes | T0 | XML | nenhuma | validado com limitação | 2026-11-28 |
 | `alesp-proposituras` | ALESP, proposituras e autores | T0 | XML | nenhuma | validado com limitação | 2026-11-28 |
 | `alesp-sessoes` | ALESP, sessões plenárias e pautas | T0 | JSON e PDF | nenhuma | validado com limitação | 2026-11-03 |
@@ -497,11 +497,12 @@ Em 2026-11-28, os arquivos de dados abertos passaram ao portal novo da ALESP, co
 ### `alesp-comissoes` e `alesp-comissoes-votacoes`: comissões permanentes
 
 - Comissões e membros: `https://legis-api-portal-prd.al.sp.gov.br/colegiado-ocupacao/todos` (JSON), com o papel e o período de cada ocupação.
-- Reuniões: `https://www3.al.sp.gov.br/repositorio/dados-abertos/output/xml/reunioes-comissoes.xml` (2 MB, 7.165 reuniões). Campos usados: `idReuniao` e `data`.
+- Reuniões: `https://legis-api-portal-prd.al.sp.gov.br/colegiado/reunioes?ano={ano}&page={página}&size=500` (JSON). Cada ano cabe numa página: de 211 a 442 reuniões. Campos usados: `idReuniao` e `dtReuniao`, a data e a hora locais.
 - Votações: `https://www3.al.sp.gov.br/repositorio/dados-abertos/output/xml/votacoes-comissoes.xml` (49 MB, 212.028 votos). Campos: `idReuniao`, `idComissao`, `idProcesso`, `idDeputado`, `deputado` e `voto`.
 - O campo `idDeputado` traz a matrícula do deputado. Conferido: os 57.110 votos de 2022 em diante têm matrícula que existe na API de parlamentares.
 - O campo `TipoVoto` saiu do arquivo. O voto padronizado sai do começo do texto do voto (ADR-0094).
-- A data da reunião vem como instante em UTC, sem o fuso. O ETL usa o dia do instante: a reunião que começa às 21h ou depois sai com o dia seguinte.
+- O arquivo `reunioes-comissoes.xml` do portal de dados abertos não é usado. Ele dá a data da reunião como instante em UTC, sem o fuso: 9 reuniões da noite, com 93 votos desde 2022, sairiam com o dia seguinte.
+- Conferido: as 375 reuniões com voto desde 2022 estão na API, e o dia dela é o mesmo que o site já publicava.
 - O arquivo traz só o voto sobre propositura.
 
 ### `alesp-proposituras` e `alesp-sessoes`: proposituras e plenário

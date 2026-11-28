@@ -891,10 +891,13 @@ Feito em 2026-11-28. Os dados de São Paulo estavam parados no site desde a capt
 
 Verificação em 2026-11-28:
 
-- Coleta real, da rede do mantenedor: `fetch alesp` com 160 arquivos em 2 min 18 s; `fetch executivosp` com 7 arquivos em 35 s. Dos 590 MB baixados, o cache guarda 10 MB.
+- Coleta real, da rede do mantenedor: `fetch alesp` com 164 arquivos em 2 min 39 s; `fetch executivosp` com 7 arquivos em 35 s. Dos 588 MB baixados, o cache guarda 12 MB.
 - Despesas: 103.763 lançamentos, R$ 157.607.229,52, em 141 deputados. Em 138, contagem e valor iguais aos do site. Os outros 3 ganham 6 lançamentos que a chave anterior fundia.
-- Votos em comissão: 57.097 em 129 deputados. 55.383 são os mesmos do site, 1.714 são novos e 2.402 saem, porque o arquivo novo só traz voto sobre propositura.
+- Votos em comissão: 57.097 em 129 deputados. 55.383 são os mesmos do site, com a mesma data, 1.714 são novos e 2.402 saem, porque o arquivo novo só traz voto sobre propositura.
+- A data do voto vem da reunião na API do processo legislativo, que traz a data local. Pelo arquivo de reuniões do portal novo, em UTC, 93 votos sairiam com o dia seguinte.
 - Voto padronizado: 4.802 votos favoráveis à propositura saíam como "Em separado". Agora saem como "Favorável".
+- O voto cita a propositura ("PL 780/2025") no lugar do número interno: os 57.097 votos saem identificados.
+- A natureza 7 sai como "Requerimento", o nome da tabela da fonte. Antes, "Requerimento de Congratulações".
 - Proposições: 112.004 autorias em 147 deputados. 5.563 novas; 169 saem (113 Requerimentos a Comissão, que o arquivo novo não traz, e 56 de apoiador).
 - Atos do Governador: 5.647 normas, até o Decreto nº 70.999, de 2026-11-24. O site tinha 6.805 registros de 5.605 normas, por repetição no arquivo anterior.
 - Ensaio de `publish`: 3.004 perfis, sem rejeição vinda dos dados da ALESP. Nenhum bloco dos 153 perfis da ALESP sai desatualizado.
@@ -903,7 +906,6 @@ Verificação em 2026-11-28:
 Limitações:
 
 - Não validado: a resposta de `www3.al.sp.gov.br` ao runner. A primeira execução do `dados` depois do push mostra.
-- A reunião que começa às 21h ou depois sai com a data do dia seguinte: 93 votos desde 2022. A fonte passou a dar o instante em UTC, sem o fuso (ADR-0094).
 - A documentação da fonte não explica `tipoAutoria`. O "S" é lido como apoiador.
 
 Pendências:

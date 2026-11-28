@@ -1531,7 +1531,7 @@
   formato: XML
   autenticacao: nenhuma
   licenca: Creative Commons Attribution (rodapé do portal de dados abertos, sem versão)
-  limitacoes: "Voto de cada deputado nas comissões permanentes, com o texto do voto, só sobre propositura. A data vem de reunioes-comissoes.xml, como instante em UTC, sem o fuso (ADR-0094). Votações de plenário vêm em PDF."
+  limitacoes: "Voto de cada deputado nas comissões permanentes, com o texto do voto, só sobre propositura. A data vem da API de reuniões do processo legislativo, que traz a data local (ADR-0094). Votações de plenário vêm em PDF."
   status: validado com limitação
   validado_em: 2026-11-28
 
