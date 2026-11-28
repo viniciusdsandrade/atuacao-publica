@@ -118,7 +118,7 @@ Estado real de cada fase. Atualizado ao fechar cada fase.
 - Até 2026-11-06, nove adaptadores (ALECE, ALEGO, ALEPE, ALERJ, ALEPA, ALES, ALRS, ALESC e CLDF) gravavam o bloco `fontes` como lista, e o `Vinculo` lê um objeto por bloco. Os perfis dessas casas saíam com os blocos sem fonte e com `atualizado_em` nulo (verificado no perfil `alerj-505` publicado). Corrigido: as fontes de cada bloco vêm da proveniência dos registros (`Registros.fontesDosBlocos`), e o `Vinculo` interrompe o `publish` se receber uma lista. No ensaio local das treze casas, nenhum bloco com registro ficou sem fonte.
 - Até 2026-11-07, a ALESP repetia a mesma fonte a cada registro (um perfil citava 2.106 vezes o mesmo arquivo de despesas), e o bloco de participação em votações saía sem fonte. Corrigido no adaptador. O `publish` passou a tirar fontes repetidas de qualquer bloco e, se um adaptador não declarar a fonte de um bloco com registro, a citar a proveniência dos registros, com o caso contado no log.
 - Até 2026-11-06, o cargo `deputado_distrital` não estava na tabela de blocos do `Publicador`, e os perfis da CLDF saíam sem bloco nenhum, nem mandato. Corrigido, com um teste que confere os blocos de todo cargo do schema.
-- ALESP: o repositório de dados abertos (`www.al.sp.gov.br/repositorioDados`) respondeu HTTP 503 de 2026-11-17 a 2026-11-20, à máquina do mantenedor e ao CI. A ALESP e o `executivosp`, que lê o arquivo de normas desse repositório, saem com status "parcial" e com a cópia anterior.
+- ALESP: o repositório de dados abertos (`www.al.sp.gov.br/repositorioDados`) responde HTTP 503 desde 2026-11-17, à máquina do mantenedor e ao CI. A ALESP e o `executivosp`, que lia o arquivo de normas desse repositório, saíram com status "parcial" e com a cópia anterior. Em 2026-11-28, a causa: a ALESP trocou o repositório por um portal novo. Os dois adaptadores passaram ao endereço novo (ADR-0094, seção "Portal de dados abertos da ALESP").
 
 
 ## Publicação
@@ -875,6 +875,41 @@ Conferência no runner em 2026-11-28:
 - Câmara: de 13 a 16 min. Conferência de `contrib`: de 2 min 25 s a 3 min 22 s, contra 7 min antes.
 - Os decretos de Pernambuco chegam ao site pela semente desde 2026-11-24.
 - A ALEGO segue gastando 15 min por dia sem baixar arquivo. A ALMT ainda usa os 15 min: 10.299 arquivos no cache em 2026-11-27.
+
+## Portal de dados abertos da ALESP (ADR-0094)
+
+Feito em 2026-11-28. Os dados de São Paulo estavam parados no site desde a captura de 2026-11-12.
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Causa | O repositório anterior responde 503 desde 2026-11-17. A ALESP publica os arquivos num portal novo, com outros nomes de campo | conferida |
+| Leitor | `etl.Xml`: leitura em fluxo e recorte para o cache, compactado. O recorte sem registro falha e deixa a cópia anterior | concluída |
+| ALESP | Despesas, votos em comissão e proposições pelos arquivos novos, com a matrícula do deputado em cada um | concluída; resposta ao runner não validada |
+| Governo de São Paulo | Decretos, leis e leis complementares pelo arquivo novo de normas, cada norma uma vez | concluída; resposta ao runner não validada |
+| Catálogo | `sp-legislacao`, citada nos atos publicados, entra em `contrib/fontes.yaml` | concluída |
+| Transição | Sem o arquivo novo no cache, a normalização lê a cópia do repositório anterior | concluída; sai depois da primeira coleta no CI |
+
+Verificação em 2026-11-28:
+
+- Coleta real, da rede do mantenedor: `fetch alesp` com 160 arquivos em 2 min 18 s; `fetch executivosp` com 7 arquivos em 35 s. Dos 590 MB baixados, o cache guarda 10 MB.
+- Despesas: 103.763 lançamentos, R$ 157.607.229,52, em 141 deputados. Em 138, contagem e valor iguais aos do site. Os outros 3 ganham 6 lançamentos que a chave anterior fundia.
+- Votos em comissão: 57.097 em 129 deputados. 55.383 são os mesmos do site, 1.714 são novos e 2.402 saem, porque o arquivo novo só traz voto sobre propositura.
+- Voto padronizado: 4.802 votos favoráveis à propositura saíam como "Em separado". Agora saem como "Favorável".
+- Proposições: 112.004 autorias em 147 deputados. 5.563 novas; 169 saem (113 Requerimentos a Comissão, que o arquivo novo não traz, e 56 de apoiador).
+- Atos do Governador: 5.647 normas, até o Decreto nº 70.999, de 2026-11-24. O site tinha 6.805 registros de 5.605 normas, por repetição no arquivo anterior.
+- Ensaio de `publish`: 3.004 perfis, sem rejeição vinda dos dados da ALESP. Nenhum bloco dos 153 perfis da ALESP sai desatualizado.
+- ETL com 516 testes: quatro do leitor de XML, seis da ALESP e um dos atos de São Paulo.
+
+Limitações:
+
+- Não validado: a resposta de `www3.al.sp.gov.br` ao runner. A primeira execução do `dados` depois do push mostra.
+- A reunião que começa às 21h ou depois sai com a data do dia seguinte: 93 votos desde 2022. A fonte passou a dar o instante em UTC, sem o fuso (ADR-0094).
+- A documentação da fonte não explica `tipoAutoria`. O "S" é lido como apoiador.
+
+Pendências:
+
+- Depois da primeira coleta no CI: tirar do código a leitura do formato antigo e, do cache, os arquivos do repositório anterior.
+- O portal novo publica a tramitação, a presença nas comissões e, na página de plenário, as votações nominais. Nenhum dos três é coletado.
 
 ## Fase 2 (depois da POC)
 

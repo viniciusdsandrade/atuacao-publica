@@ -447,56 +447,76 @@ Em 2024, o município (`SG_UE` 62910) tem 1 prefeito, 1 vice-prefeito e 33 verea
 Poder Legislativo do Estado de São Paulo (ADR-0013).
 Validação em 2026-11-03, com o User-Agent do projeto.
 Nenhum servidor bloqueou o cliente.
+Em 2026-11-28, os arquivos de dados abertos passaram ao portal novo da ALESP, com outro endereço e outros nomes de campo (ADR-0094). Validado da rede do mantenedor.
 
 | id | Fonte | Nível | Formato | Autenticação | Status | Validado em |
 |---|---|---|---|---|---|---|
-| `alesp-deputados` | ALESP, portal de parlamentares e API REST | T0 | JSON e XML | nenhuma | validado | 2026-11-03 |
-| `alesp-despesas` | ALESP, despesas de gabinete | T0 | XML | nenhuma | validado com limitação | 2026-11-03 |
-| `alesp-comissoes` | ALESP, comissões e membros | T0 | XML | nenhuma | validado | 2026-11-03 |
-| `alesp-comissoes-reunioes` | ALESP, reuniões de comissões permanentes | T0 | XML | nenhuma | validado | 2026-11-03 |
-| `alesp-comissoes-votacoes` | ALESP, votações em comissões permanentes | T0 | XML | nenhuma | validado | 2026-11-03 |
-| `alesp-proposituras` | ALESP, proposituras e autores | T0 | XML em ZIP | nenhuma | validado | 2026-11-03 |
+| `alesp-deputados` | ALESP, portal de parlamentares e API REST | T0 | JSON | nenhuma | validado | 2026-11-28 |
+| `alesp-despesas` | ALESP, despesas de gabinete | T0 | XML | nenhuma | validado com limitação | 2026-11-28 |
+| `alesp-comissoes` | ALESP, comissões e membros | T0 | JSON | nenhuma | validado | 2026-11-28 |
+| `alesp-comissoes-reunioes` | ALESP, reuniões de comissões permanentes | T0 | XML | nenhuma | validado | 2026-11-28 |
+| `alesp-comissoes-votacoes` | ALESP, votações em comissões permanentes | T0 | XML | nenhuma | validado com limitação | 2026-11-28 |
+| `alesp-proposituras` | ALESP, proposituras e autores | T0 | XML | nenhuma | validado com limitação | 2026-11-28 |
 | `alesp-sessoes` | ALESP, sessões plenárias e pautas | T0 | JSON e PDF | nenhuma | validado com limitação | 2026-11-03 |
 | `alesp-legislacao` | ALESP, legislação estadual | T0 | HTML | nenhuma | validado | 2026-11-19 |
+
+### Portal de dados abertos da ALESP (ADR-0094)
+
+- Portal: `https://dadosabertos.al.sp.gov.br/` (CKAN 2.11.3), com 29 conjuntos em quatro grupos. A API do CKAN lista os conjuntos em `/api/3/action/package_search`.
+- Arquivos: `https://www3.al.sp.gov.br/repositorio/dados-abertos/output/xml/{arquivo}.xml` e `.../output/json/{arquivo}.json`.
+- Documentação de cada conjunto: `https://www3.al.sp.gov.br/repositorio/dados-abertos/documentacao/datasets.html?id={conjunto}`.
+- O portal avisa que, desde 2026-10-16, os arquivos são gerados pela API de dados abertos, com outros nomes de elemento.
+- Os arquivos são gerados todo dia. Em 2026-11-28, entre 10:00 e 10:12 UTC.
+- Licença no rodapé do portal: Creative Commons Attribution, sem versão. Os conjuntos não trazem o campo de licença preenchido.
+- O repositório anterior, `https://www.al.sp.gov.br/repositorioDados/`, responde 503 em todos os arquivos desde 2026-11-17. A última captura boa do projeto é de 2026-11-12.
+- Não validado: a resposta de `www3.al.sp.gov.br` ao runner do GitHub.
 
 ### `alesp-deputados`: parlamentares da ALESP
 
 - URL base da API REST: `https://legis-api-portal-prd.al.sp.gov.br/`
-- Repositório de dados abertos: `https://www.al.sp.gov.br/repositorioDados/deputados/deputados.xml`
 - Endpoints validados com resposta 200:
   - `/parlamentar-portal/todos`: lista todos os parlamentares históricos com `idParlamentar`, `nuMatricula`, `txNomeParlamentar`, `txFoto`, `isEmExercicio` e `listaLegislaturas` (153 deputados na 19ª e 20ª legislaturas).
   - `/parlamentar-portal/detalhes/{matricula}`: detalhes biográficos, partido, áreas de atuação e base eleitoral.
   - `/lista-presenca-parlamentar/{matricula}/{mes}/{ano}`: presenças em plenário por mês e ano.
-  - `deputados.xml`: catálogo consolidado dos 94 deputados ativos no momento.
+- O arquivo `deputados.xml` do portal de dados abertos traz os 94 deputados em exercício, com telefone, e-mail e dia do aniversário. O ETL não o coleta mais: os outros arquivos já trazem a matrícula (ADR-0094).
 - Identificador no projeto: `alesp-{matricula}` (ADR-0013).
 - Dados descartados na ingestão: telefone, sala e e-mail institucional do gabinete.
 
 ### `alesp-despesas`: despesas com verba de gabinete
 
-- URL base: `https://www.al.sp.gov.br/repositorioDados/deputados/despesas_gabinetes.xml`
-- Arquivo único consolidado com cerca de 171 MB, cobrindo despesas mensais de todos os deputados desde 2015.
-- Campos do XML: `Ano`, `Matricula`, `Mes`, `Valor`, `CNPJ`, `Deputado`, `Tipo`, `Fornecedor`.
+- URL base: `https://www3.al.sp.gov.br/repositorio/dados-abertos/output/xml/despesas.xml`
+- Arquivo único de 207 MB, com as despesas mensais de todos os deputados desde 2002: 623.212 lançamentos em 2026-11-28.
+- Campos do XML: `id`, `ano`, `matricula`, `mes`, `valor`, `cpf`, `cnpj`, `deputado`, `tipo`, `tipoFornecedor`, `fornecedor`.
+- O `id` do lançamento é único no arquivo.
 - Limitações e privacidade de dados:
-  - O campo `CNPJ` contém números de 14 dígitos (CNPJ de pessoa jurídica) e de 11 dígitos (CPF de pessoa física).
-  - O ETL aplica `Texto.cnpj` (mantendo apenas 14 dígitos) e `Guarda.semCpf`, descartando qualquer CPF de fornecedor.
-  - Valores são processados em streaming via leitor StAX para não sobrecarregar a memória heap.
+  - O campo `cpf` traz o CPF do fornecedor pessoa física: 5.721 lançamentos desde 2022. Em 256 lançamentos, o nome do fornecedor traz uma sequência com formato de CPF.
+  - O ETL tira o CPF, do campo e do nome, antes de gravar o cache (`Alesp.recortarDespesa`). Do documento, só o CNPJ de 14 dígitos fica.
+  - O cache guarda os lançamentos de 2022 em diante, compactados: 3 MB.
+  - O arquivo é lido em fluxo, sem carregar na memória.
 
 ### `alesp-comissoes` e `alesp-comissoes-votacoes`: comissões permanentes
 
-- URLs base:
-  - `https://www.al.sp.gov.br/repositorioDados/processo_legislativo/comissoes.xml`
-  - `https://www.al.sp.gov.br/repositorioDados/processo_legislativo/comissoes_membros.xml`
-  - `https://www.al.sp.gov.br/repositorioDados/processo_legislativo/comissoes_permanentes_votacoes.xml` (cerca de 67 MB)
-- Votações nominais estruturadas em comissão: campo `TipoVoto` com parecer favorável, contrário ou em separado.
+- Comissões e membros: `https://legis-api-portal-prd.al.sp.gov.br/colegiado-ocupacao/todos` (JSON), com o papel e o período de cada ocupação.
+- Reuniões: `https://www3.al.sp.gov.br/repositorio/dados-abertos/output/xml/reunioes-comissoes.xml` (2 MB, 7.165 reuniões). Campos usados: `idReuniao` e `data`.
+- Votações: `https://www3.al.sp.gov.br/repositorio/dados-abertos/output/xml/votacoes-comissoes.xml` (49 MB, 212.028 votos). Campos: `idReuniao`, `idComissao`, `idProcesso`, `idDeputado`, `deputado` e `voto`.
+- O campo `idDeputado` traz a matrícula do deputado. Conferido: os 57.110 votos de 2022 em diante têm matrícula que existe na API de parlamentares.
+- O campo `TipoVoto` saiu do arquivo. O voto padronizado sai do começo do texto do voto (ADR-0094).
+- A data da reunião vem como instante em UTC, sem o fuso. O ETL usa o dia do instante: a reunião que começa às 21h ou depois sai com o dia seguinte.
+- O arquivo traz só o voto sobre propositura.
 
 ### `alesp-proposituras` e `alesp-sessoes`: proposituras e plenário
 
 - URLs base:
-  - `https://www.al.sp.gov.br/repositorioDados/processo_legislativo/proposituras.zip`
-  - `https://www.al.sp.gov.br/repositorioDados/processo_legislativo/documento_autor.zip`
+  - `https://www3.al.sp.gov.br/repositorio/dados-abertos/output/xml/proposituras.xml` (144 MB, 443.458 proposituras)
+  - `https://www3.al.sp.gov.br/repositorio/dados-abertos/output/xml/autores.xml` (75 MB, 391.489 registros)
   - `https://legis-api-portal-prd.al.sp.gov.br/votacao/{ano}`
   - `https://legis-api-portal-prd.al.sp.gov.br/sessoes-plenarias/`
+- Campos de `proposituras.xml`: `idDocumento`, `ementa`, `nroLegislativo`, `anoLegislativo`, `idNatureza` e `dtPublicacao` (dd/mm/aaaa).
+- Campos de `autores.xml`: `idProcesso`, `idAutor`, `idAutoria`, `nomeAutor`, `tipoAutor` e `tipoAutoria`. O `idAutor` do deputado é a matrícula.
+- Nos dados de 2022 em diante, `tipoAutor` vem "D" nos deputados, "P" em Governador, Mesa Diretora, Tribunal de Justiça e outros órgãos, e "C" nas comissões. Só o deputado tem `idAutor`.
 - Limitações:
+  - A documentação da fonte não explica `tipoAutor` nem `tipoAutoria`. O conjunto se descreve como "autores e apoiadores". O ETL trata `tipoAutoria` "A" como autor e deixa "S" de fora (ADR-0094).
+  - `proposituras.xml` não traz o Requerimento a Comissão (natureza 1000000003).
   - Matérias votadas em plenário estão abertas em JSON, mas os votos nominais individuais dos deputados em plenário são publicados em PDF do painel eletrônico (`urlArquivoPrincipal`).
   - O projeto não realiza parsing de PDF do painel nesta fase, priorizando dados primários estruturados.
 
@@ -563,7 +583,7 @@ Nenhum servidor bloqueou o cliente.
 | `sp-agendas` | Plataforma SP-Agendas (SGGD) | T0 | JSON e HTML | nenhuma | validado | 2026-11-03 |
 | `sp-transparencia` | Portal da Transparência do Estado de São Paulo | T0 | CSV e JSON | nenhuma | validado | 2026-11-03 |
 | `sp-diario-oficial` | Diário Oficial do Estado de São Paulo | T0 | HTML e PDF | nenhuma | validado | 2026-11-03 |
-| `sp-legislacao` | Repositório de Normas do Estado de São Paulo | T0 | XML em ZIP | nenhuma | validado | 2026-11-03 |
+| `sp-legislacao` | Normas da base de legislação da ALESP | T0 | XML | nenhuma | validado | 2026-11-28 |
 
 ### `sp-agendas`: agenda oficial do Governador de São Paulo
 
@@ -582,10 +602,12 @@ Nenhum servidor bloqueou o cliente.
 
 ### `sp-legislacao`: atos normativos e decretos do Governador
 
-- URL base: `https://www.al.sp.gov.br/repositorioDados/legislacao/legislacao_normas.zip`
-- Acervo oficial de consolidação legislativa do Estado de São Paulo, cobrindo normas históricas e atualizado diariamente.
-- Campos do XML: `Data`, `Ementa`, `IdNorma`, `Numero`, `IdTipo`, `Promulg`, `Situacao`, `URLFicha`.
-- Filtragem no projeto: normas com `Promulg == "E"` (Poder Executivo) a partir de 2022, cobrindo Decretos (`DEC`, IdTipo 3), Leis Ordinárias (`LEI`, IdTipo 9) e Leis Complementares (`LCP`, IdTipo 2).
+- URL base: `https://www3.al.sp.gov.br/repositorio/dados-abertos/output/xml/normas.xml`, no portal de dados abertos da ALESP (ADR-0094).
+- Arquivo único de 113 MB, com as 181.286 normas da base de legislação da ALESP, desde 1835. Gerado todo dia.
+- Campos do XML: `data`, `ementa`, `idNorma`, `numero`, `complemento`, `idTipo`, `promulg`, `situacao`, `urlFicha`, a publicação no Diário Oficial e a propositura de origem.
+- Filtragem no projeto: normas com `promulg` "E" (Poder Executivo) a partir de 2022, cobrindo decretos (`DEC`, `idTipo` 3), leis ordinárias (`LEI`, `idTipo` 9) e leis complementares (`LCP`, `idTipo` 2).
+- O cache guarda só as normas que entram, compactadas: 0,3 MB.
+- O arquivo anterior, `legislacao_normas.zip`, repetia normas. O novo traz cada norma uma vez.
 
 ## Governo do Estado de Pernambuco (Executivo Estadual)
 
