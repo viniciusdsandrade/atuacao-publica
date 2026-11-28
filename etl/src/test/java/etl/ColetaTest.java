@@ -1,6 +1,8 @@
 package etl;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -45,6 +47,34 @@ class ColetaTest {
                 () -> http.baixar("https://exemplo.invalid/a", tmp.resolve("a.json"), "application/json"));
         assertTrue(erro instanceof Http.PrazoEsgotado);
         assertEquals("nenhuma", http.tentativasFalhas());
+    }
+
+    @Test
+    void hostQueNaoCompletaConexaoSaiDoProcesso() {
+        Http http = new Http("teste/0", 1);
+        // Duas conexões seguidas sem completar ainda não tiram o host.
+        assertFalse(http.conexaoFalhou("portal.invalid"));
+        assertFalse(http.conexaoFalhou("portal.invalid"));
+        assertDoesNotThrow(() -> http.conferirConexao("portal.invalid"));
+        // A terceira tira: a requisição seguinte falha na hora, sem ir à rede.
+        assertTrue(http.conexaoFalhou("portal.invalid"));
+        IOException erro = assertThrows(IOException.class,
+                () -> http.baixar("https://portal.invalid/a", tmp.resolve("a.json"), "application/json"));
+        assertTrue(erro instanceof Http.SemConexao);
+        assertEquals("nenhuma", http.tentativasFalhas());
+        // Outro host segue normal.
+        assertDoesNotThrow(() -> http.conferirConexao("outro.invalid"));
+    }
+
+    @Test
+    void respostaDoHostZeraAContagemDeConexoes() {
+        Http http = new Http("teste/0", 1);
+        http.conexaoFalhou("portal.invalid");
+        http.conexaoFalhou("portal.invalid");
+        http.conexaoCompletou("portal.invalid");
+        // Só conexões seguidas contam: depois de uma resposta, a contagem recomeça.
+        assertFalse(http.conexaoFalhou("portal.invalid"));
+        assertDoesNotThrow(() -> http.conferirConexao("portal.invalid"));
     }
 
     @Test

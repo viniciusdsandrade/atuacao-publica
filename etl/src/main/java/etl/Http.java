@@ -30,6 +30,7 @@ import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.LongAdder;
 import java.util.zip.GZIPInputStream;
 import javax.net.ssl.SSLContext;
@@ -45,6 +46,12 @@ public final class Http {
 
     private static final int TENTATIVAS = 5;
     private static final Duration INTERVALO_POR_HOST = Duration.ofMillis(250);
+    /**
+     * Conexões seguidas sem completar que tiram o host do processo (ADR-0096). Com o portal fora do ar, cada arquivo
+     * esperava cinco vezes os 30 s da conexão, e a coleta gastava o orçamento inteiro do passo sem baixar nada.
+     */
+    static final int LIMITE_SEM_CONEXAO = 3;
+    private final Map<String, AtomicInteger> semConexao = new ConcurrentHashMap<>();
 
     /**
      * Hosts que mantêm sessão por cookie (o painel DevExpress da ALEPA, ADR-0087). Os outros hosts não recebem cookie:
@@ -89,6 +96,33 @@ public final class Http {
     public static final class PrazoEsgotado extends IOException {
         public PrazoEsgotado(String mensagem) {
             super(mensagem);
+        }
+    }
+
+    /** O host não completou conexão em várias tentativas seguidas: fica de fora até o fim do processo. */
+    public static final class SemConexao extends IOException {
+        public SemConexao(String mensagem) {
+            super(mensagem);
+        }
+    }
+
+    /** Conta a conexão que não completou. Devolve true quando o host chega ao limite e sai do processo. */
+    boolean conexaoFalhou(String host) {
+        return semConexao.computeIfAbsent(host, h -> new AtomicInteger()).incrementAndGet() >= LIMITE_SEM_CONEXAO;
+    }
+
+    /** O host respondeu: a contagem de conexões sem completar recomeça. */
+    void conexaoCompletou(String host) {
+        AtomicInteger falhas = semConexao.get(host);
+        if (falhas != null) {
+            falhas.set(0);
+        }
+    }
+
+    void conferirConexao(String host) throws SemConexao {
+        AtomicInteger falhas = semConexao.get(host);
+        if (falhas != null && falhas.get() >= LIMITE_SEM_CONEXAO) {
+            throw new SemConexao(host + " sem resposta: " + LIMITE_SEM_CONEXAO + " conexões seguidas não completaram");
         }
     }
 
@@ -288,17 +322,23 @@ public final class Http {
             throws IOException, InterruptedException {
         IOException ultimaFalha = null;
         String retryAfter = null;
+        String host = requisicao.uri().getHost();
         for (int tentativa = 0; tentativa < TENTATIVAS; tentativa++) {
             if (tentativa > 0) {
                 conferirPrazo(requisicao);
                 // A espera fica fora da vaga: uma URL instável não trava as outras requisições.
                 Thread.sleep(espera(tentativa, retryAfter));
             }
-            esperarVez(requisicao.uri().getHost());
+            // O host que já saiu do processo falha na hora, sem esperar a vez. A conferência se repete dentro da vaga,
+            // porque outra requisição pode ter levado o host ao limite durante a espera.
+            conferirConexao(host);
+            esperarVez(host);
             vagas.acquire();
             try {
                 conferirPrazo(requisicao);
+                conferirConexao(host);
                 HttpResponse<T> resposta = cliente.send(requisicao, leitor);
+                conexaoCompletou(host);
                 int status = resposta.statusCode();
                 // 405 intermitente do Portal da Transparência para o mesmo GET que responde 200 em seguida: vale nova tentativa.
                 if (status == 429 || status == 405 || status >= 500) {
@@ -309,13 +349,15 @@ public final class Http {
                     continue;
                 }
                 return resposta;
-            } catch (PrazoEsgotado e) {
+            } catch (PrazoEsgotado | SemConexao e) {
                 throw e;
             } catch (IOException e) {
                 ultimaFalha = e;
                 retryAfter = null;
                 anotar(e.getClass().getSimpleName());
-                if (!insistirNaConexao && (e instanceof HttpConnectTimeoutException || e instanceof ConnectException)) {
+                // A conexão que não completa conta para o limite do host. No limite, nem esta requisição tenta de novo.
+                boolean semConectar = e instanceof HttpConnectTimeoutException || e instanceof ConnectException;
+                if (semConectar && (conexaoFalhou(host) || !insistirNaConexao)) {
                     throw e;
                 }
             } finally {
