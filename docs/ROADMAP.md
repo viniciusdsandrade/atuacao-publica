@@ -701,6 +701,7 @@ Feito em 2026-11-21.
 | MT | Data da saída do titular: a posse do sucessor, 2026-03-31, pela ALMT; o IOMAT (sem snapshot) diz efeito em 2026-04-01 | concluída |
 | SP, sucessão de 2022 | João Doria até 2022-04-01 e Rodrigo Garcia de 2022-04-01 a 2023-01-01, pela notícia da Alesp (ADR-0097) | concluída |
 | RS, sucessão de 2022 | Eduardo Leite até 2022-03-31 e Ranolfo Vieira Júnior de 2022-03-31 a 2023-01-01, pela notícia da Assembleia (ADR-0097) | concluída |
+| DF, sucessão de 2026 | Ibaneis Rocha até 2026-03-30 e Celina Leão de 2026-03-30 em diante, pela notícia da Câmara Legislativa (ADR-0098) | concluída |
 
 Verificação em 2026-11-21:
 
@@ -719,6 +720,16 @@ Verificação em 2026-11-28 (ADR-0097, sucessão de 2022):
 - Ensaio de `publish`: 3.004 perfis, sem rejeição nova. João Doria sai com 236 atos, até 2022-03-31; Rodrigo Garcia, com 904, de 2022-04-01 a 2022-12-30.
 - No mesmo ensaio, Eduardo Leite segue com o mandato vigente e 43 meses de despesa; Ranolfo Vieira Júnior sai com 9 meses, de março a dezembro de 2022.
 - Não levantado: os outros estados com troca de governador em 2022. Nenhum tem bloco do Executivo de 2022 no site.
+
+Verificação em 2026-11-28 (ADR-0098, sucessão de 2026 no Distrito Federal):
+
+- O site mostrava Ibaneis Rocha como governador em exercício, e Celina Leão, como vice. Ele renunciou em 2026-03-28, e ela tomou posse em 2026-03-30.
+- O ADR-0033 não pegou o caso: o arquivo de candidaturas de 2026 do TSE não traz candidatura de Ibaneis Rocha.
+- Decretos conferidos no SINJ-DF: o nº 48.441, de 2026-03-27, traz a assinatura de Ibaneis Rocha; o nº 48.442, de 2026-03-30, a de Celina Leão.
+- `normalize contrib`: 34 registros manuais e 51 regras de mandato válidos. As 68 URLs de `contrib` responderam. O trecho citado foi conferido no snapshot e na página atual.
+- Ensaio de `publish`: Celina Leão sai como governadora em exercício, e Ibaneis Rocha, fora de exercício. Seguem 27 governos com governador em exercício.
+- De 2023-01-09 a 2023-03-15, 205 dos 206 decretos trazem a assinatura de Celina Leão, a maioria como "Governadora em exercício". O site não registra substituição temporária: saem no perfil do titular.
+- Não conferido: outros nove governadores em exercício no site também não têm candidatura em 2026 no arquivo do TSE (AL, MA, PR, RJ, RN, RO, RR, RS e TO). Sem candidatura, o ADR-0033 não encerra o mandato. Falta conferir em fonte oficial se algum deles deixou o cargo em 2026.
 
 ## Executivo de Minas Gerais (ADR-0075)
 

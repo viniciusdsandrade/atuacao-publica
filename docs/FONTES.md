@@ -354,6 +354,17 @@ Validação em 2026-11-28: as páginas citadas responderam 200, e cada trecho ci
 - Assinatura dos decretos de São Paulo nos dias da troca: `https://www.al.sp.gov.br/repositorio/legislacao/decreto/2022/decreto-66622-31.03.2022.html` (João Doria) e `.../decreto-66625-01.04.2022.html` (Rodrigo Garcia).
 - Não validado com snapshot: a notícia do governo paulista (`www.saopaulo.sp.gov.br/spnoticias/`), que recusa cliente automatizado, e o endereço atual da notícia gaúcha.
 
+### Sucessão de 2026 no Distrito Federal (ADR-0098)
+
+Validação em 2026-11-28: a página citada respondeu 200, e o trecho citado foi conferido no snapshot e na página atual.
+
+- Fonte: `cldf-portal`, o portal da Câmara Legislativa (`https://www.cl.df.gov.br/`), que já estava na allowlist.
+- Notícia de 2026-03-30 (`https://www.cl.df.gov.br/-/celina-leao-toma-posse-como-governadora-do-distrito-federal`), com snapshot de 2026-04-14.
+- A notícia diz a posse, em 2026-03-30, e a renúncia do titular, em 2026-03-28, no prazo de desincompatibilização.
+- Assinatura dos decretos nos dias da troca, no SINJ-DF: o Decreto nº 48.441, de 2026-03-27 (Ibaneis Rocha), e o nº 48.442, de 2026-03-30 (Celina Leão).
+- O arquivo de candidaturas de 2026 do TSE não traz candidatura de Ibaneis Rocha. A contribuição não diz que ele concorreu.
+- Não validado com snapshot: a edição do Diário Oficial do Distrito Federal com a renúncia.
+
 ## Piloto municipal
 
 Prefeitura e câmara de vereadores de Campinas (SP), código IBGE 3509502.
@@ -1477,6 +1488,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - Transparência orçamentária: `https://www.transparencia.df.gov.br/`
 - Diário Oficial: `https://dodf.df.gov.br/`
 - Mandato do Governador Ibaneis Rocha integrado ao modelo e ao arquivo histórico via candidaturas do TSE.
+- Desde 2026-03-30, a governadora é Celina Leão, por contribuição (ADR-0098).
 
 
 ## Fontes de Mato Grosso (ALMT & Governo do Estado)
