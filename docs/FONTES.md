@@ -1261,6 +1261,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - `/periodos` lista os meses publicados: de 2014 a 2026, com 2026 até setembro na validação.
 - O detalhe traz também o e-mail e as redes do gabinete. O projeto não guarda esses campos.
 - Respondeu a provas nos EUA (Azure e AWS) e no Brasil em 2026-11-06. Em 2026-11-09 o mesmo host deixou de completar a conexão TCP na porta 443; as 51.156 despesas no site vêm da cópia em cache.
+- Em 2026-11-28, responde à rede do mantenedor, e o runner segue sem completar a conexão. A coleta local trouxe 51.292 lançamentos em 43 deputados. A ALEGO entra pela coleta local cifrada (ADR-0034 e ADR-0096).
 
 ### `alego-votacoes`: votações nominais em plenário
 
@@ -1270,6 +1271,8 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - Alimenta os blocos `votos` e `participacao_votacoes` dos parlamentares da 20ª legislatura (2023–2026).
 - Em 2026-11-09 o DNS de `transparencia.al.go.leg.br` resolvia e a conexão TCP na porta 443 expirava sem completar, a partir do runner do GitHub Actions e de sondas no Brasil e no exterior (`HttpConnectTimeoutException`, tempo de conexão 0). Aumentar o timeout de conexão não obtém o JSON enquanto o SYN for descartado.
 - Os JSON anuais de votações ficaram inalcançáveis. No site em 2026-11-09, às 00:32 UTC, os perfis da ALEGO ficam sem bloco de votos. Não há total conferido na fonte.
+- Em 2026-11-28, da rede do mantenedor, os quatro arquivos anuais (2023 a 2026) responderam 200: o de 2026 tem 18 MB e veio em 17 s. A coleta local trouxe 82.400 votos nominais em 42 deputados, e 1.700 linhas de quem não tem perfil em exercício.
+- Não validado: a chegada dos votos ao site. Depende da primeira semente com a ALEGO (ADR-0096).
 
 ### `go-transparencia` e `go-diario-oficial`: Executivo estadual
 
