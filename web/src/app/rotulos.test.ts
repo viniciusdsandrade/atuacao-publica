@@ -164,6 +164,7 @@ test('título e nota dos atos e das despesas do Executivo dependem da esfera', (
   assert.match(notaDoBloco('atos_normativos', 'estadual', 'SC') ?? '', /pela data do ato/);
   assert.match(notaDoBloco('atos_normativos', 'estadual', 'MS') ?? '', /decretos "E"/);
   assert.match(notaDoBloco('atos_normativos', 'estadual', 'DF') ?? '', /SINJ-DF/);
+  assert.match(notaDoBloco('atos_normativos', 'estadual', 'AC') ?? '', /não traz todos os decretos/);
   assert.match(notaDoBloco('atos_normativos', 'estadual', 'DF') ?? '', /vice-governadora em exercício/);
   assert.equal(unidadeDoBloco('despesas_executivo', 'estadual', 'BA'), 'lançamentos');
   assert.match(notaDoBloco('atos_normativos', 'estadual', 'ES') ?? '', /ainda não tem fonte validada/);
