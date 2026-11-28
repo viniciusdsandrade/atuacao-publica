@@ -963,6 +963,21 @@
   status: validado com limitação
   validado_em: 2026-11-23
 
+- id: df-sinj
+  nome: Sistema Integrado de Normas Jurídicas do Distrito Federal (SINJ-DF)
+  orgao: Governo do Distrito Federal
+  esfera: estadual
+  ente: DF
+  categoria: dados
+  nivel_confianca: T0
+  url_base: https://www.sinj.df.gov.br/sinj/
+  formato: JSON e HTML
+  autenticacao: nenhuma
+  licenca: null
+  limitacoes: "Pesquisa de normas por tipo e ano de assinatura, em JSON, 500 por página. O texto de cada norma avisa que não substitui o publicado no Diário Oficial."
+  status: validado
+  validado_em: 2026-11-28
+
 - id: ms-legislacao
   nome: Governo do Estado de Mato Grosso do Sul, base de legislação estadual
   orgao: Governo do Estado de Mato Grosso do Sul

@@ -11,7 +11,7 @@ on:
       fonte:
         description: Fonte a coletar. As demais seguem do cache de dados brutos.
         type: choice
-        options: [todas, camara, senado, tse, executivo, sapl, tcesp, cgu, agenda, contrib, alesp, executivosp, executivomg, executivogo, executivoes, executivors, executivoba, executivope, executivosc, executivoms, almg, alep, alba, alerj, alrs, alece, alesc, alego, ales, alepa, alepe, cldf, almt, alems, alpb, aleam, aleal, alero, alepi, alrn, aleto, alese, alema, aleac, alerr, alap, cmsp, caraguatatuba, paulinia]
+        options: [todas, camara, senado, tse, executivo, sapl, tcesp, cgu, agenda, contrib, alesp, executivosp, executivomg, executivogo, executivoes, executivors, executivoba, executivope, executivosc, executivoms, executivodf, almg, alep, alba, alerj, alrs, alece, alesc, alego, ales, alepa, alepe, cldf, almt, alems, alpb, aleam, aleal, alero, alepi, alrn, aleto, alese, alema, aleac, alerr, alap, cmsp, caraguatatuba, paulinia]
         default: todas
 
 permissions:
@@ -259,6 +259,15 @@ jobs:
         env:
           ETL_ORCAMENTO_MINUTOS: '7'
         run: java -Xmx2g -jar etl/target/etl.jar fetch executivoms
+      - name: fetch executivodf
+        # Poder Executivo do Distrito Federal: decretos no SINJ-DF, pela pesquisa de normas por tipo e ano de assinatura,
+        # 500 por página (ADR-0099). O ano aberto renova todo dia: até quatro páginas.
+        if: env.FONTE == 'todas' || env.FONTE == 'executivodf'
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          ETL_ORCAMENTO_MINUTOS: '7'
+        run: java -Xmx2g -jar etl/target/etl.jar fetch executivodf
       - name: fetch almg
         # Assembleia Legislativa do Estado de Minas Gerais: deputados, comissões e verbas indenizatórias.
         if: (env.FONTE == 'todas' || env.FONTE == 'almg') && !contains(env.SEMENTE, ' almg ')
