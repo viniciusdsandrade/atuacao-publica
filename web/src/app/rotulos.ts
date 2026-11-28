@@ -320,6 +320,10 @@ const NOTAS_DO_GOVERNO_ESTADUAL: Record<string, Record<string, string>> = {
     atos_normativos:
       'Decretos do Poder Executivo de Santa Catarina, como registrados na pesquisa da legislação estadual da Assembleia Legislativa, pela data do ato. A base não traz todos os decretos numerados. A fonte não informa quem assinou cada ato.',
   },
+  DF: {
+    atos_normativos:
+      'Decretos do Governador do Distrito Federal, como registrados no Sistema Integrado de Normas Jurídicas do DF (SINJ-DF), pela data de assinatura. Ficam de fora os decretos do Gabinete de Intervenção Federal na segurança pública, de janeiro de 2023. A lista não informa quem assinou cada ato: de 9 de janeiro a 15 de março de 2023, 205 dos 206 decretos trazem a assinatura da vice-governadora em exercício, e todos saem no perfil do titular.',
+  },
   MS: {
     atos_normativos:
       'Decretos do Poder Executivo de Mato Grosso do Sul, como registrados na base de legislação do Governo do Estado, pela data do ato: os decretos numerados em sequência e os decretos "E", numerados a cada ano. A lista não informa quem assinou cada ato.',
@@ -710,6 +714,7 @@ export const ANCORAS_FONTES: Record<string, string> = {
   executivope: 'doc-governo-do-estado-de-pernambuco-executivo-estadual',
   executivosc: 'doc-governo-do-estado-de-santa-catarina-executivo-estadual',
   executivoms: 'doc-governo-do-estado-de-mato-grosso-do-sul-executivo-estadual',
+  executivodf: 'doc-governo-do-distrito-federal-executivo-distrital',
   almg: 'doc-assembleia-legislativa-do-estado-de-minas-gerais-almg',
   alep: 'doc-assembleia-legislativa-do-estado-do-parana-alep',
   alba: 'doc-fontes-da-bahia-alba-governo-do-estado',

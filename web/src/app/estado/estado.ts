@@ -29,6 +29,7 @@ const NOMES: Record<string, string> = {
   executivope: 'Governo do Estado de Pernambuco (decretos)',
   executivosc: 'Governo do Estado de Santa Catarina (decretos)',
   executivoms: 'Governo do Estado de Mato Grosso do Sul (decretos)',
+  executivodf: 'Governo do Distrito Federal (decretos)',
   almg: 'Assembleia Legislativa do Estado de Minas Gerais (ALMG)',
   alep: 'Assembleia Legislativa do Estado do Paraná (ALEP)',
   alba: 'Assembleia Legislativa do Estado da Bahia (ALBA)',
