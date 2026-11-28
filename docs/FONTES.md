@@ -495,7 +495,7 @@ Em 2026-11-28, os arquivos de dados abertos passaram ao portal novo da ALESP, co
 - Os arquivos são gerados todo dia. Em 2026-11-28, entre 10:00 e 10:12 UTC.
 - Licença no rodapé do portal: Creative Commons Attribution, sem versão. Os conjuntos não trazem o campo de licença preenchido.
 - O repositório anterior, `https://www.al.sp.gov.br/repositorioDados/`, responde 503 em todos os arquivos desde 2026-11-17. A última captura boa do projeto é de 2026-11-12.
-- Não validado: a resposta de `www3.al.sp.gov.br` ao runner do GitHub.
+- Não validado: a resposta de `www3.al.sp.gov.br` ao runner do GitHub. Em 2026-11-28, o host e a API do processo legislativo responderam 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha.
 
 ### `alesp-deputados`: parlamentares da ALESP
 
@@ -686,7 +686,7 @@ O portal responde ao runner do GitHub: a execução do `dados` de 2026-11-24 bai
 
 Poder Executivo do Estado de Mato Grosso do Sul (ADR-0095).
 Validação em 2026-11-28, com um cliente genérico e com o cliente do projeto, numa rede no Brasil.
-Não validado: se a base responde ao runner do GitHub, fora do país.
+Não validado: se a base responde ao runner do GitHub, fora do país. Em 2026-11-28, respondeu 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha.
 
 | id | Fonte | Nível | Formato | Autenticação | Status | Validado em |
 |---|---|---|---|---|---|---|
@@ -710,7 +710,7 @@ Não validado: se a base responde ao runner do GitHub, fora do país.
 
 Poder Executivo do Distrito Federal (ADR-0099).
 Validação em 2026-11-28, com um cliente genérico e com o cliente do projeto, numa rede no Brasil.
-Não validado: se o SINJ-DF responde ao runner do GitHub, fora do país.
+Não validado: se o SINJ-DF responde ao runner do GitHub, fora do país. Em 2026-11-28, respondeu 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha.
 
 | id | Fonte | Nível | Formato | Autenticação | Status | Validado em |
 |---|---|---|---|---|---|---|

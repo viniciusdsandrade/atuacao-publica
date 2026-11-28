@@ -787,7 +787,7 @@ Verificação em 2026-11-28 (ADR-0095, Mato Grosso do Sul):
 - Um decreto "E" de 2026 aparece nas duas visões. Fica uma vez.
 - Ensaio de `publish`: 3.004 perfis, sem rejeição de Mato Grosso do Sul. Eduardo Riedel sai com 1.105 decretos, de 2023 em diante; Reinaldo Azambuja, com os 407 de 2022.
 - ETL com 520 testes, quatro novos do adaptador. Site com 28 testes unitários e a checagem de tipos.
-- Não validado: a resposta da base ao runner.
+- Não validado: a resposta da base ao runner. Em 2026-11-28, respondeu 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha.
 
 Verificação em 2026-11-28 (ADR-0099, Distrito Federal):
 
@@ -796,7 +796,7 @@ Verificação em 2026-11-28 (ADR-0099, Distrito Federal):
 - Ensaio de `publish`: 3.021 perfis, sem rejeição do Distrito Federal. Ibaneis Rocha sai com 5.532 decretos, até 2026-03-27; Celina Leão, com 1.374, de 2026-03-30 em diante.
 - Assinaturas conferidas nas páginas do SINJ-DF: os 206 decretos de 2023-01-09 a 2023-03-15, um a um, e os dos dias da troca de 2026.
 - ETL com dois testes novos do adaptador.
-- Não validado: a resposta do SINJ-DF ao runner.
+- Não validado: a resposta do SINJ-DF ao runner. Em 2026-11-28, respondeu 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha.
 
 Verificação em 2026-11-28 (ADR-0101, Acre, Amazonas e Mato Grosso):
 
@@ -981,7 +981,7 @@ Verificação em 2026-11-28:
 
 Limitações:
 
-- Não validado: a resposta de `www3.al.sp.gov.br` ao runner. A primeira execução do `dados` depois do push mostra.
+- Não validado: a resposta de `www3.al.sp.gov.br` ao runner. A primeira execução do `dados` depois do push mostra. Em 2026-11-28, o host e a API respondem a sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha.
 - A documentação da fonte não explica `tipoAutoria`. O "S" é lido como apoiador.
 
 Pendências:

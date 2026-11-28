@@ -45,7 +45,7 @@ Validado em 2026-11-28, da rede do mantenedor:
 - O SINJ-DF avisa, em cada norma, que o texto não substitui o publicado no Diário Oficial do Distrito Federal.
 - O ano fechado não é coletado de novo. O decreto cadastrado depois do fim de março do ano seguinte fica fora até uma coleta sem cache.
 - Leis, leis complementares e outras normas do SINJ-DF não são coletadas.
-- Não validado: se `www.sinj.df.gov.br` responde ao runner do GitHub, fora do Brasil.
+- Não validado: se `www.sinj.df.gov.br` responde ao runner do GitHub, fora do Brasil. Em 2026-11-28, respondeu 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha.
 
 ## Alternativas consideradas
 

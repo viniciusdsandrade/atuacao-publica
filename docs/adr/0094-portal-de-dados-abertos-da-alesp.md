@@ -78,7 +78,7 @@ A fonte `sp-legislacao`, citada nos atos publicados, não estava no catálogo de
 
 ## Limitações
 
-- Não validado: se `www3.al.sp.gov.br` responde ao runner do GitHub. A primeira execução do `dados` depois do push mostra.
+- Não validado: se `www3.al.sp.gov.br` responde ao runner do GitHub. A primeira execução do `dados` depois do push mostra. Em 2026-11-28, o host e a API do processo legislativo responderam 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha.
 - A data do voto depende de a API listar a reunião. As 375 reuniões com voto desde 2022 estão nela.
 - Pelo arquivo de reuniões do portal novo, 9 reuniões que começaram às 21h ou depois, com 93 votos, sairiam com a data do dia seguinte.
 - O significado de `tipoAutor` e de `tipoAutoria` não está na documentação da fonte. A leitura de "S" como apoiador vem da descrição do conjunto e dos dados.
