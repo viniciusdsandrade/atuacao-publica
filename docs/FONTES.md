@@ -630,7 +630,7 @@ O runner do GitHub, fora do país, não completa a conexão (execução de 2026-
 
 Poder Executivo do Estado de Santa Catarina (ADR-0093).
 Validação em 2026-11-23, com um cliente genérico, numa rede no Brasil.
-Não validado: se o portal responde ao runner do GitHub, fora do país.
+O portal responde ao runner do GitHub: a execução do `dados` de 2026-11-24 baixou as 42 páginas em 18 s, sem falha.
 
 | id | Fonte | Nível | Formato | Autenticação | Status | Validado em |
 |---|---|---|---|---|---|---|

@@ -767,7 +767,7 @@ Verificação em 2026-11-28 (ADR-0095, Mato Grosso do Sul):
 Sondagem de 2026-11-28, para os próximos estados (uma requisição por portal, da rede do mantenedor; estrutura não validada):
 
 - Respondem: DF (SINJ-DF, `www.sinj.df.gov.br/sinj`), AM (Legisla.AM, `legisla.imprensaoficial.am.gov.br`), AC (LEGIS, `legis.ac.gov.br`), MT (busca de legislação da ALMT, `www.al.mt.gov.br/norma-juridica`), TO (`www.al.to.leg.br/legislacaoEstadual`), RN (`adcon.rn.gov.br/ACERVO/gac`), PR (`www.legislacao.pr.gov.br/legislacao`), SE (`legislacao.se.gov.br`, aplicação em JavaScript) e PA (`www.sistemas.pa.gov.br/sisleis`, redireciona).
-- RJ: a base de decretos da ALERJ (`alerjln1.alerj.rj.gov.br/decest.nsf`) abre a página inicial. Na visão `decretoestadual`, a conexão foi fechada sem resposta.
+- RJ: a base de decretos da ALERJ (`alerjln1.alerj.rj.gov.br/decest.nsf`, visão `decretoestadual`) responde, mas termina em 2009: o decreto mais recente da lista é o nº 42.206, de 2009.
 - Bloqueados: RO (`ditel.casacivil.ro.gov.br`, "Request Rejected"), AL (`www.gabinetecivil.al.gov.br`, página bloqueada) e o portal de legislação de MT (`legislacao.mt.gov.br`, desafio do Cloudflare).
 - SAPL de AL, PI e PB: o tipo de norma "decreto" existe, sem registro desde 2022 (1 norma em AL, 144 até 2017 no PI e 5 de 2020 na PB).
 
