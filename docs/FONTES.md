@@ -481,6 +481,7 @@ Em 2026-11-28, os arquivos de dados abertos passaram ao portal novo da ALESP, co
 | `alesp-comissoes` | ALESP, comissões e membros | T0 | JSON | nenhuma | validado | 2026-11-28 |
 | `alesp-comissoes-reunioes` | ALESP, reuniões de comissões permanentes | T0 | JSON | nenhuma | validado | 2026-11-28 |
 | `alesp-comissoes-votacoes` | ALESP, votações em comissões permanentes | T0 | XML | nenhuma | validado com limitação | 2026-11-28 |
+| `alesp-comissoes-presenca` | ALESP, presença nas reuniões de comissão | T0 | XML | nenhuma | validado com limitação | 2026-11-28 |
 | `alesp-proposituras` | ALESP, proposituras e autores | T0 | XML | nenhuma | validado com limitação | 2026-11-28 |
 | `alesp-sessoes` | ALESP, sessões plenárias e pautas | T0 | JSON e PDF | nenhuma | validado com limitação | 2026-11-03 |
 | `alesp-legislacao` | ALESP, legislação estadual | T0 | HTML | nenhuma | validado | 2026-11-19 |
@@ -519,7 +520,7 @@ Em 2026-11-28, os arquivos de dados abertos passaram ao portal novo da ALESP, co
   - O cache guarda os lançamentos de 2022 em diante, compactados: 3 MB.
   - O arquivo é lido em fluxo, sem carregar na memória.
 
-### `alesp-comissoes` e `alesp-comissoes-votacoes`: comissões permanentes
+### `alesp-comissoes`, `alesp-comissoes-votacoes` e `alesp-comissoes-presenca`: comissões permanentes
 
 - Comissões e membros: `https://legis-api-portal-prd.al.sp.gov.br/colegiado-ocupacao/todos` (JSON), com o papel e o período de cada ocupação.
 - Reuniões: `https://legis-api-portal-prd.al.sp.gov.br/colegiado/reunioes?ano={ano}&page={página}&size=500` (JSON). Cada ano cabe numa página: de 211 a 442 reuniões. Campos usados: `idReuniao` e `dtReuniao`, a data e a hora locais.
@@ -529,22 +530,32 @@ Em 2026-11-28, os arquivos de dados abertos passaram ao portal novo da ALESP, co
 - O arquivo `reunioes-comissoes.xml` do portal de dados abertos não é usado. Ele dá a data da reunião como instante em UTC, sem o fuso: 9 reuniões da noite, com 93 votos desde 2022, sairiam com o dia seguinte.
 - Conferido: as 375 reuniões com voto desde 2022 estão na API, e o dia dela é o mesmo que o site já publicava.
 - O arquivo traz só o voto sobre propositura.
+- Presença: `https://www3.al.sp.gov.br/repositorio/dados-abertos/output/xml/presenca-comissoes.xml` (8,5 MB, 28.674 registros desde 2006). Campos: `idReuniao`, `idComissao`, `idPauta`, `idDeputado` (a matrícula), `deputado`, `siglaComissao` e `dataReuniao`, em UTC (ADR-0100).
+- O arquivo de presença lista só quem esteve presente. Na reunião conjunta, repete o deputado em cada comissão.
+- Das 688 reuniões realizadas desde 2022 na API, 557 têm presença no arquivo: 550 das 576 de comissão permanente e 7 das 112 de CPI ou comissão especial.
+- Na API, o campo `parlamentaresPresentes` das reuniões vem vazio.
 
 ### `alesp-proposituras` e `alesp-sessoes`: proposituras e plenário
 
 - URLs base:
   - `https://www3.al.sp.gov.br/repositorio/dados-abertos/output/xml/proposituras.xml` (144 MB, 443.458 proposituras)
   - `https://www3.al.sp.gov.br/repositorio/dados-abertos/output/xml/autores.xml` (75 MB, 391.489 registros)
+  - `https://www3.al.sp.gov.br/repositorio/dados-abertos/output/xml/tramitacao.xml` (603 MB, 2.467.091 andamentos)
   - `https://legis-api-portal-prd.al.sp.gov.br/votacao/{ano}`
   - `https://legis-api-portal-prd.al.sp.gov.br/sessoes-plenarias/`
 - Campos de `proposituras.xml`: `idDocumento`, `ementa`, `nroLegislativo`, `anoLegislativo`, `idNatureza` e `dtPublicacao` (dd/mm/aaaa).
 - Campos de `autores.xml`: `idProcesso`, `idAutor`, `idAutoria`, `nomeAutor`, `tipoAutor` e `tipoAutoria`. O `idAutor` do deputado é a matrícula.
 - Nos dados de 2022 em diante, `tipoAutor` vem "D" nos deputados, "P" em Governador, Mesa Diretora, Tribunal de Justiça e outros órgãos, e "C" nas comissões. Só o deputado tem `idAutor`.
+- Campos de `tramitacao.xml`: `idTramitacao`, `idProcesso`, `descricao`, `data` (em UTC) e `nrOrdem`. A situação da proposição é o texto do último andamento, pelo `nrOrdem` (ADR-0100).
+- Dois textos da tramitação são avisos do sistema e não contam como andamento: "Esta propositura tramita exclusivamente no Alesp Sem Papel…" e "O presente processo foi convertido para o formato digital…".
+- `tramitacao-atual.xml` traz só os últimos meses. O ETL usa o arquivo completo.
 - Limitações:
   - A documentação da fonte não explica `tipoAutor` nem `tipoAutoria`. O conjunto se descreve como "autores e apoiadores". O ETL trata `tipoAutoria` "A" como autor e deixa "S" de fora (ADR-0094).
   - `proposituras.xml` não traz o Requerimento a Comissão (natureza 1000000003).
   - Matérias votadas em plenário estão abertas em JSON, mas os votos nominais individuais dos deputados em plenário são publicados em PDF do painel eletrônico (`urlArquivoPrincipal`).
   - O projeto não realiza parsing de PDF do painel nesta fase, priorizando dados primários estruturados.
+  - Conferido em 2026-11-28: `/votacao/{ano}` lista 12 votações nominais em 2026 e 39 em 2025, cada uma com o PDF. `/sessoes-plenarias/{id}/votacoes` vem vazio. Nenhum conjunto do portal de dados abertos traz voto de plenário.
+  - A presença em plenário está na API, por deputado e mês: `/lista-presenca-parlamentar/{matrícula}/{mês}/{ano}`, com a sessão, a data e a situação ("Presente", "Justificada", "Em Comissão de Representação" e outras). Não é coletada.
 
 ### `alesp-legislacao`: legislação estadual
 

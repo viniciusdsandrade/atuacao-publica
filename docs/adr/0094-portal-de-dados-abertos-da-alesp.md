@@ -96,3 +96,7 @@ A fonte `sp-legislacao`, citada nos atos publicados, não estava no catálogo de
 - **Guardar os arquivos inteiros no cache**: descartada. São 590 MB por semana, com o CPF de fornecedor pessoa física.
 - **Trocar só o endereço, no mesmo caminho do cache**: descartada. Se a primeira coleta falhasse no CI, a cópia antiga seria lida com os nomes de campo novos, e os blocos sairiam vazios.
 - **Esperar o repositório anterior voltar**: descartada. O portal da ALESP já aponta para o endereço novo.
+
+## Atualização em 2026-11-28
+
+A situação da proposição passou a vir da tramitação, e a presença em reunião de comissão entrou no bloco de eventos (ADR-0100).

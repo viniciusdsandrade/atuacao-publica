@@ -974,7 +974,27 @@ Limitações:
 Pendências:
 
 - Depois da primeira coleta no CI: tirar do código a leitura do formato antigo e, do cache, os arquivos do repositório anterior.
-- O portal novo publica a tramitação, a presença nas comissões e, na página de plenário, as votações nominais. Nenhum dos três é coletado.
+- A tramitação e a presença nas comissões entraram em 2026-11-28 (ADR-0100). As votações nominais de plenário seguem só em PDF.
+
+### Presença em comissão e situação das proposições da ALESP (ADR-0100, 2026-11-28)
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Presença | Presença em reunião de comissão no bloco de eventos, com a data local da reunião na API | concluída; resposta ao runner não validada |
+| Situação | Último andamento da tramitação, sem os avisos do sistema, numa linha e com até 300 caracteres | concluída; resposta ao runner não validada |
+| Votos de plenário | Votações nominais de plenário | não feito: só em PDF |
+| Presença em plenário | Lista por deputado e mês na API (`/lista-presenca-parlamentar/{matrícula}/{mês}/{ano}`) | pendente: cerca de 9.000 consultas desde 2022 |
+
+Verificação em 2026-11-28:
+
+- Coleta real, da rede do mantenedor: `fetch alesp` com 22 arquivos baixados e 144 do cache, em 1 min 38 s, com os 603 MB da tramitação.
+- Presença: 4.886 em reunião de comissão, de 134 deputados, de 2022 a 2026. O arquivo repetia o deputado na reunião conjunta: 123 registros.
+- Cobertura: das 688 reuniões realizadas desde 2022, 557 têm presença no arquivo. Faltam 105 de CPI ou comissão especial e 26 de comissão permanente.
+- Situação: das 92.704 proposições publicadas, 91.600 ganham o último andamento, e 1.104 seguem "Apresentada". 198 saem cortadas em 300 caracteres.
+- O último andamento pelo número de ordem é o último do arquivo em todas as proposituras.
+- Ensaio de `publish`: 3.021 perfis, sem rejeição nova. Os 153 perfis da ALESP saem sem bloco desatualizado.
+- ETL com 527 testes, três novos da ALESP: presença uma vez por reunião, último andamento sem os avisos e texto da situação.
+- Não validado: o tempo do download da tramitação no runner.
 
 ## Fase 2 (depois da POC)
 
