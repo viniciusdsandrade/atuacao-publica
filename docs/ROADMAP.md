@@ -750,7 +750,7 @@ Feito em 2026-11-21. Primeiro governo estadual depois de São Paulo.
 | Decretos da BA | Legisla Bahia, com exceção de TLS só no passo da BA, autorizada pelo mantenedor em 2026-11-21 (ADR-0090) | concluída |
 | Santa Catarina | `executivosc`: decretos do Executivo pela pesquisa da legislação da ALESC (ADR-0093): 1.999 decretos | concluída; no site desde 2026-11-24 |
 | Mato Grosso do Sul | `executivoms`: decretos do Executivo pela base de legislação do Governo do Estado (ADR-0095): 1.512 decretos | concluída; resposta ao runner não validada |
-| Distrito Federal | `executivodf`: decretos do Governador pelo SINJ-DF (ADR-0099): 6.906 decretos | concluída; resposta ao runner não validada |
+| Distrito Federal | `executivodf`: decretos do Governador pelo SINJ-DF (ADR-0099): 6.906 decretos | concluída; fora do site desde 2026-11-29, com o certificado errado no SINJ-DF |
 | Acre | `executivoac`: decretos normativos pelo LEGIS (ADR-0101): 721 decretos, base parcial | concluída; resposta ao runner não validada |
 | Amazonas e Mato Grosso | Decretos do Executivo | não feito: o Legisla.AM tem 38 decretos de 2022 a 2026; a base da ALMT não tem decreto do Executivo, e a do governo de MT pede o desafio do Cloudflare (ADR-0101) |
 | Próximos estados | Os outros 16 governos sem nenhum bloco do Executivo. A sondagem de 2026-11-28 lista os portais que respondem | pendente |
@@ -797,6 +797,7 @@ Verificação em 2026-11-28 (ADR-0099, Distrito Federal):
 - Assinaturas conferidas nas páginas do SINJ-DF: os 206 decretos de 2023-01-09 a 2023-03-15, um a um, e os dos dias da troca de 2026.
 - ETL com dois testes novos do adaptador.
 - Não validado: a resposta do SINJ-DF ao runner. Em 2026-11-28, respondeu 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha.
+- Em 2026-11-29, o SINJ-DF passou a servir o certificado do TCDF (`*.tc.df.gov.br`), no runner e na rede do mantenedor. A coleta falha na verificação do certificado, e os decretos esperam a correção do órgão.
 
 Verificação em 2026-11-28 (ADR-0101, Acre, Amazonas e Mato Grosso):
 
@@ -952,13 +953,13 @@ Verificação em 2026-11-28:
 - `normalize alego` sobre essa coleta: 51.292 lançamentos de verba indenizatória em 43 deputados e 82.400 votos nominais em 42. No site, os blocos da ALEGO saem desatualizados desde 2026-11-08, e o de votos nunca entrou.
 - Testes: `ColetaTest` (o host sai na terceira conexão seguida; uma resposta zera a contagem).
 
-## Portal de dados abertos da ALESP (ADR-0094)
 Verificação em 2026-11-29:
 
 - A execução agendada do `dados` restaurou a ALEGO pela semente e não publicou. O histórico de deputados da semente veio com 41, e o `publish` barrou a saída de `alego-138` e `alego-831` (ADR-0006).
 - A restauração da semente passa a juntar o histórico de deputados do CI e o da semente (`scripts/historico-mesclar.sh`). O histórico do clone agendado recebeu os dois registros.
 - Não validado: a publicação dos dois perfis como "Fora de exercício", na execução seguinte.
 
+## Portal de dados abertos da ALESP (ADR-0094)
 
 Feito em 2026-11-28. Os dados de São Paulo estavam parados no site desde a captura de 2026-11-12.
 
