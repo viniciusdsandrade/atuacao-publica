@@ -49,3 +49,13 @@ Conferido em 2026-11-28:
 - **Baixar o orçamento do passo da ALEGO**: descartada. Trata uma casa só, e o passo seguiria gastando o orçamento inteiro.
 - **Não repetir nenhuma conexão que falha**, como na conferência de status (ADR-0091): descartada para a coleta. Uma falha isolada de conexão em portal que responde custaria o arquivo do dia.
 - **Pôr a ALEGO no túnel** (ADR-0029): não feito. O túnel depende de máquina e segredos do mantenedor, e a semente já roda todo dia.
+
+## Atualização em 2026-11-29: histórico de deputados na semente
+
+- A primeira semente com a ALEGO saiu da coleta agendada, às 04:56 UTC. O clone da coleta agendada nunca tinha coletado a ALEGO, e o histórico de deputados dele começou com os 41 da lista daquele dia.
+- O histórico do CI tinha 43. Amilton Filho (`alego-138`) e Eliel Junior (`alego-831`) estavam na lista de 2026-11-13 e saíram da de 2026-11-28.
+- A restauração da semente sobrescreveu o histórico do CI. O `publish` da execução agendada barrou a saída dos dois perfis (ADR-0006), e o site ficou com a publicação anterior.
+- O cache que o CI salvou ao fim dessa execução já tinha o histórico de 41. A execução seguinte seria barrada de novo.
+- Correção: `scripts/semente-restaurar.sh` guarda o histórico de deputados de cada casa antes de abrir a semente e junta os dois depois, por `scripts/historico-mesclar.sh`. O histórico só cresce. No id que está nos dois, fica o registro da semente, com a primeira e a última data em que alguma coleta o viu.
+- O histórico do clone agendado recebeu, na máquina do mantenedor, os dois registros do clone de trabalho. A semente seguinte já os leva.
+- Não validado: a publicação dos dois perfis como "Fora de exercício". Depende da semente seguinte e da execução do `dados` depois dela.

@@ -39,7 +39,20 @@ if tar -tzf "$pasta/semente.tar.gz" | grep -vqE '^(raw/(almg|alrs|ales|alepe|cld
   exit 1
 fi
 mkdir -p data
+# O histórico de deputados do CI pode ter quem a semente nunca viu: a casa que entra na semente chega com o histórico
+# de um clone novo. A semente sobrescreveria o arquivo, e o perfil sumiria do site. Os dois se juntam.
+mkdir -p "$pasta/historicos"
+for arquivo in data/raw/*/historico-deputados.json; do
+  [[ -f "$arquivo" ]] || continue
+  fonte=$(basename "$(dirname "$arquivo")")
+  cp "$arquivo" "$pasta/historicos/$fonte.json"
+done
 tar -xzf "$pasta/semente.tar.gz" -C data
+for anterior in "$pasta"/historicos/*.json; do
+  [[ -f "$anterior" ]] || continue
+  fonte=$(basename "$anterior" .json)
+  scripts/historico-mesclar.sh "$anterior" "data/raw/$fonte/historico-deputados.json"
+done
 
 fontes=$(tar -tzf "$pasta/semente.tar.gz" | sed -nE 's#^publicado/_meta/([a-z]+)\.json$#\1#p' | sort -u | tr '\n' ' ')
 echo "SEMENTE= ${fontes}" >> "$GITHUB_ENV"

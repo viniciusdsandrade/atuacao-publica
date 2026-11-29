@@ -953,6 +953,12 @@ Verificação em 2026-11-28:
 - Testes: `ColetaTest` (o host sai na terceira conexão seguida; uma resposta zera a contagem).
 
 ## Portal de dados abertos da ALESP (ADR-0094)
+Verificação em 2026-11-29:
+
+- A execução agendada do `dados` restaurou a ALEGO pela semente e não publicou. O histórico de deputados da semente veio com 41, e o `publish` barrou a saída de `alego-138` e `alego-831` (ADR-0006).
+- A restauração da semente passa a juntar o histórico de deputados do CI e o da semente (`scripts/historico-mesclar.sh`). O histórico do clone agendado recebeu os dois registros.
+- Não validado: a publicação dos dois perfis como "Fora de exercício", na execução seguinte.
+
 
 Feito em 2026-11-28. Os dados de São Paulo estavam parados no site desde a captura de 2026-11-12.
 
