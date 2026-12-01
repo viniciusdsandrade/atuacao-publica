@@ -1010,8 +1010,8 @@ Pendências:
 
 | Frente | Entrega | Estado |
 |---|---|---|
-| Presença | Presença em reunião de comissão no bloco de eventos, com a data local da reunião na API | concluída; resposta ao runner não validada |
-| Situação | Último andamento da tramitação, sem os avisos do sistema, numa linha e com até 300 caracteres | concluída; resposta ao runner não validada |
+| Presença | Presença em reunião de comissão no bloco de eventos, com a data local da reunião na API | concluída; coletada no runner desde 2026-11-29 |
+| Situação | Último andamento da tramitação, sem os avisos do sistema, numa linha e com até 300 caracteres | concluída; coletada no runner desde 2026-11-29 |
 | Votos de plenário | Votações nominais de plenário | concluída em 2026-11-28 pelo relatório do painel, em PDF (ADR-0102) |
 | Presença em plenário | Lista por deputado e mês na API (`/lista-presenca-parlamentar/{matrícula}/{mês}/{ano}`) | pendente: cerca de 9.000 consultas desde 2022 |
 
@@ -1025,13 +1025,14 @@ Verificação em 2026-11-28:
 - Ensaio de `publish`: 3.021 perfis, sem rejeição nova. Os 153 perfis da ALESP saem sem bloco desatualizado.
 - ETL com 527 testes, três novos da ALESP: presença uma vez por reunião, último andamento sem os avisos e texto da situação.
 - Não validado: o tempo do download da tramitação no runner.
+- Conferido em 2026-12-01: No runner, o passo `fetch alesp` levou 3 min 40 s em 2026-11-29, 54 s em 2026-11-30 e 9 min 50 s em 2026-12-01, sem falha, dentro dos 22 min do orçamento.
 
 ### Votações nominais do plenário da ALESP (ADR-0102, 2026-11-28)
 
 | Frente | Entrega | Estado |
 |---|---|---|
 | Leitor | Relatório do painel (FortesReport, PDF 1.2) lido com a JDK, pelas colunas, com a contagem conferida nos totais impressos | concluída |
-| Votos | Votos de plenário no bloco de votos, com a propositura, o resultado, o partido na data e o endereço do relatório | concluída; coleta no runner não validada |
+| Votos | Votos de plenário no bloco de votos, com a propositura, o resultado, o partido na data e o endereço do relatório | concluída; coletada no runner em 2026-11-30 e no site desde 2026-12-01 |
 | Participação | Só as votações nominais do plenário, como na ALRN. O voto em comissão sai da conta | concluída |
 | Vínculo | Nome do perfil e tabela fixa de 17 grafias, conferidas uma a uma | concluída; "Patrícia Bezerra" sem perfil |
 
@@ -1042,6 +1043,12 @@ Verificação em 2026-11-28:
 - 14.480 votos em 144 deputados. Saem 630 votos "Licenciado" e os 24 de "Patrícia Bezerra".
 - Ensaio de `publish`: 3.021 perfis, sem rejeição vinda dos dados da ALESP.
 - ETL com 528 testes, cinco novos do leitor de relatórios.
+
+Conferência no runner em 2026-12-01:
+
+- Primeira coleta no runner na execução de 2026-11-30: 193 arquivos baixados e 141 do cache, em 54 s, sem falha.
+- A normalização no CI leu 161 relatórios, como na rede do mantenedor. "Patrícia Bezerra" segue sem perfil, com 24 votos.
+- No site, os perfis da ALESP trazem os votos de plenário desde a publicação de 2026-12-01.
 
 Pendências:
 

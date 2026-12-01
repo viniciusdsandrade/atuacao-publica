@@ -50,7 +50,7 @@ O cache ganha 0,4 MB de presença e 0,4 MB de andamentos.
 - A presença em plenário não é coletada. A API traz a lista por deputado e mês (`/lista-presenca-parlamentar/{matrícula}/{mês}/{ano}`), com "Presente", "Justificada" e outras situações. São cerca de 9.000 consultas desde 2022.
 - A situação é o texto da fonte, sem padronização. A maior parte das indicações termina em "Publicado no Diário da Assembleia".
 - O texto cortado em 300 caracteres segue inteiro na página da propositura.
-- A tramitação soma 603 MB por semana. Não validado: o tempo do download no runner.
+- A tramitação soma 603 MB por semana. No runner, o passo `fetch alesp` levou 3 min 40 s em 2026-11-29, 54 s em 2026-11-30 e 9 min 50 s em 2026-12-01, sem falha, dentro dos 22 min do orçamento. A execução de 2026-11-29 foi a primeira com a tramitação, sem cópia no cache.
 - Os votos nominais de plenário seguem fora do site.
 
 ## Alternativas consideradas

@@ -496,7 +496,7 @@ Em 2026-11-28, os arquivos de dados abertos passaram ao portal novo da ALESP, co
 - Os arquivos são gerados todo dia. Em 2026-11-28, entre 10:00 e 10:12 UTC.
 - Licença no rodapé do portal: Creative Commons Attribution, sem versão. Os conjuntos não trazem o campo de licença preenchido.
 - O repositório anterior, `https://www.al.sp.gov.br/repositorioDados/`, responde 503 em todos os arquivos desde 2026-11-17. A última captura boa do projeto é de 2026-11-12.
-- Não validado: a resposta de `www3.al.sp.gov.br` ao runner do GitHub. Em 2026-11-28, o host e a API do processo legislativo responderam 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha.
+- O host responde ao runner do GitHub desde a execução do `dados` de 2026-11-28 (46176766065), sem falha. Em 2026-11-28, o host e a API do processo legislativo também responderam 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha.
 
 ### `alesp-deputados`: parlamentares da ALESP
 
@@ -566,7 +566,7 @@ Em 2026-11-28, os arquivos de dados abertos passaram ao portal novo da ALESP, co
 - O relatório: 161 dos 163 desde 2022 saem do FortesReport (PDF 1.2), numa página, com o conteúdo sem compressão e em WinAnsi. A tabela tem duas colunas de deputados, com marca (L, G ou P), nome, partido e voto. O pé traz os totais e o resultado (ADR-0102).
 - Valores do voto: Sim, Não, Abstenção, Obstrução, Licenciado e "---" (sem voto registrado). A marca P é a do presidente da sessão.
 - Conferido em 2026-11-28: nos 161 relatórios, a contagem das linhas bate com os totais impressos. Os 2 restantes, das eleições da Mesa de 2023-03-15 e 2025-03-15, são PDF 1.7, de outro gerador.
-- O host dos relatórios respondeu 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha.
+- O host dos relatórios respondeu 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha. Responde ao runner do GitHub: a execução do `dados` de 2026-11-30 baixou os relatórios sem falha.
 - Limitações:
   - O relatório traz só o nome. 17 grafias diferentes da do perfil ficam numa tabela fixa. "Patrícia Bezerra" (PSDB, 2022, 24 votos) fica sem perfil.
   - O significado das marcas L e G não está no relatório.

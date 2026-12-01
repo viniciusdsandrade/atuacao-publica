@@ -49,7 +49,7 @@ Conferido em 2026-11-28, da rede do mantenedor:
 
 ## Limitações
 
-- Não validado: o tempo da primeira coleta dos 163 relatórios no runner. O passo `fetch alesp` tem 22 min de orçamento.
+- A primeira coleta dos relatórios no runner foi na execução agendada de 2026-11-30 (46367641232): `fetch alesp` com 193 arquivos baixados e 141 do cache, em 54 s, sem falha. O passo tem 22 min de orçamento. A normalização leu 161 relatórios, e os votos de plenário estão no site desde a publicação de 2026-12-01.
 - O leitor depende do layout do FortesReport. Se o relatório mudar, a derivação falha e o relatório novo não entra. O que já está no cache segue.
 - Os 2 relatórios de outro gerador ficam de fora: as eleições da Mesa de 2023-03-15 e 2025-03-15.
 - A ligação pelo nome depende da grafia do relatório. A saída do `normalize` lista os nomes sem perfil.
