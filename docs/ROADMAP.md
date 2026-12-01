@@ -944,7 +944,7 @@ Conferência no runner em 2026-11-28:
 | Frente | Entrega | Estado |
 |---|---|---|
 | Cliente HTTP | Na terceira conexão seguida sem completar, o host sai do processo, e as requisições seguintes falham na hora | concluída; não validada no runner |
-| ALEGO | Fonte na semente da coleta local; o passo no CI só roda sem a semente | concluída; chegada ao site não validada |
+| ALEGO | Fonte na semente da coleta local; o passo no CI só roda sem a semente | concluída; no site desde 2026-12-01 |
 
 Verificação em 2026-11-28:
 
@@ -958,6 +958,12 @@ Verificação em 2026-11-29:
 - A execução agendada do `dados` restaurou a ALEGO pela semente e não publicou. O histórico de deputados da semente veio com 41, e o `publish` barrou a saída de `alego-138` e `alego-831` (ADR-0006).
 - A restauração da semente passa a juntar o histórico de deputados do CI e o da semente (`scripts/historico-mesclar.sh`). O histórico do clone agendado recebeu os dois registros.
 - Não validado: a publicação dos dois perfis como "Fora de exercício", na execução seguinte.
+
+Verificação em 2026-12-01:
+
+- A execução de 2026-11-30 foi barrada pelo mesmo motivo: a semente ainda era a de 2026-11-29, e o cache do CI já tinha o histórico de 41.
+- A execução de 2026-12-01 restaurou a semente de 2026-11-30 e publicou 3.041 perfis. `alego-138` e `alego-831` saem no site como "Fora de exercício".
+- Os perfis da ALEGO trazem o bloco de votos: 82.400 votos nominais em 42 deputados.
 
 ## Portal de dados abertos da ALESP (ADR-0094)
 

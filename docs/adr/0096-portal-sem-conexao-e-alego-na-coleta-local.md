@@ -59,3 +59,10 @@ Conferido em 2026-11-28:
 - Correção: `scripts/semente-restaurar.sh` guarda o histórico de deputados de cada casa antes de abrir a semente e junta os dois depois, por `scripts/historico-mesclar.sh`. O histórico só cresce. No id que está nos dois, fica o registro da semente, com a primeira e a última data em que alguma coleta o viu.
 - O histórico do clone agendado recebeu, na máquina do mantenedor, os dois registros do clone de trabalho. A semente seguinte já os leva.
 - Não validado: a publicação dos dois perfis como "Fora de exercício". Depende da semente seguinte e da execução do `dados` depois dela.
+
+Conferido em 2026-12-01:
+
+- A execução agendada de 2026-11-30 (46367641232) restaurou a mesma semente de 2026-11-29, com o histórico de 41. O cache do CI também tinha 41, e o `publish` barrou de novo a saída dos dois perfis.
+- A semente seguinte saiu da coleta de 2026-11-30, às 12:34 UTC, com os 43.
+- A execução agendada de 2026-12-01 (46591911720) publicou 3.041 perfis. A ALEGO saiu com 43 deputados, 51.292 lançamentos de verba indenizatória e 82.400 votos nominais em 42 deputados.
+- No site, `alego-138` e `alego-831` saem como "Fora de exercício". Os perfis da ALEGO trazem o bloco de votos, e `_meta/alego.json` sai com status `ok`.
