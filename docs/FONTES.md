@@ -727,6 +727,7 @@ Não validado: se a base responde ao runner do GitHub, fora do país. Em 2026-11
 Poder Executivo do Distrito Federal (ADR-0099).
 Validação em 2026-11-28, com um cliente genérico e com o cliente do projeto, numa rede no Brasil.
 Não validado: se o SINJ-DF responde ao runner do GitHub, fora do país. Em 2026-11-28, respondeu 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha.
+De 2026-11-29 a 2026-12-01, o host serviu o certificado do TCDF (`*.tc.df.gov.br`), e a coleta falhou na verificação, no runner e na rede do mantenedor. O ETL não desliga a verificação. Em 2026-12-01, o certificado próprio voltou (ADR-0099).
 
 | id | Fonte | Nível | Formato | Autenticação | Status | Validado em |
 |---|---|---|---|---|---|---|

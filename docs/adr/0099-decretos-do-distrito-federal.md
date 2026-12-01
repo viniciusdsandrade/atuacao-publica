@@ -47,6 +47,7 @@ Validado em 2026-11-28, da rede do mantenedor:
 - Leis, leis complementares e outras normas do SINJ-DF não são coletadas.
 - Em 2026-11-28, `www.sinj.df.gov.br` respondeu 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha.
 - Em 2026-11-29, os dois endereços do host passaram a servir o certificado do TCDF (`*.tc.df.gov.br`), sem o nome `www.sinj.df.gov.br`. A coleta agendada do CI falhou na verificação do certificado, e a rede do mantenedor recebe o mesmo certificado. O ETL não desliga a verificação. Os decretos do DF entram quando o órgão corrigir o certificado. Até lá, o bloco fica de fora do site.
+- Em 2026-12-01, depois da execução agendada do `dados`, o host voltou a servir o certificado próprio (`sinj.df.gov.br` e `www.sinj.df.gov.br`, da Sectigo, válido até 2027-04-14). As execuções de 2026-11-29 a 2026-12-01 falharam na verificação, e os decretos ficaram de fora. Da rede do mantenedor, `fetch executivodf` baixou 4 arquivos, sem falha. Não validado: a coleta no runner, na execução agendada seguinte.
 
 ## Alternativas consideradas
 
