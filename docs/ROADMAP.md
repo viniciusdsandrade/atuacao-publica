@@ -788,6 +788,7 @@ Verificação em 2026-11-28 (ADR-0095, Mato Grosso do Sul):
 - Ensaio de `publish`: 3.004 perfis, sem rejeição de Mato Grosso do Sul. Eduardo Riedel sai com 1.105 decretos, de 2023 em diante; Reinaldo Azambuja, com os 407 de 2022.
 - ETL com 520 testes, quatro novos do adaptador. Site com 28 testes unitários e a checagem de tipos.
 - Não validado: a resposta da base ao runner. Em 2026-11-28, respondeu 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha.
+- Conferido em 2026-12-01: a base responde ao runner. De 2026-11-29 a 2026-12-01, `fetch executivoms` baixou 4 arquivos por dia, sem falha.
 
 Verificação em 2026-11-28 (ADR-0099, Distrito Federal):
 
@@ -810,6 +811,7 @@ Verificação em 2026-11-28 (ADR-0101, Acre, Amazonas e Mato Grosso):
 - ETL com 529 testes. Site com 29 testes unitários e a checagem de tipos.
 - ETL com dois testes novos do adaptador do Acre.
 - Não validado: a resposta do LEGIS ao runner. Em 2026-11-28, respondeu 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha.
+- Conferido em 2026-12-01: o LEGIS responde ao runner. De 2026-11-29 a 2026-12-01, `fetch executivoac` baixou o arquivo do dia, sem falha.
 
 Sondagem de 2026-11-28, para os próximos estados (uma requisição por portal, da rede do mantenedor; estrutura não validada):
 

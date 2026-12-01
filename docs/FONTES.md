@@ -702,7 +702,7 @@ O portal responde ao runner do GitHub: a execução do `dados` de 2026-11-24 bai
 
 Poder Executivo do Estado de Mato Grosso do Sul (ADR-0095).
 Validação em 2026-11-28, com um cliente genérico e com o cliente do projeto, numa rede no Brasil.
-Não validado: se a base responde ao runner do GitHub, fora do país. Em 2026-11-28, respondeu 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha.
+A base responde ao runner do GitHub: nas execuções agendadas do `dados` de 2026-11-29 a 2026-12-01, `fetch executivoms` baixou 4 arquivos e leu 8 do cache, sem falha. Em 2026-11-28, respondeu 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha.
 
 | id | Fonte | Nível | Formato | Autenticação | Status | Validado em |
 |---|---|---|---|---|---|---|
@@ -750,7 +750,7 @@ De 2026-11-29 a 2026-12-01, o host serviu o certificado do TCDF (`*.tc.df.gov.br
 
 Poder Executivo do Estado do Acre (ADR-0101).
 Validação em 2026-11-28, com um cliente genérico e com o cliente do projeto, numa rede no Brasil.
-Não validado: se o LEGIS responde ao runner do GitHub, fora do país. Em 2026-11-28, respondeu 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha.
+O LEGIS responde ao runner do GitHub: nas execuções agendadas do `dados` de 2026-11-29 a 2026-12-01, `fetch executivoac` baixou o arquivo do dia, sem falha. Em 2026-11-28, respondeu 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha.
 
 | id | Fonte | Nível | Formato | Autenticação | Status | Validado em |
 |---|---|---|---|---|---|---|

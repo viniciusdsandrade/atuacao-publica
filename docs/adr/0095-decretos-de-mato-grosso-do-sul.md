@@ -50,7 +50,7 @@ Validado em 2026-11-28, da rede do mantenedor:
 - O título fora do padrão fica de fora. Em 2026-11-28, nenhum.
 - A consulta de cada ano depende da posição do ano na visão. Quando um ano novo entra, os anos fechados são coletados de novo, uma vez.
 - Outras visões da base não são coletadas: Lei Estadual, Lei Complementar, Emenda Constitucional, Decreto "E" Conjunto, Decreto-Lei, Resolução e Mensagem Vetada.
-- Não validado: se `aacpdappls.net.ms.gov.br` responde ao runner do GitHub, fora do Brasil. Em 2026-11-28, respondeu 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha.
+- A base responde ao runner do GitHub: nas execuções agendadas do `dados` de 2026-11-29 a 2026-12-01, `fetch executivoms` baixou 4 arquivos e leu 8 do cache, sem falha. Em 2026-11-28, respondeu 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha.
 
 ## Alternativas consideradas
 

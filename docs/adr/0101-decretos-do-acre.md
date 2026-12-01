@@ -42,7 +42,7 @@ Conferido em 2026-11-28, da rede do mantenedor:
 - A lista não informa quem assinou cada ato.
 - O portal tem natureza consultiva e não substitui o Diário Oficial do Estado.
 - A página traz todas as normas do portal, e cresce com elas. Em 2026-11-28, 12 MB.
-- Não validado: se `legis.ac.gov.br` responde ao runner do GitHub, fora do Brasil. Em 2026-11-28, respondeu 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha.
+- O LEGIS responde ao runner do GitHub: nas execuções agendadas do `dados` de 2026-11-29 a 2026-12-01, `fetch executivoac` baixou o arquivo do dia, sem falha. Em 2026-11-28, respondeu 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha.
 - AM e MT seguem sem fonte de decretos. Não avaliados: o Diário Oficial do Amazonas e o IOMAT, de Mato Grosso, que publicam os decretos em edição.
 
 ## Alternativas consideradas
