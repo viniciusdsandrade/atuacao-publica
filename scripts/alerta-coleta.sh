@@ -16,6 +16,19 @@ pasta="${ALERTA_META:-$raiz/data/publicado/_meta}"
 dias="${ALERTA_DIAS:-3}"
 rotulo=coleta
 
+# A API do GitHub pode não responder ao runner por um momento (tempo esgotado em 2026-12-02). Três tentativas.
+# Só para leitura e para o que pode repetir sem efeito: a criação de issue repetida abriria duas.
+repetir() {
+  local tentativa
+  for tentativa in 1 2 3; do
+    "$@" && return 0
+    (( tentativa < 3 )) || break
+    echo "alerta-coleta: tentativa $tentativa falhou; nova em $((tentativa * 15)) s" >&2
+    sleep $((tentativa * 15))
+  done
+  return 1
+}
+
 executar() {
   if [[ "${ALERTA_SIMULAR:-}" == 1 ]]; then
     echo "alerta-coleta: simulação: $*"
@@ -25,7 +38,7 @@ executar() {
 }
 
 # Endpoint REST de issues, não a busca: a busca demora a enxergar issue recém-criada.
-abertas=$(gh api --method GET "repos/{owner}/{repo}/issues" -f state=open -f labels="$rotulo" -f per_page=100 \
+abertas=$(repetir gh api --method GET "repos/{owner}/{repo}/issues" -f state=open -f labels="$rotulo" -f per_page=100 \
   --jq '[.[] | select(.pull_request == null) | {number, title}]')
 execucao=""
 if [[ -n "${GITHUB_RUN_ID:-}" ]]; then
@@ -59,13 +72,13 @@ for cursor in "$pasta"/*.json; do
          else "O status não é de falha e a data não anda: é o caso de casa da coleta local (ADR-0034) com a semente antiga. Confira o agendamento ou rode `scripts/semente-enviar.sh`.\n\nO site mostra o dado da última coleta local, com a data dela, sem o aviso de fonte desatualizada.\n" end)
       + "Esta issue fecha sozinha quando a coleta voltar.\n"
       + (if $execucao == "" then "" else "\n" + $execucao + "\n" end)' "$cursor")
-    executar gh label create "$rotulo" --color B60205 --description "Fonte sem coleta válida" --force
+    executar repetir gh label create "$rotulo" --color B60205 --description "Fonte sem coleta válida" --force
     executar gh issue create --title "$titulo" --label "$rotulo" --body "$corpo"
     echo "alerta-coleta: $fonte sem coleta válida; issue aberta"
   elif [[ -n "$numeros" && "$falhando" != true && ( "$status" == ok || "$status" == parcial ) ]]; then
     ok=$(jq -r '.ultima_coleta_ok' "$cursor")
     for numero in $numeros; do
-      executar gh issue close "$numero" --comment "A coleta voltou: status $status, coleta válida em $ok."
+      executar repetir gh issue close "$numero" --comment "A coleta voltou: status $status, coleta válida em $ok."
       echo "alerta-coleta: $fonte voltou; issue #$numero fechada"
     done
   fi

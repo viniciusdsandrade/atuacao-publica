@@ -554,7 +554,9 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - name: alerta de fonte sem coleta válida
         # A falha de uma fonte não derruba o job; sem este passo, ela só apareceria no resumo da execução.
+        # O alerta não segura o site: se a API do GitHub não responder, o passo falha sem derrubar o job, e o deploy segue.
         if: always()
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
