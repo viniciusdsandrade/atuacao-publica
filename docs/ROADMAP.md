@@ -802,6 +802,7 @@ Verificação em 2026-11-28 (ADR-0099, Distrito Federal):
 - Em 2026-12-01, depois da execução agendada, o SINJ-DF voltou a servir o próprio certificado. As execuções de 2026-11-29 a 2026-12-01 publicaram sem os decretos do DF, com `_meta/executivodf.json` em status `parcial`. Da rede do mantenedor, `fetch executivodf` baixou 4 arquivos, sem falha. Não validado: a coleta no runner, na execução agendada seguinte.
 - Em 2026-12-02, a execução agendada (46826069375) coletou o SINJ-DF no runner: 16 arquivos, sem falha, e 6.912 decretos normalizados. O `publish` gravou 3.041 perfis. O passo de alerta de fonte sem coleta válida falhou, por tempo esgotado na API do GitHub, e o deploy no Pages não rodou. Os decretos do DF chegam ao site na próxima execução com deploy.
 - Correção no mesmo dia: o alerta tenta a leitura da API do GitHub três vezes, com pausa de 15 s e 30 s, e o passo roda com `continue-on-error`. Uma falha do alerta não segura mais o site nem o deploy. A criação de issue não se repete, para não abrir duas. Ensaio local com um `gh` que falha: duas falhas e a resposta, saída 0; três falhas, saída 1.
+- Na execução disparada em 2026-12-02 (46891215332), já com a correção do alerta, o deploy rodou. No site, `_meta/executivodf.json` sai com status `ok`, e os decretos do DF voltam: Ibaneis Rocha com 5.532 e Celina Leão com 1.382. O passo de alerta conferiu 50 fontes, sem falha.
 
 Verificação em 2026-11-28 (ADR-0101, Acre, Amazonas e Mato Grosso):
 

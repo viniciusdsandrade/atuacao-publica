@@ -49,6 +49,7 @@ Validado em 2026-11-28, da rede do mantenedor:
 - Em 2026-11-29, os dois endereços do host passaram a servir o certificado do TCDF (`*.tc.df.gov.br`), sem o nome `www.sinj.df.gov.br`. A coleta agendada do CI falhou na verificação do certificado, e a rede do mantenedor recebe o mesmo certificado. O ETL não desliga a verificação. Os decretos do DF entram quando o órgão corrigir o certificado. Até lá, o bloco fica de fora do site.
 - Em 2026-12-01, depois da execução agendada do `dados`, o host voltou a servir o certificado próprio (`sinj.df.gov.br` e `www.sinj.df.gov.br`, da Sectigo, válido até 2027-04-14). As execuções de 2026-11-29 a 2026-12-01 falharam na verificação, e os decretos ficaram de fora. Da rede do mantenedor, `fetch executivodf` baixou 4 arquivos, sem falha. Não validado: a coleta no runner, na execução agendada seguinte.
 - Em 2026-12-02, a execução agendada (46826069375) coletou o SINJ-DF no runner: 16 arquivos, sem falha, e 6.912 decretos normalizados. O `publish` gravou 3.041 perfis. O passo de alerta de fonte sem coleta válida falhou, por tempo esgotado na API do GitHub, e o deploy no Pages não rodou. Os decretos do DF chegam ao site na próxima execução com deploy.
+- Na execução disparada em 2026-12-02 (46891215332), já com a correção do alerta, o deploy rodou. No site, `_meta/executivodf.json` sai com status `ok`, e os decretos do DF voltam: Ibaneis Rocha com 5.532 e Celina Leão com 1.382. O passo de alerta conferiu 50 fontes, sem falha.
 
 ## Alternativas consideradas
 
