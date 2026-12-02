@@ -800,6 +800,7 @@ Verificação em 2026-11-28 (ADR-0099, Distrito Federal):
 - Não validado: a resposta do SINJ-DF ao runner. Em 2026-11-28, respondeu 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha.
 - Em 2026-11-29, o SINJ-DF passou a servir o certificado do TCDF (`*.tc.df.gov.br`), no runner e na rede do mantenedor. A coleta falha na verificação do certificado, e os decretos esperam a correção do órgão.
 - Em 2026-12-01, depois da execução agendada, o SINJ-DF voltou a servir o próprio certificado. As execuções de 2026-11-29 a 2026-12-01 publicaram sem os decretos do DF, com `_meta/executivodf.json` em status `parcial`. Da rede do mantenedor, `fetch executivodf` baixou 4 arquivos, sem falha. Não validado: a coleta no runner, na execução agendada seguinte.
+- Em 2026-12-02, a execução agendada (46826069375) coletou o SINJ-DF no runner: 16 arquivos, sem falha, e 6.912 decretos normalizados. O `publish` gravou 3.041 perfis. O passo de alerta de fonte sem coleta válida falhou, por tempo esgotado na API do GitHub, e o deploy no Pages não rodou. Os decretos do DF chegam ao site na próxima execução com deploy.
 
 Verificação em 2026-11-28 (ADR-0101, Acre, Amazonas e Mato Grosso):
 
