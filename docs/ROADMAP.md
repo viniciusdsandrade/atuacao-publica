@@ -598,7 +598,7 @@ Limitações:
 - No site, na publicação de 2026-11-20 às 21:48 UTC (execução manual 44822212535, 2.989 perfis): 1.035 mandatos com posse prevista em 26 UFs (o AP não tem eleito no TSE), com MG em 77 e RJ em 70, os dois em 2027-02-01.
 - Depois da posse, cada adaptador de assembleia precisa da legislatura nova. Até lá, os eleitos ficam sem registro de exercício.
 - O adaptador da ALRS usa 2023-02-01 a 2027-01-31 para a 56ª legislatura. Pela Constituição do RS, a posse é em 31 de janeiro. As datas do adaptador não foram mudadas.
-- O adaptador da CLDF termina a 9ª legislatura em 2027-01-31. Pela Lei Orgânica, a posse seguinte é em 6 de janeiro. As datas do adaptador não foram mudadas.
+- O adaptador da CLDF terminava a 9ª legislatura em 2027-01-31. Pela Lei Orgânica, a posse seguinte é em 6 de janeiro. Desde 2026-12-03, o fim é 2026-12-31, como o portal publica (ADR-0104).
 
 ## Virada de legislatura nas assembleias (ADR-0071)
 
@@ -657,7 +657,7 @@ Limitações:
 ## Posse dos sucessores encerra o mandato (ADR-0073)
 
 Feito em 2026-11-21.
-Na CLDF e na ALRS, o fim da legislatura registrado pelo adaptador é posterior à posse dos sucessores.
+Na CLDF e na ALRS, o fim da legislatura registrado pelo adaptador era posterior à posse dos sucessores. Na CLDF, mudou em 2026-12-03 (ADR-0104).
 
 | Frente | Entrega | Estado |
 |---|---|---|
@@ -746,6 +746,7 @@ Verificação em 2026-12-03 (ADR-0103, sucessão no Rio de Janeiro, em Roraima e
   - Com `ETL_AGORA=2027-01-07`, os 27 governos têm governador e vice em exercício. Soldado Sampaio sai com o mandato encerrado em 2027-01-06.
 - O teste novo reproduz o caso de Edilson Damião. Sem a correção, quem deixou de ser vice e já deixou o governo sai com "vice-governador" como cargo principal.
 - Não conferido em fonte oficial recente: os vice-governadores de MA, RO e TO, e os de AP, BA, CE, MS, PE, PI, SC, SE e SP.
+- No site, na publicação de 2026-12-03 às 02:53 UTC (execução 47022150428, 3.041 perfis): 26 governos com governador em exercício, só o Rio de Janeiro sem; 15 vices; Soldado Sampaio como governador interino de Roraima; e os governadores de AL, MA, PR, RN, RO, RS e TO no cargo.
 
 ## Executivo de Minas Gerais (ADR-0075)
 
@@ -894,29 +895,72 @@ Conferência no CI e no site em 2026-11-28 (ADR-0092):
 - O resolvedor funciona no runner: nas cinco execuções de 2026-11-24 a 2026-11-28, o `fetch alerj` terminou sem falha, em 2 a 7 min. A primeira carga da tramitação, em 2026-11-24, baixou 160 arquivos em 7 min.
 - No site, na publicação de 2026-11-28: 70 perfis da ALERJ com proposições, e 1.382 das 1.392 recentes com situação; 41 perfis da ALEPA, e 306 das 788 recentes com a decisão do Governo.
 
+## Ensaio da virada de 2027 (ADR-0104 a ADR-0106)
+
+Feito em 2026-12-03, um mês antes das posses.
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Listagem suspeita | Lista com menos da metade das pessoas não tira ninguém do cargo: 17 assembleias, CMSP, Paulínia, Câmara e Senado (ADR-0104) | concluída |
+| CLDF | Portal novo, fim da 9ª legislatura em 2026-12-31 e redes da pessoa (ADR-0104) | concluída |
+| ALEPE e ALMT | Redes da própria casa fora do perfil (ADR-0104) | concluída |
+| Período corrente | O arquivo do ano ou da legislatura nova pode faltar; a ALESC e a ALMG cobrem até o ano corrente (ADR-0105) | concluída |
+| Mesa Diretora | Datas da fonte nas oito casas em SAPL (ADR-0106) | concluída |
+| Casas em SAPL | Espera da posse dos sucessores também na escolha dos mandatos (ADR-0071, atualização) | concluída |
+
+Verificação em 2026-12-03:
+
+- ETL: 540 testes. Site: 29 testes unitários.
+- Ensaio de `normalize` e `publish` com `ETL_AGORA` em sete datas, sobre os dados coletados até 2026-12-03 e com o índice de produção como publicação anterior. São 3.021 perfis em cada data. Nenhuma fonte falha na normalização.
+
+| Data simulada | Governadores | Vices | Distritais | Estaduais | Câmara | Senado | Posses previstas |
+|---|---|---|---|---|---|---|---|
+| 2027-01-01 | 26 | 15 | 24 | 1.049 em 26 UFs | 513 | 81 | 602 |
+| 2027-01-05 | 26 | 15 | 24 | 1.025 em 25 UFs (sem RR) | 513 | 81 | 596 |
+| 2027-01-06 e 2027-01-07 | 27 | 27 | 0 | 1.019 em 25 UFs | 511 | 77 | 569 |
+| 2027-01-31 | 27 | 27 | 0 | 965 em 24 UFs (sem RR e RS) | 511 | 77 | 549 |
+| 2027-02-01 e 2027-02-02 | 27 | 27 | 0 | 0 | 0 | 24 | 0 |
+
+- O Presidente e o vice trocam de mandato em 2027-01-05. Nenhum governo tem dois titulares em exercício.
+- Em todas as datas, nenhum perfil em exercício tem situação de fora do cargo, e nenhuma posse passada segue "prevista".
+- Em 2027-01-06, a Câmara, o Senado e as assembleias perdem quem assume um governo: o cargo principal do perfil passa a ser o novo.
+- Em 2027-02-01, com os dados de dezembro, as casas saem de exercício: 1.031 eleitos para as assembleias e a CLDF, 179 para a Câmara e 40 para o Senado ficam "sem registro de exercício". No dia, a Câmara e o Senado voltam quando as APIs trouxerem a legislatura nova.
+- O ensaio achou e o código corrige: três fontes que falhavam em 2027-01-01, o Senado que falhava em 2027-02-01, 54 deputados do PI e de RR fora de exercício já em 2027-01-01, e datas erradas em 250 registros de Mesa.
+
+Limitações:
+
+- `ETL_AGORA` não vale para o `fetch`. A resposta das fontes para 2027 foi conferida uma a uma (ADR-0105).
+- Em fevereiro, o ensaio supõe janeiro sem votação no Senado, como em janeiro de 2026.
+- As sete datas usam os dados de dezembro. O que as casas publicarem em janeiro não foi ensaiado.
+- Não investigado: as listagens de AL (33), CE (53), MA (43) e TO (25) têm mais deputados em exercício que as cadeiras (27, 46, 42 e 24).
+- A fonte não tem a Mesa de 2026 da ALPB, nem as da ALEAL depois de 2024.
+
 ## Checklist da virada de legislatura de 2027
 
-Preparado em 2026-11-21. O código de transição já está pronto: o mandato da casa sai de exercício quando acaba ou quando os sucessores tomam posse (ADR-0071 e ADR-0073), e os eleitos em 2026 aparecem com posse prevista (ADR-0070 e ADR-0072).
+Preparado em 2026-11-21 e ensaiado em 2026-12-03 (seção anterior). O código de transição já está pronto: o mandato da casa sai de exercício quando acaba ou quando os sucessores tomam posse (ADR-0071 e ADR-0073), e os eleitos em 2026 aparecem com posse prevista (ADR-0070 e ADR-0072).
 Falta, em cada adaptador, apontar a legislatura nova quando a fonte a publicar. Até lá, o deputado reeleito e o estreante saem como "Eleito em 2026; sem registro de exercício".
 
-Datas de posse: governadores e vices em 2027-01-06; CLDF em 2027-01-06; RR em 2027-01-05; RS em 2027-01-31; as demais assembleias em 2027-02-01; Câmara e Senado em 2027-02-01.
+Datas de posse: Presidente e vice em 2027-01-05; governadores e vices em 2027-01-06; CLDF em 2027-01-06; RR em 2027-01-05; RS em 2027-01-31; as demais assembleias em 2027-02-01; Câmara e Senado em 2027-02-01.
 
 | Casa | O que muda no adaptador | Onde a legislatura nova deve aparecer (não validado) |
 |---|---|---|
-| ALEAC, ALEAL, ALEAM, ALEPI, ALERO, ALERR, ALETO, ALPB (SAPL) | Constantes `INICIO_LEG`/`FIM_LEG` e o id da legislatura no SAPL (`LEGISLATURA_*`, que não é o número ordinal em ALEAC, ALEAL e ALETO) | `/api/parlamentares/legislatura/` de cada SAPL |
+| ALEAC, ALEAL, ALEAM, ALEPI, ALERO, ALERR, ALETO, ALPB (SAPL) | Constantes `INICIO_LEG`/`FIM_LEG` e o id da legislatura no SAPL (`LEGISLATURA_*`, que não é o número ordinal em ALEAC, ALEAL e ALETO). A composição da Mesa filtra pelo texto da legislatura ("10ª", "20ª" ou os anos de 2023 a 2026) e muda junto | `/api/parlamentares/legislatura/` de cada SAPL |
 | ALBA, ALEP, ALERJ, ALESP, ALMG | Constantes da legislatura nova, ao lado das duas que já existem | listagem de deputados de cada portal |
 | ALERJ, proposições | Base `scpro2327.nsf` é da legislatura 2023-2027: a nova terá outro nome e outras visões | índice do processo legislativo em `alerjln1.alerj.rj.gov.br` |
 | ALERJ, verba de gabinete | `LEGISLATURA_DOCIGP = 2` | `/legislatures` do DOCIGP |
 | ALMT | `legislatura/21` na URL da Mesa Diretora | página da Mesa Diretora |
 | ALAP, ALECE, ALEGO, ALEMA, ALEMS, ALEPA, ALEPE, ALES, ALESC, ALESE, ALRN, ALRS, CLDF | Constantes da legislatura | listagem de deputados de cada portal |
 | ALEMA, ALRN, ALMT (proposições) | Nenhuma: a pesquisa é por data ou ano; o autor se liga pelo nome do perfil | as mesmas APIs |
-| Câmara | `LEGISLATURA = 56` passa a 57 | API de dados abertos |
+| CLDF | O adaptador só aceita a lista da 9ª legislatura. A de outra conta como vazia, e a fonte fica parcial (ADR-0104) | `https://www.cl.df.gov.br/deputados` |
+| Câmara e Senado | Nenhuma: a legislatura corrente vem da API. `PRIMEIRA_LEGISLATURA = 56` é a primeira coberta, e não muda | APIs de dados abertos |
+| TSE | Em janeiro de 2028, `consulta_cand_2028.zip` pode não existir, e a coleta falharia até ele aparecer (ADR-0105) | dados abertos do TSE |
 | Histórico do ADR-0059 | `FIM_DA_LEGISLATURA` em `HistoricoDeputados`, a partir das constantes novas | código |
 
-Ensaios previstos:
+O que falta:
 
-- Primeira semana de janeiro de 2027: `publish` com `ETL_AGORA` em 2027-01-07 e em 2027-02-02 sobre o cache do dia, para conferir governadores, vices, CLDF e ALERR.
+- Em 2027-01-05, 2027-01-06 e 2027-02-01: conferir no site Presidente, governadores, vices, CLDF, ALERR, Câmara e Senado.
 - Primeira semana de fevereiro de 2027: conferir, casa por casa, se a listagem já traz a legislatura nova, e atualizar o adaptador com a fonte validada.
+- O TSE não tem o resultado de 285 candidaturas do Amapá em 2026 (`#NULO`, conferido em 2026-12-03). Os eleitos para a Assembleia e para a Câmara pelo Amapá ficam sem posse prevista até o TSE publicar.
 
 ## Tempo do job de dados (2026-11-21)
 
@@ -1218,7 +1262,7 @@ Pendências:
     - Executivo estadual de Pernambuco: Governadora Raquel Lyra coberta pelo arquivo histórico via candidaturas do TSE e portais estaduais catalogados.
     - Pipeline e workflow: registro de `alepe` em `Main.java`, `Publicador.java`, `Vinculo.java` e passo `fetch alepe` no workflow `.github/workflows/dados.yml`.
 16. CLDF e Governo do Distrito Federal (décimo terceiro ente da federação, Poder Legislativo Distrital, ADR-0026): concluído em 2026-11-06.
-    - Fontes catalogadas e validadas em `docs/FONTES.md`: portal institucional da CLDF (`https://www.cl.df.gov.br`), endpoint de deputados da legislatura (`https://www.cl.df.gov.br/deputados-2023-2026`), perfis individuais (`https://www.cl.df.gov.br/web/guest/{slug}`), comissões permanentes estruturadas (`https://www.cl.df.gov.br/comissoes-permanentes`), fotos oficiais em alta resolução e portais do GDF (`df-transparencia` e `df-dodf`).
+    - Fontes catalogadas e validadas em `docs/FONTES.md`: portal institucional da CLDF (`https://www.cl.df.gov.br`), endpoint de deputados da legislatura (`https://www.cl.df.gov.br/deputados-2023-2026`; desde 2026-12-03, `https://www.cl.df.gov.br/deputados`, ADR-0104), perfis individuais (`https://www.cl.df.gov.br/web/guest/{slug}`), comissões permanentes estruturadas (`https://www.cl.df.gov.br/comissoes-permanentes`), fotos oficiais em alta resolução e portais do GDF (`df-transparencia` e `df-dodf`).
     - Modelo e identificador: identificador canônico `cldf-{slug}` e chave `cldf` em `ids_externos` de `schemas/politico.schema.json` (regex `^[a-z0-9-]+$`). Suporte ao cargo `deputado_distrital` nos schemas e na interface web. Na tabela de blocos do `Publicador`, só a partir de 2026-11-06 (ver "Limitações conhecidas").
     - Adaptador `Cldf.java` implementado e coberto por testes unitários (`CldfTest.java`): ingestão e parsing dos 24 deputados distritais em exercício na 9ª Legislatura (2023–2027), fotos oficiais, biografias oficiais da CLDF, 16 comissões permanentes populando `orgaos_e_frentes` com titulares e suplentes, e minimização de dados de contato.
     - Vínculo com o TSE: inclusão de `DF` em `UFS_ESTADUAIS` e `"DEPUTADO DISTRITAL"` em `CARGOS` de `Tse.java` (2.024 candidaturas a deputado distrital em 2018, 2022 e 2026). No ensaio local de 2026-11-06, 24 dos 24 deputados ficaram vinculados.
