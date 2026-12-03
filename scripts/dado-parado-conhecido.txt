@@ -1,0 +1,4 @@
+# Blocos em que a fonte deixou de publicar, já conferidos. O alerta de dado parado não abre issue para eles (ADR-0117).
+# Um por linha: fonte, bloco, data do último registro e motivo. Se a data mudar e o bloco parar de novo, o alerta volta a valer.
+aleac-presenca eventos 2026-08-25 O SAPL da ALEAC tem sessões até dezembro, sem lista de presença depois dessa data. Conferido em 2026-12-03.
+aleac-votacoes votos 2026-03-30 O SAPL da ALEAC não tem votação nominal depois dessa data. Conferido em 2026-12-03.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Abre uma issue, com o rótulo "coleta", em três casos:
+# Abre uma issue, com o rótulo "coleta", em quatro casos:
 # - Fonte sem coleta válida há mais de ALERTA_DIAS dias (padrão: 3). Vale para a fonte que falha e para a casa da coleta
 #   local (ADR-0034) cuja semente envelheceu: nela o cursor diz "ok", mas com a data da última coleta feita na máquina
 #   do mantenedor.
@@ -7,7 +7,10 @@
 #   ALERTA_PARCIAL_DIAS dias (padrão: 10, a semana do rodízio e mais três). A listagem suspeita avisa na hora. Os grupos
 #   de scripts/coleta-parcial-conhecida.txt ficam fora.
 # - Queda de perfis em exercício entre duas publicações (ADR-0107).
-# Uma issue aberta por fonte e caso. As duas primeiras fecham sozinhas quando a coleta volta.
+# - Aviso do frescor do dado (ADR-0117): bloco parado, com datas impossíveis, com nomes que deixaram de casar ou que
+#   encolheu. O bloco parado da lista scripts/dado-parado-conhecido.txt fica fora enquanto a última data for a da lista.
+# Uma issue aberta por fonte e caso. As duas primeiras e o aviso do frescor fecham sozinhos quando o dado volta. A queda de
+# perfis e o bloco que encolheu só se veem na publicação em que aconteceram: a issue fica até alguém conferir.
 # Lê os cursores em data/publicado/_meta/{fonte}.json, ou na pasta indicada por ALERTA_META.
 # Precisa de gh autenticado (no CI, GH_TOKEN) e de jq.
 # Uso:
@@ -21,6 +24,7 @@ pasta="${ALERTA_META:-$raiz/data/publicado/_meta}"
 dias="${ALERTA_DIAS:-3}"
 dias_parcial="${ALERTA_PARCIAL_DIAS:-10}"
 conhecidas="${ALERTA_CONHECIDAS:-$raiz/scripts/coleta-parcial-conhecida.txt}"
+paradas="${ALERTA_PARADAS:-$raiz/scripts/dado-parado-conhecido.txt}"
 rotulo=coleta
 
 # A API do GitHub pode não responder ao runner por um momento (tempo esgotado em 2026-12-02). Três tentativas.
@@ -63,7 +67,7 @@ fi
 
 conferidos=0
 for cursor in "$pasta"/*.json; do
-  [[ "$(basename "$cursor")" == execucao.json ]] && continue
+  [[ "$(basename "$cursor")" =~ ^(execucao|frescor)\.json$ ]] && continue
   conferidos=$((conferidos + 1))
   fonte=$(jq -r '.fonte' "$cursor")
   status=$(jq -r '.status' "$cursor")
@@ -129,14 +133,18 @@ for cursor in "$pasta"/*.json; do
   fi
 done
 
-# Queda de perfis em exercício. A publicação é a mesma até o próximo publish: o título com a data dela evita repetir a issue,
-# mesmo depois de fechada.
+# Queda de perfis e bloco que encolheu. A publicação é a mesma até o próximo publish: o título com a data dela evita repetir
+# a issue, mesmo depois de fechada.
+inedito() {
+  [[ -n "${todas:-}" ]] || todas=$(repetir gh api --method GET "repos/{owner}/{repo}/issues" -f state=all -f labels="$rotulo" \
+    -f per_page=100 --jq '[.[] | select(.pull_request == null) | .title]') || exit 1
+  [[ $(jq --arg t "$1" 'any(.[]; . == $t)' <<< "$todas") != true ]]
+}
+
 relatorio="$pasta/execucao.json"
 if [[ -f "$relatorio" && $(jq '(.quedas // []) | length' "$relatorio") -gt 0 ]]; then
   titulo="queda de perfis em exercício na publicação de $(jq -r '.terminado_em' "$relatorio")"
-  todas=$(repetir gh api --method GET "repos/{owner}/{repo}/issues" -f state=all -f labels="$rotulo" -f per_page=100 \
-    --jq '[.[] | select(.pull_request == null) | .title]')
-  if [[ $(jq --arg t "$titulo" 'any(.[]; . == $t)' <<< "$todas") != true ]]; then
+  if inedito "$titulo"; then
     corpo=$(jq -r --arg execucao "$execucao" '
       "Menos da metade dos perfis em exercício da publicação anterior:\n\n"
       + ([.quedas[] | "- `\(.cargo)` em \(.ente): de \(.antes) para \(.depois)"] | join("\n")) + "\n\n"
@@ -146,5 +154,57 @@ if [[ -f "$relatorio" && $(jq '(.quedas // []) | length' "$relatorio") -gt 0 ]];
     abrir "$titulo" "$corpo"
     echo "alerta-coleta: queda de perfis em exercício; issue aberta"
   fi
+fi
+
+# Frescor do dado (ADR-0117): um aviso por fonte e bloco, com o título e o texto da issue.
+frescor="$pasta/frescor.json"
+if [[ -f "$frescor" ]]; then
+  parados=$(awk '!/^#/ && NF >= 3 { print $1 "\t" $2 "\t" $3 }' "$paradas" \
+    | jq -Rn '[inputs | split("\t") | {fonte: .[0], bloco: .[1], data: .[2]}]')
+  avisos=$(jq -c --argjson parados "$parados" --arg execucao "$execucao" '
+    def dia: split("-") | "\(.[2])/\(.[1])/\(.[0])";
+    .gerado_em as $gerado
+    | [ .blocos[] as $b | $b.avisos[] as $aviso
+        | select($aviso != "parado"
+            or (any($parados[]; .fonte == $b.fonte_id and .bloco == $b.bloco and .data == $b.ultima_data) | not))
+        | {fecha: ($aviso != "encolheu"),
+           titulo: (if $aviso == "parado" then "dado parado: \($b.fonte_id) (\($b.bloco))"
+             elif $aviso == "datas_impossiveis" then "datas impossíveis: \($b.fonte_id) (\($b.bloco))"
+             elif $aviso == "nomes_sem_perfil" then "nomes sem perfil: \($b.fonte_id) (\($b.bloco))"
+             else "menos registros: \($b.fonte_id) (\($b.bloco)) na publicação de \($gerado)" end),
+           corpo: ((if $aviso == "parado" then
+               "O último registro de `\($b.fonte_id)` no bloco `\($b.bloco)` é de \($b.ultima_data | dia), há \($b.dias_sem_registro) dias. "
+               + "Pela história da própria fonte, o limite é de \($b.limite_dias) dias.\n\n"
+               + "Confira na fonte oficial se há registro mais novo. Se houver, o adaptador deixou de ler. "
+               + "Se não houver, registre em `scripts/dado-parado-conhecido.txt`, com a data do último registro e o motivo.\n"
+             elif $aviso == "datas_impossiveis" then
+               "\($b.datas_impossiveis) de \($b.registros) registros de `\($b.fonte_id)` no bloco `\($b.bloco)` têm data depois da captura ou longe do mês de referência.\n\n"
+               + "Confira se a fonte mudou o formato da data.\n"
+             elif $aviso == "nomes_sem_perfil" then
+               "De cada 100 nomes de `\($b.fonte_id)` no bloco `\($b.bloco)`, \($b.sem_perfil_recente) não têm perfil neste mês e nos dois anteriores. Nos doze meses antes desses, eram \($b.sem_perfil_antes).\n\n"
+               + "Confira se a fonte mudou a forma de escrever o nome.\n"
+             else
+               "O bloco `\($b.bloco)` de `\($b.fonte_id)` foi de \($b.registros_antes) para \($b.registros) registros entre duas publicações.\n\n"
+               + "Confira a coleta e a leitura da fonte.\n" end)
+             + (if $aviso == "encolheu" then "Esta issue não fecha sozinha.\n" else "Esta issue fecha sozinha quando o aviso sair (ADR-0117).\n" end)
+             + (if $execucao == "" then "" else "\n" + $execucao + "\n" end))} ]' "$frescor")
+
+  while IFS= read -r aviso; do
+    titulo=$(jq -r '.titulo' <<< "$aviso")
+    if [[ $(jq -r '.fecha' <<< "$aviso") == true ]]; then
+      [[ $(jq --arg t "$titulo" 'any(.[]; .title == $t)' <<< "$abertas") != true ]] || continue
+    else
+      inedito "$titulo" || continue
+    fi
+    abrir "$titulo" "$(jq -r '.corpo' <<< "$aviso")"
+    echo "alerta-coleta: $titulo; issue aberta"
+  done < <(jq -c '.[]' <<< "$avisos")
+
+  while IFS=$'\t' read -r numero titulo; do
+    executar repetir gh issue close "$numero" --comment "Sem aviso na publicação de $(jq -r '.gerado_em' "$frescor"), fora da lista de conhecidos."
+    echo "alerta-coleta: $titulo; issue #$numero fechada"
+  done < <(jq -r --argjson avisos "$avisos" '.[]
+    | select(.title | test("^(dado parado|datas impossíveis|nomes sem perfil): "))
+    | .title as $t | select(any($avisos[]; .titulo == $t) | not) | "\(.number)\t\(.title)"' <<< "$abertas")
 fi
 echo "alerta-coleta: $conferidos fonte(s) conferida(s)"

@@ -49,7 +49,8 @@ O pipeline de dados não roda e não publica nada até o mantenedor ativar:
 2. Em **Settings > Secrets and variables > Actions > Variables**, crie `ETL_AGENDADO = true` para ligar a execução diária.
 3. Crie `PUBLICAR_PAGES = true` para ligar o deploy.
 4. Dispare **Actions > dados > Run workflow** para a primeira carga.
-5. Mantenha as issues ligadas no repositório: o pipeline abre uma issue com o rótulo `coleta` quando uma fonte passa de 3 dias sem coleta válida.
+5. Mantenha as issues ligadas no repositório: o pipeline abre uma issue com o rótulo `coleta` quando uma fonte passa de 3 dias sem coleta válida, quando parte da coleta falha por mais de 10 dias e quando o dado de um bloco para de andar.
+6. Na issue de dado parado, confira a fonte oficial. Se ela publicou registro mais novo, o adaptador precisa de correção. Se ela parou, inclua o bloco em `scripts/dado-parado-conhecido.txt` (ADR-0117).
 
 ## Atualizar a semente da coleta local (ADR-0034)
 
