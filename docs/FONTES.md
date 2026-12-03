@@ -1212,9 +1212,10 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - Até 2026-12-01, `/budgets?page={n}` trazia os lançamentos dentro de cada mês, 20 meses por página. Essas cópias seguem no cache: o mês que não mudou vem delas, e o que mudou é pedido no formato novo.
 - A fonte retira meses da lista. Em 2026-12-03, dois meses publicados em novembro de 2026 tinham saído dela, e saem do site.
 - A lista de um deputado renova uma vez por semana, com todas as páginas no mesmo dia. Os pedidos têm 2 segundos de intervalo.
+- A lista de quem saiu do cargo continua na fonte e renova por mais um ano (ADR-0114). O mês sai depois do fim dele: em 2.552 meses publicados, a mediana é de 63 dias, 99% saíram em até 188 dias, e o maior atraso foi de 421.
 - `robots.txt`, em 2026-12-03: `Disallow: /` (ADR-0113).
 - Três deputados em exercício têm `remote_id` nulo no DOCIGP (ids ALERJ 344, 514 e 515). O adaptador liga esses ids aos ids DOCIGP 131, 135 e 136.
-- No ensaio de 2026-12-03, 31.800 lançamentos de despesa de 2023 a 2026 em 70 deputados em exercício.
+- Na publicação de 2026-12-03, 31.800 lançamentos de despesa de 2023 a 2026 em 70 deputados em exercício, R$ 67.551.195,06.
 - A conexão oscila. Na validação de 2026-11-07, 12 tentativas esgotaram o tempo e foram repetidas. Entre provas do Globalping, a Azure (eastus), a AWS em São Paulo e uma rede residencial receberam resposta; a AWS nos EUA e o Google Cloud e a Oracle em São Paulo não. Em 2026-12-03, às 13:04 UTC, o servidor não aceitava conexão de nenhuma de oito provas (seis no Brasil e duas nos EUA).
 
 ### `alerj-proposicoes`: proposições (ADR-0078)
@@ -1248,6 +1249,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - URL base: `https://ww4.al.rs.gov.br:5000/listarDestaqueDeputados`
 - 55 deputados estaduais em exercício na 56ª legislatura (2023–2027), com ID numérico oficial (`idDeputado`), nome parlamentar, partido e foto oficial.
 - Identificador canônico no projeto: `alrs-{id}` (ex.: `alrs-2144`).
+- A listagem renova todo dia: quem sai do cargo some dos gastos e dos votos do portal (ADR-0114).
 
 ### `alrs-deputados-detalhes`: perfil biográfico e comissões
 
@@ -1268,6 +1270,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - A página só lista o voto dado: Sim ou Não. Não informa ausência nem abstenção. Por isso o perfil não tem bloco de participação.
 - A votação não tem id na fonte, e a hora vem sempre 00:00. O id junta proposição e data. A mesma proposição pode ter mais de uma votação no dia (o projeto e o requerimento de preferência, por exemplo): a segunda leva o sufixo `-2`. A matéria distingue uma da outra.
 - A página de 2022 existe para quem já era deputado. Entram 2022 a 2026: 275 páginas para os 55 deputados.
+- Por quem saiu do cargo, o portal responde "Não foram encontradas ocorrências", com status 200. A resposta sem dado não troca a cópia que tem dado (ADR-0114).
 - Na validação, 33.204 votos nos 55 deputados: 30.909 Sim e 2.295 Não. Por ano: 4.856 (2022), 7.819 (2023), 7.697 (2024), 8.090 (2025) e 4.742 (2026). 4.556 votos são a segunda votação ou seguinte da mesma proposição no dia.
 - Recusa conexão de fora do Brasil (ADR-0029). Entra pela coleta local cifrada (ADR-0034).
 
@@ -1285,6 +1288,8 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - URL base: `https://transparencia.al.rs.gov.br/parlamentares/gastos/pesquisa?ano={ano}&mes={mes}&solicitante={id}`, com o id do perfil. Uma página por deputado e mês. Validação em 2026-11-08.
 - A página traz saldo, cota do mês e, em "Despesas do Mês", o total por categoria ("Passagens Aereas", "Telefones", "Indenização por Uso de Veículo Particular em Serviço"). Não há fornecedor nem nota. Cada categoria e mês vira uma linha, sem CNPJ: é um total, não uma nota.
 - Mês anterior ao mandato vem sem o bloco de despesas e não gera linha.
+- Por quem saiu do cargo, o portal responde "Não foram encontradas ocorrências", com status 200, até nos meses do mandato. Em 2026-12-03, foi assim em 12 páginas de 10 ex-deputados. A lista de gabinetes do mês (`/ajax-gastosParlamentaresListarGabinete?ano={ano}&mes={mes}`) ainda traz os nomes deles.
+- A resposta sem dado não troca a cópia que tem dado (ADR-0114). O que o portal publicar depois da saída não entra.
 - Na validação, 27.684 linhas de 2022 a 2026, R$ 35.820.754,75, em 23 categorias. Em 4 dos cerca de 3 mil meses, o total da própria página difere da soma das categorias (de R$ 2,39 a R$ 575,43), e o ETL mantém as categorias como a página as dá.
 - Recusa conexão de fora do Brasil (ADR-0029). Entra pela coleta local cifrada (ADR-0034).
 
@@ -1479,12 +1484,14 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - URL base: `https://www.al.es.gov.br/Deputado/Lista`
 - Deputados estaduais da 20ª legislatura (2023–2027), com ID numérico oficial (`idDeputado`) e nome parlamentar.
 - Identificador canônico no projeto: `ales-{id}` (ex.: `ales-305`, `ales-27`, `ales-349`).
+- A listagem renova todo dia: o perfil e o gabinete de quem sai do cargo mudam de resposta (ADR-0114).
 
 ### `ales-deputados-detalhes`: perfil individual, biografia e comissões
 
 - URL base: `https://www.al.es.gov.br/Deputado/` e `https://www.al.es.gov.br/Comissao/`
 - Perfil com nome civil completo, data e município de nascimento, partido e histórico parlamentar ("Sobre").
 - 18 comissões permanentes populando `orgaos_e_frentes` com papéis oficiais (Presidente, Vice-Presidente, Membro Efetivo, Membro Suplente).
+- O endereço do perfil de quem saiu do cargo leva a outra página, com status 200 e sem nome civil. Ela não troca a cópia do perfil (ADR-0114).
 - Dados de gabinete, telefones e e-mails institucionais descartados na ingestão por regra estrita de privacidade.
 
 ### `ales-portal`: portal institucional e fotos
@@ -1509,7 +1516,9 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 ### `ales-cotas`: cotas parlamentares
 
 - URL base: `https://www.al.es.gov.br/Transparencia/Api/CotasParlamentaresNovoTable/{mês inicial}/{mês final}/{ano}/{gabinete}/false`, na página `https://www.al.es.gov.br/Transparencia/CotasParlamentares`. O ETL pede um mês por vez. Validação em 2026-11-08.
-- O gabinete é um id de setor do seletor da página (30 opções "Gab. Dep. ..."), diferente do id do deputado. O fragmento traz o nome civil do deputado, que o ETL compara com o nome civil do perfil: assim o gabinete que muda de ocupante fica certo mês a mês. O perfil traz o nome com entidades HTML, e o ETL as decodifica antes de comparar.
+- O gabinete é um id de setor do seletor da página (30 opções "Gab. Dep. ..."), diferente do id do deputado. O fragmento traz o nome civil do deputado, que o ETL compara com o nome civil do perfil. O perfil traz o nome com entidades HTML, e o ETL as decodifica antes de comparar.
+- O id do gabinete é da pessoa: em 2026-12-03, cada um dos 30 tinha um só nome civil em todos os meses. O seletor só traz o gabinete de quem está no cargo.
+- O gabinete fora do seletor segue respondendo pelos meses dele, sem o nome civil (conferido no 352). O ETL guarda o último ocupante de cada gabinete, e as despesas de quem saiu ficam com ele (ADR-0114).
 - Por produto, o fragmento traz quantidade e "Valor Solicitado": é o valor que o gabinete pediu, não necessariamente o pago. Não há fornecedor. Produto de valor zero não vira linha. Em "Devolução de diária", o valor vem na coluna da quantidade.
 - O fragmento também traz telefone e e-mail do deputado, que o ETL não lê.
 - Mês sem registro responde "Nenhuma despesa encontrada". Em 2026-11-08, 70 de 70 meses assim, sorteados desde 2023-02, seguiram vazios na fonte.
@@ -2095,6 +2104,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - Listagem HTML das proposições por autor e tipo, no sistema legislativo da ALESE. A ficha do parlamentar dá os pares de tipo e autor e a contagem de cada um.
 - Formulário ASP.NET: a listagem com mais de 10 itens é pedida com 100 itens por página e paginada por `__doPostBack`, com o `__VIEWSTATE` da página anterior.
 - Entram as proposições apresentadas desde 2022. O sistema não aceita conexão do runner do GitHub Actions: a casa vem da coleta local cifrada (ADR-0034).
+- O sistema responde também por autor que saiu da lista. A produção de quem saiu do cargo renova por mais um ano (ADR-0114).
 
 ### `alese-mesa-diretora`: composição da Mesa Diretora
 
@@ -2304,6 +2314,7 @@ Validação em 2026-11-06.
   - As listas anuais renovam toda semana, inclusive as de anos passados. A fonte registra a norma e acrescenta nota à ementa anos depois da apresentação.
   - O projeto encerrado sem virar lei fica fora. `ProjetosEncerradosJSON` não traz o autor, e `ProjetosAutoresJSON` pede uma chamada por projeto.
   - A fonte não separa autor de coautor. O campo `proponente` fica nulo.
+  - As listas de autoria de quem saiu do cargo seguem na fonte e renovam toda semana (ADR-0114).
   - Na validação: 6.495 proposições de 2022 a 2026 nos 55 vereadores em exercício, de 4.084 projetos distintos (PL, PDL, PLO e PR). Situação: 5.501 em tramitação, 951 viraram lei e 43 com veto total.
 
 ### `cmsp-portal`: portal institucional

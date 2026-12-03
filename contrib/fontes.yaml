@@ -2491,7 +2491,7 @@
   formato: JSON
   autenticacao: nenhuma
   licenca: null
-  limitacoes: "Legislatura de 2023 a 2027, só deputados em exercício que constam do DOCIGP. Desde dezembro de 2026, a lista de meses vem sem os lançamentos, que ficam num endereço por mês, 10 por página (ADR-0112). Crédito, transporte e devolução de saldo ficam fora. CPF de pessoa física e endereço do fornecedor não entram. A conexão oscila. O robots.txt proíbe todos os agentes (ADR-0113)."
+  limitacoes: "Legislatura de 2023 a 2027, só deputados que constam do DOCIGP. A lista de quem saiu do cargo renova por um ano (ADR-0114). Desde dezembro de 2026, a lista de meses vem sem os lançamentos, que ficam num endereço por mês, 10 por página (ADR-0112). Crédito, transporte e devolução de saldo ficam fora. CPF de pessoa física e endereço do fornecedor não entram. A conexão oscila. O robots.txt proíbe todos os agentes (ADR-0113)."
   status: validado
   validado_em: 2026-12-03
 
@@ -2566,7 +2566,7 @@
   formato: HTML com JSON
   autenticacao: nenhuma
   licenca: null
-  limitacoes: "Uma página por deputado e ano, com cada voto em JSON no atributo data-item. Só lista o voto dado (Sim ou Não), sem ausência. A votação não tem id. Recusa conexão de fora do Brasil."
+  limitacoes: "Uma página por deputado e ano, com cada voto em JSON no atributo data-item. Só lista o voto dado (Sim ou Não), sem ausência. A votação não tem id. Não responde por quem saiu do cargo: ficam os votos já coletados (ADR-0114). Recusa conexão de fora do Brasil."
   status: validado
   validado_em: 2026-11-07
 
@@ -2596,7 +2596,7 @@
   formato: HTML
   autenticacao: nenhuma
   licenca: null
-  limitacoes: "Uma página por deputado e mês, com o total por categoria. Sem fornecedor nem nota. Recusa conexão de fora do Brasil."
+  limitacoes: "Uma página por deputado e mês, com o total por categoria. Sem fornecedor nem nota. Não responde por quem saiu do cargo: ficam os meses já coletados (ADR-0114). Recusa conexão de fora do Brasil."
   status: validado
   validado_em: 2026-11-08
 
@@ -2941,7 +2941,7 @@
   formato: HTML
   autenticacao: nenhuma
   licenca: null
-  limitacoes: "Um fragmento por gabinete e mês, com o valor solicitado por produto. Sem fornecedor. O id do gabinete difere do id do deputado; o vínculo é pelo nome civil. A página traz telefone e e-mail, que o ETL não lê. Recusa conexão de fora do Brasil."
+  limitacoes: "Um fragmento por gabinete e mês, com o valor solicitado por produto. Sem fornecedor. O id do gabinete difere do id do deputado; o vínculo é pelo nome civil. A página de quem saiu do cargo vem sem o nome, e vale o último ocupante do gabinete (ADR-0114). A página traz telefone e e-mail, que o ETL não lê. Recusa conexão de fora do Brasil."
   status: validado
   validado_em: 2026-11-08
 
