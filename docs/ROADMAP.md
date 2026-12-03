@@ -113,7 +113,7 @@ Estado real de cada fase. Atualizado ao fechar cada fase.
 - Até 2026-11-13, o recorte da prestação de contas do TSE ficava no cache para sempre nas eleições fechadas, e quem entrava na cobertura depois ficava sem o bloco de financiamento. No site daquele dia, deputados estaduais do AP, de RR e de MT tinham candidaturas e nenhum registro de financiamento. O `fetch tse` passou a refazer o recorte da eleição quando as candidaturas cobertas mudam (ADR-0057). Na publicação de 2026-11-13 das 21:42 UTC, as candidaturas com prestação de contas foram de 63.534 a 77.877, e os perfis com o bloco de financiamento, de 2.077 a 2.457.
 - Cartão "Total no período" das despesas: até 2026-11-13, valor com dez dígitos antes da vírgula quebrava a linha no meio do número, na largura de 1366 px. Corrigido em 2026-11-14: de R$ 100 milhões para cima, o cartão usa letra menor.
 - Sigla de partido (ADR-0058): o partido na data de cada voto não é unificado, e a linha do voto mostra a grafia da casa. A tabela de nomes por extenso e abreviações é mantida à mão; grafia nova de uma casa volta a partir o filtro até entrar na tabela, e a saída do `publish` a lista.
-- Cache do GitHub Actions, conferido em 2026-11-13: o cache `dados-*` guarda em claro o cache bruto de todas as fontes (1 GB), com CPF e contato de gabinete que as fontes publicam e o projeto não. O cache é da `main`, o `ci.yml` roda em pull request, e a aprovação de workflow de fork só é exigida de quem contribui pela primeira vez. Um pull request de fork que altere o workflow conseguiria restaurar esse cache. O pacote da coleta local é cifrado por esse motivo (ADR-0034); o cache não é. Em 2026-11-14, a aprovação passou a ser exigida de todo colaborador externo (`all_external_contributors`, nas configurações do repositório). O cache continua em claro: quem aprova a execução de um pull request de fork precisa ler antes a mudança no workflow. Cifrar o cache com um segredo fica em aberto.
+- Cache do GitHub Actions, conferido em 2026-11-13: o cache `dados-*` guarda em claro o cache bruto de todas as fontes (1 GB), com CPF e contato de gabinete que as fontes publicam e o projeto não. O cache é da `main`, o `ci.yml` roda em pull request, e a aprovação de workflow de fork só é exigida de quem contribui pela primeira vez. Um pull request de fork que altere o workflow conseguiria restaurar esse cache. O pacote da coleta local é cifrado por esse motivo (ADR-0034); o cache não é. Em 2026-11-14, a aprovação passou a ser exigida de todo colaborador externo (`all_external_contributors`, nas configurações do repositório). Desde 2026-12-03, o cache sai cifrado, com o segredo `CACHE_CHAVE` (seção "Cache cifrado e padrões de privacidade no CI"). Os caches em claro anteriores seguem no repositório até o GitHub os remover: até lá, quem aprova a execução de um pull request de fork precisa ler antes a mudança no workflow.
 - Coleta local agendada (ADR-0034): depende de a máquina do mantenedor estar ligada, com a sessão aberta. Desde 2026-11-19, a coleta perdida com a máquina desligada roda na entrada seguinte da sessão. Sem coleta por mais de três dias, o alerta de coleta abre uma issue para cada uma das onze casas. Uma casa com falha aborta o envio das outras.
 - Até 2026-11-06, nove adaptadores (ALECE, ALEGO, ALEPE, ALERJ, ALEPA, ALES, ALRS, ALESC e CLDF) gravavam o bloco `fontes` como lista, e o `Vinculo` lê um objeto por bloco. Os perfis dessas casas saíam com os blocos sem fonte e com `atualizado_em` nulo (verificado no perfil `alerj-505` publicado). Corrigido: as fontes de cada bloco vêm da proveniência dos registros (`Registros.fontesDosBlocos`), e o `Vinculo` interrompe o `publish` se receber uma lista. No ensaio local das treze casas, nenhum bloco com registro ficou sem fonte.
 - Até 2026-11-07, a ALESP repetia a mesma fonte a cada registro (um perfil citava 2.106 vezes o mesmo arquivo de despesas), e o bloco de participação em votações saía sem fonte. Corrigido no adaptador. O `publish` passou a tirar fontes repetidas de qualquer bloco e, se um adaptador não declarar a fonte de um bloco com registro, a citar a proveniência dos registros, com o caso contado no log.
@@ -1068,6 +1068,29 @@ Conferência no site em 2026-12-03, na publicação das 05:48 UTC (execução 47
 Limitações:
 
 - As do ADR-0107. A fonte com erro na normalização segue fora do alerta.
+
+## Cache cifrado e padrões de privacidade no CI (ADR-0061 e ADR-0069)
+
+O workflow já cifrava o cache quando há o segredo `CACHE_CHAVE`, e o CI já lia o segredo `PRIVACY_PATTERNS`. Nenhum dos dois estava cadastrado.
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Cache | Troca da chave com `CACHE_CHAVE_NOVA`, sem precisar da antiga. O pacote só vale se o resultado é um gzip íntegro | concluída |
+| Parada | A conferência da restauração roda sempre que o pacote cifrado não abre. Com a chave cadastrada, o cache em claro não serve de reserva | concluída |
+| Caminhos | A conferência dos caminhos do cache e da semente lê a lista inteira: com `grep -q` e `pipefail`, um caminho inesperado no começo de uma lista longa podia passar | concluída |
+| Segredo | `CACHE_CHAVE`, gerado por `openssl` e enviado ao GitHub sem passar por arquivo nem tela | cadastrado em 2026-12-03 |
+| Segredo | `PRIVACY_PATTERNS`, com os padrões do arquivo local | cadastrado em 2026-12-03 |
+| Documentação | Cadastro e troca dos segredos no `MAINTAINER_CHECKLIST.md` | concluída |
+
+Verificação em 2026-12-03:
+
+- Scripts ensaiados com um `gh` de teste, em doze casos: gravação e leitura com a chave, as três etapas da troca, troca concluída cedo demais, sem chave, sem pacote e pacote com caminho inesperado; e, na conferência, primeira execução com a chave, restauração que falhou, repositório sem cache e cache em claro restaurado.
+- O OpenSSL com a chave errada termina sem erro em parte dos casos. Por isso, o gzip é conferido.
+
+Limitações:
+
+- A chave existe só no segredo do repositório. Se o segredo for apagado, o cache cifrado não abre mais, e a coleta para até alguém apagar os caches e recomeçar do zero.
+- Os caches em claro anteriores a 2026-12-03 seguem no repositório até o GitHub os remover, por desuso ou por espaço.
 
 ## Portal de dados abertos da ALESP (ADR-0094)
 
