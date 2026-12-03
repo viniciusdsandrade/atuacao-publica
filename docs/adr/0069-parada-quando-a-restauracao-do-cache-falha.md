@@ -45,3 +45,9 @@ O job ganha a permissão `actions: read`, para listar os caches.
 
 - **Restaurar de novo depois de uma pausa**: descartada. O limite é da conta e pode durar horas.
 - **Coletar sem cache e só não guardar no fim**: descartada. Gasta três horas e ainda não publica.
+
+## Atualização em 2026-12-03
+
+A conferência roda sempre que o pacote cifrado não abre.
+Com `CACHE_CHAVE` cadastrada e um pacote `dados-cifrado-*` no repositório, a execução para: o cache sem cifra é de antes da chave e não serve de reserva.
+Antes, a conferência aceitava qualquer cache baixado, e um pacote que não abrisse passava por restaurado.

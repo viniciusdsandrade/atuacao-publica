@@ -76,12 +76,14 @@ jobs:
           key: dados-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: dados-
       - name: confere a restauração do cache (ADR-0069)
-        # A restauração pode falhar com o cache existente, por exemplo no limite de tráfego da conta.
+        # A restauração pode falhar com o cache existente, por exemplo no limite de tráfego da conta ou com a chave trocada.
         # Sem esta parada, a coleta recomeça do zero e guarda um cache parcial por cima do bom.
         id: confere-cache
-        if: steps.pacote-cifrado.outputs.cache-matched-key == '' && steps.cache-aberto.outputs.cache-matched-key == ''
+        if: steps.cache-cifrado.outputs.cifrado_restaurado != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          CACHE_CHAVE: ${{ secrets.CACHE_CHAVE }}
+          CACHE_ABERTO: ${{ steps.cache-aberto.outputs.cache-matched-key }}
         run: scripts/cache-conferir.sh
       - name: semente da coleta local para ALMG, ALRS, ALES, ALEPE, CLDF, ALBA, ALEMA, ALERR, ALAP, ALESE, ALEGO, Câmara de Caraguatatuba e decretos de MG e PE
         # Essas casas recusam conexão ou respondem 403 de fora do Brasil.
