@@ -24,9 +24,19 @@ fi
 pasta=$(mktemp -d)
 trap 'rm -rf "$pasta"' EXIT
 
-if ! openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -pass env:CACHE_CHAVE \
-    -in "$PACOTE" -out "$pasta/dados.tar.gz" 2> /dev/null; then
-  echo "cache cifrado: chave atual não abre o pacote; reconstruindo a partir do fallback ou coleta"
+# Na troca da chave, o último pacote está com a atual ou já com a nova. Decifrar com a chave errada pode não dar erro no
+# openssl: vale a chave cujo resultado é um gzip íntegro.
+aberto=""
+for variavel in CACHE_CHAVE CACHE_CHAVE_NOVA; do
+  [[ -n "${!variavel:-}" ]] || continue
+  if openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -pass "env:$variavel" \
+      -in "$PACOTE" -out "$pasta/dados.tar.gz" 2> /dev/null && gzip -t "$pasta/dados.tar.gz" 2> /dev/null; then
+    aberto="$variavel"
+    break
+  fi
+done
+if [[ -z "$aberto" ]]; then
+  echo "cache cifrado: nenhuma chave abre o pacote; tentando fallback aberto"
   rm -f "$PACOTE"
   emitir "false"
   exit 0

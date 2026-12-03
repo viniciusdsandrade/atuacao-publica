@@ -63,6 +63,8 @@ jobs:
         id: cache-cifrado
         env:
           CACHE_CHAVE: ${{ secrets.CACHE_CHAVE }}
+          # Só existe durante a troca da chave.
+          CACHE_CHAVE_NOVA: ${{ secrets.CACHE_CHAVE_NOVA }}
         run: scripts/cache-restaurar.sh
       - name: restaura dados brutos e cursores (fallback sem cifra)
         id: cache-aberto
@@ -581,6 +583,7 @@ jobs:
         id: prepara-cache
         env:
           CACHE_CHAVE: ${{ secrets.CACHE_CHAVE }}
+          CACHE_CHAVE_NOVA: ${{ secrets.CACHE_CHAVE_NOVA }}
         run: scripts/cache-preparar.sh
       - name: guarda cache cifrado
         # Roda mesmo se um passo falhar ou estourar o limite: a próxima execução reaproveita o que já foi baixado.

@@ -20,7 +20,7 @@
 ### Padrões no CI
 
 1. Crie o segredo `PRIVACY_PATTERNS` em **Settings > Secrets and variables > Actions**.
-2. Cole o conteúdo de `.privacy-patterns`.
+2. Cole o conteúdo de `.privacy-patterns`, ou rode `gh secret set PRIVACY_PATTERNS < .privacy-patterns` na raiz do clone. Escreva a barra sem escape: o grep do CI é o do GNU e avisa a cada arquivo em `\/`.
 3. Sem o segredo, o CI usa só os padrões genéricos.
 
 ### Ativar o hook local
@@ -78,9 +78,14 @@ O envio à mão acima vira uma coleta diária, feita pelo launchd num clone sepa
 
 Por padrão, o cache de `data/raw`, `data/publicado/_meta` e `data/publicado/index.json` funciona sem configuração extra. Para cifrar esse cache no repositório de trabalho do Actions:
 
-1. Gere uma chave forte (`openssl rand -base64 48`) e cadastre como segredo `CACHE_CHAVE` em **Settings > Secrets and variables > Actions > Secrets**.
+1. Gere uma chave forte (`openssl rand -base64 48`) e cadastre como segredo `CACHE_CHAVE` em **Settings > Secrets and variables > Actions > Secrets**. O comando `openssl rand -base64 48 | gh secret set CACHE_CHAVE` faz as duas coisas sem mostrar a chave.
 2. Na primeira execução com `CACHE_CHAVE`, o workflow ainda reaproveita o cache legado sem cifra, se existir, e passa a gravar apenas `.cache-cifrado/dados.tar.gz.enc` (`dados-cifrado-*`) ao final.
-3. Para rotacionar a chave, basta atualizar `CACHE_CHAVE`: a execução seguinte ignora o pacote da chave antiga e cria um novo.
+3. A chave fica só no segredo: o GitHub não mostra o valor, e ninguém precisa guardá-lo.
+4. Para trocar a chave, sem precisar da antiga:
+   1. gere a nova e cadastre como `CACHE_CHAVE_NOVA`: `chave=$(openssl rand -base64 48); printf '%s' "$chave" | gh secret set CACHE_CHAVE_NOVA`;
+   2. rode `gh workflow run dados -f fonte=contrib` e espere terminar: a execução abre o pacote com a atual e grava com a nova;
+   3. no mesmo terminal, conclua: `printf '%s' "$chave" | gh secret set CACHE_CHAVE; gh secret delete CACHE_CHAVE_NOVA; unset chave`.
+5. O pacote que nenhuma chave abre para a execução antes da coleta (ADR-0069), para não recomeçar do zero por cima do cache bom. Para recomeçar do zero de propósito, apague os caches `dados-cifrado-*`.
 
 ## Ativar o túnel pelo Brasil (ADR-0029)
 

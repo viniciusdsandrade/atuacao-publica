@@ -30,8 +30,12 @@ pasta=$(mktemp -d)
 trap 'rm -rf "$pasta"' EXIT
 COPYFILE_DISABLE=1 tar -czf "$pasta/dados.tar.gz" -C data "${itens[@]}"
 
+# Na troca da chave, o pacote já sai com a nova.
+chave=CACHE_CHAVE
+[[ -n "${CACHE_CHAVE_NOVA:-}" ]] && chave=CACHE_CHAVE_NOVA
+
 mkdir -p .cache-cifrado
-openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -md sha256 -pass env:CACHE_CHAVE \
+openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -md sha256 -pass "env:$chave" \
   -in "$pasta/dados.tar.gz" -out .cache-cifrado/dados.tar.gz.enc
 
 echo "cache cifrado: pacote gerado ($(du -h .cache-cifrado/dados.tar.gz.enc | cut -f1))"

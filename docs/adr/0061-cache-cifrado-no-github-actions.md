@@ -25,3 +25,10 @@ Ao mesmo tempo, é necessário manter compatibilidade retroativa com execuções
 - A ativação exige apenas cadastrar o segredo `CACHE_CHAVE` no GitHub, sem perda do histórico de coleta anterior.
 - Sem o segredo, o comportamento permanece inalterado.
 - `.cache-cifrado/` fica listado no `.gitignore` para evitar envio acidental em commits locais.
+
+## Atualização em 2026-12-03
+
+- A chave troca pelo segredo `CACHE_CHAVE_NOVA`: a execução abre o pacote com a atual e grava com a nova. A chave antiga não precisa estar guardada. Antes, a execução seguinte à troca voltava ao cache sem cifra, parado na data da ativação, ou começava do zero.
+- O pacote só vale se o resultado da decifragem é um gzip íntegro. Com a chave errada, o OpenSSL pode terminar sem erro.
+- O pacote que nenhuma chave abre para a execução antes da coleta (ADR-0069).
+- Os caches sem cifra anteriores à ativação seguem no repositório até o GitHub os remover, por desuso ou por espaço.
