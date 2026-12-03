@@ -2491,9 +2491,9 @@
   formato: JSON
   autenticacao: nenhuma
   licenca: null
-  limitacoes: "Legislatura de 2023 a 2027, só deputados em exercício que constam do DOCIGP. Orçamento mensal com os lançamentos embutidos, 20 meses por página. Crédito, transporte e devolução de saldo ficam fora. CPF de pessoa física e endereço do fornecedor não entram. A conexão oscila: houve tempo esgotado em algumas tentativas."
+  limitacoes: "Legislatura de 2023 a 2027, só deputados em exercício que constam do DOCIGP. Desde dezembro de 2026, a lista de meses vem sem os lançamentos, que ficam num endereço por mês, 10 por página (ADR-0112). Crédito, transporte e devolução de saldo ficam fora. CPF de pessoa física e endereço do fornecedor não entram. A conexão oscila. O robots.txt proíbe todos os agentes (ADR-0113)."
   status: validado
-  validado_em: 2026-11-07
+  validado_em: 2026-12-03
 
 - id: alerj-proposicoes
   nome: Assembleia Legislativa do Estado do Rio de Janeiro, pesquisa do sistema de processo legislativo

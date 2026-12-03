@@ -1200,17 +1200,22 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 
 ### `alerj-docigp`: verba de gabinete (DOCIGP)
 
-- URL base: `https://docigp.alerj.rj.gov.br/api/v1`. JSON, sem autenticação. Validação em 2026-11-07.
-- `/congressmen?page={n}`: 137 parlamentares em 7 páginas. O `remote_id` é o id do perfil na ALERJ (`alerj-{id}`).
-- `/congressmen/{id}/legislatures/2/budgets?page={n}`: um orçamento por mês da legislatura de 2023 a 2027, do mais novo para o mais velho, 20 por página. Cada orçamento já traz os lançamentos (`entries`): data, valor, objeto, centro de custo, número do documento e fornecedor.
+- URL base: `https://docigp.alerj.rj.gov.br/api/v1`. JSON, sem autenticação. Validação do formato atual em 2026-12-03 (ADR-0112).
+- Com `Accept: application/json`, o servidor responde 500 desde 2026-12-02, em todos os endereços. Com `Accept: */*`, responde 200, em JSON.
+- `/congressmen?page={n}`: 137 parlamentares em 14 páginas. O `remote_id` é o id do perfil na ALERJ (`alerj-{id}`). A resposta traz o e-mail do usuário do sistema, que não vai para o cache.
+- `/congressmen/{id}/legislatures/2/budgets?congressmanBudgetsPage={n}`: um orçamento por mês da legislatura de 2023 a 2027, do mais novo para o mais velho, 10 por página. Traz o número de lançamentos (`entries_count`) e o dia da última mudança (`updated_at`). Os parâmetros `page`, `per_page` e `pageSize` são ignorados.
+- `/congressmen/{id}/legislatures/2/budgets/{mês}/entries?entriesPage={n}`: lançamentos do mês, 10 por página, com data, valor, objeto, centro de custo, número do documento e fornecedor.
 - `/cost-centers`: os centros de custo. Os de código em algarismo romano (I a XI e subitens) são as despesas da verba. Os de código numérico são crédito, transporte de saldo e devolução de saldo, e ficam fora.
 - A despesa vem com valor negativo e entra positiva. A categoria é o nome do centro de custo, sem o código.
-- O fornecedor traz CNPJ ou CPF e endereço. Só o CNPJ entra; o endereço não é guardado.
-- Um mês novo desloca todas as páginas. Quando a primeira página de um deputado é renovada, as outras são renovadas na mesma execução.
-- Três deputados em exercício têm `remote_id` nulo no DOCIGP (ids ALERJ 344, 514 e 515). O adaptador liga esses ids aos ids DOCIGP 131, 135 e 136.
-- No site em 2026-11-09, 31.062 lançamentos de 2023 a 2026 em 70 deputados em exercício.
-- A conexão oscila. Na validação, 12 tentativas esgotaram o tempo e foram repetidas. Entre provas do Globalping, a Azure (eastus), a AWS em São Paulo e uma rede residencial receberam resposta; a AWS nos EUA e o Google Cloud e a Oracle em São Paulo não.
+- O fornecedor traz CNPJ ou CPF e endereço. Só o CNPJ entra; o CPF e o endereço não vão para o cache novo.
+- `sum_debit` e `sum_credit` incluem transportes que a lista de lançamentos não mostra. Não servem de conferência.
+- Até 2026-12-01, `/budgets?page={n}` trazia os lançamentos dentro de cada mês, 20 meses por página. Essas cópias seguem no cache: o mês que não mudou vem delas, e o que mudou é pedido no formato novo.
+- A fonte retira meses da lista. Em 2026-12-03, dois meses publicados em novembro de 2026 tinham saído dela, e saem do site.
+- A lista de um deputado renova uma vez por semana, com todas as páginas no mesmo dia. Os pedidos têm 2 segundos de intervalo.
 - `robots.txt`, em 2026-12-03: `Disallow: /` (ADR-0113).
+- Três deputados em exercício têm `remote_id` nulo no DOCIGP (ids ALERJ 344, 514 e 515). O adaptador liga esses ids aos ids DOCIGP 131, 135 e 136.
+- No ensaio de 2026-12-03, 31.800 lançamentos de despesa de 2023 a 2026 em 70 deputados em exercício.
+- A conexão oscila. Na validação de 2026-11-07, 12 tentativas esgotaram o tempo e foram repetidas. Entre provas do Globalping, a Azure (eastus), a AWS em São Paulo e uma rede residencial receberam resposta; a AWS nos EUA e o Google Cloud e a Oracle em São Paulo não. Em 2026-12-03, às 13:04 UTC, o servidor não aceitava conexão de nenhuma de oito provas (seis no Brasil e duas nos EUA).
 
 ### `alerj-proposicoes`: proposições (ADR-0078)
 

@@ -50,3 +50,8 @@ O erro da CLDF (ADR-0104) tinha outra forma: a coleta saiu `ok`, e 24 pessoas sa
 - **Não avançar `ultima_coleta_ok` na coleta parcial**: descartada. Um arquivo com falha marcaria a fonte inteira como velha.
 - **Abrir issue em toda coleta parcial**: descartada. A oscilação de um dia abriria e fecharia issue sem ação possível.
 - **Bloquear a publicação na queda**: descartada. No dia da posse, o site inteiro pararia.
+
+## Atualização em 2026-12-03: a data na ALERJ
+
+- O cursor da ALERJ dizia "desde 2026-11-25". É a data da cópia mais antiga entre as que falharam (decisão 2), e não o começo da falha.
+- Os erros começaram em 2026-12-02, com a mudança da API (ADR-0112).
