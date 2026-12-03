@@ -21,6 +21,7 @@ import etl.Contexto;
 import etl.Fonte;
 import etl.Guarda;
 import etl.Json;
+import etl.Ligacao;
 import etl.Registros;
 import etl.Registros.Despesa;
 import etl.Registros.Evento;
@@ -468,6 +469,7 @@ public final class Alesc implements Fonte {
         Map<String, List<Evento>> porSlug = new HashMap<>();
         Map<String, Integer> semPerfil = new java.util.TreeMap<>();
         Map<String, Integer> outrasSituacoes = new java.util.TreeMap<>();
+        Ligacao ligacao = new Ligacao(FONTE_PRESENCA, "eventos");
         java.time.Instant capturadaEm = null;
         int sessoes = 0;
         for (SessaoListada sessao : sessoesEmCache(ctx)) {
@@ -492,7 +494,7 @@ public final class Alesc implements Fonte {
                         outrasSituacoes.merge(linha[1], 1, Integer::sum);
                         continue;
                     }
-                    String slug = resolverSlugPorNome(linha[0], slugPorNomeNorm);
+                    String slug = ligacao.contar(sessao.data().toString(), resolverSlugPorNome(linha[0], slugPorNomeNorm));
                     if (slug == null) {
                         semPerfil.merge(linha[0], 1, Integer::sum);
                         continue;
@@ -508,6 +510,7 @@ public final class Alesc implements Fonte {
             eventos.sort(Comparator.comparing(Evento::data).reversed());
         }
         int total = porSlug.values().stream().mapToInt(List::size).sum();
+        ligacao.gravar(ctx, "alesc");
         System.out.println("alesc: presença em " + sessoes + " sessões, " + total + " registros em " + porSlug.size()
                 + " deputados; outras situações: " + outrasSituacoes + "; nomes sem perfil em exercício: " + semPerfil.size()
                 + " " + semPerfil.keySet());
@@ -518,6 +521,7 @@ public final class Alesc implements Fonte {
     static Map<String, List<Voto>> extrairVotos(Contexto ctx, Map<String, String> slugPorNomeNorm) {
         Map<String, List<Voto>> porSlug = new HashMap<>();
         Map<String, Integer> semPerfil = new java.util.TreeMap<>();
+        Ligacao ligacao = new Ligacao(FONTE_VOTACOES, "votos");
         int votacoes = 0;
         for (SessaoListada sessao : sessoesEmCache(ctx)) {
             if (!sessao.realizada()) {
@@ -547,7 +551,7 @@ public final class Alesc implements Fonte {
                     Prov prov = Prov.de(FONTE_VOTACOES, urlDaOrdemDoDia(sessao.id()), extrato);
                     Set<String> jaContados = new HashSet<>();
                     for (VotoNoExtrato voto : votos) {
-                        String slug = resolverSlugPorNome(voto.nome(), slugPorNomeNorm);
+                        String slug = ligacao.contar(data.toString(), resolverSlugPorNome(voto.nome(), slugPorNomeNorm));
                         if (slug == null) {
                             semPerfil.merge(voto.nome(), 1, Integer::sum);
                             continue;
@@ -563,6 +567,7 @@ public final class Alesc implements Fonte {
             }
         }
         int total = porSlug.values().stream().mapToInt(List::size).sum();
+        ligacao.gravar(ctx, "alesc");
         System.out.println("alesc: " + votacoes + " votações nominais, " + total + " votos em " + porSlug.size()
                 + " deputados; nomes sem perfil em exercício: " + semPerfil.size() + " " + semPerfil.keySet());
         return porSlug;
@@ -830,8 +835,8 @@ public final class Alesc implements Fonte {
 
     public static Map<String, List<Despesa>> extrairDespesas(Contexto ctx, Map<String, String> slugPorNomeNorm) {
         Map<String, List<Despesa>> despesasPorSlug = new HashMap<>();
+        Ligacao ligacao = new Ligacao(FONTE_DESPESAS, "despesas");
         int vinculadas = 0;
-        int semPerfil = 0;
         for (int ano = INICIO_LEG_20.getYear(); ano <= ctx.hoje().getYear(); ano++) {
             Coleta.Arquivo arq = Coleta.metadados(ctx, "alesc", "despesas/" + ano + ".csv");
             if (arq == null) {
@@ -866,12 +871,6 @@ public final class Alesc implements Fonte {
                         continue;
                     }
 
-                    String slug = resolverSlugPorNome(conta, slugPorNomeNorm);
-                    if (slug == null) {
-                        semPerfil++;
-                        continue;
-                    }
-
                     LocalDate data = null;
                     int mes = 1;
                     int anoLinha = ano;
@@ -882,6 +881,11 @@ public final class Alesc implements Fonte {
                             anoLinha = data.getYear();
                         }
                     } catch (Exception ignored) {
+                    }
+
+                    String slug = ligacao.contar(data == null ? null : data.toString(), resolverSlugPorNome(conta, slugPorNomeNorm));
+                    if (slug == null) {
+                        continue;
                     }
 
                     java.math.BigDecimal valor;
@@ -911,7 +915,8 @@ public final class Alesc implements Fonte {
                 System.err.println("alesc: erro ao ler despesas de " + ano + ": " + e.getMessage());
             }
         }
-        System.out.println("alesc: " + vinculadas + " lançamentos de despesas vinculados; " + semPerfil
+        ligacao.gravar(ctx, "alesc");
+        System.out.println("alesc: " + vinculadas + " lançamentos de despesas vinculados; " + ligacao.semPerfil()
                 + " descartados por conta sem perfil de deputado em exercício");
         for (List<Despesa> lista : despesasPorSlug.values()) {
             lista.sort(Comparator.comparing(Despesa::ano).thenComparing(Despesa::mes).reversed());

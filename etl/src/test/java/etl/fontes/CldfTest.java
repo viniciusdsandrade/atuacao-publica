@@ -19,6 +19,7 @@ import org.junit.jupiter.api.io.TempDir;
 import etl.Coleta;
 import etl.Contexto;
 import etl.Json;
+import etl.Ligacao;
 import etl.Registros.OrgaoOuFrente;
 import etl.Registros.Proposicao;
 import etl.Registros.Prov;
@@ -52,7 +53,8 @@ class CldfTest {
         Set<String> chaves = Set.of(Cldf.normalizarChaveNome("Doutora Jane"), Cldf.normalizarChaveNome("João Cardoso"));
         Prov prov = new Prov(Cldf.FONTE_PROPOSICOES, Cldf.urlDaPagina(0), Instant.parse("2026-11-07T12:00:00Z"));
 
-        Map<String, List<Proposicao>> porChave = Cldf.proposicoesDaPagina(pagina, chaves, prov);
+        Map<String, List<Proposicao>> porChave = Cldf.proposicoesDaPagina(pagina, chaves, prov,
+                new Ligacao(Cldf.FONTE_PROPOSICOES, "proposicoes"));
 
         assertEquals(2, porChave.size(), "ex-deputado e Poder Executivo ficam fora");
         List<Proposicao> daJane = porChave.get(Cldf.normalizarChaveNome("Doutora Jane"));

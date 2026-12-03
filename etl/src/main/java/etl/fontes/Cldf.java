@@ -22,6 +22,7 @@ import etl.Contexto;
 import etl.Fonte;
 import etl.Guarda;
 import etl.Json;
+import etl.Ligacao;
 import etl.Registros;
 import etl.Registros.LinkOficial;
 import etl.Registros.Mandato;
@@ -418,6 +419,7 @@ public final class Cldf implements Fonte {
     /** Proposições de cada deputado em exercício, pela chave do nome, a partir das páginas em cache. */
     private static Map<String, List<Proposicao>> proposicoesPorChave(Contexto ctx, Set<String> chavesDosDeputados) {
         Map<String, List<Proposicao>> porChave = new HashMap<>();
+        Ligacao ligacao = new Ligacao(FONTE_PROPOSICOES, "proposicoes");
         int total = 0;
         for (int ano = PRIMEIRO_ANO_PROPOSICOES; ano <= ctx.hoje().getYear(); ano++) {
             // O total da primeira página vale para o ano todo. Página de uma coleta anterior pode repetir item: o id decide.
@@ -433,7 +435,7 @@ public final class Cldf implements Fonte {
                     paginas = paginas(resposta.path("totalElements").asInt(0));
                 }
                 for (var e : proposicoesDaPagina(resposta, chavesDosDeputados,
-                        Prov.de(FONTE_PROPOSICOES, arq.url(), arq)).entrySet()) {
+                        Prov.de(FONTE_PROPOSICOES, arq.url(), arq), ligacao).entrySet()) {
                     for (Proposicao p : e.getValue()) {
                         if (vistos.add(e.getKey() + "|" + p.idFonte())) {
                             porChave.computeIfAbsent(e.getKey(), k -> new ArrayList<>()).add(p);
@@ -443,6 +445,7 @@ public final class Cldf implements Fonte {
                 }
             }
         }
+        ligacao.gravar(ctx, "cldf");
         System.out.println("cldf: " + total + " autorias de proposições em " + porChave.size() + " deputados");
         return porChave;
     }
@@ -452,7 +455,8 @@ public final class Cldf implements Fonte {
      * por vírgula e às vezes repetidos; só entra quem é "Deputado" ou "Deputada" com nome de deputado em exercício.
      * A posição na autoria vira {@code ordem_assinatura}. A etapa da tramitação vira a situação, como a fonte escreve.
      */
-    static Map<String, List<Proposicao>> proposicoesDaPagina(JsonNode resposta, Set<String> chavesDosDeputados, Prov prov) {
+    static Map<String, List<Proposicao>> proposicoesDaPagina(JsonNode resposta, Set<String> chavesDosDeputados, Prov prov,
+                                                             Ligacao ligacao) {
         Map<String, List<Proposicao>> porChave = new HashMap<>();
         for (JsonNode p : resposta.path("content")) {
             String id = Json.texto(p, "id");
@@ -469,18 +473,23 @@ public final class Cldf implements Fonte {
                     temas.add(tema.strip());
                 }
             }
+            String data = Json.texto(p, "dataLeitura");
             String[] autores = autoria.split(",");
             Set<String> jaContados = new HashSet<>();
             for (int i = 0; i < autores.length; i++) {
                 String autor = autores[i].strip();
+                if (!autor.matches("^Deputad[oa] .*")) {
+                    continue;
+                }
                 String chave = normalizarChaveNome(autor);
-                if (!autor.matches("^Deputad[oa] .*") || !chavesDosDeputados.contains(chave) || !jaContados.add(chave)) {
+                chave = ligacao.contar(data, chavesDosDeputados.contains(chave) ? chave : null);
+                if (chave == null || !jaContados.add(chave)) {
                     continue;
                 }
                 porChave.computeIfAbsent(chave, k -> new ArrayList<>()).add(new Proposicao(id, Json.texto(p, "tipoProposicao"),
                         Integer.valueOf(numeroEAno.group(1)), Integer.valueOf(numeroEAno.group(2)), identificacao,
                         ementa == null ? null : Guarda.semCpf(ementa.replaceAll("\\s+", " ")), Json.texto(p, "etapa"),
-                        temas.isEmpty() ? null : temas, Json.texto(p, "dataLeitura"), i + 1, null,
+                        temas.isEmpty() ? null : temas, data, i + 1, null,
                         PAGINA_PROPOSICAO + id + "/consultar", prov));
             }
         }

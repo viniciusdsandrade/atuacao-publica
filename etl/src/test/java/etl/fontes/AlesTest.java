@@ -24,6 +24,7 @@ import etl.Coleta;
 import etl.Contexto;
 import etl.Http;
 import etl.Json;
+import etl.Ligacao;
 import etl.Registros.OrgaoOuFrente;
 import etl.Registros.Proposicao;
 import etl.Registros.Prov;
@@ -187,7 +188,8 @@ class AlesTest {
         Map<String, String> idPorChave = Map.of(Ales.chaveDeAutoria("Sergio Exemplo"), "999");
         Prov prov = new Prov(Ales.FONTE_PROPOSICOES, Ales.urlDaPagina("PL", 2024, 1, 20), Instant.parse("2026-11-07T12:00:00Z"));
 
-        Map<String, List<Proposicao>> porId = Ales.proposicoesDaPagina(pagina, idPorChave, prov);
+        Map<String, List<Proposicao>> porId = Ales.proposicoesDaPagina(pagina, idPorChave, prov,
+                new Ligacao(Ales.FONTE_PROPOSICOES, "proposicoes"));
 
         assertEquals(1, porId.size());
         List<Proposicao> doDeputado = porId.get("999");

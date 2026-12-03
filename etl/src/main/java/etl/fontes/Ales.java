@@ -27,6 +27,7 @@ import etl.Contexto;
 import etl.Fonte;
 import etl.Guarda;
 import etl.Json;
+import etl.Ligacao;
 import etl.Registros;
 import etl.Registros.Despesa;
 import etl.Registros.LinkOficial;
@@ -559,6 +560,7 @@ public final class Ales implements Fonte {
     /** Proposições de cada deputado em exercício, pelas páginas em cache. */
     private static Map<String, List<Proposicao>> proposicoesPorId(Contexto ctx, Map<String, String> idPorChave) {
         Map<String, List<Proposicao>> porId = new HashMap<>();
+        Ligacao ligacao = new Ligacao(FONTE_PROPOSICOES, "proposicoes");
         int total = 0;
         Leitor doCache = (url, caminho) -> {
             Coleta.Arquivo arq = Coleta.metadados(ctx, "ales", caminho);
@@ -580,7 +582,7 @@ public final class Ales implements Fonte {
                 }
                 for (Resposta r : respostas) {
                     Prov prov = Prov.de(FONTE_PROPOSICOES, r.arquivo().url(), r.arquivo());
-                    for (var e : proposicoesDaPagina(r.corpo(), idPorChave, prov).entrySet()) {
+                    for (var e : proposicoesDaPagina(r.corpo(), idPorChave, prov, ligacao).entrySet()) {
                         for (Proposicao p : e.getValue()) {
                             if (vistos.add(e.getKey() + "|" + p.idFonte())) {
                                 porId.computeIfAbsent(e.getKey(), k -> new ArrayList<>()).add(p);
@@ -591,6 +593,7 @@ public final class Ales implements Fonte {
                 }
             }
         }
+        ligacao.gravar(ctx, "ales");
         System.out.println("ales: " + total + " autorias de proposições em " + porId.size() + " deputados");
         return porId;
     }
@@ -600,7 +603,7 @@ public final class Ales implements Fonte {
      * entra o nome igual ao de um deputado em exercício, sem acento e sem pontuação. O gabinete não serve de vínculo:
      * há proposição cujo autor não é o titular do gabinete.
      */
-    static Map<String, List<Proposicao>> proposicoesDaPagina(JsonNode resposta, Map<String, String> idPorChave, Prov prov) {
+    static Map<String, List<Proposicao>> proposicoesDaPagina(JsonNode resposta, Map<String, String> idPorChave, Prov prov, Ligacao ligacao) {
         Map<String, List<Proposicao>> porId = new HashMap<>();
         for (JsonNode p : resposta.path("Data")) {
             String id = Json.texto(p, "id");
@@ -617,15 +620,16 @@ public final class Ales implements Fonte {
             }
             String ementa = Json.texto(p, "assunto");
             String arquivo = Json.texto(p, "arquivo");
+            String data = Texto.dataBr(Json.texto(p, "data"));
             Set<String> jaContados = new HashSet<>();
             for (int i = 0; i < autores.size(); i++) {
-                String deputado = autores.get(i) == null ? null : idPorChave.get(chaveDeAutoria(autores.get(i)));
+                String deputado = autores.get(i) == null ? null : ligacao.contar(data, idPorChave.get(chaveDeAutoria(autores.get(i))));
                 if (deputado == null || !jaContados.add(deputado)) {
                     continue;
                 }
                 porId.computeIfAbsent(deputado, k -> new ArrayList<>()).add(new Proposicao(id, Json.texto(p, "tipo"), numero, ano,
                         sigla + " " + numero + "/" + ano, ementa == null ? null : Guarda.semCpf(ementa.replaceAll("\\s+", " ")),
-                        Json.texto(p, "situacao"), null, Texto.dataBr(Json.texto(p, "data")), i + 1, null,
+                        Json.texto(p, "situacao"), null, data, i + 1, null,
                         arquivo != null && arquivo.startsWith("https://") ? arquivo : null, prov));
             }
         }

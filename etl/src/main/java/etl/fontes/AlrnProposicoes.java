@@ -15,6 +15,7 @@ import etl.Coleta.Politica;
 import etl.Contexto;
 import etl.Guarda;
 import etl.Json;
+import etl.Ligacao;
 import etl.Registros.Proposicao;
 import etl.Registros.Prov;
 import etl.Texto;
@@ -96,6 +97,7 @@ final class AlrnProposicoes {
         Map<String, List<Proposicao>> porDeputado = new LinkedHashMap<>();
         Set<String> vistas = new LinkedHashSet<>();
         Set<String> semPerfil = new LinkedHashSet<>();
+        Ligacao ligacao = new Ligacao(FONTE, "proposicoes");
         int autorias = 0;
         for (int p = 0; p < MAX_PAGINAS; p++) {
             Coleta.Arquivo arq = Coleta.metadados(ctx, "alrn", caminho(p));
@@ -113,7 +115,7 @@ final class AlrnProposicoes {
                 if (nome == null) {
                     continue;
                 }
-                String id = autoria.id(nome);
+                String id = ligacao.contar(base.dataApresentacao(), autoria.id(nome));
                 if (id == null) {
                     semPerfil.add(nome);
                     continue;
@@ -127,6 +129,7 @@ final class AlrnProposicoes {
         }
         porDeputado.values().forEach(lista -> lista.sort(Comparator.comparing(
                 (Proposicao p) -> p.dataApresentacao() == null ? "" : p.dataApresentacao()).reversed().thenComparing(Proposicao::idFonte)));
+        ligacao.gravar(ctx, "alrn");
         System.out.println("alrn: " + vistas.size() + " proposições e " + autorias + " autorias em " + porDeputado.size()
                 + " deputados; " + semPerfil.size() + " nome(s) de autor sem perfil de deputado");
         return porDeputado;

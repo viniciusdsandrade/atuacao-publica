@@ -41,6 +41,7 @@ import etl.Fonte;
 import etl.Guarda;
 import etl.Http;
 import etl.Json;
+import etl.Ligacao;
 import etl.Registros;
 import etl.Registros.Despesa;
 import etl.Registros.LinkOficial;
@@ -489,6 +490,7 @@ public final class Alap implements Fonte {
     private static ResultadoCeap normalizarCeap(Contexto ctx, List<DeputadoCard> deputados) {
         Map<String, List<Despesa>> porDeputado = new HashMap<>();
         Set<String> semVinculo = new java.util.TreeSet<>();
+        Ligacao ligacao = new Ligacao(FONTE_CEAP, "despesas");
         int lancamentos = 0;
 
         YearMonth ate = YearMonth.from(ctx.hoje());
@@ -505,7 +507,7 @@ public final class Alap implements Fonte {
                 continue;
             }
             for (GabineteCeap gab : gabs) {
-                DeputadoCard dep = resolverGabinete(gab, deputados);
+                DeputadoCard dep = ligacao.contar(ym.toString(), resolverGabinete(gab, deputados));
                 if (dep == null) {
                     semVinculo.add(gab.nome());
                     continue;
@@ -548,6 +550,7 @@ public final class Alap implements Fonte {
                     .thenComparing(Despesa::valor, Comparator.nullsLast(Comparator.reverseOrder()))
                     .thenComparing(d -> d.fornecedorNome() == null ? "" : d.fornecedorNome()));
         }
+        ligacao.gravar(ctx, "alap");
         return new ResultadoCeap(porDeputado, lancamentos, porDeputado.size(), semVinculo);
     }
 

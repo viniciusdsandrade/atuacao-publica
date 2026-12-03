@@ -22,6 +22,7 @@ import etl.Contexto;
 import etl.Fonte;
 import etl.Guarda;
 import etl.Json;
+import etl.Ligacao;
 import etl.Registros;
 import etl.Registros.Despesa;
 import etl.Registros.LinkOficial;
@@ -298,7 +299,7 @@ public final class Alego implements Fonte {
         Map<String, Map<Integer, int[]>> contagem = new HashMap<>();
         Map<String, Map<Integer, Map<String, Integer>>> porTipo = new HashMap<>();
         Map<Integer, Coleta.Arquivo> arqPorAno = new HashMap<>();
-        int semPerfil = 0;
+        Ligacao ligacao = new Ligacao(FONTE_VOTACOES, "votos");
 
         for (int ano = PRIMEIRO_ANO_DESPESAS; ano <= ctx.hoje().getYear(); ano++) {
             Coleta.Arquivo arq = Coleta.metadados(ctx, "alego", arquivoDeVotacoes(ano));
@@ -317,12 +318,11 @@ public final class Alego implements Fonte {
                     if (parlamentar == null || parlamentar.isBlank()) {
                         continue;
                     }
-                    String id = idPorNome.get(chaveDoNome(parlamentar));
+                    String dataSessao = Json.texto(item, "data_sessao");
+                    String id = ligacao.contar(dataSessao, idPorNome.get(chaveDoNome(parlamentar)));
                     if (id == null) {
-                        semPerfil++;
                         continue;
                     }
-                    String dataSessao = Json.texto(item, "data_sessao");
                     if (dataSessao == null || dataSessao.isBlank()) {
                         continue;
                     }
@@ -376,8 +376,9 @@ public final class Alego implements Fonte {
         }
 
         int totalVotos = votos.values().stream().mapToInt(List::size).sum();
+        ligacao.gravar(ctx, "alego");
         System.out.println("alego: " + totalVotos + " votos nominais em " + votos.size() + " deputados; "
-                + semPerfil + " linhas de quem não tem perfil em exercício");
+                + ligacao.semPerfil() + " linhas de quem não tem perfil em exercício");
         return new Votacoes(votos, participacao);
     }
 

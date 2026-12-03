@@ -24,6 +24,7 @@ import org.junit.jupiter.api.io.TempDir;
 import etl.Coleta;
 import etl.Contexto;
 import etl.Json;
+import etl.Ligacao;
 import etl.Registros.OrgaoOuFrente;
 import etl.Registros.Proposicao;
 import etl.Registros.Prov;
@@ -47,7 +48,8 @@ class AlepeTest {
     }
 
     private static Map<String, List<Proposicao>> ler(String xml, Alepe.ListaDeProposicoes lista) throws XMLStreamException {
-        return Alepe.proposicoesDaLista(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)), lista, slugsDeExemplo(), PROV);
+        return Alepe.proposicoesDaLista(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)), lista, slugsDeExemplo(), PROV,
+                new Ligacao(Alepe.FONTE_PROPOSICOES, "proposicoes"));
     }
 
     @Test

@@ -14,6 +14,7 @@ import etl.Coleta;
 import etl.Coleta.Politica;
 import etl.Contexto;
 import etl.Json;
+import etl.Ligacao;
 import etl.Registros.Participacao;
 import etl.Registros.Prov;
 import etl.Registros.Voto;
@@ -108,6 +109,7 @@ final class AlrnVotos {
         Map<String, Map<String, Set<Long>>> votouNoPlenario = new LinkedHashMap<>();
         Map<String, Prov> provDoAno = new TreeMap<>();
         Set<String> semPerfil = new LinkedHashSet<>();
+        Ligacao ligacao = new Ligacao(FONTE, "votos");
         int lidas = 0;
         for (Votacao v : votacoes(ctx)) {
             Coleta.Arquivo arq = Coleta.metadados(ctx, "alrn", caminhoDoDetalhe(v));
@@ -138,11 +140,12 @@ final class AlrnVotos {
             for (JsonNode voto : detalhe.path("votacao").path("dados")) {
                 JsonNode parlamentar = voto.path("parlamentar");
                 String nome = Json.texto(parlamentar, "nomeParlamentar");
-                String id = nome == null ? null : autoria.id(nome);
+                if (nome == null) {
+                    continue;
+                }
+                String id = ligacao.contar(data, autoria.id(nome));
                 if (id == null) {
-                    if (nome != null) {
-                        semPerfil.add(nome);
-                    }
+                    semPerfil.add(nome);
                     continue;
                 }
                 String valor = valor(voto.get("voto"));
@@ -170,6 +173,7 @@ final class AlrnVotos {
             }
             participacao.put(id, lista);
         }
+        ligacao.gravar(ctx, "alrn");
         System.out.println("alrn: " + lidas + " votações lidas, " + votos.values().stream().mapToInt(List::size).sum()
                 + " votos em " + votos.size() + " deputados; " + semPerfil.size() + " nome(s) de votante sem perfil");
         return new Resultado(votos, participacao);

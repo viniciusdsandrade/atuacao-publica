@@ -23,6 +23,7 @@ import etl.Coleta.Politica;
 import etl.Contexto;
 import etl.Fonte;
 import etl.Json;
+import etl.Ligacao;
 import etl.Registros;
 import etl.Registros.LinkOficial;
 import etl.Registros.Mandato;
@@ -325,6 +326,7 @@ public final class Alepa implements Fonte {
         }
         Map<String, List<Voto>> porDeputado = new HashMap<>();
         Map<String, Integer> semPerfil = new TreeMap<>();
+        Ligacao ligacao = new Ligacao(FONTE_VOTACOES, "votos");
         int votacoes = 0;
         Coleta.Arquivo ultimaLista = null;
         for (int ano = PRIMEIRO_ANO_VOTACOES; ano <= ctx.hoje().getYear(); ano++) {
@@ -351,14 +353,15 @@ public final class Alepa implements Fonte {
                         Set<String> jaContados = new HashSet<>();
                         for (VotoNaVotacao voto : detalhe.votos()) {
                             List<String> ids = idsPorChave.get(chaveDoVotante(voto.nome()));
-                            if (ids == null || ids.size() != 1) {
+                            String id = ligacao.contar(detalhe.data(), ids == null || ids.size() != 1 ? null : ids.getFirst());
+                            if (id == null) {
                                 semPerfil.merge(voto.nome(), 1, Integer::sum);
                                 continue;
                             }
-                            if (!jaContados.add(ids.getFirst())) {
+                            if (!jaContados.add(id)) {
                                 continue;
                             }
-                            porDeputado.computeIfAbsent(ids.getFirst(), k -> new ArrayList<>()).add(new Voto(v.idVotacao(),
+                            porDeputado.computeIfAbsent(id, k -> new ArrayList<>()).add(new Voto(v.idVotacao(),
                                     detalhe.data(), "PLEN", detalhe.projeto(), descricao, voto.voto(), voto.partido(), null, null, null, prov));
                         }
                     }
@@ -378,6 +381,7 @@ public final class Alepa implements Fonte {
                 semVoto.add(formatarNome(d.nome()));
             }
         }
+        ligacao.gravar(ctx, nome());
         System.out.println("alepa: " + votacoes + " votações nominais, " + total + " votos em " + porDeputado.size()
                 + " deputados; em exercício sem voto: " + semVoto.size() + " " + semVoto
                 + "; nomes sem perfil em exercício: " + semPerfil.size() + " " + semPerfil.keySet());

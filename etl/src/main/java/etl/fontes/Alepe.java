@@ -33,6 +33,7 @@ import etl.Contexto;
 import etl.Fonte;
 import etl.Guarda;
 import etl.Json;
+import etl.Ligacao;
 import etl.Registros;
 import etl.Registros.Despesa;
 import etl.Registros.LinkOficial;
@@ -757,6 +758,7 @@ public final class Alepe implements Fonte {
             slugPorChave.put(chaveDeAutoria(formatarNome(d.nome())), d.slug());
         }
         Map<String, List<Proposicao>> porSlug = new HashMap<>();
+        Ligacao ligacao = new Ligacao(FONTE_PROPOSICOES, "proposicoes");
         int total = 0;
         for (int ano = PRIMEIRO_ANO_PROPOSICOES; ano <= ctx.hoje().getYear(); ano++) {
             for (ListaDeProposicoes lista : LISTAS) {
@@ -765,7 +767,7 @@ public final class Alepe implements Fonte {
                     continue;
                 }
                 try (InputStream entrada = Json.abrir(Coleta.caminho(ctx, arq))) {
-                    var daLista = proposicoesDaLista(entrada, lista, slugPorChave, Prov.de(FONTE_PROPOSICOES, arq.url(), arq));
+                    var daLista = proposicoesDaLista(entrada, lista, slugPorChave, Prov.de(FONTE_PROPOSICOES, arq.url(), arq), ligacao);
                     for (var e : daLista.entrySet()) {
                         porSlug.computeIfAbsent(e.getKey(), k -> new ArrayList<>()).addAll(e.getValue());
                         total += e.getValue().size();
@@ -775,6 +777,7 @@ public final class Alepe implements Fonte {
                 }
             }
         }
+        ligacao.gravar(ctx, "alepe");
         System.out.println("alepe: " + total + " autorias de proposições em " + porSlug.size() + " deputados");
         return porSlug;
     }
@@ -784,7 +787,7 @@ public final class Alepe implements Fonte {
      * nome casa com um deputado em exercício entra. A posição na lista de autores vira {@code ordem_assinatura}.
      */
     static Map<String, List<Proposicao>> proposicoesDaLista(InputStream xml, ListaDeProposicoes lista,
-                                                            Map<String, String> slugPorChave, Prov prov) throws XMLStreamException {
+                                                            Map<String, String> slugPorChave, Prov prov, Ligacao ligacao) throws XMLStreamException {
         XMLInputFactory fabrica = XMLInputFactory.newFactory();
         fabrica.setProperty(XMLInputFactory.SUPPORT_DTD, false);
         fabrica.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
@@ -808,7 +811,7 @@ public final class Alepe implements Fonte {
                 } else if (evento == XMLStreamConstants.START_ELEMENT && leitor.getLocalName().equals("autor") && item != null) {
                     autores.add(new String[] {leitor.getAttributeValue(null, "nome"), leitor.getAttributeValue(null, "tipo")});
                 } else if (evento == XMLStreamConstants.END_ELEMENT && leitor.getLocalName().equals(lista.elemento()) && item != null) {
-                    adicionarProposicao(item, autores, lista, slugPorChave, prov, porSlug);
+                    adicionarProposicao(item, autores, lista, slugPorChave, prov, porSlug, ligacao);
                     item = null;
                 }
             }
@@ -819,7 +822,8 @@ public final class Alepe implements Fonte {
     }
 
     private static void adicionarProposicao(Map<String, String> item, List<String[]> autores, ListaDeProposicoes lista,
-                                            Map<String, String> slugPorChave, Prov prov, Map<String, List<Proposicao>> porSlug) {
+                                            Map<String, String> slugPorChave, Prov prov, Map<String, List<Proposicao>> porSlug,
+                                            Ligacao ligacao) {
         String docid = Texto.vazioParaNulo(item.get("docid"));
         Integer numero = inteiro(item.get("numero"));
         Integer ano = inteiro(item.get("ano"));
@@ -829,15 +833,17 @@ public final class Alepe implements Fonte {
         }
         String ementa = ementaLegivel(item.get("ementa"));
         String url = PAGINA_PROPOSICAO + "?docid=" + docid + "&tipoprop=" + lista.codigo();
+        String data = Texto.dataBr(item.get("dataPublicacao"));
         Set<String> jaContados = new HashSet<>();
         for (int i = 0; i < autores.size(); i++) {
             String nome = autores.get(i)[0];
-            String slug = nome == null || !"DEPUTADO".equals(autores.get(i)[1]) ? null : slugPorChave.get(chaveDeAutoria(nome));
+            String slug = nome == null || !"DEPUTADO".equals(autores.get(i)[1]) ? null
+                    : ligacao.contar(data, slugPorChave.get(chaveDeAutoria(nome)));
             if (slug == null || !jaContados.add(slug)) {
                 continue;
             }
             porSlug.computeIfAbsent(slug, k -> new ArrayList<>()).add(new Proposicao(docid, tipo, numero, ano,
-                    tipo + " " + numero + "/" + ano, ementa, null, null, Texto.dataBr(item.get("dataPublicacao")), i + 1,
+                    tipo + " " + numero + "/" + ano, ementa, null, null, data, i + 1,
                     null, url, prov));
         }
     }

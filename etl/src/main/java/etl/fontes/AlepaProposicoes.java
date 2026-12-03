@@ -17,6 +17,7 @@ import etl.Coleta;
 import etl.Coleta.Politica;
 import etl.Contexto;
 import etl.Guarda;
+import etl.Ligacao;
 import etl.Registros.Proposicao;
 import etl.Registros.Prov;
 import etl.Texto;
@@ -120,6 +121,7 @@ final class AlepaProposicoes {
         Map<String, List<Proposicao>> porDeputado = new LinkedHashMap<>();
         Set<String> vistas = new LinkedHashSet<>();
         Set<String> semPerfil = new LinkedHashSet<>();
+        Ligacao ligacao = new Ligacao(FONTE, "proposicoes");
         int autorias = 0;
         for (Tipo tipo : TIPOS) {
             for (int ano = ANO_INICIAL; ano <= ctx.hoje().getYear(); ano++) {
@@ -148,7 +150,7 @@ final class AlepaProposicoes {
                         }
                         List<String> autores = AlemaProposicoes.autores(c.autores(), autoria).stream().map(AlepaProposicoes::grafiaDoPerfil).toList();
                         for (int i = 0; i < autores.size(); i++) {
-                            String id = autoria.id(autores.get(i));
+                            String id = ligacao.contar(c.data(), autoria.id(autores.get(i)));
                             if (id == null) {
                                 semPerfil.add(autores.get(i));
                                 continue;
@@ -165,6 +167,7 @@ final class AlepaProposicoes {
         }
         porDeputado.values().forEach(l -> l.sort(Comparator.comparing(
                 (Proposicao p) -> p.dataApresentacao() == null ? "" : p.dataApresentacao()).reversed().thenComparing(Proposicao::idFonte)));
+        ligacao.gravar(ctx, "alepa");
         System.out.println("alepa: " + vistas.size() + " proposições e " + autorias + " autorias em " + porDeputado.size()
                 + " deputados; " + semPerfil.size() + " nome(s) de autor sem perfil de deputado");
         return porDeputado;

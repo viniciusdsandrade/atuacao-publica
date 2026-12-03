@@ -21,6 +21,7 @@ import tools.jackson.databind.JsonNode;
 import etl.Coleta;
 import etl.Contexto;
 import etl.Json;
+import etl.Ligacao;
 import etl.Registros.OrgaoOuFrente;
 import etl.Registros.Prov;
 
@@ -75,7 +76,8 @@ class AlbaTest {
         Prov prov = new Prov(Alba.FONTE_PROPOSICOES, Alba.urlDaPagina(2025, 1, 20), Instant.parse("2026-11-10T12:00:00Z"));
         Map<String, Integer> semPerfil = new HashMap<>();
 
-        var porId = Alba.proposicoesDaPagina(resposta, Map.of(Alba.chaveDoNome("Maria Exemplo de Souza"), "100"), prov, semPerfil);
+        var porId = Alba.proposicoesDaPagina(resposta, Map.of(Alba.chaveDoNome("Maria Exemplo de Souza"), "100"), prov, semPerfil,
+                new Ligacao(Alba.FONTE_PROPOSICOES, "proposicoes"));
 
         assertEquals(Set.of("100"), porId.keySet());
         var p = porId.get("100").getFirst();

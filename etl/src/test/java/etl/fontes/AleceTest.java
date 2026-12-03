@@ -23,6 +23,7 @@ import org.junit.jupiter.api.io.TempDir;
 import etl.Coleta;
 import etl.Contexto;
 import etl.Json;
+import etl.Ligacao;
 import etl.Registros.Despesa;
 import etl.Registros.OrgaoOuFrente;
 import etl.Registros.Proposicao;
@@ -78,9 +79,9 @@ class AleceTest {
     @Test
     void verbaDoMesGuardaSoCnpjEDescartaNomeSemPerfil() {
         Prov prov = new Prov(Alece.FONTE_DESPESAS, Alece.urlDespesas(2025, 5), Instant.parse("2026-11-06T12:00:00Z"));
-        int[] descartes = {0};
+        Ligacao ligacao = new Ligacao(Alece.FONTE_DESPESAS, "despesas");
 
-        Map<String, List<Despesa>> porSlug = Alece.despesasDoMes(VERBA, new Alece.Nomes().incluir("fulana-de-tal", "FULANA DE TAL", null), prov, descartes);
+        Map<String, List<Despesa>> porSlug = Alece.despesasDoMes(VERBA, new Alece.Nomes().incluir("fulana-de-tal", "FULANA DE TAL", null), prov, ligacao);
 
         List<Despesa> despesas = porSlug.get("fulana-de-tal");
         // O complemento " - SERVICOS POSTAIS" junto ao nome não impede o vínculo.
@@ -99,7 +100,7 @@ class AleceTest {
         Despesa reembolso = despesas.get(1);
         assertEquals(new java.math.BigDecimal("109.75"), reembolso.valor());
         assertEquals(null, reembolso.fornecedorCnpj());
-        assertEquals(1, descartes[0]);
+        assertEquals(1, ligacao.semPerfil());
         assertEquals("https://transparencia.al.ce.gov.br/despesas/verba-desempenho-parlamentar/csv?mes=05&ano=2025", prov.urlOrigem());
     }
 

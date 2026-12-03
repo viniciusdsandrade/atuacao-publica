@@ -19,6 +19,7 @@ import tools.jackson.databind.JsonNode;
 import etl.Coleta;
 import etl.Contexto;
 import etl.Json;
+import etl.Ligacao;
 import etl.Registros.OrgaoOuFrente;
 import etl.Registros.Proposicao;
 import etl.Registros.Prov;
@@ -73,7 +74,8 @@ class AlepTest {
         Prov prov = new Prov(Alep.FONTE_PROPOSICOES, Alep.API_PROPOSICOES, Instant.parse("2026-11-07T00:00:00Z"));
 
         Map<String, List<Proposicao>> porSlug = Alep.proposicoesDoAno(resposta,
-                Map.of("FULANO DE TAL", "fulano-de-tal", "DOUTORA BELTRANA", "doutora-beltrana"), prov);
+                Map.of("FULANO DE TAL", "fulano-de-tal", "DOUTORA BELTRANA", "doutora-beltrana"), prov,
+                new Ligacao(Alep.FONTE_PROPOSICOES, "proposicoes"));
 
         assertEquals(2, porSlug.size());
         Proposicao doFulano = porSlug.get("fulano-de-tal").getFirst();

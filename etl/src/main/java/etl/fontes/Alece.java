@@ -27,6 +27,7 @@ import etl.Contexto;
 import etl.Fonte;
 import etl.Guarda;
 import etl.Json;
+import etl.Ligacao;
 import etl.Planilha;
 import etl.Registros;
 import etl.Registros.Despesa;
@@ -293,7 +294,7 @@ public final class Alece implements Fonte {
             return new Votacoes(votos, Map.of(), null);
         }
         Prov provLista = Prov.de(FONTE_VOTACOES, URL_VOTACOES, arqLista);
-        int semPerfil = 0;
+        Ligacao ligacao = new Ligacao(FONTE_VOTACOES, "votos");
         try {
             for (VotacaoListada v : votacoesDaLista(Texto.lerArquivo(Coleta.caminho(ctx, arqLista)))) {
                 Coleta.Arquivo arq = Coleta.metadados(ctx, nome(), arquivoDaPlanilha(v.planilha()));
@@ -303,9 +304,8 @@ public final class Alece implements Fonte {
                 Prov prov = Prov.de(FONTE_VOTACOES, v.planilha(), arq);
                 String numero = v.materia().contains(" - ") ? v.materia().substring(0, v.materia().indexOf(" - ")).strip() : null;
                 for (VotoNaPlanilha voto : votosDaPlanilha(Planilha.linhas(Files.readAllBytes(Coleta.caminho(ctx, arq))))) {
-                    String slug = nomes.slug(voto.deputado());
+                    String slug = ligacao.contar(v.data().toString(), nomes.slug(voto.deputado()));
                     if (slug == null) {
-                        semPerfil++;
                         continue;
                     }
                     String texto = voto.voto() == null ? "Sem voto registrado" : voto.voto();
@@ -332,7 +332,8 @@ public final class Alece implements Fonte {
             }
         }
         int total = votos.values().stream().mapToInt(List::size).sum();
-        System.out.println("alece: " + total + " votos nominais em " + votos.size() + " deputados; " + semPerfil
+        ligacao.gravar(ctx, nome());
+        System.out.println("alece: " + total + " votos nominais em " + votos.size() + " deputados; " + ligacao.semPerfil()
                 + " linhas de quem não tem perfil em exercício");
         return new Votacoes(votos, participacao, provLista);
     }
@@ -347,10 +348,10 @@ public final class Alece implements Fonte {
 
     /**
      * Lançamentos de um mês da verba (DEPUTADO;PERIODO;EMPENHO;DESCRICAO;CNPJ;CREDOR;VALOR), por slug do deputado.
-     * O deputado vem pelo nome ("DEP FULANO"); nome sem perfil em exercício fica fora e entra na contagem de descartes.
+     * O deputado vem pelo nome ("DEP FULANO"); nome sem perfil em exercício fica fora e entra na contagem da ligação.
      * Só fica CNPJ de 14 dígitos: o CPF de pessoa física, inclusive o do próprio deputado no reembolso, sai.
      */
-    static Map<String, List<Despesa>> despesasDoMes(String csv, Nomes nomes, Prov prov, int[] descartes) {
+    static Map<String, List<Despesa>> despesasDoMes(String csv, Nomes nomes, Prov prov, Ligacao ligacao) {
         Map<String, List<Despesa>> porSlug = new HashMap<>();
         boolean cabecalho = false;
         for (String linha : csv.split("\\R")) {
@@ -374,9 +375,8 @@ public final class Alece implements Fonte {
             if (valor == null || !mPeriodo.matches()) {
                 continue;
             }
-            String slug = nomes.slug(deputado);
+            String slug = ligacao.contar(mPeriodo.group(2) + "-" + mPeriodo.group(1), nomes.slug(deputado));
             if (slug == null) {
-                descartes[0]++;
                 continue;
             }
             porSlug.computeIfAbsent(slug, k -> new ArrayList<>()).add(new Despesa(null, Integer.parseInt(mPeriodo.group(2)),
@@ -401,7 +401,7 @@ public final class Alece implements Fonte {
     /** Despesas de cada deputado em exercício, pelos CSVs mensais em cache. */
     private Map<String, List<Despesa>> despesasPorSlug(Contexto ctx, Nomes nomes) {
         Map<String, List<Despesa>> porSlug = new HashMap<>();
-        int[] descartes = {0};
+        Ligacao ligacao = new Ligacao(FONTE_DESPESAS, "despesas");
         int lancamentos = 0;
         for (int ano = PRIMEIRO_ANO_DESPESAS; ano <= ctx.hoje().getYear(); ano++) {
             for (int mes = 1; mes <= 12; mes++) {
@@ -411,7 +411,7 @@ public final class Alece implements Fonte {
                 }
                 try {
                     String csv = Texto.lerArquivo(Coleta.caminho(ctx, arq));
-                    for (var item : despesasDoMes(csv, nomes, Prov.de(FONTE_DESPESAS, arq.url(), arq), descartes).entrySet()) {
+                    for (var item : despesasDoMes(csv, nomes, Prov.de(FONTE_DESPESAS, arq.url(), arq), ligacao).entrySet()) {
                         porSlug.computeIfAbsent(item.getKey(), k -> new ArrayList<>()).addAll(item.getValue());
                         lancamentos += item.getValue().size();
                     }
@@ -420,8 +420,9 @@ public final class Alece implements Fonte {
                 }
             }
         }
+        ligacao.gravar(ctx, nome());
         System.out.println("alece: " + lancamentos + " lançamentos da verba de desempenho parlamentar em " + porSlug.size()
-                + " deputados; " + descartes[0] + " descartados por nome sem perfil de deputado em exercício");
+                + " deputados; " + ligacao.semPerfil() + " descartados por nome sem perfil de deputado em exercício");
         return porSlug;
     }
 
@@ -677,8 +678,8 @@ public final class Alece implements Fonte {
     public static Map<String, List<Proposicao>> proposicoesPorSlug(Contexto ctx, Nomes nomes) {
         Map<String, List<Proposicao>> porSlug = new HashMap<>();
         Set<String> chavesUnicasPorSlug = new HashSet<>();
+        Ligacao ligacao = new Ligacao(FONTE_PROPOSICOES, "proposicoes");
         int total = 0;
-        int semPerfil = 0;
 
         for (String tabela : TABELAS_PROPOSICOES) {
             String tipo = nomeTipo(tabela);
@@ -708,9 +709,8 @@ public final class Alece implements Fonte {
 
                             List<String> autores = autores(pb.autor());
                             for (int i = 0; i < autores.size(); i++) {
-                                String slug = nomes.slug(autores.get(i));
+                                String slug = ligacao.contar(entrada == null ? null : entrada.toString(), nomes.slug(autores.get(i)));
                                 if (slug == null) {
-                                    semPerfil++;
                                     continue;
                                 }
                                 String chaveUnica = slug + "|" + idFonte;
@@ -728,8 +728,9 @@ public final class Alece implements Fonte {
                 }
             }
         }
+        ligacao.gravar(ctx, "alece");
         System.out.println("alece: " + total + " proposições em " + porSlug.size() + " deputados; "
-                + semPerfil + " autorias de quem não é deputado em exercício");
+                + ligacao.semPerfil() + " autorias de quem não é deputado em exercício");
         return porSlug;
     }
 

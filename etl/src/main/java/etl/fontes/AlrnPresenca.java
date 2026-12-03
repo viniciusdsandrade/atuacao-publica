@@ -13,6 +13,7 @@ import etl.Coleta;
 import etl.Coleta.Politica;
 import etl.Contexto;
 import etl.Json;
+import etl.Ligacao;
 import etl.Registros.Evento;
 import etl.Registros.Prov;
 import tools.jackson.databind.JsonNode;
@@ -81,6 +82,7 @@ final class AlrnPresenca {
     static Map<String, List<Evento>> porDeputado(Contexto ctx, AutoriaPorNome autoria) {
         Map<String, List<Evento>> eventos = new LinkedHashMap<>();
         Set<String> semPerfil = new LinkedHashSet<>();
+        Ligacao ligacao = new Ligacao(FONTE, "eventos");
         int sessoes = 0;
         for (JsonNode sessao : sessoes(ctx)) {
             long id = sessao.get("id").asLong();
@@ -95,11 +97,12 @@ final class AlrnPresenca {
             String titulo = tipo + (sessao.hasNonNull("numero") ? " nº " + sessao.get("numero").asInt() : "");
             for (JsonNode d : Json.ler(Coleta.caminho(ctx, arq)).path("dados")) {
                 String nome = Json.texto(d, "nomeParlamentar");
-                String deputado = nome == null ? null : autoria.id(nome);
+                if (nome == null) {
+                    continue;
+                }
+                String deputado = ligacao.contar(data, autoria.id(nome));
                 if (deputado == null) {
-                    if (nome != null) {
-                        semPerfil.add(nome);
-                    }
+                    semPerfil.add(nome);
                     continue;
                 }
                 eventos.computeIfAbsent(deputado, k -> new ArrayList<>()).add(new Evento(String.valueOf(id), data.substring(0, 10),
@@ -107,6 +110,7 @@ final class AlrnPresenca {
             }
         }
         eventos.values().forEach(l -> l.sort(Comparator.comparing(Evento::data).reversed().thenComparing(Evento::idFonte)));
+        ligacao.gravar(ctx, "alrn");
         System.out.println("alrn: presença em " + sessoes + " sessões deliberativas, " + eventos.size() + " deputados; "
                 + semPerfil.size() + " nome(s) sem perfil");
         return eventos;

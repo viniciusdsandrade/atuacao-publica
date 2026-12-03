@@ -20,6 +20,7 @@ import etl.Coleta;
 import etl.Coleta.Politica;
 import etl.Contexto;
 import etl.Json;
+import etl.Ligacao;
 import etl.Registros.FonteUsada;
 import etl.Registros.Prov;
 import etl.Registros.Voto;
@@ -262,6 +263,7 @@ final class AlespPlenario {
         int votacoes = 0;
         int naoLidos = 0;
         Map<String, Integer> semPerfil = new TreeMap<>();
+        Ligacao ligacao = new Ligacao(FONTE, "votos");
         for (int ano = anoInicial; ano <= ctx.hoje().getYear(); ano++) {
             Coleta.Arquivo lista = Coleta.metadados(ctx, "alesp", arquivoDaLista(ano));
             if (lista == null || !Files.exists(Coleta.caminho(ctx, lista))) {
@@ -303,7 +305,7 @@ final class AlespPlenario {
                     }
                     String c = chave(nome);
                     String matricula = GRAFIAS.containsKey(c) ? GRAFIAS.get(c) : matriculaPorNome.get(c);
-                    Alesp.Acumulado ac = matricula == null ? null : acumulados.get(matricula);
+                    Alesp.Acumulado ac = ligacao.contar(dia, matricula == null ? null : acumulados.get(matricula));
                     if (ac == null) {
                         semPerfil.merge(nome, 1, Integer::sum);
                         continue;
@@ -329,6 +331,7 @@ final class AlespPlenario {
         for (Alesp.Acumulado ac : acumulados.values()) {
             ac.votos.sort(Comparator.comparing(Voto::data).reversed());
         }
+        ligacao.gravar(ctx, "alesp");
         System.out.println("alesp: " + votacoes + " votações nominais de plenário lidas; relatórios fora do formato: " + naoLidos
                 + "; nomes sem perfil: " + semPerfil.size() + " " + semPerfil);
     }

@@ -23,6 +23,7 @@ import etl.Coleta.Politica;
 import etl.Contexto;
 import etl.Fonte;
 import etl.Json;
+import etl.Ligacao;
 import etl.Registros;
 import etl.Registros.FonteUsada;
 import etl.Registros.LinkOficial;
@@ -336,7 +337,8 @@ public final class Alep implements Fonte {
      * Proposições de cada deputado na lista anual da API. A autoria é texto, com os autores separados por vírgula;
      * só os que casam com um deputado em exercício entram. A ordem na lista vira {@code ordem_assinatura}.
      */
-    public static Map<String, List<Proposicao>> proposicoesDoAno(JsonNode resposta, Map<String, String> slugPorChave, Prov prov) {
+    public static Map<String, List<Proposicao>> proposicoesDoAno(JsonNode resposta, Map<String, String> slugPorChave, Prov prov,
+                                                                 Ligacao ligacao) {
         Map<String, List<Proposicao>> porSlug = new HashMap<>();
         for (JsonNode p : resposta.path("lista")) {
             String autoria = Json.texto(p, "autor");
@@ -347,16 +349,17 @@ public final class Alep implements Fonte {
                 continue;
             }
             String recebimento = Json.texto(p, "dataRecebimento");
+            String data = recebimento == null || recebimento.length() < 10 ? null : recebimento.substring(0, 10);
             String[] autores = autoria.split(",");
             Set<String> jaContados = new HashSet<>();
             for (int i = 0; i < autores.length; i++) {
-                String slug = slugPorChave.get(chaveDeAutoria(autores[i]));
+                String slug = ligacao.contar(data, slugPorChave.get(chaveDeAutoria(autores[i])));
                 if (slug == null || !jaContados.add(slug)) {
                     continue;
                 }
                 porSlug.computeIfAbsent(slug, k -> new ArrayList<>()).add(new Proposicao(Json.texto(p, "codigo"), tipo, numero,
                         ano, tipo + " " + numero + "/" + ano, Json.texto(p, "ementa"), Json.texto(p, "status"), null,
-                        recebimento == null || recebimento.length() < 10 ? null : recebimento.substring(0, 10), i + 1, null,
+                        data, i + 1, null,
                         null, prov));
             }
         }
@@ -377,6 +380,7 @@ public final class Alep implements Fonte {
             }
         });
         Map<String, List<Proposicao>> porSlug = new HashMap<>();
+        Ligacao ligacao = new Ligacao(FONTE_PROPOSICOES, "proposicoes");
         int total = 0;
         for (int ano = PRIMEIRO_ANO_PROPOSICOES; ano <= ctx.hoje().getYear(); ano++) {
             Coleta.Arquivo arq = Coleta.metadados(ctx, "alep", "proposicoes/" + ano + ".json");
@@ -384,11 +388,12 @@ public final class Alep implements Fonte {
                 continue;
             }
             for (var item : proposicoesDoAno(Json.ler(Coleta.caminho(ctx, arq)), slugPorChave,
-                    Prov.de(FONTE_PROPOSICOES, arq.url(), arq)).entrySet()) {
+                    Prov.de(FONTE_PROPOSICOES, arq.url(), arq), ligacao).entrySet()) {
                 porSlug.computeIfAbsent(item.getKey(), k -> new ArrayList<>()).addAll(item.getValue());
                 total += item.getValue().size();
             }
         }
+        ligacao.gravar(ctx, "alep");
         System.out.println("alep: " + total + " autorias de proposições em " + porSlug.size() + " deputados");
         return porSlug;
     }

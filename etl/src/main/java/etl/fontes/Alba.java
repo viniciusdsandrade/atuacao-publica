@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -25,6 +26,7 @@ import etl.Contexto;
 import etl.Fonte;
 import etl.Guarda;
 import etl.Json;
+import etl.Ligacao;
 import etl.Registros;
 import etl.Registros.Despesa;
 import etl.Registros.Evento;
@@ -337,6 +339,7 @@ public final class Alba implements Fonte {
                 }
             }
         }
+        Ligacao ligacao = new Ligacao(FONTE_PRESENCA, "eventos");
         for (String id : ids) {
             Coleta.Arquivo arq = Coleta.metadados(ctx, "alba", arquivoDaPresenca(id));
             if (arq == null || arq.bytes() == 0 || !Files.exists(Coleta.caminho(ctx, arq))) {
@@ -359,7 +362,7 @@ public final class Alba implements Fonte {
                         outrasSituacoes.merge(linha[1], 1, Integer::sum);
                         continue;
                     }
-                    String deputado = idPorNomeParlamentar.get(chaveDoNome(linha[0]));
+                    String deputado = ligacao.contar(sessao.data().toString(), idPorNomeParlamentar.get(chaveDoNome(linha[0])));
                     if (deputado == null) {
                         semPerfil.merge(linha[0], 1, Integer::sum);
                         continue;
@@ -377,6 +380,7 @@ public final class Alba implements Fonte {
             eventos.sort(Comparator.comparing(Evento::data).reversed());
         }
         int total = porId.values().stream().mapToInt(List::size).sum();
+        ligacao.gravar(ctx, "alba");
         System.out.println("alba: presença em " + sessoes + " sessões, " + total + " registros em " + porId.size()
                 + " deputados; outras situações: " + outrasSituacoes + "; nomes sem perfil em exercício: " + semPerfil.size()
                 + " " + semPerfil.keySet());
@@ -449,6 +453,7 @@ public final class Alba implements Fonte {
         Map<String, List<Despesa>> porId = new HashMap<>();
         Set<String> vistos = new HashSet<>();
         Map<String, Integer> semPerfil = new java.util.TreeMap<>();
+        Ligacao ligacao = new Ligacao(FONTE_DESPESAS, "despesas");
         int lancamentos = 0;
         for (int ano = PRIMEIRO_ANO; ano <= ctx.hoje().getYear(); ano++) {
             int paginas = 1;
@@ -469,7 +474,7 @@ public final class Alba implements Fonte {
                         if (!vistos.add(l.id())) {
                             continue;
                         }
-                        String id = idPorChave.get(chaveDoNome(l.deputado()));
+                        String id = ligacao.contar(YearMonth.of(l.ano(), l.mes()).toString(), idPorChave.get(chaveDoNome(l.deputado())));
                         if (id == null) {
                             semPerfil.merge(l.deputado(), 1, Integer::sum);
                             continue;
@@ -486,6 +491,7 @@ public final class Alba implements Fonte {
         for (List<Despesa> lista : porId.values()) {
             lista.sort(Comparator.comparing(Despesa::ano).thenComparing(Despesa::mes).reversed());
         }
+        ligacao.gravar(ctx, "alba");
         System.out.println("alba: " + lancamentos + " lançamentos da verba indenizatória em " + porId.size()
                 + " deputados; nomes sem perfil em exercício: " + semPerfil.size() + " " + semPerfil.keySet());
         return porId;
@@ -544,7 +550,7 @@ public final class Alba implements Fonte {
      * não é o titular do gabinete. Autoria de órgão (Poder Executivo, tribunais, Mesa) não tem perfil e fica fora.
      */
     static Map<String, List<Proposicao>> proposicoesDaPagina(JsonNode resposta, Map<String, String> idPorNomeCivil, Prov prov,
-                                                             Map<String, Integer> gabinetesSemPerfil) {
+                                                             Map<String, Integer> gabinetesSemPerfil, Ligacao ligacao) {
         Map<String, List<Proposicao>> porId = new HashMap<>();
         for (JsonNode p : resposta.path("Data")) {
             String id = Json.texto(p, "id");
@@ -561,9 +567,11 @@ public final class Alba implements Fonte {
             }
             String ementa = Json.texto(p, "assunto");
             String arquivo = Json.texto(p, "arquivo");
+            String data = Texto.dataBr(Json.texto(p, "data"));
             Set<String> jaContados = new HashSet<>();
             for (int i = 0; i < autores.size(); i++) {
-                String deputado = autores.get(i) == null ? null : idPorNomeCivil.get(chaveDoNome(semSituacao(autores.get(i))));
+                String deputado = autores.get(i) == null ? null
+                        : ligacao.contar(data, idPorNomeCivil.get(chaveDoNome(semSituacao(autores.get(i)))));
                 if (deputado == null) {
                     String setor = i == 0 ? Json.texto(p.path("AutorRequerenteDados"), "setor") : null;
                     if (setor != null && setor.startsWith("GAB DEP")) {
@@ -576,7 +584,7 @@ public final class Alba implements Fonte {
                 }
                 porId.computeIfAbsent(deputado, k -> new ArrayList<>()).add(new Proposicao(id, Json.texto(p, "tipo"), numero, ano,
                         sigla + " " + numero + "/" + ano, ementa == null ? null : Guarda.semCpf(ementa.replaceAll("\\s+", " ")),
-                        Json.texto(p, "situacao"), null, Texto.dataBr(Json.texto(p, "data")), i + 1, i == 0,
+                        Json.texto(p, "situacao"), null, data, i + 1, i == 0,
                         arquivo != null && arquivo.startsWith("https://") ? arquivo : null, prov));
             }
         }
@@ -592,6 +600,7 @@ public final class Alba implements Fonte {
     static Map<String, List<Proposicao>> proposicoesPorDeputado(Contexto ctx, Map<String, String> idPorNomeCivil) {
         Map<String, List<Proposicao>> porId = new HashMap<>();
         Map<String, Integer> gabinetesSemPerfil = new java.util.TreeMap<>();
+        Ligacao ligacao = new Ligacao(FONTE_PROPOSICOES, "proposicoes");
         int total = 0;
         Leitor doCache = (url, caminho) -> {
             Coleta.Arquivo arq = Coleta.metadados(ctx, "alba", caminho);
@@ -612,7 +621,7 @@ public final class Alba implements Fonte {
             for (Resposta r : respostas) {
                 // O registro aponta para a primeira página do ano na API; o texto, para o PDF da proposição.
                 Prov prov = Prov.de(FONTE_PROPOSICOES, urlDaPagina(ano, 1, TAMANHO_DA_PAGINA), r.arquivo());
-                for (var e : proposicoesDaPagina(r.corpo(), idPorNomeCivil, prov, gabinetesSemPerfil).entrySet()) {
+                for (var e : proposicoesDaPagina(r.corpo(), idPorNomeCivil, prov, gabinetesSemPerfil, ligacao).entrySet()) {
                     for (Proposicao p : e.getValue()) {
                         if (vistos.add(e.getKey() + "|" + p.idFonte())) {
                             porId.computeIfAbsent(e.getKey(), k -> new ArrayList<>()).add(p);
@@ -622,6 +631,7 @@ public final class Alba implements Fonte {
                 }
             }
         }
+        ligacao.gravar(ctx, "alba");
         System.out.println("alba: " + total + " autorias de proposições em " + porId.size() + " deputados; gabinetes sem perfil: "
                 + gabinetesSemPerfil.size() + " " + gabinetesSemPerfil.keySet());
         return porId;

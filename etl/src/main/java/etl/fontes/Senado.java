@@ -23,6 +23,7 @@ import etl.Csv;
 import etl.Fonte;
 import etl.Guarda;
 import etl.Json;
+import etl.Ligacao;
 import etl.Meta;
 import etl.Orientacao;
 import etl.Registros.Despesa;
@@ -365,6 +366,7 @@ public final class Senado implements Fonte {
                                  Map<String, List<FonteUsada>> fontes) {
         List<FonteUsada> usadas = new ArrayList<>();
         Set<String> semCorrespondencia = new HashSet<>();
+        Ligacao ligacao = new Ligacao("senado-ceaps", "despesas");
         for (int ano = inicio.getYear(); ano <= ctx.hoje().getYear(); ano++) {
             Coleta.Arquivo arq = Coleta.doPeriodo(ctx, "senado", "ceaps/despesa_ceaps_" + ano + ".csv", ano == ctx.hoje().getYear());
             if (arq == null) {
@@ -375,7 +377,7 @@ public final class Senado implements Fonte {
             try (var entrada = Json.abrir(Coleta.caminho(ctx, arq))) {
                 Csv.paraCada(entrada, StandardCharsets.ISO_8859_1, 1, linha -> {
                     String nome = Texto.normalizarNome(linha.get("SENADOR"));
-                    String codigo = porNome.get(nome);
+                    String codigo = ligacao.contar(anoEMes(linha), porNome.get(nome));
                     if (codigo == null) {
                         semCorrespondencia.add(nome);
                         return;
@@ -394,7 +396,14 @@ public final class Senado implements Fonte {
             usadas.add(FonteUsada.de("senado-ceaps", arq));
         }
         fontes.put("despesas", usadas);
+        ligacao.gravar(ctx, "senado");
         System.out.println("senado: " + semCorrespondencia.size() + " nome(s) do CEAPS sem senador em exercício (ex-senadores ou suplentes fora de exercício)");
+    }
+
+    private static String anoEMes(Map<String, String> linha) {
+        Integer ano = inteiro(linha.get("ANO"));
+        Integer mes = inteiro(linha.get("MES"));
+        return ano == null || mes == null ? null : String.format("%d-%02d", ano, mes);
     }
 
     static Despesa despesa(Map<String, String> linha, Prov prov) {

@@ -19,6 +19,7 @@ import etl.Coleta;
 import etl.Coleta.Politica;
 import etl.Contexto;
 import etl.Guarda;
+import etl.Ligacao;
 import etl.Registros.Proposicao;
 import etl.Registros.Prov;
 import etl.Texto;
@@ -145,6 +146,7 @@ final class AlerjProposicoes {
         Map<String, String> situacoes = situacoes(ctx, porCodigo.keySet());
         Map<String, List<Proposicao>> porDeputado = new LinkedHashMap<>();
         Set<String> semPerfil = new LinkedHashSet<>();
+        Ligacao ligacao = new Ligacao(FONTE, "proposicoes");
         int autorias = 0;
         for (Linha l : porCodigo.values()) {
             Tipo tipo = TIPOS.stream().filter(t -> t.codigo().equals(l.codigo().substring(4, 6))).findFirst().orElse(null);
@@ -154,7 +156,7 @@ final class AlerjProposicoes {
             int ano = Integer.parseInt(l.codigo().substring(0, 4));
             int numero = Integer.parseInt(l.codigo().substring(6));
             for (int i = 0; i < l.autores().size(); i++) {
-                String id = autoria.id(l.autores().get(i));
+                String id = ligacao.contar(l.data(), autoria.id(l.autores().get(i)));
                 if (id == null) {
                     semPerfil.add(l.autores().get(i));
                     continue;
@@ -167,6 +169,7 @@ final class AlerjProposicoes {
         }
         porDeputado.values().forEach(lista -> lista.sort(Comparator.comparing(
                 (Proposicao p) -> p.dataApresentacao() == null ? "" : p.dataApresentacao()).reversed().thenComparing(Proposicao::idFonte)));
+        ligacao.gravar(ctx, "alerj");
         System.out.println("alerj: " + porCodigo.size() + " proposições (" + situacoes.size() + " com situação) e " + autorias
                 + " autorias em " + porDeputado.size() + " deputados; " + semPerfil.size() + " nome(s) de autor sem perfil de deputado");
         return porDeputado;
