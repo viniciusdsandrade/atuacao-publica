@@ -144,7 +144,8 @@ public final class Alese implements Fonte {
             String urlParl = URL_PARLAMENTAR + ent.id();
             Coleta.Arquivo arqParl = coleta.obterOuVazio(urlParl, "parlamentares/" + ent.id() + ".html", HTML,
                     ent.emExercicio() ? Politica.SEMANAL : Politica.SE_AUSENTE);
-            if (ent.emExercicio() && arqParl != null && arqParl.bytes() > 0 && Files.exists(Coleta.caminho(ctx, arqParl))) {
+            // A produção de quem saiu ainda muda de situação. Os links vêm da cópia da ficha, que não renova (ADR-0114).
+            if (ent.acompanhado(ctx.hoje()) && arqParl != null && arqParl.bytes() > 0 && Files.exists(Coleta.caminho(ctx, arqParl))) {
                 String htmlParl = Texto.lerArquivo(Coleta.caminho(ctx, arqParl));
                 for (LinkProducao link : parseLinksProducao(htmlParl)) {
                     linksProducao.putIfAbsent(link.autorId() + ":" + link.tipoId(), link);

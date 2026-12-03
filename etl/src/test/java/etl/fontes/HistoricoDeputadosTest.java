@@ -187,6 +187,20 @@ class HistoricoDeputadosTest {
     }
 
     @Test
+    void quemSaiuSegueAcompanhadoPorUmAno() {
+        LocalDate saida = LocalDate.parse("2027-01-31");
+        assertTrue(entrada(saida, false).acompanhado(LocalDate.parse("2027-02-01")));
+        assertTrue(entrada(saida, false).acompanhado(LocalDate.parse("2028-01-31")));
+        assertFalse(entrada(saida, false).acompanhado(LocalDate.parse("2028-02-01")));
+        assertFalse(entrada(null, false).acompanhado(LocalDate.parse("2027-02-01")), "nunca visto na listagem");
+        assertTrue(entrada(null, true).acompanhado(LocalDate.parse("2027-02-01")));
+    }
+
+    private static HistoricoDeputados.Entrada entrada(LocalDate ultimoVistoEm, boolean emExercicio) {
+        return new HistoricoDeputados.Entrada("1", "Ana Silva", "PV", null, null, null, ultimoVistoEm, ultimoVistoEm, emExercicio);
+    }
+
+    @Test
     void casaSemFimDeLegislaturaRegistradoNaoCorta(@TempDir Path tempDir) {
         Instant depois = Instant.parse("2027-02-02T12:00:00Z");
         Prov prov = new Prov("teste", "https://exemplo.leg.br/vereadores", depois);

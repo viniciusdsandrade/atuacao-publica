@@ -104,17 +104,18 @@ final class AlerjDespesas {
         }
         Map<String, String> docigpPorAlerj = parlamentares(ctx, paginas);
         List<String> ids = new ArrayList<>();
-        Set<String> emExercicio = new HashSet<>();
+        // A fonte publica o mês meses depois do fim dele: a lista de quem saiu segue renovando (ADR-0114).
+        Set<String> acompanhados = new HashSet<>();
         for (HistoricoDeputados.Entrada e : entradas) {
             if (docigpPorAlerj.containsKey(e.id())) {
                 ids.add(e.id());
-                if (e.emExercicio()) {
-                    emExercicio.add(e.id());
+                if (e.acompanhado(ctx.hoje())) {
+                    acompanhados.add(e.id());
                 }
             }
         }
         List<String> falhas = Camara.paraCadaDeputado(ids,
-                id -> coletarMeses(ctx, coleta, id, docigpPorAlerj.get(id), emExercicio.contains(id)));
+                id -> coletarMeses(ctx, coleta, id, docigpPorAlerj.get(id), acompanhados.contains(id)));
         for (String falha : falhas) {
             coleta.falhaParcial("docigp", falha);
         }
@@ -125,7 +126,7 @@ final class AlerjDespesas {
      * para o mais velho: um mês novo desloca todas as páginas, e por isso elas renovam no mesmo dia. A lista que ficou
      * incompleta renova na execução seguinte.
      */
-    private static void coletarMeses(Contexto ctx, Coleta coleta, String id, String docigp, boolean emExercicio) throws Exception {
+    private static void coletarMeses(Contexto ctx, Coleta coleta, String id, String docigp, boolean acompanhado) throws Exception {
         String base = API + "/congressmen/" + docigp + "/legislatures/" + LEGISLATURA + "/budgets";
         Map<String, MesAntigo> antigos = new HashMap<>();
         Set<Coleta.Arquivo> paginasAntigas = new LinkedHashSet<>();
@@ -141,7 +142,7 @@ final class AlerjDespesas {
         boolean semMeses = antigos.isEmpty() && emCache.itens().isEmpty();
         Politica politica = Politica.SEMPRE;
         if (emCache.completa()) {
-            politica = emExercicio ? Politica.SEMANAL_EM_LISTA : Politica.SE_AUSENTE;
+            politica = acompanhado ? Politica.SEMANAL_EM_LISTA : Politica.SE_AUSENTE;
         }
         int paginas = 1;
         for (int p = 1; p <= paginas; p++) {

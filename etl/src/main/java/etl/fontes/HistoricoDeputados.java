@@ -79,6 +79,11 @@ public final class HistoricoDeputados {
     public record Entrada(String id, String nome, String partido, String fotoUrl, String extra, Prov prov,
                           LocalDate primeiroVistoEm, LocalDate ultimoVistoEm, boolean emExercicio) {
 
+        /** Quem saiu há até um ano segue acompanhado: a fonte ainda publica o que é do tempo no cargo (ADR-0114). */
+        public boolean acompanhado(LocalDate hoje) {
+            return emExercicio || ultimoVistoEm != null && !ultimoVistoEm.plusYears(1).isBefore(hoje);
+        }
+
         public Prov provOu(Prov padrao) {
             return prov != null && prov.capturadoEm() != null ? prov : padrao;
         }
