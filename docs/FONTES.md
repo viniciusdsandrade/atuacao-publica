@@ -15,6 +15,7 @@ A descrição diz o que a fonte traz. Biografia citada na descrição não é ex
   - `validado com limitação`: responde, mas com restrição descrita;
   - `bloqueado`: o servidor recusa o cliente do projeto. Não contornamos bloqueios;
   - `não validado`: sem chamada bem-sucedida até agora.
+- **`robots.txt`**: nas fontes já coletadas, ele não impede a leitura de dado público oficial (ADR-0113). A restrição fica anotada na fonte.
 - Datas de validação em UTC.
 - User-Agent usado: `atuacao-publica/0.1 (validacao de fontes)`.
 
@@ -885,6 +886,7 @@ Não validado: se o portal responde ao runner do GitHub, fora do país.
 - Pesquisa: `https://www.legislabahia.ba.gov.br/documentos?categoria%5B0%5D=2&data%5Bmin%5D={AAAA-MM-DD}&data%5Bmax%5D={AAAA-MM-DD}&page={n}`, categoria 2 (Decretos Numerados), 20 por página, cerca de 12 s por página.
 - Cada linha: "DECRETO Nº 23.570 DE 31 DE MARÇO DE 2025", a ementa e o link do documento (`/documentos/{slug}`).
 - O servidor só negocia TLS 1.2 com troca de chave RSA (`AES256-GCM-SHA384`), sem sigilo futuro, que o Java 25 desativa por padrão. O passo `fetch executivoba` roda com `-Djava.security.properties=etl/tls-legado-ba.security`, que tira só `TLS_RSA_*` da lista de algoritmos desativados, nesse processo.
+- `robots.txt`, em 2026-12-03: o grupo de `User-agent: *` e `User-agent: SemrushBot` traz `Disallow: /`. Pela leitura literal, cobre a pesquisa (ADR-0113).
 
 ### Agenda do Governador da BA: não coletada
 
@@ -911,6 +913,7 @@ Não validado: se o portal responde ao runner do GitHub, fora do país.
 - O mês vem do nome do arquivo. Em 2023, o recurso "Agosto" aponta para o arquivo de setembro: agosto de 2023 fica sem dado.
 - Os meses mais recentes chegam incompletos: em 2026-11-21, agosto e setembro de 2026 tinham menos de 20 KB. A coleta renova os três últimos meses toda semana.
 - Cerca de 0,35% das linhas de julho de 2026 têm o número de colunas errado no CSV.
+- `robots.txt`, em 2026-12-03: `Disallow: /api/`, que cobre o `package_search`, e `Crawl-Delay: 10` (ADR-0113).
 
 ### Agenda e decretos do Governador do RS: não coletados
 
@@ -934,6 +937,7 @@ Validação em 2026-11-21, com o User-Agent do projeto.
 - Campos usados: `DTSTART`, `SUMMARY` e `LOCATION`. A hora em UTC passa ao fuso declarado pelo calendário. Evento cancelado e "Feriado" ficam de fora.
 - Cobre de 2018 em diante (5.111 eventos em 2026-11-21). Parte dos eventos é genérica ("Agendas Internas", "Despachos Administrativos").
 - Limitação: hospedado no Google Agenda, fora do domínio do governo.
+- `robots.txt` do Google Agenda, em 2026-12-03: proíbe tudo, menos a raiz (ADR-0113).
 
 ### Decretos e despesas do Executivo capixaba: não coletados
 
@@ -965,6 +969,7 @@ Não validado: se os dois servidores respondem ao runner do GitHub, fora do paí
 - CSV com ponto e vírgula, UTF-8 com BOM. Cada linha já soma o mês (`NUMR_ANO_MES`) por órgão, função, subfunção, elemento, subelemento e ação, com empenho, liquidado e pago. Não há favorecido.
 - O ETL soma `VALOR_PAGO` por mês e por órgão (`NOME_ORGAO_REDUZIDO_ATUAL`) e conta as linhas com valor pago. A contagem é de linhas, não de pagamentos.
 - Só órgãos do Poder Executivo: Assembleia, Tribunal de Justiça e Ministério Público não aparecem nos arquivos.
+- `robots.txt`, em 2026-12-03: `Disallow: /api/`, que cobre o `package_show`, e `Crawl-Delay: 10` (ADR-0113).
 
 ### Agenda do Governador de Goiás: não encontrada
 
@@ -1052,6 +1057,7 @@ Licença Creative Commons Atribuição 4.0 Internacional.
 - Temas: primeiro nível de cada termo `/Tema/` da coluna `Indexacao` (23 áreas, como "Educação" e "Saúde Pública"). Termos de destinatário, localidade e tempo ficam fora.
 - Página oficial de cada proposição: `https://www.almg.gov.br/projetos-de-lei/{sigla}/{numero}/{ano}`. Validada para os 13 tipos do CSV. Número inexistente responde 200 com a página "Erro 404".
 - Recusa conexão de fora do Brasil, como o resto da ALMG (ADR-0029). Entra pela coleta local cifrada (ADR-0034).
+- `robots.txt`, em 2026-12-03: libera a documentação e a API v2 e proíbe o resto, que inclui este CSV (ADR-0113).
 
 ## Assembleia Legislativa do Estado do Paraná (ALEP)
 
@@ -1105,6 +1111,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 ### `alep-votacoes`: votações nominais
 
 - URL base: `https://transparencia.assembleia.pr.leg.br/api/votacoes`. A API exige `Accept: application/json`; sem ele, responde 403. Validação em 2026-11-07.
+- `robots.txt`, em 2026-12-03: `Disallow: /api/`, que cobre a API (ADR-0113).
 - `/sessoes?ano={ano}&mes={mes}` lista as sessões do mês (id e nome); mês sem sessão vem como lista vazia. `/dados-abertos?sessao={id}` aponta um ZIP em `storage2.assembleia.pr.leg.br` com um XLSX por item votado; sessão sem arquivo responde 404. A pesquisa principal (`/api/votacoes`) exige reCAPTCHA v3 e não é usada.
 - O XLSX traz item, autores, sessão, data, tipo de votação, ementa e resultado, e uma linha por parlamentar com nome civil, partido e voto (SIM, NÃO, ABSTENÇÃO ou NÃO VOTOU). Só entra votação de tipo NOMINAL.
 - O voto vem pelo nome civil, e o perfil da ALEP usa o nome parlamentar. A ponte é o TSE: o `Vinculo` liga o perfil à candidatura, e o nome civil dessa candidatura liga o arquivo de votos ao perfil. Nada é casado por palavra solta.
@@ -1203,6 +1210,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - Três deputados em exercício têm `remote_id` nulo no DOCIGP (ids ALERJ 344, 514 e 515). O adaptador liga esses ids aos ids DOCIGP 131, 135 e 136.
 - No site em 2026-11-09, 31.062 lançamentos de 2023 a 2026 em 70 deputados em exercício.
 - A conexão oscila. Na validação, 12 tentativas esgotaram o tempo e foram repetidas. Entre provas do Globalping, a Azure (eastus), a AWS em São Paulo e uma rede residencial receberam resposta; a AWS nos EUA e o Google Cloud e a Oracle em São Paulo não.
+- `robots.txt`, em 2026-12-03: `Disallow: /` (ADR-0113).
 
 ### `alerj-proposicoes`: proposições (ADR-0078)
 
@@ -1689,6 +1697,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - Cada item: a ementa em `<h3 class="fs-16">`, a linha "{tipo} nº {n}/{ano} {autor} - Protocolo nº ...", o id do documento (`collapse-group-{id}`) e o PDF em `/storage/webdisco/`.
 - Detalhe em `/proposicao/cpdoc/{id}/visualizar` e tramitação em `/proposicao/{id}/tramitacoes`, não coletados.
 - A API oficial (`api.al.mt.gov.br/api/v1/ssl/proposicao/`) responde 401: exige OAuth com credencial da Casa.
+- `robots.txt`, em 2026-12-03: `Disallow: /proposicao?`, que é a pesquisa (ADR-0113).
 
 ### `almt-portal`: fotos oficiais em alta resolução
 

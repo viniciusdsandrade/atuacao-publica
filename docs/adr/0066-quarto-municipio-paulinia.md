@@ -90,3 +90,8 @@ Medidas de 2026-11-15:
 
 - A coleta rodou no runner do GitHub Actions no mesmo dia: 4 páginas, sem falha.
 - O site publicou os 19 perfis, com candidaturas e financiamento de campanha.
+
+## Atualização em 2026-12-03: `robots.txt`
+
+- O ADR-0113 deixa de tratar o `robots.txt` como recusa nas fontes já coletadas.
+- O SISCAM segue fora, com status "bloqueado". Coletar essa fonte é outra decisão.

@@ -100,3 +100,8 @@ Os defeitos achados estão na contagem de quem está em exercício, nos rótulos
 - **Capital: deduzir "Titular" ou "Suplente" do resultado no TSE**: descartada. Mistura duas fontes num campo que diz o que a câmara registra, e o suplente pode ter sido efetivado.
 - **Capital: casar por palavras sem exigir partido e eleição**: descartada. É o caminho que o ADR-0053 recusou, por ligar homônimos parciais.
 - **Tabela manual de vínculos**: fica para depois. Hoje `contrib/` só aceita mandatos.
+
+## Atualização em 2026-12-03: `robots.txt`
+
+O item 11 segue valendo para a fonte com status "bloqueado".
+Nas fontes já coletadas, o `robots.txt` não conta mais como recusa (ADR-0113).
