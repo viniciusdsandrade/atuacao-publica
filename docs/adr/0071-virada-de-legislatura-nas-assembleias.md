@@ -61,3 +61,9 @@ O ADR-0059 já guarda, para 17 casas, a data em que cada parlamentar apareceu pe
 - **Atualizar os 26 adaptadores antes da posse**: descartada como única medida. A legislatura nova ainda não existe nas fontes, e o número e o identificador dela em cada sistema não foram validados.
 - **Esconder os perfis estaduais depois da posse**: descartada. A trava do ADR-0006 impede perfil que some, e o histórico da legislatura encerrada continua válido.
 - **Tirar a data do mandato da trava e usar só a listagem**: descartada. É o comportamento atual, que produz os dois erros.
+
+## Atualização em 2026-12-03: a espera da posse nas casas em SAPL
+
+- O ensaio com `normalize` e `publish` na mesma data simulada mostrou que a espera da posse não valia nas casas em SAPL. Os ensaios anteriores rodavam só o `publish`.
+- Os oito adaptadores comparavam o fim do mandato com a data do dia. Em 2027-01-01, os 30 deputados do Piauí e os 24 de Roraima sairiam de exercício na normalização, antes da posse dos sucessores (2027-02-01 e 2027-01-05).
+- Agora, na normalização, o mandato que vai até o fim da legislatura na fonte segue em exercício. Quem decide a saída é o `publish`, pela decisão 1.

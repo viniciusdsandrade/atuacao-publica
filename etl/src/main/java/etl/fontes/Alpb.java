@@ -152,6 +152,7 @@ public final class Alpb implements Fonte {
 
         JsonNode mandatosRoot = Json.ler(Coleta.caminho(ctx, arqMandatos));
         List<MandatoInfo> mandatos = parseMandatos(mandatosRoot);
+        LocalDate referencia = SaplMandato.referencia(ctx.hoje(), mandatos.stream().map(MandatoInfo::fim).toList());
 
         // Agrupa mandatos por parlamentar
         Map<Integer, List<MandatoInfo>> mandatosPorParlamentar = new LinkedHashMap<>();
@@ -207,7 +208,7 @@ public final class Alpb implements Fonte {
             List<LinkOficial> links = List.of(new LinkOficial("Ficha no SAPL", urlFicha, provParl));
 
             // Verifica se está em exercício
-            boolean emExercicio = ativo && listaMandatos.stream().anyMatch(m -> m.fim() == null || !m.fim().isBefore(ctx.hoje()));
+            boolean emExercicio = ativo && listaMandatos.stream().anyMatch(m -> m.fim() == null || !m.fim().isBefore(referencia));
             String situacao = emExercicio ? "Em exercício" : "Fora de exercício";
 
             Pessoa pessoa = new Pessoa("alpb", idStr, nomeParlamentar, "deputado_estadual", "estadual", UF, UF,
