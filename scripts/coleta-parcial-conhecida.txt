@@ -1,0 +1,4 @@
+# Grupos de arquivos que a fonte não entrega, já conferidos. O alerta de coleta parcial não abre issue para eles (ADR-0107).
+# Um por linha: fonte, grupo, máximo de arquivos e motivo. Acima do máximo, o alerta volta a valer.
+alrn reunioes 250 A presença das sessões de 2023 e de parte das de 2024 responde HTTP 500 (ADR-0084). Conferido em 2026-12-03.
+alrn votacoes 990 O detalhe da votação de parte das reuniões de 2024 responde HTTP 500. Conferido em 2026-12-03.

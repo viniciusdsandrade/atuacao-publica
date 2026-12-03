@@ -552,7 +552,7 @@ jobs:
             echo "|---|---|---|"
             jq -r '.fontes[] | "| \(.fonte) | \(.status) | \(.ultima_coleta_ok // "-") |"' data/publicado/_meta/execucao.json
           } >> "$GITHUB_STEP_SUMMARY"
-      - name: alerta de fonte sem coleta válida
+      - name: alerta de fonte sem coleta válida ou parcial
         # A falha de uma fonte não derruba o job; sem este passo, ela só apareceria no resumo da execução.
         # O alerta não segura o site: se a API do GitHub não responder, o passo falha sem derrubar o job, e o deploy segue.
         if: always()
@@ -561,6 +561,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           ALERTA_DIAS: '3'
+          ALERTA_PARCIAL_DIAS: '10'
         run: scripts/alerta-coleta.sh
       - name: site com os dados publicados
         working-directory: web
