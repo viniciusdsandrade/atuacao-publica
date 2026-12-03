@@ -807,6 +807,26 @@ Não validado: se o portal responde ao runner do GitHub, fora do país. Em 2026-
 - Campos descartados na coleta: as linhas de decreto de pessoal, com nome e às vezes RG de servidor. O cache guarda só os decretos que entram.
 - O portal não tem `robots.txt` (404).
 
+## Governo do Estado de Sergipe (Executivo Estadual)
+
+Poder Executivo do Estado de Sergipe (ADR-0109).
+Validação em 2026-12-03, com um cliente genérico e com o cliente do projeto, numa rede no Brasil.
+A API não aceita conexão de parte das redes de fora do país: em 2026-12-03, as sondas do Globalping na Microsoft, nos EUA, e na Hetzner, na Alemanha, não conectaram, e a da AWS, nos EUA, recebeu 200. A fonte vem da semente da coleta local (ADR-0034).
+
+| id | Fonte | Nível | Formato | Autenticação | Status | Validado em |
+|---|---|---|---|---|---|---|
+| `se-legison` | LegisOn, portal da legislação do Estado de Sergipe | T0 | JSON | nenhuma | validado com limitação | 2026-12-03 |
+
+### `se-legison`: decretos do Governador
+
+- Portal: `https://legislacao.se.gov.br/`, uma aplicação em JavaScript. A página do ato é `decreto-numerado/{número}`.
+- API do portal: `https://api.legislacao.se.gov.br/api/v1/public/acts?TypeAct=4&Year={AAAA}&Order=asc&Page={n}&Quantity=50`. O tipo 4 é "Decreto Numerado". A API devolve no máximo 50 por página, e o total vai no cabeçalho `x-pagination`.
+- Cada item: `id`, `number`, `actType`, `actDate`, `publicationDate` e `summary`.
+- Em 2026-12-03: 1.616 decretos numerados de 2022 a 2026 (232, 317, 372, 413 e 282 por ano). A numeração recomeçou em 2022. Um número tem letra ("400-A").
+- Página além do fim e ano sem decreto respondem 200, com a lista vazia. Ano futuro responde 400.
+- O arquivo do ato, em PDF, está em `/api/v1/public/act/details?Number={número}&ActTypeId=4`. O ETL não o lê. Serviu para conferir quem assina, numa amostra.
+- A API é a do portal, sem documentação pública. O portal e a API não têm `robots.txt`.
+
 ## Governo do Estado da Bahia (Executivo Estadual)
 
 Poder Executivo do Estado da Bahia (ADR-0083).

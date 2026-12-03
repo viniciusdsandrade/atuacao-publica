@@ -1008,6 +1008,21 @@
   status: validado com limitação
   validado_em: 2026-12-03
 
+- id: se-legison
+  nome: LegisOn, portal da legislação do Estado de Sergipe
+  orgao: Governo do Estado de Sergipe
+  esfera: estadual
+  ente: SE
+  categoria: dados
+  nivel_confianca: T0
+  url_base: https://legislacao.se.gov.br/
+  formato: JSON
+  autenticacao: nenhuma
+  licenca: null
+  limitacoes: "API do portal, sem documentação pública, 50 por página. Não aceita conexão de parte das redes de fora do país. O ETL deixa de fora os decretos de pessoal, pela ementa."
+  status: validado com limitação
+  validado_em: 2026-12-03
+
 - id: df-sinj
   nome: Sistema Integrado de Normas Jurídicas do Distrito Federal (SINJ-DF)
   orgao: Governo do Distrito Federal
