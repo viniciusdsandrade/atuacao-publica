@@ -1146,7 +1146,8 @@ Verificação em 2026-12-03:
 - Os cinco meses que mudaram foram comparados com a cópia antiga: três lançamentos novos, um valor corrigido e nenhum outro campo diferente.
 - O servidor parou de aceitar conexão minutos depois, para todas as redes testadas, e voltou em cinco minutos. A segunda execução saiu parcial, e o bloco de despesas saiu igual. A terceira, com o servidor de volta, pediu 67 páginas em 2 min e saiu `ok`.
 - ETL com 556 testes verdes, cinco deles novos. Cada um dos 14 defeitos plantados nas regras novas derruba algum teste.
-- Não validado: a primeira execução no runner.
+- Primeira execução no runner (47119460274): `fetch alerj` em 14 min, 424 arquivos baixados e nenhuma tentativa com falha. Na fonte, 302 páginas de meses e 73 de lançamentos.
+- No site, na publicação de 2026-12-03, às 14:11 UTC: `alerj` com status `ok`, sem parciais, e 31.800 lançamentos em 70 perfis, R$ 67.551.195,06. O `publish` saiu com 3.041 perfis e sem queda.
 
 ### `robots.txt` (ADR-0113)
 
