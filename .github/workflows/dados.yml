@@ -339,6 +339,8 @@ jobs:
         # Assembleia Legislativa do Estado do Rio de Janeiro: deputados, perfis biográficos, verba de gabinete e proposições.
         # O servidor do processo legislativo e o do DOCIGP têm dois endereços cada, e um não aceita conexão: a coleta prefere
         # o que responde (ADR-0092). A tramitação das proposições são 133 consultas, renovadas uma vez por semana.
+        # A verba de gabinete pede de 43 a 69 páginas por dia, a cada 2 s. A primeira execução no formato novo do DOCIGP pede
+        # cerca de 400 (ADR-0112).
         if: env.FONTE == 'todas' || env.FONTE == 'alerj'
         continue-on-error: true
         timeout-minutes: 35
