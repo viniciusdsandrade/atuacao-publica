@@ -94,14 +94,14 @@ public final class Cmsp implements Fonte {
         }
         List<HistoricoDeputados.Entrada> entradas = HistoricoDeputados.mesclar(
                 ctx, coleta, nome(), emExercicio(ctx), provVereadores(ctx), Cmsp::paraSnapshot);
+        // As listas de quem saiu também renovam: o projeto segue tramitando sem o autor no cargo (ADR-0114).
         for (HistoricoDeputados.Entrada ent : entradas) {
-            Politica pol = ent.emExercicio() ? Politica.SEMANAL : Politica.SE_AUSENTE;
             coleta.obterOpcional(URL_LEIS + "?Codigo=" + ent.id(), arquivoDeAutoria(ent.id(), "leis"), "application/json",
-                    pol);
+                    Politica.SEMANAL);
             coleta.obterOpcional(URL_VETADOS + "?Codigo=" + ent.id(), arquivoDeAutoria(ent.id(), "vetados"),
-                    "application/json", pol);
+                    "application/json", Politica.SEMANAL);
             coleta.obterOpcional(URL_TRAMITACAO + "?Codigo=" + ent.id(), arquivoDeAutoria(ent.id(), "tramitacao"),
-                    "application/json", pol);
+                    "application/json", Politica.SEMANAL);
         }
     }
 
