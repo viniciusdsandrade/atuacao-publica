@@ -11,7 +11,7 @@ on:
       fonte:
         description: Fonte a coletar. As demais seguem do cache de dados brutos.
         type: choice
-        options: [todas, camara, senado, tse, executivo, sapl, tcesp, cgu, agenda, contrib, alesp, executivosp, executivomg, executivogo, executivoes, executivors, executivoba, executivope, executivosc, executivoms, executivodf, executivoac, almg, alep, alba, alerj, alrs, alece, alesc, alego, ales, alepa, alepe, cldf, almt, alems, alpb, aleam, aleal, alero, alepi, alrn, aleto, alese, alema, aleac, alerr, alap, cmsp, caraguatatuba, paulinia]
+        options: [todas, camara, senado, tse, executivo, sapl, tcesp, cgu, agenda, contrib, alesp, executivosp, executivomg, executivogo, executivoes, executivors, executivoba, executivope, executivosc, executivoms, executivodf, executivoac, executivopr, executivose, executivorn, almg, alep, alba, alerj, alrs, alece, alesc, alego, ales, alepa, alepe, cldf, almt, alems, alpb, aleam, aleal, alero, alepi, alrn, aleto, alese, alema, aleac, alerr, alap, cmsp, caraguatatuba, paulinia]
         default: todas
 
 permissions:
@@ -87,7 +87,7 @@ jobs:
           CACHE_CHAVE: ${{ secrets.CACHE_CHAVE }}
           CACHE_ABERTO: ${{ steps.cache-aberto.outputs.cache-matched-key }}
         run: scripts/cache-conferir.sh
-      - name: semente da coleta local para ALMG, ALRS, ALES, ALEPE, CLDF, ALBA, ALEMA, ALERR, ALAP, ALESE, ALEGO, Câmara de Caraguatatuba e decretos de MG e PE
+      - name: semente da coleta local para ALMG, ALRS, ALES, ALEPE, CLDF, ALBA, ALEMA, ALERR, ALAP, ALESE, ALEGO, Câmara de Caraguatatuba e decretos de MG, PE, SE e RN
         # Essas casas recusam conexão ou respondem 403 de fora do Brasil.
         # O mantenedor coleta na rede dele e envia o cache cifrado (ADR-0034). Sem o segredo, o passo não faz nada.
         # As casas restauradas pulam a coleta abaixo.
@@ -176,7 +176,8 @@ jobs:
           ETL_ORCAMENTO_MINUTOS: '35'
         run: java -Xmx2g -jar etl/target/etl.jar fetch agenda
       - name: fetch alesp
-        # Assembleia Legislativa do Estado de São Paulo: deputados, despesas de gabinete e comissões.
+        # Assembleia Legislativa do Estado de São Paulo: deputados, despesas, comissões, proposições, votações e presença. A
+        # primeira carga da presença em plenário (ADR-0111) passa de uma execução: 6 mil listas.
         if: env.FONTE == 'todas' || env.FONTE == 'alesp'
         continue-on-error: true
         timeout-minutes: 30
@@ -281,6 +282,33 @@ jobs:
         env:
           ETL_ORCAMENTO_MINUTOS: '7'
         run: java -Xmx2g -jar etl/target/etl.jar fetch executivoac
+      - name: fetch executivopr
+        # Poder Executivo do Estado do Paraná: decretos no Sistema Estadual de Legislação, uma lista por ano fechado e por
+        # mês do ano aberto (ADR-0108). O portal bloqueia quem faz muitas consultas seguidas: 15 s entre elas.
+        if: env.FONTE == 'todas' || env.FONTE == 'executivopr'
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          ETL_ORCAMENTO_MINUTOS: '15'
+        run: java -Xmx2g -jar etl/target/etl.jar fetch executivopr
+      - name: fetch executivose
+        # Poder Executivo do Estado de Sergipe: decretos numerados no LegisOn (ADR-0109). A API recusa conexão de parte das
+        # redes de fora do país: a semente da coleta local traz o cache (ADR-0034).
+        if: (env.FONTE == 'todas' || env.FONTE == 'executivose') && !contains(env.SEMENTE, ' executivose ')
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          ETL_ORCAMENTO_MINUTOS: '5'
+        run: java -Xmx2g -jar etl/target/etl.jar fetch executivose
+      - name: fetch executivorn
+        # Poder Executivo do Estado do Rio Grande do Norte: decretos normativos no acervo do Gabinete Civil (ADR-0110). O
+        # acervo não aceita conexão de fora do país: a semente da coleta local traz o cache (ADR-0034).
+        if: (env.FONTE == 'todas' || env.FONTE == 'executivorn') && !contains(env.SEMENTE, ' executivorn ')
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          ETL_ORCAMENTO_MINUTOS: '5'
+        run: java -Xmx2g -jar etl/target/etl.jar fetch executivorn
       - name: fetch almg
         # Assembleia Legislativa do Estado de Minas Gerais: deputados, comissões e verbas indenizatórias.
         if: (env.FONTE == 'todas' || env.FONTE == 'almg') && !contains(env.SEMENTE, ' almg ')

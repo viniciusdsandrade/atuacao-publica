@@ -79,6 +79,12 @@ O cache bruto dessas casas tem CPF de fornecedor (verbas da ALMG) e telefone e e
 - `executivomg` entrou na lista do envio em 2026-11-21. A primeira semente com ela saiu em 2026-11-23, às 13:52 UTC, com 24 itens: a máquina estava desligada em 2026-11-22.
 - `executivope` entra agora (ADR-0091): o script de envio coleta as treze fontes, o de restauração aceita o cache e o cursor de `executivope`, e o passo no CI só roda sem a semente.
 
+## Atualização em 2026-12-03: decretos de Sergipe e do Rio Grande do Norte
+
+- A API do LegisOn (`executivose`, ADR-0109) e o acervo do Gabinete Civil (`executivorn`, ADR-0110) não aceitam conexão de redes de fora do país.
+- O script de envio coleta dezesseis fontes, o de restauração aceita o cache e o cursor das duas, e os passos no CI só rodam sem a semente.
+- As duas não derrubam o envio: consulta sem resposta deixa a fonte parcial, e a coleta segue.
+
 ## Alternativas consideradas
 
 - Release sem cifra: descartada. O repositório é público, e o cache tem CPF e contatos de gabinete.

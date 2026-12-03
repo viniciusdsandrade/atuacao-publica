@@ -35,7 +35,7 @@ fi
 
 # Só entram caminhos esperados: cache bruto e cursores das casas da semente.
 # A lista é lida até o fim: com grep -q, o tar morreria no cano fechado, e o pipefail esconderia o caminho inesperado.
-inesperados=$(tar -tzf "$pasta/semente.tar.gz" | grep -vcE '^(raw/(almg|alrs|ales|alepe|cldf|alba|alema|alerr|alap|alese|alego|caraguatatuba|executivomg|executivope)(/.*)?|publicado/_meta/(almg|alrs|ales|alepe|cldf|alba|alema|alerr|alap|alese|alego|caraguatatuba|executivomg|executivope)\.json)$' || true)
+inesperados=$(tar -tzf "$pasta/semente.tar.gz" | grep -vcE '^(raw/(almg|alrs|ales|alepe|cldf|alba|alema|alerr|alap|alese|alego|caraguatatuba|executivomg|executivope|executivose|executivorn)(/.*)?|publicado/_meta/(almg|alrs|ales|alepe|cldf|alba|alema|alerr|alap|alese|alego|caraguatatuba|executivomg|executivope|executivose|executivorn)\.json)$' || true)
 if [[ "$inesperados" != 0 ]]; then
   echo "semente: o pacote traz caminho inesperado; nada restaurado"
   exit 1
