@@ -10,10 +10,12 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -52,6 +54,7 @@ public final class Ales implements Fonte {
     static final String URL_TABELA_DE_COTAS = "https://www.al.es.gov.br/Transparencia/Api/CotasParlamentaresNovoTable/";
     static final int PRIMEIRO_ANO_COTAS = 2022;
     private static final String SEM_DESPESA = "Nenhuma despesa encontrada";
+    private static final String OCUPANTES = "cotas/ocupantes.json";
     private static final Pattern OPCAO_DE_GABINETE = Pattern.compile("<option[^>]*value=\"([0-9]+)\"[^>]*>([^<]*)");
     private static final Pattern PRODUTO_DA_COTA = Pattern.compile(
             "Produto:\\s*(.+?)\\s+Quantidade:\\s*(.+?)\\s+Valor Solicitado:\\s*(.+?)(?=\\s+Produto:|\\s+Total:|$)");
@@ -165,15 +168,16 @@ public final class Ales implements Fonte {
     public void fetch(Contexto ctx, Coleta coleta) throws Exception {
         System.out.println("ales: coleta iniciada");
         HistoricoDeputados.registrar(ctx, nome(), extrairDeputados(ctx), provDeputados(ctx), Ales::paraSnapshot);
-        coleta.obter(URL_DEPUTADOS, "deputados.html", "text/html", Politica.SEMANAL);
+        // Todo dia: quem sai do cargo some da listagem e do seletor das cotas, e a coleta precisa saber logo (ADR-0114).
+        coleta.obter(URL_DEPUTADOS, "deputados.html", "text/html", Politica.SEMPRE);
 
         List<HistoricoDeputados.Entrada> entradas = HistoricoDeputados.mesclar(
                 ctx, coleta, nome(), extrairDeputados(ctx), provDeputados(ctx), Ales::paraSnapshot);
         for (HistoricoDeputados.Entrada e : entradas) {
             String slug = e.extra() != null ? e.extra() : e.id();
             String urlPerfil = SITE + "/Deputado/" + slug;
-            coleta.obterOuVazio(urlPerfil, "perfis/" + e.id() + ".html", "text/html",
-                    e.emExercicio() ? Politica.SEMANAL : Politica.SE_AUSENTE);
+            coleta.obterOuVazioSemPerder(urlPerfil, "perfis/" + e.id() + ".html", "text/html",
+                    e.emExercicio() ? Politica.SEMANAL : Politica.SE_AUSENTE, Ales::semNomeCivil);
         }
 
         coleta.obterOuVazio(URL_COMISSOES, "comissoes.html", "text/html", Politica.SEMANAL);
@@ -195,15 +199,33 @@ public final class Ales implements Fonte {
             }
         }
 
-        // Cotas parlamentares: uma página por gabinete e mês, com os gabinetes do seletor da página de cotas.
-        Coleta.Arquivo paginaDeCotas = coleta.obterOpcional(URL_COTAS, "cotas/pagina.html", "text/html", Politica.SEMANAL);
+        // Cotas parlamentares: uma página por gabinete e mês. O seletor da página de cotas só traz o gabinete de quem está no
+        // cargo. O de quem saiu vem da lista acumulada, e dele renovam os meses já coletados (ADR-0114).
+        Coleta.Arquivo paginaDeCotas = coleta.obterOpcional(URL_COTAS, "cotas/pagina.html", "text/html", Politica.SEMPRE);
         if (paginaDeCotas != null && Files.exists(Coleta.caminho(ctx, paginaDeCotas))) {
-            List<String> ids = new ArrayList<>();
-            gabinetesDaPagina(Texto.lerArquivo(Coleta.caminho(ctx, paginaDeCotas))).forEach(g -> ids.add(g.id()));
-            for (String falha : Camara.paraCadaDeputado(ids, gabinete -> coletarCotas(ctx, coleta, gabinete))) {
+            Set<String> doSeletor = new LinkedHashSet<>();
+            gabinetesDaPagina(Texto.lerArquivo(Coleta.caminho(ctx, paginaDeCotas))).forEach(g -> doSeletor.add(g.id()));
+            Set<String> gabinetes = new LinkedHashSet<>(doSeletor);
+            gabinetes.addAll(ocupantes(ctx).keySet());
+            for (String falha : Camara.paraCadaDeputado(new ArrayList<>(gabinetes),
+                    gabinete -> coletarCotas(ctx, coleta, gabinete, doSeletor.contains(gabinete)))) {
                 coleta.falhaParcial("cotas", falha);
             }
+            registrarOcupantes(ctx, doSeletor, deputados(entradas));
         }
+    }
+
+    /** O endereço do perfil de quem saiu do cargo responde 200 com outra página, sem partido, foto nem nome civil. */
+    static boolean semNomeCivil(Path perfil) throws java.io.IOException {
+        return !NOME_CIVIL_PATTERN.matcher(Texto.lerArquivo(perfil)).find();
+    }
+
+    private static List<DeputadoBruto> deputados(List<HistoricoDeputados.Entrada> entradas) {
+        List<DeputadoBruto> deputados = new ArrayList<>(entradas.size());
+        for (HistoricoDeputados.Entrada e : entradas) {
+            deputados.add(new DeputadoBruto(e.id(), e.nome(), e.extra() != null ? e.extra() : e.id()));
+        }
+        return deputados;
     }
 
     /** Gabinete da lista de cotas: o id do setor não é o id do deputado. */
@@ -248,13 +270,16 @@ public final class Ales implements Fonte {
      * Cota de um gabinete num mês: uma página por gabinete e mês. A página responde "Nenhuma despesa encontrada" para o
      * mês sem registro, e esse texto também pode vir por engano, por isso o ETL confirma antes de aceitar.
      */
-    private static void coletarCotas(Contexto ctx, Coleta coleta, String gabinete) throws Exception {
+    private static void coletarCotas(Contexto ctx, Coleta coleta, String gabinete, boolean noSeletor) throws Exception {
         for (int ano = PRIMEIRO_ANO_COTAS; ano <= ctx.hoje().getYear(); ano++) {
             Politica politica = Politica.porAnoSemanal(ano, ctx.hoje());
             int ultimoMes = ano == ctx.hoje().getYear() ? ctx.hoje().getMonthValue() : 12;
             for (int mes = 1; mes <= ultimoMes; mes++) {
                 String url = urlDaCota(gabinete, ano, mes);
                 String caminho = arquivoDaCota(gabinete, ano, mes);
+                if (!noSeletor && Coleta.metadados(ctx, "ales", caminho) == null) {
+                    continue;
+                }
                 Coleta.Arquivo primeira = coleta.obterOpcional(url, caminho, "text/html", politica);
                 Confirmacao.confirmandoVazio(nova -> coleta.obterOpcional(url, caminho, "text/html", nova), politica,
                         arq -> semDespesa(ctx, arq), primeira, Confirmacao.TENTATIVAS, Confirmacao.PAUSA);
@@ -331,55 +356,123 @@ public final class Ales implements Fonte {
         return unicos;
     }
 
+    /** Último ocupante conhecido de um gabinete: o nome civil da página de cotas e o deputado com esse nome no perfil. */
+    record Ocupante(String nomeCivil, String deputado) {
+    }
+
+    /** Estrutura em disco de {@link #OCUPANTES}, por id do gabinete. */
+    record Ocupantes(Map<String, Ocupante> gabinetes) {
+    }
+
+    private static Map<String, Ocupante> ocupantes(Contexto ctx) {
+        Path arquivo = ctx.raw().resolve("ales").resolve(OCUPANTES);
+        return Files.exists(arquivo) ? new TreeMap<>(Json.ler(arquivo, Ocupantes.class).gabinetes()) : new TreeMap<>();
+    }
+
     /**
-     * Cotas de cada deputado, pelas páginas em cache. O gabinete liga ao deputado pelo nome civil que a própria página
-     * traz, igual ao do perfil, e não pelo nome do gabinete. Um gabinete que muda de ocupante fica certo mês a mês.
+     * Guarda quem ocupa cada gabinete do seletor. Depois que a pessoa sai, a página de cotas dela vem sem o nome civil, e o
+     * perfil sai do ar: sem esta lista, as despesas já coletadas ficariam sem dono.
+     */
+    private void registrarOcupantes(Contexto ctx, Set<String> doSeletor, List<DeputadoBruto> deputados) {
+        Map<String, Ocupante> ocupantes = ocupantes(ctx);
+        Map<String, String> idPorNomeCivil = idPorNomeCivil(ctx, deputados);
+        for (String gabinete : doSeletor) {
+            String nomeCivil = nomeCivilNasCotas(ctx, gabinete);
+            String deputado = nomeCivil == null ? null : idPorNomeCivil.get(Texto.normalizarNome(nomeCivil));
+            if (deputado != null) {
+                ocupantes.put(gabinete, new Ocupante(nomeCivil, deputado));
+            }
+        }
+        Json.gravar(ctx.raw().resolve("ales").resolve(OCUPANTES), new Ocupantes(ocupantes), true);
+    }
+
+    /** Nome civil na página mais recente do gabinete que o traz. */
+    private String nomeCivilNasCotas(Contexto ctx, String gabinete) {
+        for (int ano = ctx.hoje().getYear(); ano >= PRIMEIRO_ANO_COTAS; ano--) {
+            for (int mes = 12; mes >= 1; mes--) {
+                CotaDoMes cota = cotaEmCache(ctx, Coleta.metadados(ctx, nome(), arquivoDaCota(gabinete, ano, mes)));
+                if (cota != null && cota.nomeCivil() != null) {
+                    return cota.nomeCivil();
+                }
+            }
+        }
+        return null;
+    }
+
+    private static CotaDoMes cotaEmCache(Contexto ctx, Coleta.Arquivo arq) {
+        if (arq == null || arq.bytes() == 0 || !Files.exists(Coleta.caminho(ctx, arq))) {
+            return null;
+        }
+        try {
+            return cotaDoMes(Texto.lerArquivo(Coleta.caminho(ctx, arq)));
+        } catch (java.io.IOException e) {
+            System.err.println("ales: erro ao ler " + arq.caminho() + ": " + e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Deputado de uma página de cotas. Ela traz o nome civil de quem ocupa o gabinete hoje, e nenhum nome depois que a pessoa
+     * sai: aí vale o último ocupante conhecido. A página com o nome de outra pessoa não fica com ele.
+     */
+    static String deputadoDaCota(String nomeCivil, Ocupante ultimo, Map<String, String> idPorNomeCivil) {
+        String chave = nomeCivil == null ? null : Texto.normalizarNome(nomeCivil);
+        String deputado = chave == null ? null : idPorNomeCivil.get(chave);
+        if (deputado != null || ultimo == null) {
+            return deputado;
+        }
+        return chave == null || chave.equals(Texto.normalizarNome(ultimo.nomeCivil())) ? ultimo.deputado() : null;
+    }
+
+    private List<Gabinete> gabinetesDoSeletor(Contexto ctx) {
+        Coleta.Arquivo pagina = Coleta.metadados(ctx, nome(), "cotas/pagina.html");
+        if (pagina == null || !Files.exists(Coleta.caminho(ctx, pagina))) {
+            return List.of();
+        }
+        try {
+            return gabinetesDaPagina(Texto.lerArquivo(Coleta.caminho(ctx, pagina)));
+        } catch (java.io.IOException e) {
+            System.err.println("ales: erro ao ler " + pagina.caminho() + ": " + e.getMessage());
+            return List.of();
+        }
+    }
+
+    /**
+     * Cotas de cada deputado, pelas páginas em cache dos gabinetes do seletor e dos que já estiveram nele. O gabinete liga ao
+     * deputado pelo nome civil que a própria página traz, igual ao do perfil, e não pelo nome do gabinete.
      */
     private Map<String, List<Despesa>> cotasPorDeputado(Contexto ctx, List<DeputadoBruto> deputados) {
         Map<String, List<Despesa>> porDeputado = new HashMap<>();
-        Coleta.Arquivo pagina = Coleta.metadados(ctx, nome(), "cotas/pagina.html");
-        if (pagina == null || !Files.exists(Coleta.caminho(ctx, pagina))) {
-            return porDeputado;
-        }
-        List<Gabinete> gabinetes;
-        try {
-            gabinetes = gabinetesDaPagina(Texto.lerArquivo(Coleta.caminho(ctx, pagina)));
-        } catch (java.io.IOException e) {
-            return porDeputado;
-        }
+        Map<String, Ocupante> ocupantes = ocupantes(ctx);
+        Set<String> gabinetes = new LinkedHashSet<>();
+        gabinetesDoSeletor(ctx).forEach(g -> gabinetes.add(g.id()));
+        gabinetes.addAll(ocupantes.keySet());
         Map<String, String> idPorNomeCivil = idPorNomeCivil(ctx, deputados);
         int lancamentos = 0;
         int semDeputado = 0;
         int totaisDiferentes = 0;
-        for (Gabinete g : gabinetes) {
+        for (String gabinete : gabinetes) {
             for (int ano = PRIMEIRO_ANO_COTAS; ano <= ctx.hoje().getYear(); ano++) {
                 for (int mes = 1; mes <= 12; mes++) {
-                    Coleta.Arquivo arq = Coleta.metadados(ctx, nome(), arquivoDaCota(g.id(), ano, mes));
-                    if (arq == null || arq.bytes() == 0 || !Files.exists(Coleta.caminho(ctx, arq))) {
+                    Coleta.Arquivo arq = Coleta.metadados(ctx, nome(), arquivoDaCota(gabinete, ano, mes));
+                    CotaDoMes cota = cotaEmCache(ctx, arq);
+                    if (cota == null || cota.produtos().isEmpty()) {
                         continue;
                     }
-                    try {
-                        CotaDoMes cota = cotaDoMes(Texto.lerArquivo(Coleta.caminho(ctx, arq)));
-                        if (cota.nomeCivil() == null || cota.produtos().isEmpty()) {
-                            continue;
-                        }
-                        String deputado = idPorNomeCivil.get(Texto.normalizarNome(cota.nomeCivil()));
-                        if (deputado == null) {
-                            semDeputado++;
-                            continue;
-                        }
-                        BigDecimal soma = BigDecimal.ZERO;
-                        for (ProdutoDaCota produto : cota.produtos()) {
-                            soma = soma.add(produto.valor());
-                            porDeputado.computeIfAbsent(deputado, k -> new ArrayList<>()).add(new Despesa(null, ano, mes,
-                                    produto.produto(), null, null, produto.valor(), null, null, Prov.de(FONTE_COTAS, arq.url(), arq)));
-                            lancamentos++;
-                        }
-                        if (cota.totalDeclarado() != null && soma.compareTo(cota.totalDeclarado()) != 0) {
-                            totaisDiferentes++;
-                        }
-                    } catch (java.io.IOException e) {
-                        System.err.println("ales: erro ao ler cota " + g.id() + " " + ano + "-" + mes + ": " + e.getMessage());
+                    String deputado = deputadoDaCota(cota.nomeCivil(), ocupantes.get(gabinete), idPorNomeCivil);
+                    if (deputado == null) {
+                        semDeputado++;
+                        continue;
+                    }
+                    BigDecimal soma = BigDecimal.ZERO;
+                    for (ProdutoDaCota produto : cota.produtos()) {
+                        soma = soma.add(produto.valor());
+                        porDeputado.computeIfAbsent(deputado, k -> new ArrayList<>()).add(new Despesa(null, ano, mes,
+                                produto.produto(), null, null, produto.valor(), null, null, Prov.de(FONTE_COTAS, arq.url(), arq)));
+                        lancamentos++;
+                    }
+                    if (cota.totalDeclarado() != null && soma.compareTo(cota.totalDeclarado()) != 0) {
+                        totaisDiferentes++;
                     }
                 }
             }
@@ -549,10 +642,7 @@ public final class Ales implements Fonte {
             return;
         }
 
-        List<DeputadoBruto> deputados = new ArrayList<>(entradas.size());
-        for (HistoricoDeputados.Entrada e : entradas) {
-            deputados.add(new DeputadoBruto(e.id(), e.nome(), e.extra() != null ? e.extra() : e.id()));
-        }
+        List<DeputadoBruto> deputados = deputados(entradas);
 
         Path pastaBlocos = ctx.normalizado().resolve("ales/blocos");
         try {

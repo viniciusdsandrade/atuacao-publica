@@ -1,22 +1,28 @@
 package etl.fontes;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import etl.Coleta;
 import etl.Contexto;
+import etl.Http;
 import etl.Json;
 import etl.Registros.OrgaoOuFrente;
 import etl.Registros.Proposicao;
@@ -77,6 +83,88 @@ class AlesTest {
         assertEquals(new java.math.BigDecimal("12.50"), cota.produtos().get(2).valor(), "o valor está na coluna da quantidade");
         assertEquals(new java.math.BigDecimal("738.40"), cota.totalDeclarado());
         assertEquals(0, Ales.cotaDoMes("<div>Nenhuma despesa encontrada para os par&#226;metros de busca informados!</div>").produtos().size());
+    }
+
+    @Test
+    void perfilDeQuemSaiuEAPaginaGenericaSemNomeCivil(@TempDir Path tempDir) throws Exception {
+        Path perfil = Files.writeString(tempDir.resolve("perfil.html"), "<label>Nome Civil: </label> <span> Ana Teste</span>");
+        Path generica = Files.writeString(tempDir.resolve("generica.html"), "<title>- Assembleia Espírito Santo</title>");
+
+        assertFalse(Ales.semNomeCivil(perfil));
+        assertTrue(Ales.semNomeCivil(generica));
+    }
+
+    @Test
+    void cotaSemNomeCivilFicaComOUltimoOcupanteDoGabinete() {
+        Ales.Ocupante ultimo = new Ales.Ocupante("Maria Teste da Silva", "41");
+        Map<String, String> perfis = Map.of("JOSE TESTE", "50");
+
+        assertEquals("50", Ales.deputadoDaCota("José Teste", ultimo, perfis), "vale o nome que a página traz");
+        assertEquals("41", Ales.deputadoDaCota(null, ultimo, perfis), "a página de quem saiu vem sem o nome");
+        assertEquals("41", Ales.deputadoDaCota("MARIA TESTE DA SILVA", ultimo, perfis), "o perfil de quem saiu sai do ar");
+        assertNull(Ales.deputadoDaCota("Outra Pessoa", ultimo, perfis), "o gabinete tem outro ocupante, ainda sem perfil");
+        assertNull(Ales.deputadoDaCota(null, null, perfis));
+    }
+
+    /** Dois gabinetes em 2026. Em 2027, o 352 sai do seletor, a página dele perde o nome civil e o perfil vira outra página. */
+    @Test
+    void despesaDeQuemSaiuDoCargoSegueNoPerfil(@TempDir Path tempDir) throws Exception {
+        Path dados = tempDir.resolve("data");
+        Path raw = dados.resolve("raw/ales");
+        Files.createDirectories(raw.resolve("cotas"));
+        Files.createDirectories(raw.resolve("perfis"));
+        pagina(raw, "deputados.html", "<select id=\"ddlistDeputado\"><option value=\"41\">Maria Teste</option>"
+                + "<option value=\"50\">José Teste</option><option value=\"51\">Ana Teste</option></select>");
+        pagina(raw, "perfis/41.html", "<div><label>Nome Civil: </label><span>Maria Teste da Silva</span></div>");
+        pagina(raw, "perfis/50.html", "<div><label>Nome Civil: </label><span>José Teste</span></div>");
+        pagina(raw, "cotas/pagina.html", SELETOR.formatted("<option value=\"352\">Gab. Dep. Maria Teste</option>"));
+        pagina(raw, "cotas/352-2026-05.html", NOME_CIVIL.formatted("Maria Teste da Silva") + TELEFONE);
+        pagina(raw, "cotas/353-2026-05.html", NOME_CIVIL.formatted("José Teste") + TELEFONE);
+        // Cache de antes da lista de ocupantes: vale o seletor.
+        new Ales().normalize(contexto(tempDir, dados, "2026-12-03T07:00:00Z"));
+        assertEquals(1, despesas(dados, "41").size());
+        coletarSemRede(tempDir, dados, "2026-12-04T07:00:00Z");
+
+        pagina(raw, "deputados.html", "<select id=\"ddlistDeputado\"><option value=\"50\">José Teste</option>"
+                + "<option value=\"51\">Ana Teste</option></select>");
+        pagina(raw, "perfis/41.html", "<title>- Assembleia Espírito Santo</title>");
+        pagina(raw, "cotas/pagina.html", SELETOR.formatted(""));
+        pagina(raw, "cotas/352-2026-05.html", TELEFONE);
+        coletarSemRede(tempDir, dados, "2027-02-03T07:00:00Z");
+        new Ales().normalize(contexto(tempDir, dados, "2027-02-03T07:00:00Z"));
+
+        assertEquals(1, despesas(dados, "41").size());
+        assertEquals("Telefone", despesas(dados, "41").get(0).get("categoria").stringValue());
+        assertEquals(1, despesas(dados, "50").size());
+    }
+
+    private static JsonNode despesas(Path dados, String deputado) {
+        return Json.ler(dados.resolve("normalizado/ales/blocos/" + deputado + ".json")).get("despesas");
+    }
+
+    private static Contexto contexto(Path raiz, Path dados, String agora) {
+        return new Contexto(raiz, dados, new Http("teste/0", 1), null, Instant.parse(agora), null);
+    }
+
+    private static final String SELETOR = "<select id=\"cboSetor\"><option value=\"0\">Selecione</option>%s"
+            + "<option value=\"353\">Gab. Dep. José Teste</option></select>";
+    private static final String NOME_CIVIL = "<div class=\"deputado\"><label>Nome Civil: </label><span> %s</span></div>";
+    private static final String TELEFONE = "<table><tr><td>Produto:</td><td>Telefone</td></tr><tr><td>Quantidade:</td><td> 2 </td></tr>"
+            + "<tr><td>Valor Solicitado:</td><td> R$ 636,00 </td></tr><tr><td>Total:</td><td> R$ 636,00 </td></tr></table>";
+
+    /** Coleta com o orçamento de tempo esgotado: nada sai para a rede, e tudo vem do cache. */
+    private static void coletarSemRede(Path raiz, Path dados, String agora) throws Exception {
+        Contexto ctx = contexto(raiz, dados, agora);
+        new Ales().fetch(ctx, new Coleta(ctx, "ales", Duration.ZERO));
+    }
+
+    private static void pagina(Path raw, String relativo, String html) throws IOException {
+        Files.writeString(raw.resolve(relativo), html);
+        Matcher cota = Pattern.compile("cotas/(\\d+)-(\\d{4})-(\\d{2})\\.html").matcher(relativo);
+        String url = relativo.equals("deputados.html") ? Ales.URL_DEPUTADOS
+                : cota.matches() ? Ales.urlDaCota(cota.group(1), Integer.parseInt(cota.group(2)), Integer.parseInt(cota.group(3)))
+                : Ales.URL_COTAS;
+        gravarMetadado(raw, relativo, url);
     }
 
     @Test
