@@ -765,9 +765,9 @@ Feito em 2026-11-21. Primeiro governo estadual depois de São Paulo.
 | Pernambuco | `executivope`: decretos do Executivo pela legislação da Alepe (ADR-0089): 9.576 decretos | adaptador concluído; a Alepe recusa o runner, e a fonte passou à semente da coleta local em 2026-11-23 (ADR-0091); no site desde 2026-11-24 |
 | Decretos da BA | Legisla Bahia, com exceção de TLS só no passo da BA, autorizada pelo mantenedor em 2026-11-21 (ADR-0090) | concluída |
 | Santa Catarina | `executivosc`: decretos do Executivo pela pesquisa da legislação da ALESC (ADR-0093): 1.999 decretos | concluída; no site desde 2026-11-24 |
-| Mato Grosso do Sul | `executivoms`: decretos do Executivo pela base de legislação do Governo do Estado (ADR-0095): 1.512 decretos | concluída; resposta ao runner não validada |
-| Distrito Federal | `executivodf`: decretos do Governador pelo SINJ-DF (ADR-0099): 6.906 decretos | concluída; fora do site desde 2026-11-29, com o certificado errado no SINJ-DF |
-| Acre | `executivoac`: decretos normativos pelo LEGIS (ADR-0101): 721 decretos, base parcial | concluída; resposta ao runner não validada |
+| Mato Grosso do Sul | `executivoms`: decretos do Executivo pela base de legislação do Governo do Estado (ADR-0095): 1.512 decretos | concluída; a base responde ao runner desde 2026-11-29 |
+| Distrito Federal | `executivodf`: decretos do Governador pelo SINJ-DF (ADR-0099): 6.906 decretos | concluída; ficou fora do site de 2026-11-29 a 2026-12-02, com o certificado errado no SINJ-DF |
+| Acre | `executivoac`: decretos normativos pelo LEGIS (ADR-0101): 721 decretos, base parcial | concluída; o LEGIS responde ao runner desde 2026-11-29 |
 | Amazonas e Mato Grosso | Decretos do Executivo | não feito: o Legisla.AM tem 38 decretos de 2022 a 2026; a base da ALMT não tem decreto do Executivo, e a do governo de MT pede o desafio do Cloudflare (ADR-0101) |
 | Próximos estados | Os outros 16 governos sem nenhum bloco do Executivo. A sondagem de 2026-11-28 lista os portais que respondem | pendente |
 
