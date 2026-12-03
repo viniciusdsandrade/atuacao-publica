@@ -96,6 +96,8 @@ final class Contribuicoes {
                     if (cargo.equals(perfil.cargo) && (vigente || doPapelPrincipal)) {
                         perfil.situacao = Json.texto(entrada, "situacao");
                         perfil.emExercicio = vigente;
+                        // Encerrado o mandato do papel principal, o mandato assumido depois dele disputa o papel principal (ADR-0103).
+                        perfil.prioridade = vigente ? Perfil.EM_EXERCICIO : Perfil.FORA_DE_EXERCICIO;
                     } else if (!cargo.equals(perfil.cargo) && inicio != null && inicio.compareTo(hoje) <= 0) {
                         // Sucessão com fonte T0: o vice que assumiu o governo tem o cargo assumido como papel principal (ADR-0074).
                         // Encerrado, o mandato assumido disputa o papel principal como fora de exercício, pela data de início.

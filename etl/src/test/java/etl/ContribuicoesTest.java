@@ -54,6 +54,32 @@ class ContribuicoesTest {
         assertEquals("vice_governador", depois.cargo);
     }
 
+    @Test
+    void mandatoAssumidoEJaEncerradoViraOPapelPrincipalDeQuemEraVice(@TempDir Path tmp) throws IOException {
+        Contexto ctx = new Contexto(tmp, tmp.resolve("data"), null, null, Instant.parse("2026-11-21T12:00:00Z"), null);
+        Files.createDirectories(ctx.normalizado().resolve("contrib"));
+        String fimDoVice = SUCESSAO.replace("\"cargo\": \"governador\", \"inicio\": \"2026-04-03\"", "\"cargo\": \"vice_governador\", \"inicio\": \"2023-01-01\"")
+                .replace("\"fim\": \"2027-01-06\"", "\"fim\": \"2026-04-03\"")
+                .replace("Em exercício como governador desde 2026-04-03", "Mandato de vice encerrado em 2026-04-03");
+        String governo = SUCESSAO.replace("\"fim\": \"2027-01-06\"", "\"fim\": \"2026-05-01\"");
+        Files.writeString(ctx.normalizado().resolve("contrib").resolve("registros.json"),
+                fimDoVice.strip().replaceAll("]$", ",") + governo.strip().substring(1));
+        Perfil p = new Perfil();
+        p.id = "tse-1";
+        p.papel("vice_governador", "estadual", "AC", "AC", "AAA", "Mandato vigente (eleito em 2022), até 2027-01-06",
+                Perfil.EM_EXERCICIO, LocalDate.of(2023, 1, 1));
+        p.bloco("mandatos").add(Json.FONTE.readTree("""
+                {"cargo": "vice_governador", "inicio": "2023-01-01", "fim": "2027-01-06", "eleicao": 2022, "contribuidor": "exemplo"}
+                """));
+
+        Contribuicoes.anexar(ctx, null, List.of(p), Map.of(), new ArrayList<>());
+
+        assertEquals("governador", p.cargo);
+        assertFalse(p.emExercicio);
+        assertEquals("Mandato encerrado em 2026-05-01", p.situacao);
+        assertEquals(2, p.bloco("mandatos").size());
+    }
+
     private static Perfil vice(Path tmp, String agora) throws IOException {
         Contexto ctx = new Contexto(tmp, tmp.resolve("data"), null, null, Instant.parse(agora), null);
         Files.createDirectories(ctx.normalizado().resolve("contrib"));
