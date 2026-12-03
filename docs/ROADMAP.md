@@ -933,7 +933,7 @@ Conferência no site em 2026-12-03, na publicação das 04:32 UTC (execução 47
 - Redes: nenhum perfil da CLDF, da ALEPE ou da ALMT aponta para a rede da própria casa. Na publicação anterior, as redes da casa apareciam em todos os perfis dela.
 - Mesa Diretora: 9 cargos em cada Mesa da ALEAC, a de 2026 de 2026-02-03 a 2026-12-31; 17 em cada Mesa da ALPB, de 2023 a 2025.
 - `agenda`, `alep` e `cgu` saem com status `ok`. Saíam `parcial`, por arquivo que a fonte ainda não publicou.
-- A lista da legislatura nova do Senado (ADR-0105) entra na execução seguinte (47030475994).
+- A lista da legislatura nova do Senado (ADR-0105) entrou na execução seguinte (47030475994): o Senado sai com status `ok`.
 
 Limitações:
 
@@ -1056,6 +1056,14 @@ Verificação em 2026-12-03:
 - ETL: 542 testes, dois novos (a data do dado em uso no grupo parcial e a queda no relatório da publicação). Site: 29 testes unitários.
 - `scripts/alerta-coleta.sh` ensaiado com um `gh` de teste e oito cursores fabricados. Abre issue para o grupo com 14 dias e para a listagem suspeita. Não abre para o grupo com 8 dias, para os grupos da lista versionada, para a fonte com falha nem para o cursor antigo, sem o campo. Fecha a issue da fonte que voltou e mantém a da que segue incompleta.
 - Com o máximo da lista menor que o número de arquivos, o alerta volta a valer. A queda já registrada não abre segunda issue.
+
+Conferência no site em 2026-12-03, na publicação das 05:48 UTC (execução 47030475994, 3.041 perfis):
+
+- `execucao.json` traz `parcial_desde` nas fontes parciais e `quedas`, vazio: nenhuma queda de perfis em exercício.
+- Três fontes parciais: ALERJ, com 20 arquivos sem atualização desde 2026-11-25; ALRN, com os dois grupos da lista versionada; e Caraguatatuba, com 44 arquivos.
+- O alerta conferiu as 50 fontes e não abriu issue: a ALERJ está abaixo dos 10 dias, a ALRN está na lista versionada, e o cursor de Caraguatatuba veio da semente de 2026-12-02, sem o campo.
+- A semente de 2026-12-03 já traz o campo: Caraguatatuba está sem atualização desde 2026-11-13. A issue deve abrir na execução que a restaurar.
+- "Estado das coletas" mostra "parte dos dados está sem atualização desde 25/11/2026" na ALERJ.
 
 Limitações:
 
