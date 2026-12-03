@@ -1008,6 +1008,12 @@ Verificação em 2026-12-03:
 - Coleta real da ALECE, com 328 páginas de proposições. No `normalize`, antes e depois: proposições de 5.573 para 6.422, lançamentos da verba de 16.017 para 16.346 e votos de 2.427 para 2.473.
 - Ensaio de publicação com o código anterior e com o novo: 3.021 perfis antes e 3.020 depois. Só um perfil muda de vínculo. O `tse-60002536977` vira alias de `alece-carmelo-bolsonaro`.
 
+No site, em 2026-12-03 (execução 47188634649, com a coleta da ALECE):
+
+- 3.040 perfis, 6.412 proposições, 16.341 lançamentos da verba e 2.473 votos na ALECE, sem data posterior à captura nas mais recentes.
+- `alece-carmelo-bolsonaro` com 156 proposições, 332 lançamentos, 57 votos e as candidaturas de 2022 e 2026. O `tse-60002536977` leva a ele.
+- O governador de São Paulo sem agenda e sem despesas, com 4.507 atos normativos.
+
 Limitação: os nomes com erro de digitação na lista da ALECE seguem sem deputado (ADR-0116).
 
 ## Checklist da virada de legislatura de 2027
