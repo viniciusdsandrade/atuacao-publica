@@ -98,7 +98,7 @@ Estado real de cada fase. Atualizado ao fechar cada fase.
 - ALESC: as despesas dos gabinetes (`alesc-despesas`) cobrem 2023 a 2026 e entram só para os 40 deputados em exercício. Em 2026-11-06, 4.355 de 54.524 linhas não correspondiam a nenhum deles e foram descartadas; a contagem aparece na saída do `normalize`. A fonte não traz CNPJ nem número de documento, e o favorecido vem vazio em cerca de 21% das linhas.
 - ALESC: o favorecido MEI vem como nome e CPF. A sequência de 11 dígitos é removida na normalização (`Guarda.semCpf`), como na Câmara, no Senado, na ALESP e na ALMG.
 - ALEP: a consulta das verbas de ressarcimento por deputado (`api/ressarcimento`) exige reCAPTCHA v3, conforme o script da própria página (2026-11-06). O ETL não contorna CAPTCHA, então essas despesas não são coletadas (`alep-ressarcimento`, bloqueado). Destrava com um pedido pela Lei de Acesso à Informação, que é do mantenedor: o rascunho está em `docs/PEDIDOS_DE_ACESSO.md` desde 2026-11-19.
-- ALERJ: as despesas vêm da API do DOCIGP desde 2026-11-07 (`alerj-docigp`). Três deputados em exercício têm `remote_id` nulo (ids 344, 514 e 515) e entram pelo mapa fixo 344→131, 514→135 e 515→136, com o envelope `data` ou `rows`. No site em 2026-11-09, às 00:32 UTC, 31.062 lançamentos em 70 deputados. A conexão oscila: nesta execução 4 perfis ficaram sem atualização, com cópia anterior. A Azure (eastus) recebeu resposta, e a AWS nos EUA e o Google Cloud e a Oracle em São Paulo não.
+- ALERJ: as despesas vêm da API do DOCIGP desde 2026-11-07 (`alerj-docigp`). Três deputados em exercício têm `remote_id` nulo (ids 344, 514 e 515) e entram pelo mapa fixo 344→131, 514→135 e 515→136, com o envelope `data` ou `rows`. Em 2026-12-02 a API mudou de formato, e o adaptador acompanhou (ADR-0112). No site em 2026-11-09, às 00:32 UTC, 31.062 lançamentos em 70 deputados. A conexão oscila: nesta execução 4 perfis ficaram sem atualização, com cópia anterior. A Azure (eastus) recebeu resposta, e a AWS nos EUA e o Google Cloud e a Oracle em São Paulo não.
 - ALEGO: as votações nominais (`alego-votacoes`) estão no adaptador. Em 2026-11-09 o DNS de `transparencia.al.go.leg.br` resolvia e a conexão TCP na porta 443 expirava sem completar, a partir do runner do GitHub Actions e de sondas no Brasil e no exterior. Os JSON anuais de votações ficaram inalcançáveis. O bloco de votos não entrou no site. As 51.156 despesas saíram da cópia em cache. Em 2026-11-28, a coleta local trouxe 82.400 votos nominais em 42 deputados: chegam ao site pela semente (ADR-0096).
 - CMSP (capital): só vereadores em exercício entram. Os 9 suplentes sem exercício e quem deixou a vereança na legislatura ficam fora. O serviço não tem voto nominal por vereador, e os perfis ficam sem votações e sem foto. As proposições cobrem, desde 2022, só o que está em tramitação, virou lei ou foi vetado: o serviço não informa o autor do projeto encerrado sem virar lei, nem separa autor de coautor.
 - CMSP: 4 dos 55 vereadores ficaram sem vínculo com o TSE porque o nome parlamentar difere do nome de urna (por exemplo, uma palavra só). O vínculo ignora só a pontuação ("Jr.", "Dra."), porque casar por palavras soltas ligaria homônimos parciais e atribuiria candidaturas e bens a outra pessoa.
@@ -108,7 +108,7 @@ Estado real de cada fase. Atualizado ao fechar cada fase.
 - Caraguatatuba: sem votação nominal, sem discurso e sem ato do prefeito com fonte validada. A agenda do prefeito é um calendário do Google, cujo endereço tem e-mail, e fica fora.
 - Caraguatatuba: presença só de 2025 e 2026, e comissões sem registro em 2023 e 2024. A composição atual das comissões vem sem data.
 - Caraguatatuba: o bloco de despesas do vereador traz só diárias, ligadas pelo nome do beneficiário. Em 2025 a fonte deixa o cargo em branco em 47 de 96 registros; neles só vale o nome idêntico ao nome civil. Destino e motivo saem na descrição da despesa desde 2026-11-14; o motivo é texto livre da Câmara e vem em branco em 70 dos 96 registros de 2025.
-- Caraguatatuba: o sistema legislativo da Câmara (`sistema.camaracaragua.sp.gov.br`) não aceitou conexão do runner do GitHub Actions em 2026-11-13 (cinco tentativas, todas com tempo esgotado). A casa vem da coleta local cifrada (ADR-0034), e os dados dos vereadores só atualizam quando a coleta local roda. O portal da Câmara e o portal da transparência não chegaram a ser chamados pelo runner.
+- Caraguatatuba: o sistema legislativo da Câmara (`sistema.camaracaragua.sp.gov.br`) não aceitou conexão do runner do GitHub Actions em 2026-11-13 (cinco tentativas, todas com tempo esgotado). A casa vem da coleta local cifrada (ADR-0034), e os dados dos vereadores só atualizam quando a coleta local roda. O portal da Câmara e o portal da transparência não chegaram a ser chamados pelo runner. Em 2026-12-03, o sistema não aceitava conexão de nenhuma rede testada (seção "Fontes parciais em 2026-12-03").
 - Caraguatatuba: a leitura do sistema legislativo e do portal é de HTML sem contrato. Mudança de marcação quebra a coleta, e o perfil fica com a última cópia válida. A saída do `normalize` conta a matéria anunciada pela pesquisa e não lida.
 - Até 2026-11-13, o recorte da prestação de contas do TSE ficava no cache para sempre nas eleições fechadas, e quem entrava na cobertura depois ficava sem o bloco de financiamento. No site daquele dia, deputados estaduais do AP, de RR e de MT tinham candidaturas e nenhum registro de financiamento. O `fetch tse` passou a refazer o recorte da eleição quando as candidaturas cobertas mudam (ADR-0057). Na publicação de 2026-11-13 das 21:42 UTC, as candidaturas com prestação de contas foram de 63.534 a 77.877, e os perfis com o bloco de financiamento, de 2.077 a 2.457.
 - Cartão "Total no período" das despesas: até 2026-11-13, valor com dez dígitos antes da vírgula quebrava a linha no meio do número, na largura de 1366 px. Corrigido em 2026-11-14: de R$ 100 milhões para cima, o cartão usa letra menor.
@@ -977,7 +977,7 @@ Datas de posse: Presidente e vice em 2027-01-05; governadores e vices em 2027-01
 | ALEAC, ALEAL, ALEAM, ALEPI, ALERO, ALERR, ALETO, ALPB (SAPL) | Constantes `INICIO_LEG`/`FIM_LEG` e o id da legislatura no SAPL (`LEGISLATURA_*`, que não é o número ordinal em ALEAC, ALEAL e ALETO). A composição da Mesa filtra pelo texto da legislatura ("10ª", "20ª" ou os anos de 2023 a 2026) e muda junto | `/api/parlamentares/legislatura/` de cada SAPL |
 | ALBA, ALEP, ALERJ, ALESP, ALMG | Constantes da legislatura nova, ao lado das duas que já existem | listagem de deputados de cada portal |
 | ALERJ, proposições | Base `scpro2327.nsf` é da legislatura 2023-2027: a nova terá outro nome e outras visões | índice do processo legislativo em `alerjln1.alerj.rj.gov.br` |
-| ALERJ, verba de gabinete | `LEGISLATURA_DOCIGP = 2` | `/legislatures` do DOCIGP |
+| ALERJ, verba de gabinete | `AlerjDespesas.LEGISLATURA = 2`. A lista de meses de quem sai do exercício não renova, e a fonte publica o mês até cinco meses depois: sem mudança, os últimos meses de quem não se reelegeu ficam fora | `/legislatures` do DOCIGP |
 | ALMT | `legislatura/21` na URL da Mesa Diretora | página da Mesa Diretora |
 | ALAP, ALECE, ALEGO, ALEMA, ALEMS, ALEPA, ALEPE, ALES, ALESC, ALESE, ALRN, ALRS, CLDF | Constantes da legislatura | listagem de deputados de cada portal |
 | ALEMA, ALRN, ALMT (proposições) | Nenhuma: a pesquisa é por data ou ano; o autor se liga pelo nome do perfil | as mesmas APIs |
@@ -1085,7 +1085,7 @@ Conferência no site em 2026-12-03, na publicação das 05:48 UTC (execução 47
 - Três fontes parciais: ALERJ, com 20 arquivos sem atualização desde 2026-11-25; ALRN, com os dois grupos da lista versionada; e Caraguatatuba, com 44 arquivos.
 - O alerta conferiu as 50 fontes e não abriu issue: a ALERJ está abaixo dos 10 dias, a ALRN está na lista versionada, e o cursor de Caraguatatuba veio da semente de 2026-12-02, sem o campo.
 - A semente de 2026-12-03 já traz o campo: Caraguatatuba está sem atualização desde 2026-11-13. Na execução que a restaurou (47047061179), o alerta abriu a issue #31, "coleta parcial: caraguatatuba".
-- "Estado das coletas" mostra "parte dos dados está sem atualização desde 25/11/2026" na ALERJ.
+- "Estado das coletas" mostra "parte dos dados está sem atualização desde 25/11/2026" na ALERJ. É a data da cópia mais antiga em uso. Os erros começaram em 2026-12-02.
 
 Limitações:
 
@@ -1116,6 +1116,43 @@ Limitações:
 
 - A chave existe só no segredo do repositório. Se o segredo for apagado, o cache cifrado não abre mais, e a coleta para até alguém apagar os caches e recomeçar do zero.
 - Os caches em claro anteriores a 2026-12-03 seguem no repositório até o GitHub os remover, por desuso ou por espaço.
+
+## Fontes parciais em 2026-12-03
+
+Depois do alerta de coleta parcial (ADR-0107), três fontes seguiam parciais. Diagnóstico de cada uma:
+
+| Fonte | Causa | Encaminhamento |
+|---|---|---|
+| ALERJ, verba de gabinete | O DOCIGP mudou a API: recusa `Accept: application/json` e tirou os lançamentos da lista de meses | corrigido no código (ADR-0112) |
+| ALRN, presença e votações | HTTP 500 em sessões antigas, com qualquer `Accept`: defeito da fonte | segue em `scripts/coleta-parcial-conhecida.txt` |
+| Caraguatatuba, sistema legislativo | O servidor da Câmara não aceita conexão | issue #31 aberta, à espera da fonte |
+
+- Caraguatatuba: `sistema.camaracaragua.sp.gov.br` não aceitou conexão de oito sondas do Globalping (seis no Brasil e duas nos EUA) nem da rede do mantenedor. O portal da Câmara embute o sistema por um proxy, que recebe HTTP 500 depois de 30 s. A última resposta foi em 2026-11-14, às 00:32 UTC.
+- Caraguatatuba: não foi achado aviso oficial sobre a queda nem outra fonte com as matérias. A fonte não entra na lista de conhecidas: ela pode voltar, e a issue fecha sozinha.
+- Caraguatatuba: o portal anuncia para 2026-12-03 a eleição da Mesa de 2027 e 2028. Ela viria pelo sistema parado. O portal tem a página `/vereadores/mesa-diretora`, não avaliada como fonte.
+
+### Formato novo do DOCIGP (ADR-0112)
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Código | Verba de gabinete em classe própria, `AlerjDespesas`, com o mesmo resultado nos 70 perfis | concluída |
+| Coleta | Lista de meses e lançamentos só do mês que mudou, a partir da cópia antiga | concluída no código |
+| Proteção | Página fora do formato, vazia ou sem um campo não troca a cópia. Lista incompleta não tira mês | concluída |
+
+Verificação em 2026-12-03:
+
+- Ensaio pelo ETL sobre a cópia de 2026-11-23: 390 páginas do DOCIGP em 7 min, sem falha, e status `ok`. As 70 listas de meses vieram completas. Foram pedidos 51 meses, com 485 lançamentos.
+- De 31.377 para 31.800 despesas, nos mesmos 70 deputados. Saem dois meses que a fonte tirou da lista, de dois deputados.
+- Os cinco meses que mudaram foram comparados com a cópia antiga: três lançamentos novos, um valor corrigido e nenhum outro campo diferente.
+- O servidor parou de aceitar conexão minutos depois, para todas as redes testadas, e voltou em cinco minutos. A segunda execução saiu parcial, e o bloco de despesas saiu igual. A terceira, com o servidor de volta, pediu 67 páginas em 2 min e saiu `ok`.
+- ETL com 556 testes verdes, cinco deles novos. Cada um dos 14 defeitos plantados nas regras novas derruba algum teste.
+- Não validado: a primeira execução no runner.
+
+### `robots.txt` (ADR-0113)
+
+- Auditoria de 81 servidores e 73.427 URLs dos cursores publicados: oito servidores restringem algo que o projeto coleta. O ADR traz a tabela.
+- Decisão do mantenedor, de 2026-12-03: o `robots.txt` não impede a leitura de dado público oficial nas fontes já coletadas. Login, CAPTCHA, desafio e bloqueio do servidor seguem sem contorno.
+- O SISCAM de Paulínia segue fora, à espera de decisão própria.
 
 ## Portal de dados abertos da ALESP (ADR-0094)
 
