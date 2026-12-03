@@ -1,0 +1,15 @@
+# Impeachment do governador do Rio de Janeiro em 2021 (ADR-0103).
+# O Tribunal Especial Misto decidiu em 2021-04-30, e a Assembleia Legislativa deu posse ao vice em 2021-05-01. O mandato
+# termina na posse do sucessor, como no ADR-0074.
+- tipo: mandato
+  data: 2021-05-01
+  cargo: governador
+  inicio: 2019-01-01
+  fim: 2021-05-01
+  situacao: "Destituído do cargo de governador pelo Tribunal Especial Misto em 2021-04-30; o vice-governador tomou posse no governo em 2021-05-01"
+  texto_oficial: "A Assembleia Legislativa do Rio de Janeiro (Alerj) deu posse, neste sábado (01/05), ao governador Cláudio Castro, para exercer o mandato até dezembro de 2022. A cerimônia ocorreu no dia seguinte ao impeachment do ex-governador Wilson Witzel, destituído do cargo por crime de responsabilidade pelo Tribunal Especial Misto. Castro foi eleito vice-governador do Rio nas eleições de 2018 e atuava como interino desde o afastamento de Witzel em agosto de 2020."
+  fonte_id: alerj-portal
+  url_origem: https://www.alerj.rj.gov.br/Visualizar/Noticia/50489
+  snapshot_url: https://web.archive.org/web/20210501194610/http://www.alerj.rj.gov.br/Visualizar/Noticia/50489?AspxAutoDetectCookieSupport=1
+  capturado_em: 2026-12-03T02:31:35Z
+  contribuidor: viniciusdsandrade

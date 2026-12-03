@@ -1,0 +1,17 @@
+# Renúncia ao mandato de vice-governador de Alagoas em 2026 (ADR-0103).
+# Ofício nº 65 de 2026, do Gabinete Civil, no sistema da Assembleia Legislativa: a data é a da apresentação. O ofício não
+# tem o texto publicado. No Diário Oficial do Estado, o expediente da edição de 2026-11-03 ainda traz o vice-governador, e o
+# da edição de 2026-11-10, não.
+# O snapshot foi pedido ao Internet Archive em 2026-12-03 (UTC), pelo passo 2 do CONTRIBUTING.md.
+- tipo: mandato
+  data: 2026-10-09
+  cargo: vice_governador
+  inicio: 2023-01-01
+  fim: 2026-10-09
+  situacao: "Renunciou ao mandato de vice-governador; a renúncia foi informada à Assembleia Legislativa em 2026-10-09"
+  texto_oficial: "OFICIO nº 65 de 2026 [...] 2026-10-09 [...] INFORMAÇÃO DE RENÚNCIA DO VICE-GOVERNADOR."
+  fonte_id: aleal-proposicoes
+  url_origem: https://sapl.al.al.leg.br/api/materia/materialegislativa/15978/
+  snapshot_url: https://web.archive.org/web/20261203022255/https://sapl.al.al.leg.br/api/materia/materialegislativa/15978/
+  capturado_em: 2026-12-03T02:31:35Z
+  contribuidor: viniciusdsandrade

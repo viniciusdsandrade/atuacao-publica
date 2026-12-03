@@ -37,6 +37,7 @@ A descrição diz o que a fonte traz. Biografia citada na descrição não é ex
 | `planalto-legislacao` | Presidência, legislação | T0 | HTML | nenhuma | não validado | 2026-10-30 |
 | `dou` | Imprensa Nacional, Diário Oficial da União | T0 | HTML | nenhuma | validado com limitação | 2026-10-30 |
 | `normas-leg` | Portal Normas (LexML) | T0 | HTML | nenhuma | validado | 2026-10-30 |
+| `stf-noticias` | Supremo Tribunal Federal, notícias oficiais (ADR-0103) | T0 | HTML | nenhuma | validado | 2026-12-03 |
 | `t1-site-mandato` | Site oficial do mandato ou do gabinete (genérica) | T1 | HTML | nenhuma | validado com limitação | 2026-10-30 |
 | `t1-site-partido` | Site oficial do partido (genérica) | T1 | HTML | nenhuma | validado com limitação | 2026-10-30 |
 | `base-dos-dados` | Base dos Dados | T2 | SQL e CSV | conta para consultas | validado com limitação | 2026-10-30 |
@@ -364,6 +365,24 @@ Validação em 2026-11-28: a página citada respondeu 200, e o trecho citado foi
 - Assinatura dos decretos nos dias da troca, no SINJ-DF: o Decreto nº 48.441, de 2026-03-27 (Ibaneis Rocha), e o nº 48.442, de 2026-03-30 (Celina Leão).
 - O arquivo de candidaturas de 2026 do TSE não traz candidatura de Ibaneis Rocha. A contribuição não diz que ele concorreu.
 - Não validado com snapshot: a edição do Diário Oficial do Distrito Federal com a renúncia.
+
+### Sucessão no Rio de Janeiro, em Roraima e em Alagoas (ADR-0103)
+
+Validação em 2026-12-03: as páginas citadas responderam 200 ao User-Agent do projeto, e cada trecho citado foi conferido no snapshot e na página atual.
+
+| id | Fonte | Nível | Formato | Status | Validado em |
+|---|---|---|---|---|---|
+| `stf-noticias` | Notícias do Supremo Tribunal Federal (`https://noticias.stf.jus.br/`) | T0 | HTML | validado | 2026-12-03 |
+| `alerr-noticias` | Notícias da Assembleia Legislativa de Roraima (`https://al.rr.leg.br/`) | T0 | HTML | validado | 2026-12-03 |
+
+- Rio de Janeiro, renúncia do governador: notícia do STF de 2026-04-08 (`https://noticias.stf.jus.br/postsnoticias/stf-vai-decidir-forma-de-eleicao-para-mandato-tampao-de-governador-do-rio-de-janeiro/`), com snapshot do mesmo dia.
+- Rio de Janeiro, renúncia do vice: notícia da Alerj de 2025-05-21 (`https://www.alerj.rj.gov.br/Visualizar/Noticia/76016`), com snapshot de 2025-05-22.
+- Rio de Janeiro, posse de 2021: notícia da Alerj de 2021-05-01 (`https://www.alerj.rj.gov.br/Visualizar/Noticia/50489`), com snapshot do mesmo dia.
+- O portal da Alerj só responde ao cliente que guarda os cookies. Sem eles, redireciona sem fim.
+- Roraima, posse do vice: notícia da Assembleia de 2026-03-27, com snapshot de 2026-03-28. No SAPL da Assembleia, a matéria 18989 (Mensagem Governamental nº 24, de 2026-03-27) comunica a renúncia.
+- Roraima, governador interino: notícia da Assembleia de 2026-04-30, com snapshot de 2026-05-11.
+- Alagoas: matéria 15978 do SAPL da Assembleia (`https://sapl.al.al.leg.br/api/materia/materialegislativa/15978/`), o Ofício nº 65 de 2026, com snapshot de 2026-12-03.
+- Não validado com snapshot: o Diário Oficial de Alagoas e a Lei Complementar nº 383 de Roraima.
 
 ## Piloto municipal
 

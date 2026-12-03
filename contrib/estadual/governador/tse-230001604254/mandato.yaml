@@ -1,0 +1,28 @@
+# Vice-governador de Roraima que assumiu o governo em 2026 e teve o mandato cassado (ADR-0103).
+# A entrada do mandato de vice vem primeiro: ela encerra o papel de vice, e o mandato de governador, também encerrado,
+# passa a ser o papel principal do perfil.
+# O início no governo, 2026-03-27, vem da notícia da primeira entrada. O fim é a posse do governador interino.
+- tipo: mandato
+  data: 2026-03-27
+  cargo: vice_governador
+  inicio: 2023-01-01
+  fim: 2026-03-27
+  situacao: "Mandato de vice encerrado em 2026-03-27, com a posse no governo"
+  texto_oficial: "[...] marcou a solenidade que oficializou, nesta sexta-feira, a posse do novo chefe do Executivo estadual. A sessão, realizada no plenário da Casa Legislativa, formalizou a ascensão do vice-governador Edilson Damião (Republicanos) ao comando do Governo de Roraima, após a renúncia de Antonio Denarium (PP), e reuniu autoridades, parlamentares e representantes da sociedade civil."
+  fonte_id: alerr-noticias
+  url_origem: https://al.rr.leg.br/2026/03/27/transicao-no-executivo-alerr-oficializa-posse-de-edilson-damiao-no-governo-de-roraima-apos-renuncia-de-denarium/
+  snapshot_url: https://web.archive.org/web/20260328173218/https://al.rr.leg.br/2026/03/27/transicao-no-executivo-alerr-oficializa-posse-de-edilson-damiao-no-governo-de-roraima-apos-renuncia-de-denarium/
+  capturado_em: 2026-12-03T02:31:35Z
+  contribuidor: viniciusdsandrade
+- tipo: mandato
+  data: 2026-04-30
+  cargo: governador
+  inicio: 2026-03-27
+  fim: 2026-04-30
+  situacao: "Governador de 2026-03-27 a 2026-04-30; mandato cassado pelo Tribunal Superior Eleitoral"
+  texto_oficial: "A Assembleia Legislativa de Roraima (ALERR) oficializou a troca de comando interina nos Poderes Executivo e Legislativo, durante sessão solene realizada no plenário Deputada Noêmia Bastos Amazonas, nesta quinta-feira (30). As mudanças ocorreram após a cassação do mandato do agora ex-governador Edilson Damião (União) e a confirmação da inelegibilidade do ex-governador Antonio Denarium (Republicanos) pelo Tribunal Superior Eleitoral (TSE). [...] Soldado Sampaio (Republicanos) assume interinamente o Governo de Roraima até que uma eleição suplementar seja definida pelo Tribunal Regional Eleitoral de Roraima (TRE-RR)."
+  fonte_id: alerr-noticias
+  url_origem: https://al.rr.leg.br/2026/04/30/apos-decisao-do-tse-alerr-oficializa-troca-de-comando-interina-nos-poderes-executivo-e-legislativo/
+  snapshot_url: https://web.archive.org/web/20260511001437/https://al.rr.leg.br/2026/04/30/apos-decisao-do-tse-alerr-oficializa-troca-de-comando-interina-nos-poderes-executivo-e-legislativo/
+  capturado_em: 2026-12-03T02:31:35Z
+  contribuidor: viniciusdsandrade

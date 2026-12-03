@@ -226,6 +226,21 @@
   status: validado
   validado_em: 2026-10-30
 
+- id: stf-noticias
+  nome: Supremo Tribunal Federal, notícias oficiais
+  orgao: Supremo Tribunal Federal
+  esfera: federal
+  ente: BR
+  categoria: primeira_parte
+  nivel_confianca: T0
+  url_base: https://noticias.stf.jus.br/
+  formato: HTML
+  autenticacao: nenhuma
+  licenca: null
+  limitacoes: "Notícias do tribunal. Usada para a renúncia do governador do Rio de Janeiro em 2026 (ADR-0103)."
+  status: validado
+  validado_em: 2026-12-03
+
 - id: t1-site-mandato
   nome: Site oficial do mandato ou do gabinete
   orgao: Próprio político
@@ -4331,6 +4346,21 @@
   limitacoes: "Fotografias oficiais dos parlamentares hospedadas no SAPL da ALERR."
   status: validado
   validado_em: 2026-11-11
+
+- id: alerr-noticias
+  nome: Assembleia Legislativa do Estado de Roraima, notícias oficiais
+  orgao: Assembleia Legislativa do Estado de Roraima
+  esfera: estadual
+  ente: RR
+  categoria: primeira_parte
+  nivel_confianca: T0
+  url_base: https://al.rr.leg.br/
+  formato: HTML
+  autenticacao: nenhuma
+  licenca: null
+  limitacoes: "Notícias da Assembleia. Usada para as duas trocas de comando do governo em 2026 (ADR-0103)."
+  status: validado
+  validado_em: 2026-12-03
 
 - id: alap-deputados
   nome: Assembleia Legislativa do Estado do Amapá, deputados estaduais e mandatos

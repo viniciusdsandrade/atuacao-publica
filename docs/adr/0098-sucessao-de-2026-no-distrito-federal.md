@@ -36,7 +36,7 @@ Conferido em 2026-11-28:
 - A data da posse vem da própria notícia, publicada em 2026-03-30 ("nesta segunda-feira (30)"). O comentário do arquivo diz isso.
 - No SINJ-DF, 205 dos 206 decretos de 2023-01-09 a 2023-03-15 trazem a assinatura de Celina Leão, 204 deles como "Governadora em exercício". O outro, o nº 44.221, republicado, traz a de Ibaneis Rocha. Os de 2023-01-06 e os de 2023-03-16 em diante trazem a de Ibaneis Rocha.
 - O site não registra substituição temporária: os decretos desse período saem no perfil do titular. A nota do bloco diz isso.
-- Não conferido: outros nove governadores em exercício no site também não têm candidatura em 2026 no arquivo do TSE (AL, MA, PR, RJ, RN, RO, RR, RS e TO). Falta conferir em fonte oficial se algum deles deixou o cargo em 2026.
+- Não conferido: outros nove governadores em exercício no site também não têm candidatura em 2026 no arquivo do TSE (AL, MA, PR, RJ, RN, RO, RR, RS e TO). Conferidos em 2026-12-03 no ADR-0103: Rio de Janeiro e Roraima trocaram de governador em 2026; os outros sete seguem no cargo.
 
 ## Alternativas consideradas
 

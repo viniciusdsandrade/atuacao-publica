@@ -702,6 +702,10 @@ Feito em 2026-11-21.
 | SP, sucessão de 2022 | João Doria até 2022-04-01 e Rodrigo Garcia de 2022-04-01 a 2023-01-01, pela notícia da Alesp (ADR-0097) | concluída |
 | RS, sucessão de 2022 | Eduardo Leite até 2022-03-31 e Ranolfo Vieira Júnior de 2022-03-31 a 2023-01-01, pela notícia da Assembleia (ADR-0097) | concluída |
 | DF, sucessão de 2026 | Ibaneis Rocha até 2026-03-30 e Celina Leão de 2026-03-30 em diante, pela notícia da Câmara Legislativa (ADR-0098) | concluída |
+| RJ, sucessão de 2026 | Cláudio Castro até 2026-03-23, pela notícia do STF; Thiago Pampolha até 2025-05-21, pela notícia da Alerj. O interino não tem perfil (ADR-0103) | concluída |
+| RJ, sucessão de 2021 | Wilson Witzel até 2021-05-01 e Cláudio Castro de 2021-05-01 em diante, pela notícia da Alerj (ADR-0103) | concluída |
+| RR, sucessão de 2026 | Antonio Denarium até 2026-03-27, Edilson Damião de 2026-03-27 a 2026-04-30 e Soldado Sampaio, interino, desde 2026-04-30, pelas notícias da Assembleia (ADR-0103) | concluída |
+| AL, vice | Ronaldo Lessa até 2026-10-09, pelo ofício à Assembleia (ADR-0103) | concluída |
 
 Verificação em 2026-11-21:
 
@@ -729,7 +733,19 @@ Verificação em 2026-11-28 (ADR-0098, sucessão de 2026 no Distrito Federal):
 - `normalize contrib`: 34 registros manuais e 51 regras de mandato válidos. As 68 URLs de `contrib` responderam. O trecho citado foi conferido no snapshot e na página atual.
 - Ensaio de `publish`: Celina Leão sai como governadora em exercício, e Ibaneis Rocha, fora de exercício. Seguem 27 governos com governador em exercício.
 - De 2023-01-09 a 2023-03-15, 205 dos 206 decretos trazem a assinatura de Celina Leão, a maioria como "Governadora em exercício". O site não registra substituição temporária: saem no perfil do titular.
-- Não conferido: outros nove governadores em exercício no site também não têm candidatura em 2026 no arquivo do TSE (AL, MA, PR, RJ, RN, RO, RR, RS e TO). Sem candidatura, o ADR-0033 não encerra o mandato. Falta conferir em fonte oficial se algum deles deixou o cargo em 2026.
+- Outros nove governadores em exercício no site também não tinham candidatura em 2026 no arquivo do TSE (AL, MA, PR, RJ, RN, RO, RR, RS e TO). Conferidos em 2026-12-03 (ADR-0103).
+
+Verificação em 2026-12-03 (ADR-0103, sucessão no Rio de Janeiro, em Roraima e em Alagoas):
+
+- O site mostrava Cláudio Castro e Antonio Denarium como governadores em exercício, e Thiago Pampolha, Edilson Damião e Ronaldo Lessa, como vice-governadores em exercício. Os cinco deixaram o cargo.
+- Seguem no cargo, em fonte oficial, os governadores de AL, MA, PR, RN, RO, RS e TO, e os vice-governadores de PR, RN e RS.
+- `normalize contrib`: 44 registros manuais e 51 regras de mandato válidos. As 88 URLs de `contrib` responderam. Cada trecho citado foi conferido no snapshot e na página atual.
+- ETL: 529 testes, um novo de contribuição. Ele falha sem a correção.
+- Ensaio de `publish` sobre os dados locais, com o índice de produção como publicação anterior. A trava do ADR-0006 parou em 20 perfis que os dados locais, mais antigos, não têm (19 da ALESC e um da ALAP). O ensaio seguiu com a remoção deles permitida.
+  - Com `ETL_AGORA=2026-12-03`, 26 governos têm governador em exercício, e o Rio de Janeiro não tem. São 15 os vices em exercício. Soldado Sampaio sai como governador interino.
+  - Com `ETL_AGORA=2027-01-07`, os 27 governos têm governador e vice em exercício. Soldado Sampaio sai com o mandato encerrado em 2027-01-06.
+- O teste novo reproduz o caso de Edilson Damião. Sem a correção, quem deixou de ser vice e já deixou o governo sai com "vice-governador" como cargo principal.
+- Não conferido em fonte oficial recente: os vice-governadores de MA, RO e TO, e os de AP, BA, CE, MS, PE, PI, SC, SE e SP.
 
 ## Executivo de Minas Gerais (ADR-0075)
 

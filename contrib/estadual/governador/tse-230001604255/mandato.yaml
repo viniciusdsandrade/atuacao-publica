@@ -1,0 +1,15 @@
+# Renúncia ao governo de Roraima em 2026 (ADR-0103).
+# A data vem da própria notícia, de 2026-03-27, uma sexta-feira. No sistema da Assembleia, a Mensagem Governamental nº 24,
+# de 2026-03-27, comunica a renúncia, com base no art. 14, § 6º, da Constituição.
+- tipo: mandato
+  data: 2026-03-27
+  cargo: governador
+  inicio: 2023-01-01
+  fim: 2026-03-27
+  situacao: "Renunciou ao mandato de governador; o vice-governador tomou posse no governo em 2026-03-27"
+  texto_oficial: "[...] marcou a solenidade que oficializou, nesta sexta-feira, a posse do novo chefe do Executivo estadual. A sessão, realizada no plenário da Casa Legislativa, formalizou a ascensão do vice-governador Edilson Damião (Republicanos) ao comando do Governo de Roraima, após a renúncia de Antonio Denarium (PP), e reuniu autoridades, parlamentares e representantes da sociedade civil."
+  fonte_id: alerr-noticias
+  url_origem: https://al.rr.leg.br/2026/03/27/transicao-no-executivo-alerr-oficializa-posse-de-edilson-damiao-no-governo-de-roraima-apos-renuncia-de-denarium/
+  snapshot_url: https://web.archive.org/web/20260328173218/https://al.rr.leg.br/2026/03/27/transicao-no-executivo-alerr-oficializa-posse-de-edilson-damiao-no-governo-de-roraima-apos-renuncia-de-denarium/
+  capturado_em: 2026-12-03T02:31:35Z
+  contribuidor: viniciusdsandrade

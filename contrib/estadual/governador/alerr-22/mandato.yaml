@@ -1,0 +1,16 @@
+# Presidente da Assembleia Legislativa no governo de Roraima, com a cassação do mandato do governador (ADR-0103).
+# O exercício continua: a Lei Complementar nº 383, de 2026-11-30, traz a assinatura de Francisco dos Santos Sampaio como
+# "Governador do Estado de Roraima - Interino" (sistema da Assembleia, norma 5479, sem snapshot).
+# O fim é a posse dos governadores eleitos em 2026, pela regra da EC 111/2021 em contrib/mandatos.yaml.
+- tipo: mandato
+  data: 2026-04-30
+  cargo: governador
+  inicio: 2026-04-30
+  fim: 2027-01-06
+  situacao: "Governador interino desde 2026-04-30, com a cassação do mandato do governador pelo Tribunal Superior Eleitoral"
+  texto_oficial: "A Assembleia Legislativa de Roraima (ALERR) oficializou a troca de comando interina nos Poderes Executivo e Legislativo, durante sessão solene realizada no plenário Deputada Noêmia Bastos Amazonas, nesta quinta-feira (30). As mudanças ocorreram após a cassação do mandato do agora ex-governador Edilson Damião (União) e a confirmação da inelegibilidade do ex-governador Antonio Denarium (Republicanos) pelo Tribunal Superior Eleitoral (TSE). [...] Soldado Sampaio (Republicanos) assume interinamente o Governo de Roraima até que uma eleição suplementar seja definida pelo Tribunal Regional Eleitoral de Roraima (TRE-RR)."
+  fonte_id: alerr-noticias
+  url_origem: https://al.rr.leg.br/2026/04/30/apos-decisao-do-tse-alerr-oficializa-troca-de-comando-interina-nos-poderes-executivo-e-legislativo/
+  snapshot_url: https://web.archive.org/web/20260511001437/https://al.rr.leg.br/2026/04/30/apos-decisao-do-tse-alerr-oficializa-troca-de-comando-interina-nos-poderes-executivo-e-legislativo/
+  capturado_em: 2026-12-03T02:31:35Z
+  contribuidor: viniciusdsandrade

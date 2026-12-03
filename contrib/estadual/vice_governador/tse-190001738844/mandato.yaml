@@ -1,0 +1,14 @@
+# Renúncia ao mandato de vice-governador do Rio de Janeiro em 2025 (ADR-0103).
+# O ano, 2025, vem da própria mensagem votada (Mensagem 15/25).
+- tipo: mandato
+  data: 2025-05-21
+  cargo: vice_governador
+  inicio: 2023-01-01
+  fim: 2025-05-21
+  situacao: "Renunciou ao mandato de vice-governador em 2025-05-21, após a aprovação do nome para conselheiro do Tribunal de Contas do Estado"
+  texto_oficial: "Por 57 votos favoráveis, cinco contrários e sete abstenções, a Assembleia Legislativa do Estado do Rio de Janeiro (Alerj) aprovou, nesta quarta-feira (21/05), a Mensagem 15/25, de autoria do Executivo, que indica Thiago Pampolha para assumir o cargo de conselheiro do Tribunal de Contas do Estado do Rio de Janeiro (TCE/RJ). [...] Logo após o fim da votação que aprovou seu nome ao TCE, Pampolha encaminhou comunicado oficializando sua renúncia ao cargo de vice-governador, que foi lido ainda em plenário pelo presidente da Alerj."
+  fonte_id: alerj-portal
+  url_origem: https://www.alerj.rj.gov.br/Visualizar/Noticia/76016
+  snapshot_url: https://web.archive.org/web/20250522070114/https://www.alerj.rj.gov.br/Visualizar/Noticia/76016
+  capturado_em: 2026-12-03T02:31:35Z
+  contribuidor: viniciusdsandrade
