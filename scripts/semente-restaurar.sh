@@ -49,12 +49,21 @@ for arquivo in data/raw/*/historico-deputados.json; do
   fonte=$(basename "$(dirname "$arquivo")")
   cp "$arquivo" "$pasta/historicos/$fonte.json"
 done
+# O mesmo vale para a lista de ocupantes dos gabinetes da ALES (ADR-0114). No gabinete que está nas duas, fica o da semente.
+ocupantes=data/raw/ales/cotas/ocupantes.json
+if [[ -s "$ocupantes" ]]; then
+  cp "$ocupantes" "$pasta/ocupantes.json"
+fi
 tar -xzf "$pasta/semente.tar.gz" -C data
 for anterior in "$pasta"/historicos/*.json; do
   [[ -f "$anterior" ]] || continue
   fonte=$(basename "$anterior" .json)
   scripts/historico-mesclar.sh "$anterior" "data/raw/$fonte/historico-deputados.json"
 done
+if [[ -s "$pasta/ocupantes.json" ]]; then
+  jq -s '{gabinetes: (.[0].gabinetes + .[1].gabinetes)}' "$pasta/ocupantes.json" "$ocupantes" > "$pasta/ocupantes.mesclado.json"
+  mv "$pasta/ocupantes.mesclado.json" "$ocupantes"
+fi
 
 fontes=$(tar -tzf "$pasta/semente.tar.gz" | sed -nE 's#^publicado/_meta/([a-z]+)\.json$#\1#p' | sort -u | tr '\n' ' ')
 echo "SEMENTE= ${fontes}" >> "$GITHUB_ENV"
