@@ -804,7 +804,7 @@ O LEGIS responde ao runner do GitHub: nas execuções agendadas do `dados` de 20
 
 Poder Executivo do Estado do Paraná (ADR-0108).
 Validação em 2026-12-03, com um cliente genérico e com o cliente do projeto, numa rede no Brasil.
-Não validado: se o portal responde ao runner do GitHub, fora do país. Em 2026-12-03, respondeu 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e não respondeu à da Hetzner, na Alemanha.
+O portal responde ao runner do GitHub: em 2026-12-03, o `fetch executivopr` fez as 16 consultas em 4 min, sem falha. No mesmo dia, respondeu 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e não respondeu à da Hetzner, na Alemanha.
 
 | id | Fonte | Nível | Formato | Autenticação | Status | Validado em |
 |---|---|---|---|---|---|---|

@@ -36,7 +36,7 @@ Conferido em 2026-12-03, da rede do mantenedor:
 - A coleta completa, em 2026-12-03, leu as 6.331 listas em 26 min, sem falha. São 57.335 registros de 649 sessões: 46.087 "Presente", 7.402 "Justificada", 3.239 "Ausência em Sessão Extraordinária" e 607 "Não Justificada". Das listas, 1.759 ficam vazias.
 - 147 perfis ganham a presença em plenário, seis deles de quem está hoje na Câmara dos Deputados.
 - O cache cresce 10,3 MB, e 1,9 MB no pacote compactado. O site cresce 1,9 MB.
-- O passo `fetch alesp` do CI tem 22 min de orçamento. A primeira carga leva duas ou três execuções. Depois dela são cerca de 45 consultas por dia.
+- O passo `fetch alesp` do CI tem 22 min de orçamento. A primeira carga levou duas execuções, em 2026-12-03. Depois dela são cerca de 45 consultas por dia.
 
 ## Limitações
 

@@ -770,9 +770,9 @@ Feito em 2026-11-21. Primeiro governo estadual depois de São Paulo.
 | Distrito Federal | `executivodf`: decretos do Governador pelo SINJ-DF (ADR-0099): 6.906 decretos | concluída; ficou fora do site de 2026-11-29 a 2026-12-02, com o certificado errado no SINJ-DF |
 | Acre | `executivoac`: decretos normativos pelo LEGIS (ADR-0101): 721 decretos, base parcial | concluída; o LEGIS responde ao runner desde 2026-11-29 |
 | Amazonas e Mato Grosso | Decretos do Executivo | não feito: o Legisla.AM tem 38 decretos de 2022 a 2026; a base da ALMT não tem decreto do Executivo, e a do governo de MT pede o desafio do Cloudflare (ADR-0101) |
-| Paraná | `executivopr`: decretos do Executivo pelo Sistema Estadual de Legislação, sem os de pessoal (ADR-0108): 5.522 decretos | concluída no código; primeira coleta no runner pendente |
-| Sergipe | `executivose`: decretos numerados pelo LegisOn, sem os de pessoal (ADR-0109): 1.401 decretos | concluída no código; chega pela semente da coleta local |
-| Rio Grande do Norte | `executivorn`: decretos normativos pelo acervo do Gabinete Civil (ADR-0110): 4.744 decretos | concluída no código; chega pela semente da coleta local |
+| Paraná | `executivopr`: decretos do Executivo pelo Sistema Estadual de Legislação, sem os de pessoal (ADR-0108): 5.522 decretos | concluída; coletada no runner em 2026-12-03 |
+| Sergipe | `executivose`: decretos numerados pelo LegisOn, sem os de pessoal (ADR-0109): 1.401 decretos | concluída; chega pela semente da coleta local |
+| Rio Grande do Norte | `executivorn`: decretos normativos pelo acervo do Gabinete Civil (ADR-0110): 4.744 decretos | concluída; chega pela semente da coleta local |
 | Pará e Tocantins | Decretos do Executivo | não feito: o SISLEIS do Pará termina no Decreto nº 2.323, de 2022-05-02, e a busca da Assembleia do Tocantins só tem leis (ADR-0110) |
 | Próximos estados | Os outros 13 governos sem nenhum bloco do Executivo: AL, AM, AP, CE, MA, MT, PA, PB, PI, RJ, RO, RR e TO. Nenhum portal da sondagem de 2026-11-28 segue sem avaliação | pendente |
 
@@ -846,7 +846,14 @@ Verificação em 2026-12-03 (ADR-0108 a ADR-0110, Paraná, Sergipe e Rio Grande 
 - Assinaturas conferidas nos arquivos: cinco decretos de Sergipe e oito do Rio Grande do Norte, de 2022 a 2026, com o governador do período. O Decreto nº 29.030 de Sergipe, cadastrado em 2023, é de 2013.
 - Ensaio de `publish`: 3.021 perfis, sem rejeição dos três governos. Ratinho Junior sai com 5.522 decretos; Belivaldo Chagas, com os 216 de 2022, e Fábio Mitidieri, com 1.185; Fátima Bezerra, com 4.744.
 - ETL com seis testes novos dos adaptadores.
-- Não validado: a resposta do portal do Paraná ao runner. As fontes de Sergipe e do Rio Grande do Norte não conectam de fora do país e vêm da semente (ADR-0034).
+- As fontes de Sergipe e do Rio Grande do Norte não conectam de fora do país e vêm da semente (ADR-0034).
+
+Conferência no site em 2026-12-03, na publicação das 08:16 UTC (execução 47051558046, 3.041 perfis):
+
+- O portal do Paraná respondeu ao runner: 16 consultas em 4 min, sem falha.
+- Sergipe e Rio Grande do Norte vieram da semente enviada às 06:24 UTC, e os passos deles no CI foram pulados.
+- Ratinho Junior sai com 5.522 decretos; Belivaldo Chagas, com 216, e Fábio Mitidieri, com 1.185; Fátima Bezerra, com 4.744. Nenhum bloco sai como desatualizado.
+- "Estado das coletas" mostra as três fontes como "Coleta concluída". São 53 fontes, quatro delas incompletas: ALERJ, ALRN, Caraguatatuba e a ALESP, no meio da primeira carga da presença.
 
 Sondagem de 2026-11-28, para os próximos estados (uma requisição por portal, da rede do mantenedor; estrutura não validada):
 
@@ -1155,7 +1162,7 @@ Pendências:
 | Presença | Presença em reunião de comissão no bloco de eventos, com a data local da reunião na API | concluída; coletada no runner desde 2026-11-29 |
 | Situação | Último andamento da tramitação, sem os avisos do sistema, numa linha e com até 300 caracteres | concluída; coletada no runner desde 2026-11-29 |
 | Votos de plenário | Votações nominais de plenário | concluída em 2026-11-28 pelo relatório do painel, em PDF (ADR-0102) |
-| Presença em plenário | Lista por deputado e mês na API (`/lista-presenca-parlamentar/{matrícula}/{mês}/{ano}`) | concluída no código em 2026-12-03 (ADR-0111) |
+| Presença em plenário | Lista por deputado e mês na API (`/lista-presenca-parlamentar/{matrícula}/{mês}/{ano}`) | concluída em 2026-12-03 (ADR-0111) |
 
 Verificação em 2026-11-28:
 
@@ -1207,7 +1214,12 @@ Verificação em 2026-12-03:
 - A sessão não deliberativa vale para todos: em 26 sessões e 40 deputados, nenhuma mistura presença e "não deliberativa".
 - Ensaio de `publish`: 3.021 perfis, sem rejeição da ALESP. 147 perfis têm presença em plenário, e o site cresce 1,9 MB.
 - ETL com 551 testes verdes; site com 29 testes unitários.
-- Não validado: a primeira carga no runner, que leva duas ou três execuções.
+
+Conferência no site em 2026-12-03, na publicação das 08:34 UTC (execução 47055153662, 3.041 perfis):
+
+- A primeira carga levou duas execuções. A 47051558046 leu 5.132 listas em 22 min e parou no orçamento, com a ALESP parcial: faltavam 1.199. A 47055153662 leu as 1.199 em 5 min.
+- A ALESP sai com status `ok`, e 147 perfis têm presença em plenário, com os mesmos 57.335 registros do ensaio.
+- Na primeira execução, "Estado das coletas" mostrou a ALESP como "Coleta incompleta", com os 1.199 arquivos. Na segunda, restam três fontes incompletas: ALERJ, ALRN e Caraguatatuba.
 
 ## Fase 2 (depois da POC)
 

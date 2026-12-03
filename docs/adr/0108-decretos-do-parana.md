@@ -46,7 +46,7 @@ Conferido em 2026-12-03, de uma rede no Brasil:
 - Dois registros ficam de fora pela epígrafe: "Decreto 10655 - 1 de Abril de 202" e "Decreto CC 939".
 - A lista não informa quem assinou cada ato.
 - O ano fechado não é coletado de novo. O decreto cadastrado depois do fim de março do ano seguinte fica fora até uma coleta sem cache.
-- Em 2026-12-03, o portal respondeu 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e não respondeu à da Hetzner, na Alemanha.
+- Em 2026-12-03, o portal respondeu ao runner do GitHub e a sondas do Globalping na Microsoft e na AWS, nos EUA. Não respondeu à da Hetzner, na Alemanha.
 
 ## Alternativas consideradas
 
