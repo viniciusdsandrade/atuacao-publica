@@ -3,6 +3,7 @@ package etl.fontes;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -12,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -78,7 +80,7 @@ class AleceTest {
         Prov prov = new Prov(Alece.FONTE_DESPESAS, Alece.urlDespesas(2025, 5), Instant.parse("2026-11-06T12:00:00Z"));
         int[] descartes = {0};
 
-        Map<String, List<Despesa>> porSlug = Alece.despesasDoMes(VERBA, Map.of("FULANA DE TAL", "fulana-de-tal"), prov, descartes);
+        Map<String, List<Despesa>> porSlug = Alece.despesasDoMes(VERBA, new Alece.Nomes().incluir("fulana-de-tal", "FULANA DE TAL", null), prov, descartes);
 
         List<Despesa> despesas = porSlug.get("fulana-de-tal");
         // O complemento " - SERVICOS POSTAIS" junto ao nome não impede o vínculo.
@@ -329,6 +331,97 @@ class AleceTest {
         assertEquals("ACRESCE DISPOSITIVO À LEI DO IPVA.", lista.getFirst().ementa());
     }
 
+    private static String proposicao(String numero, String autor, String entrada, String ementa) {
+        return "<td><font size='1'><b>N&ordm; do Proj.:</b></font><br><font face='Verdana' size='1'>" + numero + " </font></td>\n"
+                + "<td><font size='1'><b>Autor:</b></font><br><font face='Verdana' size='1'>" + autor + "</font></td>\n"
+                + "<td><font size='1'><b>Entrada:</b></font><br><font face='Verdana' size='1'>" + entrada + "</font></td>\n"
+                + "<td><font size='1'><b>Ementa:</b></font><br><font face='Verdana' size='1'>" + ementa + "</font></td>\n";
+    }
+
+    @Test
+    void proposicaoSemLinkOuSemDataNaoPegaOsCamposDaSeguinte() {
+        String semEmenta = proposicao("73/25", "SICRANO", "03/02/25", "INSTITUI.");
+        String html = semEmenta.substring(0, semEmenta.indexOf("<td><font size='1'><b>Ementa"))
+                + proposicao("74/25", "FULANA DE TAL", "", "INSTITUI A PRIMEIRA.")
+                + proposicao("75/25", "BELTRANO", "04/02/25", "<a href='https://exemplo.ce.gov.br/75.pdf'>INSTITUI A SEGUNDA.</a>");
+
+        assertEquals(List.of(
+                new Alece.ProposicaoBruta("73/25", "SICRANO", "03/02/25", "", ""),
+                new Alece.ProposicaoBruta("74/25", "FULANA DE TAL", "", "", "INSTITUI A PRIMEIRA."),
+                new Alece.ProposicaoBruta("75/25", "BELTRANO", "04/02/25", "https://exemplo.ce.gov.br/75.pdf", "INSTITUI A SEGUNDA.")),
+                Alece.extrairProposicoesDoHtml(html));
+    }
+
+    @Test
+    void autoresSaemDosFormatosDaFonte() {
+        assertEquals(List.of("FULANA DE TAL", "BELTRANO"), Alece.autores("FULANA DE TAL, BELTRANO"));
+        assertEquals(List.of("FULANA DE TAL", "BELTRANO"), Alece.autores("FULANA DE TAL E BELTRANO"));
+        assertEquals(List.of("FULANA DE TAL", "BELTRANO", "Sicrano"), Alece.autores("FULANA DE TAL, COAUTORIA: BELTRANO e Sicrano"));
+        assertEquals(List.of("FULANA DE TAL", "BELTRANO"), Alece.autores("FULANA DE TAL COAUTORIA BELTRANO"));
+        assertEquals(List.of("FULANA DE TAL", "BELTRANO"), Alece.autores("FULANA DE TAL; COAUTORIAS: BELTRANO"));
+        assertEquals(List.of("FULANA DE TAL", "BELTRANO"), Alece.autores("FULANA DE TAL COATORIA DA DEPUTADA BELTRANO"));
+        assertEquals(List.of("FULANA DE TAL"), Alece.autores("AUTORIA: DEPUTADA FULANA DE TAL."));
+        assertEquals(List.of("Fulano"), Alece.autores("Autoria: Deputado Fulano."));
+        assertEquals(List.of("DRA. SILVANA"), Alece.autores("DRA. SILVANA"));
+        // O rótulo é palavra inteira: "DOUTOR" e "VITÓRIA" não são rótulos.
+        assertEquals(List.of("DOUTOR FULANO", "VITÓRIA"), Alece.autores("DOUTOR FULANO, VITÓRIA"));
+        assertEquals(List.of(), Alece.autores(""));
+    }
+
+    @Test
+    void dataImpossivelDaProposicaoNaoSai() {
+        LocalDate captura = LocalDate.of(2026, 12, 3);
+        assertEquals(LocalDate.of(2026, 11, 5), Alece.dataDeEntrada("05.11.2026", 2026, captura));
+        assertEquals(LocalDate.of(2025, 2, 4), Alece.dataDeEntrada("04/02/25", 2025, captura));
+        assertEquals(LocalDate.of(2025, 9, 25), Alece.dataDeEntrada("25..09.25", 2025, captura));
+        assertEquals(LocalDate.of(2026, 8, 3), Alece.dataDeEntrada("03.08.26.", 2026, captura));
+        assertNull(Alece.dataDeEntrada("18.03.86", 2026, captura), "2086");
+        assertNull(Alece.dataDeEntrada("22.06.22", 2023, captura), "antes da legislatura");
+        assertNull(Alece.dataDeEntrada("26.06.26", 2023, captura), "três anos depois do número");
+        assertNull(Alece.dataDeEntrada("31.12.26", 2026, captura), "depois da captura");
+        assertNull(Alece.dataDeEntrada("31.02.25", 2025, captura), "dia que não existe");
+        assertNull(Alece.dataDeEntrada("27.0426", 2026, captura));
+        assertNull(Alece.dataDeEntrada("PR", 2025, captura));
+        assertNull(Alece.dataDeEntrada("", 2025, captura));
+        // Número sem ano válido: vale a data dentro da legislatura.
+        assertEquals(LocalDate.of(2025, 2, 25), Alece.dataDeEntrada("25.02.25", null, captura));
+        assertNull(Alece.dataDeEntrada("22.05.22", null, captura));
+    }
+
+    @Test
+    void anoDigitadoErradoNoNumeroNaoVale() {
+        LocalDate captura = LocalDate.of(2026, 12, 3);
+        assertEquals(new Alece.Numero(1, 2023), Alece.Numero.de("1/23", captura));
+        assertEquals(new Alece.Numero(277, 2023), Alece.Numero.de("277/2023", captura));
+        assertEquals(new Alece.Numero(237, 2024), Alece.Numero.de("237/24 24", captura));
+        assertEquals(new Alece.Numero(75, null), Alece.Numero.de("75/75", captura));
+        assertEquals(new Alece.Numero(223, null), Alece.Numero.de("223/19", captura));
+        assertEquals(new Alece.Numero(null, null), Alece.Numero.de("572/256", captura));
+    }
+
+    @Test
+    void nomeParlamentarAntigoCasaPeloNomeCompletoSoComUmaPessoa() {
+        Alece.Nomes nomes = new Alece.Nomes()
+                .incluir("fulano-novo", "Fulano Novo", "Fulano da Silva Souza Neto")
+                .incluir("beltrana-lima", "Beltrana Lima", "Beltrana Costa Lima Ribeiro")
+                .incluir("beltrana-sousa", "Beltrana Sousa", "Beltrana Sousa Ribeiro");
+        assertEquals("fulano-novo", nomes.slug("FULANO NOVO"));
+        assertEquals("fulano-novo", nomes.slug("DEP FULANO NETO"));
+        assertEquals("fulano-novo", nomes.slug("FULANO SOUZA NETO"));
+        assertNull(nomes.slug("FULANO SOUZA"), "só o começo do nome não basta: pode ser outra pessoa");
+        assertNull(nomes.slug("SILVA SOUZA NETO"), "só o fim do nome também não");
+        assertNull(nomes.slug("FULANO SOUZA SILVA NETO"), "fora de ordem");
+        assertNull(nomes.slug("NETO"));
+        assertNull(nomes.slug("BELTRANA RIBEIRO"), "serve a duas pessoas");
+    }
+
+    @Test
+    void nomeCompletoVemDaPaginaOficial() {
+        assertEquals("Fulano da Silva Neto", Alece.nomeCompletoDoPerfil(
+                "<span class=\"font-weight-bold\"> Nome Completo </span>\n  <span class=\"cinza\"> Fulano da Silva Neto </span>"));
+        assertNull(Alece.nomeCompletoDoPerfil("<span> Nome Parlamentar </span><span> Fulano </span>"));
+    }
+
     @Test
     void detectaTotalDePaginasDeProposicoes() {
         String html = "<b>Página 1 de 124: </b><b>[ </b><b>1</b> <a href='...'>2</a>";
@@ -391,12 +484,11 @@ class AleceTest {
         Coleta.Arquivo meta = Coleta.metadados(ctx, "alece", "proposicoes/projeto_lei-T-1.html");
         assertEquals(29, Alece.totalPaginasDeProposicoes(ctx, meta));
 
-        Alece.DeputadoBruto deputado = new Alece.DeputadoBruto("renato-roseno", "RENATO ROSENO", "PSOL", null);
-        Map<String, List<Proposicao>> porSlug = Alece.proposicoesPorSlug(ctx, List.of(deputado));
+        Alece.Nomes nomes = new Alece.Nomes().incluir("renato-roseno", "RENATO ROSENO", "Renato Roseno de Oliveira");
+        Map<String, List<Proposicao>> porSlug = Alece.proposicoesPorSlug(ctx, nomes);
         List<Proposicao> props = porSlug.get("renato-roseno");
         assertNotNull(props);
         assertEquals(1, props.size());
-        assertEquals("RENATO ROSENO", deputado.nome());
         assertTrue(props.getFirst().ementa().contains("CIPDOWN"));
         assertTrue(props.getFirst().ementa().contains("06ª REUNIAO")
                 || props.getFirst().ementa().contains("06&ordf; REUNIAO")

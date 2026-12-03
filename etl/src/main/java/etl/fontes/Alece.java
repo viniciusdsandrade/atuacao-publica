@@ -5,7 +5,9 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.DateTimeException;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -14,6 +16,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.GZIPInputStream;
@@ -80,14 +83,27 @@ public final class Alece implements Fonte {
     private static final Pattern PAGINACAO_PROPOSICOES_PATTERN = Pattern.compile(
             "P(?:&aacute;|á)gina 1 de ([0-9]+):", Pattern.CASE_INSENSITIVE);
 
-    private static final Pattern ITEM_PROPOSICAO_PATTERN = Pattern.compile(
-            "N&ordm;\\s*do\\s*Proj\\.:</b></font><br><font[^>]*>([^<]+)</font></td>\\s*"
-            + "<td[^>]*><font[^>]*><b>Autor:</b></font><br><font[^>]*>([^<]+)</font></td>\\s*"
-            + "<td[^>]*><font[^>]*><b>Entrada:</b></font><br><font[^>]*>([^<]+)</font></td>.*?"
-            + "Ementa:</b></font><br><font[^>]*><a\\s+href=[\"']([^\"']*)[\"']>([^<]+)</a>",
-            Pattern.DOTALL | Pattern.CASE_INSENSITIVE);
+    /** Começo de cada proposição na listagem. Os campos dela vão até o começo da seguinte. */
+    private static final Pattern INICIO_PROPOSICAO_PATTERN = Pattern.compile("N&ordm;\\s*do\\s*Proj\\.:", Pattern.CASE_INSENSITIVE);
+    private static final Pattern CAMPO_NUMERO = campo("N&ordm;\\s*do\\s*Proj\\.");
+    private static final Pattern CAMPO_AUTOR = campo("Autor");
+    private static final Pattern CAMPO_ENTRADA = campo("Entrada");
+    private static final Pattern CAMPO_EMENTA = campo("Ementa");
+    private static final Pattern LINK_PATTERN = Pattern.compile("<a\\s+href=[\"']([^\"']*)[\"']", Pattern.CASE_INSENSITIVE);
 
-    private static final Pattern DATA_ENTRADA_PATTERN = Pattern.compile("(\\d{2})\\.(\\d{2})\\.(\\d{2})");
+    /** "1/23", "277/2023" ou "237/24 24". Com "75/75" ou "572/256", o ano é erro de digitação e não vale. */
+    private static final Pattern NUMERO_PATTERN = Pattern.compile("(\\d+)\\s*/\\s*(\\d{4}|\\d{2})(?!\\d).*");
+    /** A fonte digita a data: "02.02.23", "05.11.2026", "04/02/25", "25..09.25", "02,02,24" ou "03.08.26.". */
+    private static final Pattern DATA_ENTRADA_PATTERN = Pattern.compile(
+            "(\\d{1,2})[./,]{1,2}(\\d{1,2})[./,]{1,2}(\\d{4}|\\d{2})\\.?");
+
+    /** Rótulo no campo do autor, com os erros de digitação da fonte: "AUTORIA:", "COAUTORIA", "COATORIA:", "CUAUTORIA". */
+    private static final Pattern ROTULO_AUTORIA_PATTERN = Pattern.compile(
+            "(?iuU)\\b(?:CO|CU)?(?:AU|A|U)TOR(?:IAS?|ES|AS?)?\\b\\s*:?");
+    private static final Pattern TITULO_AUTOR_PATTERN = Pattern.compile("(?iu)^(?:D[AO]S?\\s+)?(?:DEPUTAD[AO]S?|DEP\\.?)\\s+");
+
+    private static final Pattern NOME_COMPLETO_PATTERN = Pattern.compile(
+            "<span[^>]*>\\s*Nome Completo\\s*</span>\\s*<span[^>]*>([^<]+)</span>", Pattern.CASE_INSENSITIVE);
 
     public static final List<String> COMISSOES_SLUGS = List.of(
             "agropecuaria",
@@ -268,11 +284,7 @@ public final class Alece implements Fonte {
     private record Votacoes(Map<String, List<Voto>> votos, Map<String, List<Participacao>> participacao, Prov provLista) {
     }
 
-    private Votacoes votacoesPorSlug(Contexto ctx, List<DeputadoBruto> deputados) {
-        Map<String, String> slugPorNome = new HashMap<>();
-        for (DeputadoBruto d : deputados) {
-            slugPorNome.put(chaveDoNome(formatarNome(d.nome())), d.slug());
-        }
+    private Votacoes votacoesPorSlug(Contexto ctx, Nomes nomes) {
         Map<String, List<Voto>> votos = new HashMap<>();
         Map<String, Map<Integer, int[]>> contagem = new HashMap<>();
         Map<String, Map<Integer, Map<String, Integer>>> porTipo = new HashMap<>();
@@ -291,7 +303,7 @@ public final class Alece implements Fonte {
                 Prov prov = Prov.de(FONTE_VOTACOES, v.planilha(), arq);
                 String numero = v.materia().contains(" - ") ? v.materia().substring(0, v.materia().indexOf(" - ")).strip() : null;
                 for (VotoNaPlanilha voto : votosDaPlanilha(Planilha.linhas(Files.readAllBytes(Coleta.caminho(ctx, arq))))) {
-                    String slug = slugPorNome.get(chaveDoNome(voto.deputado()));
+                    String slug = nomes.slug(voto.deputado());
                     if (slug == null) {
                         semPerfil++;
                         continue;
@@ -338,7 +350,7 @@ public final class Alece implements Fonte {
      * O deputado vem pelo nome ("DEP FULANO"); nome sem perfil em exercício fica fora e entra na contagem de descartes.
      * Só fica CNPJ de 14 dígitos: o CPF de pessoa física, inclusive o do próprio deputado no reembolso, sai.
      */
-    public static Map<String, List<Despesa>> despesasDoMes(String csv, Map<String, String> slugPorNome, Prov prov, int[] descartes) {
+    static Map<String, List<Despesa>> despesasDoMes(String csv, Nomes nomes, Prov prov, int[] descartes) {
         Map<String, List<Despesa>> porSlug = new HashMap<>();
         boolean cabecalho = false;
         for (String linha : csv.split("\\R")) {
@@ -362,7 +374,7 @@ public final class Alece implements Fonte {
             if (valor == null || !mPeriodo.matches()) {
                 continue;
             }
-            String slug = slugPorNome.get(chaveDoNome(deputado));
+            String slug = nomes.slug(deputado);
             if (slug == null) {
                 descartes[0]++;
                 continue;
@@ -387,11 +399,7 @@ public final class Alece implements Fonte {
     }
 
     /** Despesas de cada deputado em exercício, pelos CSVs mensais em cache. */
-    private Map<String, List<Despesa>> despesasPorSlug(Contexto ctx, List<DeputadoBruto> deputados) {
-        Map<String, String> slugPorNome = new HashMap<>();
-        for (DeputadoBruto d : deputados) {
-            slugPorNome.put(chaveDoNome(formatarNome(d.nome())), d.slug());
-        }
+    private Map<String, List<Despesa>> despesasPorSlug(Contexto ctx, Nomes nomes) {
         Map<String, List<Despesa>> porSlug = new HashMap<>();
         int[] descartes = {0};
         int lancamentos = 0;
@@ -403,7 +411,7 @@ public final class Alece implements Fonte {
                 }
                 try {
                     String csv = Texto.lerArquivo(Coleta.caminho(ctx, arq));
-                    for (var item : despesasDoMes(csv, slugPorNome, Prov.de(FONTE_DESPESAS, arq.url(), arq), descartes).entrySet()) {
+                    for (var item : despesasDoMes(csv, nomes, Prov.de(FONTE_DESPESAS, arq.url(), arq), descartes).entrySet()) {
                         porSlug.computeIfAbsent(item.getKey(), k -> new ArrayList<>()).addAll(item.getValue());
                         lancamentos += item.getValue().size();
                     }
@@ -490,29 +498,183 @@ public final class Alece implements Fonte {
     public record ProposicaoBruta(String numeroCompleto, String autor, String dataEntrada, String urlTramitacao, String ementa) {
     }
 
+    /**
+     * Proposições da listagem, uma por bloco. Campo vazio não leva o bloco junto: há proposição sem data de entrada e
+     * proposição sem link na ementa, e a ementa da seguinte não é dela.
+     */
     public static List<ProposicaoBruta> extrairProposicoesDoHtml(String html) {
         if (html == null || html.isBlank()) {
             return List.of();
         }
-        List<ProposicaoBruta> lista = new ArrayList<>();
-        Matcher m = ITEM_PROPOSICAO_PATTERN.matcher(html);
+        List<Integer> inicios = new ArrayList<>();
+        Matcher m = INICIO_PROPOSICAO_PATTERN.matcher(html);
         while (m.find()) {
-            lista.add(new ProposicaoBruta(
-                    m.group(1).trim(),
-                    Texto.semEntidades(m.group(2).trim()),
-                    m.group(3).trim(),
-                    m.group(4).trim(),
-                    Texto.semEntidades(m.group(5).trim())));
+            inicios.add(m.start());
+        }
+        List<ProposicaoBruta> lista = new ArrayList<>();
+        for (int i = 0; i < inicios.size(); i++) {
+            String bloco = html.substring(inicios.get(i), i + 1 < inicios.size() ? inicios.get(i + 1) : html.length());
+            String numero = texto(valor(bloco, CAMPO_NUMERO));
+            String ementa = valor(bloco, CAMPO_EMENTA);
+            if (numero.isEmpty()) {
+                continue;
+            }
+            Matcher link = LINK_PATTERN.matcher(ementa);
+            lista.add(new ProposicaoBruta(numero, texto(valor(bloco, CAMPO_AUTOR)), texto(valor(bloco, CAMPO_ENTRADA)),
+                    link.find() ? link.group(1).trim() : "", texto(ementa)));
         }
         return lista;
     }
 
-    public static Map<String, List<Proposicao>> proposicoesPorSlug(Contexto ctx, List<DeputadoBruto> deputados) {
-        Map<String, String> slugPorNome = new HashMap<>();
-        for (DeputadoBruto d : deputados) {
-            slugPorNome.put(chaveDoNome(d.nome()), d.slug());
+    private static Pattern campo(String rotulo) {
+        return Pattern.compile(rotulo + ":</b></font>\\s*<br>\\s*<font[^>]*>(.*?)</font>", Pattern.DOTALL | Pattern.CASE_INSENSITIVE);
+    }
+
+    private static String valor(String bloco, Pattern campo) {
+        Matcher m = campo.matcher(bloco);
+        return m.find() ? m.group(1) : "";
+    }
+
+    private static String texto(String html) {
+        String limpo = Texto.semEntidades(html.replaceAll("<[^>]+>", " "));
+        return limpo == null ? "" : limpo.replaceAll("\\s+", " ").strip();
+    }
+
+    /** Número e ano da proposição. O ano fora da legislatura é erro de digitação da fonte: fica sem ano. */
+    record Numero(Integer numero, Integer ano) {
+
+        static Numero de(String texto, LocalDate captura) {
+            Matcher m = NUMERO_PATTERN.matcher(texto);
+            if (!m.matches()) {
+                return new Numero(null, null);
+            }
+            int ano = Integer.parseInt(m.group(2));
+            ano = ano < 100 ? 2000 + ano : ano;
+            boolean valido = ano >= INICIO_LEG_31.getYear() && ano <= captura.getYear();
+            return new Numero(Integer.valueOf(m.group(1)), valido ? ano : null);
+        }
+    }
+
+    /**
+     * Data de entrada, se for possível. A fonte digita a data à mão, e o ano sai trocado em parte delas: "18.03.86" numa
+     * proposição de 2026. Data de outro ano que não o do número, anterior à legislatura ou futura fica de fora (ADR-0116).
+     */
+    static LocalDate dataDeEntrada(String texto, Integer ano, LocalDate captura) {
+        Matcher m = DATA_ENTRADA_PATTERN.matcher(texto);
+        if (!m.matches()) {
+            return null;
+        }
+        int anoDaData = Integer.parseInt(m.group(3));
+        LocalDate data;
+        try {
+            data = LocalDate.of(anoDaData < 100 ? 2000 + anoDaData : anoDaData, Integer.parseInt(m.group(2)), Integer.parseInt(m.group(1)));
+        } catch (DateTimeException e) {
+            return null;
+        }
+        boolean doAno = ano == null ? !data.isBefore(INICIO_LEG_31) : data.getYear() == ano;
+        return doAno && !data.isAfter(captura) ? data : null;
+    }
+
+    /**
+     * Nomes no campo do autor. A fonte separa por vírgula, ponto e vírgula, "e" ou pelo rótulo de coautoria, e desde
+     * agosto de 2026 escreve "AUTORIA: DEPUTADO FULANO.".
+     */
+    static List<String> autores(String campo) {
+        List<String> nomes = new ArrayList<>();
+        for (String parte : ROTULO_AUTORIA_PATTERN.matcher(campo).replaceAll(",").split("[,;/:]|\\s+[eE]\\s+")) {
+            String nome = TITULO_AUTOR_PATTERN.matcher(parte.strip()).replaceFirst("").strip().replaceFirst("\\.+$", "").strip();
+            if (!nome.isEmpty()) {
+                nomes.add(nome);
+            }
+        }
+        return nomes;
+    }
+
+    /**
+     * Deputado pelo nome que a fonte usa: o parlamentar e, sem ele, o completo da página oficial. Quem trocou de nome
+     * parlamentar continua com o antigo nas listas: "CARMELO NETO" é Carmelo Silveira Carneiro Leão Neto.
+     */
+    static final class Nomes {
+
+        private final Map<String, String> slugPorNome = new HashMap<>();
+        private final Map<String, List<String>> completoPorSlug = new HashMap<>();
+
+        Nomes incluir(String slug, String parlamentar, String completo) {
+            slugPorNome.put(chaveDoNome(parlamentar), slug);
+            if (completo != null) {
+                completoPorSlug.put(slug, List.of(Texto.normalizarNome(completo).split(" ")));
+            }
+            return this;
         }
 
+        String slug(String nomeNaFonte) {
+            String chave = chaveDoNome(nomeNaFonte);
+            if ("JULIOCESAR FILHO".equals(chave)) {
+                chave = "JULIO CESAR FILHO";
+            }
+            String slug = slugPorNome.get(chave);
+            if (slug != null) {
+                return slug;
+            }
+            List<String> palavras = List.of(chave.split(" "));
+            for (var completo : completoPorSlug.entrySet()) {
+                if (!abrevia(palavras, completo.getValue())) {
+                    continue;
+                }
+                if (slug != null) {
+                    return null;
+                }
+                slug = completo.getKey();
+            }
+            return slug;
+        }
+
+        /** O nome é o completo sem palavras do meio: mesmo começo, mesmo fim e a mesma ordem. */
+        private static boolean abrevia(List<String> nome, List<String> completo) {
+            int achadas = 0;
+            for (String palavra : completo) {
+                if (achadas < nome.size() && nome.get(achadas).equals(palavra)) {
+                    achadas++;
+                }
+            }
+            return achadas == nome.size() && nome.getFirst().equals(completo.getFirst()) && nome.getLast().equals(completo.getLast());
+        }
+    }
+
+    /** Nome completo na página oficial do deputado. */
+    static String nomeCompletoDoPerfil(String html) {
+        Matcher m = NOME_COMPLETO_PATTERN.matcher(html);
+        return m.find() ? Texto.vazioParaNulo(Texto.semEntidades(m.group(1)).strip()) : null;
+    }
+
+    private static Map<String, String> nomesCompletos(Contexto ctx, List<DeputadoBruto> deputados) {
+        Map<String, String> nomes = new TreeMap<>();
+        for (DeputadoBruto d : deputados) {
+            Coleta.Arquivo arq = Coleta.metadados(ctx, "alece", "perfis/" + d.slug() + ".html");
+            if (arq == null || arq.bytes() == 0 || !Files.exists(Coleta.caminho(ctx, arq))) {
+                continue;
+            }
+            try {
+                String nome = nomeCompletoDoPerfil(Texto.lerArquivo(Coleta.caminho(ctx, arq)));
+                if (nome != null) {
+                    nomes.put(d.slug(), nome);
+                }
+            } catch (Exception e) {
+                System.err.println("alece: erro ao ler o nome completo de " + d.slug() + ": " + e.getMessage());
+            }
+        }
+        return nomes;
+    }
+
+    private static Nomes nomes(List<DeputadoBruto> deputados, Map<String, String> completos) {
+        Nomes nomes = new Nomes();
+        for (DeputadoBruto d : deputados) {
+            nomes.incluir(d.slug(), d.nome(), completos.get(d.slug()));
+        }
+        return nomes;
+    }
+
+    public static Map<String, List<Proposicao>> proposicoesPorSlug(Contexto ctx, Nomes nomes) {
         Map<String, List<Proposicao>> porSlug = new HashMap<>();
         Set<String> chavesUnicasPorSlug = new HashSet<>();
         int total = 0;
@@ -533,43 +695,20 @@ public final class Alece implements Fonte {
                     try {
                         String html = lerPagina(Coleta.caminho(ctx, arq));
                         Prov prov = Prov.de(FONTE_PROPOSICOES, arq.url(), arq);
+                        LocalDate captura = LocalDate.ofInstant(arq.capturadoEm(), ZoneOffset.UTC);
                         for (ProposicaoBruta pb : extrairProposicoesDoHtml(html)) {
-                            Integer numero = null;
-                            Integer ano = null;
-                            String numStr = pb.numeroCompleto();
-                            if (numStr.contains("/")) {
-                                String[] partes = numStr.split("/");
-                                try {
-                                    numero = Integer.parseInt(partes[0].trim());
-                                    int a = Integer.parseInt(partes[1].trim());
-                                    ano = a < 100 ? 2000 + a : a;
-                                } catch (Exception ignored) {
-                                }
-                            }
-                            String dataApresentacao = null;
-                            Matcher mData = DATA_ENTRADA_PATTERN.matcher(pb.dataEntrada());
-                            if (mData.matches()) {
-                                dataApresentacao = String.format(Locale.ROOT, "20%s-%s-%s",
-                                        mData.group(3), mData.group(2), mData.group(1));
-                            }
-                            String identificacao = sigla + " " + (numero != null ? numero : pb.numeroCompleto())
-                                    + (ano != null ? "/" + ano : "");
-                            String idFonte = tabela + "-" + (numero != null ? numero : pb.numeroCompleto().replace('/', '-'))
-                                    + (ano != null ? "-" + ano : "");
-                            String ementa = Guarda.semCpf(pb.ementa());
-                            String link = pb.urlTramitacao().isBlank() ? null : pb.urlTramitacao();
+                            Numero n = Numero.de(pb.numeroCompleto(), captura);
+                            boolean comAno = n.ano() != null;
+                            String identificacao = sigla + " " + (comAno ? n.numero() + "/" + n.ano() : pb.numeroCompleto());
+                            String idFonte = tabela + "-" + (comAno ? n.numero() + "-" + n.ano()
+                                    : pb.numeroCompleto().replaceAll("[^0-9A-Za-z]+", "-"));
+                            LocalDate entrada = dataDeEntrada(pb.dataEntrada(), n.ano(), captura);
+                            String ementa = Texto.vazioParaNulo(Guarda.semCpf(pb.ementa()));
+                            String link = Texto.vazioParaNulo(pb.urlTramitacao());
 
-                            String[] autores = pb.autor().replace(" e ", ",").split(",");
-                            for (int i = 0; i < autores.length; i++) {
-                                String autorNome = autores[i].trim();
-                                if (autorNome.isEmpty()) {
-                                    continue;
-                                }
-                                String chave = chaveDoNome(autorNome);
-                                if ("JULIOCESAR FILHO".equals(chave)) {
-                                    chave = "JULIO CESAR FILHO";
-                                }
-                                String slug = slugPorNome.get(chave);
+                            List<String> autores = autores(pb.autor());
+                            for (int i = 0; i < autores.size(); i++) {
+                                String slug = nomes.slug(autores.get(i));
                                 if (slug == null) {
                                     semPerfil++;
                                     continue;
@@ -577,8 +716,8 @@ public final class Alece implements Fonte {
                                 String chaveUnica = slug + "|" + idFonte;
                                 if (chavesUnicasPorSlug.add(chaveUnica)) {
                                     porSlug.computeIfAbsent(slug, k -> new ArrayList<>()).add(new Proposicao(
-                                            idFonte, tipo, numero, ano, identificacao, ementa, situacao,
-                                            null, dataApresentacao, i + 1, i == 0, link, prov));
+                                            idFonte, tipo, n.numero(), n.ano(), identificacao, ementa, situacao,
+                                            null, entrada == null ? null : entrada.toString(), i + 1, i == 0, link, prov));
                                     total++;
                                 }
                             }
@@ -618,9 +757,11 @@ public final class Alece implements Fonte {
 
         List<Pessoa> pessoas = new ArrayList<>();
         Map<String, List<OrgaoOuFrente>> comissoesPorSlug = extrairComissoes(ctx);
-        Map<String, List<Despesa>> despesasPorSlug = despesasPorSlug(ctx, deputados);
-        Votacoes votacoes = votacoesPorSlug(ctx, deputados);
-        Map<String, List<Proposicao>> proposicoesPorSlug = proposicoesPorSlug(ctx, deputados);
+        Map<String, String> nomesCompletos = nomesCompletos(ctx, deputados);
+        Nomes nomes = nomes(deputados, nomesCompletos);
+        Map<String, List<Despesa>> despesasPorSlug = despesasPorSlug(ctx, nomes);
+        Votacoes votacoes = votacoesPorSlug(ctx, nomes);
+        Map<String, List<Proposicao>> proposicoesPorSlug = proposicoesPorSlug(ctx, nomes);
 
         for (HistoricoDeputados.Entrada ent : entradas) {
             String slug = ent.id();
@@ -662,6 +803,8 @@ public final class Alece implements Fonte {
         }
 
         Json.gravar(ctx.normalizado().resolve("alece/pessoas.json"), Json.SAIDA.valueToTree(pessoas));
+        // Chave de vínculo com o TSE. Fica só no dado normalizado, que não é publicado.
+        Json.gravar(ctx.normalizado().resolve("alece/nomes-civis.json"), Json.SAIDA.valueToTree(nomesCompletos));
         System.out.println("alece: " + pessoas.size() + " deputados estaduais normalizados");
     }
 
