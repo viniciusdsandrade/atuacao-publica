@@ -1086,6 +1086,9 @@ Verificação em 2026-12-03:
 
 - Scripts ensaiados com um `gh` de teste, em doze casos: gravação e leitura com a chave, as três etapas da troca, troca concluída cedo demais, sem chave, sem pacote e pacote com caminho inesperado; e, na conferência, primeira execução com a chave, restauração que falhou, repositório sem cache e cache em claro restaurado.
 - O OpenSSL com a chave errada termina sem erro em parte dos casos. Por isso, o gzip é conferido.
+- O CI leu o segredo dos padrões e não encontrou nenhum no repositório.
+- Primeira execução com a chave (47047061179): partiu do cache em claro, passou pela conferência e gravou só o pacote cifrado, de 1.247 MB. O cache em claro tinha 1.110 MB. Empacotar e cifrar leva 47 s.
+- Segunda execução (47049239032): restaurou o pacote cifrado em 55 s, sem a reserva em claro.
 
 Limitações:
 
