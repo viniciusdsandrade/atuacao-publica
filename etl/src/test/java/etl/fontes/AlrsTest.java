@@ -125,6 +125,16 @@ class AlrsTest {
     }
 
     @Test
+    void paginaDeQuemSaiuVemSemOcorrencias(@TempDir Path tempDir) throws Exception {
+        Path deQuemSaiu = Files.writeString(tempDir.resolve("saiu.html"),
+                "<div class=\"alert\">Não foram encontradas ocorrências para o período selecionado</div>");
+        Path doCargo = Files.writeString(tempDir.resolve("cargo.html"), "<h2>Movimentos do Mês 5/2024</h2>");
+
+        assertTrue(Alrs.semOcorrencias(deQuemSaiu));
+        assertFalse(Alrs.semOcorrencias(doCargo));
+    }
+
+    @Test
     void numeroDeProcessoSeiComFormaDeCpfSaiDaMateria() {
         // Matéria encurtada, com o número SEI do PL 33/2017 no formato em que a página publica.
         String html = "<tr data-item='&#x7B;&quot;dataVotacao&quot;&#x3A;&quot;10&#x5C;&#x2F;05&#x5C;&#x2F;2022&#x20;00&#x3A;00&quot;,"

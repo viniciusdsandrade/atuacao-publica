@@ -1,5 +1,6 @@
 package etl.fontes;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -52,6 +53,7 @@ public final class Alrs implements Fonte {
 
     public static final String URL_GASTOS = "https://transparencia.al.rs.gov.br/parlamentares/gastos/pesquisa";
     static final int PRIMEIRO_ANO_GASTOS = 2022;
+    private static final String SEM_OCORRENCIAS = "Não foram encontradas ocorrências";
     static final int PRIMEIRO_ANO_PROPOSICOES = 2022;
     private static final Pattern LINHA_DA_TABELA = Pattern.compile("<tr[^>]*>(.*?)</tr>", Pattern.DOTALL);
     private static final Pattern CELULA = Pattern.compile("<td[^>]*>(.*?)</td>", Pattern.DOTALL);
@@ -100,7 +102,8 @@ public final class Alrs implements Fonte {
     public void fetch(Contexto ctx, Coleta coleta) throws Exception {
         System.out.println("alrs: coleta iniciada");
         HistoricoDeputados.registrar(ctx, nome(), extrairDeputados(ctx), provDeputados(ctx), Alrs::paraSnapshot);
-        coleta.obter(API_DEPUTADOS, "deputados.json", "application/json", Politica.SEMANAL);
+        // Todo dia: quem sai do cargo some dos gastos e dos votos do portal, e a coleta precisa saber logo (ADR-0114).
+        coleta.obter(API_DEPUTADOS, "deputados.json", "application/json", Politica.SEMPRE);
 
         List<HistoricoDeputados.Entrada> entradas = HistoricoDeputados.mesclar(
                 ctx, coleta, nome(), extrairDeputados(ctx), provDeputados(ctx), Alrs::paraSnapshot);
@@ -116,7 +119,7 @@ public final class Alrs implements Fonte {
         for (HistoricoDeputados.Entrada ent : entradas) {
             for (int ano = PRIMEIRO_ANO_VOTOS; ano <= ctx.hoje().getYear(); ano++) {
                 Politica pol = ent.emExercicio() ? Politica.porAnoSemanal(ano, ctx.hoje()) : Politica.SE_AUSENTE;
-                coleta.obterOpcional(urlVotos(ent.id(), ano), arquivoDeVotos(ent.id(), ano), "text/html", pol);
+                coleta.obterSemPerder(urlVotos(ent.id(), ano), arquivoDeVotos(ent.id(), ano), "text/html", pol, Alrs::semOcorrencias);
             }
         }
 
@@ -142,9 +145,14 @@ public final class Alrs implements Fonte {
             int ultimoMes = ano == ctx.hoje().getYear() ? ctx.hoje().getMonthValue() : 12;
             Politica pol = emExercicio ? Politica.porAnoSemanal(ano, ctx.hoje()) : Politica.SE_AUSENTE;
             for (int mes = 1; mes <= ultimoMes; mes++) {
-                coleta.obterOpcional(urlGastos(id, ano, mes), arquivoDeGastos(id, ano, mes), "text/html", pol);
+                coleta.obterSemPerder(urlGastos(id, ano, mes), arquivoDeGastos(id, ano, mes), "text/html", pol, Alrs::semOcorrencias);
             }
         }
+    }
+
+    /** É o que o portal da transparência responde por quem saiu do cargo, até nos meses em que a pessoa estava nele. */
+    static boolean semOcorrencias(Path pagina) throws IOException {
+        return Texto.lerArquivo(pagina).contains(SEM_OCORRENCIAS);
     }
 
     static String urlProposicoes(String id) {
