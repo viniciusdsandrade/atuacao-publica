@@ -1031,6 +1031,28 @@ Verificação em 2026-12-01:
 - A execução de 2026-12-01 restaurou a semente de 2026-11-30 e publicou 3.041 perfis. `alego-138` e `alego-831` saem no site como "Fora de exercício".
 - Os perfis da ALEGO trazem o bloco de votos: 82.400 votos nominais em 42 deputados.
 
+## Alerta de coleta parcial (ADR-0107)
+
+Na publicação de 2026-12-03, sete fontes estavam parciais, e nenhuma tinha issue. O alerta só via a fonte sem coleta válida.
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Cursor | Campo `parciais`: cada grupo sem atualização, com o número de arquivos, o primeiro erro e a data do dado em uso | concluída |
+| Alerta | Issue "coleta parcial: {fonte}" depois de 10 dias sem atualização. A listagem suspeita avisa na primeira execução | concluída |
+| Alerta | Lista versionada do que a fonte não entrega, com máximo de arquivos (`scripts/coleta-parcial-conhecida.txt`) | concluída |
+| Publicação | Queda de perfis em exercício por cargo e ente, em `_meta/execucao.json`, com issue | concluída |
+| Site | "Estado das coletas" mostra desde quando parte dos dados está sem atualização | concluída |
+
+Verificação em 2026-12-03:
+
+- ETL: 542 testes, dois novos (a data do dado em uso no grupo parcial e a queda no relatório da publicação). Site: 29 testes unitários.
+- `scripts/alerta-coleta.sh` ensaiado com um `gh` de teste e oito cursores fabricados. Abre issue para o grupo com 14 dias e para a listagem suspeita. Não abre para o grupo com 8 dias, para os grupos da lista versionada, para a fonte com falha nem para o cursor antigo, sem o campo. Fecha a issue da fonte que voltou e mantém a da que segue incompleta.
+- Com o máximo da lista menor que o número de arquivos, o alerta volta a valer. A queda já registrada não abre segunda issue.
+
+Limitações:
+
+- As do ADR-0107. A fonte com erro na normalização segue fora do alerta.
+
 ## Portal de dados abertos da ALESP (ADR-0094)
 
 Feito em 2026-11-28. Os dados de São Paulo estavam parados no site desde a captura de 2026-11-12.
