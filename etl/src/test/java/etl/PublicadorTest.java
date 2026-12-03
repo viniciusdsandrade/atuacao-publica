@@ -27,6 +27,14 @@ class PublicadorTest {
     }
 
     @Test
+    void quedaBruscaDePerfisEmExercicioEntraNoRelatorio() {
+        // Em 2026-11-28, a listagem da CLDF foi lida vazia, e os 24 distritais saíram do cargo sem aviso nenhum (ADR-0104).
+        assertEquals(List.of(new Meta.Queda("deputado_distrital", "DF", 24, 0)),
+                Publicador.quedas(Map.of("deputado_distrital/DF", 24, "deputado_federal/BR", 513, "vice_governador/RR", 1),
+                        Map.of("deputado_federal/BR", 511)));
+    }
+
+    @Test
     void blocosDoGovernadorSoEnvelhecemComAColetaDaPropriaUf() {
         Publicador.Perfil sp = new Publicador.Perfil();
         sp.papel("governador", "estadual", "SP", "SP", "AAA", "Mandato vigente", Publicador.Perfil.EM_EXERCICIO, null);
@@ -99,7 +107,7 @@ class PublicadorTest {
 
     @Test
     void eleitoQueTomaPosseMantemOIdPublicadoAntesDaPosse() {
-        Publicador.Anterior anterior = new Publicador.Anterior(Map.of("tse:900", "tse-900"), Set.of("tse-900"), Map.of());
+        Publicador.Anterior anterior = new Publicador.Anterior(Map.of("tse:900", "tse-900"), Set.of("tse-900"), Map.of(), Map.of());
         Publicador.Perfil deputado = perfil("cam-1", "camara:1", Map.of("2026", "900"));
         deputado.ids.put("camara", "1");
 
@@ -115,7 +123,7 @@ class PublicadorTest {
         // Vereador publicado como sapl-306 com a candidatura X; um ex-deputado novo no arquivo tem a mesma candidatura X
         // (mesma pessoa, ainda não fundida): o id publicado fica com quem tem a chave da casa, e o outro segue com o seu.
         Publicador.Anterior anterior = new Publicador.Anterior(Map.of("sapl:306", "sapl-3509502-306", "tse:X", "sapl-3509502-306"),
-                Set.of("sapl-3509502-306"), Map.of());
+                Set.of("sapl-3509502-306"), Map.of(), Map.of());
         Publicador.Perfil deputado = perfil("cam-1", "camara:1", Map.of("2024", "X"));
         deputado.ids.put("camara", "1");
         Publicador.Perfil vereador = perfil("sapl-3509502-306", "sapl:306", Map.of("2024", "X"));
@@ -135,7 +143,7 @@ class PublicadorTest {
         // para sapl-306. O id publicado fica com o vereador, que já o tem como derivado; o deputado segue com o seu.
         // O resultado não pode depender da ordem dos perfis.
         Publicador.Anterior anterior = new Publicador.Anterior(
-                Map.of("camara:152610", "sapl-3509502-306", "tse:X", "sapl-3509502-306"), Set.of("sapl-3509502-306"), Map.of());
+                Map.of("camara:152610", "sapl-3509502-306", "tse:X", "sapl-3509502-306"), Set.of("sapl-3509502-306"), Map.of(), Map.of());
         for (boolean deputadoPrimeiro : new boolean[] {true, false}) {
             Publicador.Perfil deputado = perfil("cam-152610", "camara:152610", Map.of("2022", "X"));
             deputado.ids.put("camara", "152610");
@@ -155,7 +163,7 @@ class PublicadorTest {
     @Test
     void aliasPublicadoContinuaValendo() {
         Publicador.Anterior anterior = new Publicador.Anterior(Map.of("camara:1", "tse-900"), Set.of("tse-900"),
-                Map.of("cam-1", "tse-900"));
+                Map.of("cam-1", "tse-900"), Map.of());
         Publicador.Perfil deputado = perfil("cam-1", "camara:1", Map.of());
 
         Map<String, String> aliases = Publicador.identificadores(List.of(deputado), anterior);
@@ -165,7 +173,7 @@ class PublicadorTest {
 
     @Test
     void perfilQueSomeBloqueiaOPublishSalvoSeLiberado() {
-        Publicador.Anterior anterior = new Publicador.Anterior(Map.of(), Set.of("cam-1", "cam-2"), Map.of());
+        Publicador.Anterior anterior = new Publicador.Anterior(Map.of(), Set.of("cam-1", "cam-2"), Map.of(), Map.of());
 
         assertEquals(List.of("cam-2"), Publicador.sumiram(anterior, Set.of("cam-1"), Map.of(), Set.of()));
         assertTrue(Publicador.sumiram(anterior, Set.of("cam-1"), Map.of(), Set.of("cam-2")).isEmpty());

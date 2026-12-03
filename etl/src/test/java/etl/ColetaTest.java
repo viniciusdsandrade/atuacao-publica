@@ -161,9 +161,40 @@ class ColetaTest {
             assertEquals(3, Json.ler(Coleta.caminho(ctx, arquivo)).path("dados").size());
             assertTrue(vazia.reservasUsadas().getFirst().contains("deputados em exercício: a resposta tem 0, e o mínimo é 2"),
                     vazia.reservasUsadas().toString());
+            // O alerta não espera o prazo dos demais grupos (ADR-0107).
+            assertEquals(Coleta.LISTAGEM, vazia.parciais(List.of()).getFirst().grupo());
         } finally {
             servidor.stop(0);
         }
+    }
+
+    @Test
+    void grupoParcialTemADataDoDadoEmUso() throws Exception {
+        Instant hoje = Instant.parse("2026-12-03T06:00:00Z");
+        Contexto ctx = new Contexto(tmp, tmp.resolve("data"), new Http("teste/0", 1), null, hoje, null);
+        for (String dia : List.of("20", "19")) {
+            Path arquivo = ctx.raw().resolve("teste").resolve("sagl").resolve(dia + ".json");
+            java.nio.file.Files.createDirectories(arquivo.getParent());
+            java.nio.file.Files.writeString(arquivo, "{}");
+            Json.gravar(arquivo.resolveSibling(dia + ".json.meta.json"), new Coleta.Arquivo("https://exemplo.invalid/" + dia,
+                    "raw/teste/sagl/" + dia + ".json", "x", 2, Instant.parse("2026-11-" + dia + "T06:00:00Z")), true);
+        }
+        Coleta coleta = new Coleta(ctx, "teste", Duration.ZERO);
+        coleta.obter("https://exemplo.invalid/20", "sagl/20.json", "application/json", Politica.SEMPRE);
+        coleta.obter("https://exemplo.invalid/19", "sagl/19.json", "application/json", Politica.SEMPRE);
+        coleta.obterOpcional("https://exemplo.invalid/a", "reunioes/a.json", "application/json", Politica.SE_AUSENTE);
+        coleta.obterOpcional("https://exemplo.invalid/b", "votos/b.json", "application/json", Politica.SE_AUSENTE);
+
+        Instant primeira = Instant.parse("2026-11-25T06:00:00Z");
+        List<Meta.Parcial> parciais = coleta.parciais(List.of(new Meta.Parcial("reunioes", 9, primeira, "HTTP 500"),
+                new Meta.Parcial("sagl", 1, Instant.parse("2026-11-01T06:00:00Z"), "HTTP 500")));
+        String erro = "orçamento de tempo de 0 min esgotado";
+        // Com cópia, vale a mais antiga em uso. Sem cópia, a primeira das execuções seguidas em que o grupo faltou.
+        assertEquals(List.of(new Meta.Parcial("reunioes", 1, primeira, erro),
+                new Meta.Parcial("sagl", 2, Instant.parse("2026-11-19T06:00:00Z"), erro),
+                new Meta.Parcial("votos", 1, hoje, erro)), parciais);
+        Meta.Cursor cursor = new Meta.Cursor("teste", "parcial", hoje, hoje, null, null, null, List.of(), parciais);
+        assertEquals(Instant.parse("2026-11-19T06:00:00Z"), cursor.parcialDesde());
     }
 
     private static Coleta.Arquivo obterLista(Coleta coleta, String url) throws Exception {

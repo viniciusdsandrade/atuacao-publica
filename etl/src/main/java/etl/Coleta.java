@@ -73,7 +73,7 @@ public final class Coleta {
     static final int LIMITE_DE_FALHAS = 3;
     static final int DIAS_DO_RODIZIO = 7;
     private final Map<String, Integer> falhas = new ConcurrentHashMap<>();
-    private final Map<String, Integer> reservas = new ConcurrentSkipListMap<>();
+    private final Map<String, Reserva> reservas = new ConcurrentSkipListMap<>();
     private final Map<String, String> primeiroErro = new ConcurrentHashMap<>();
     /** Linha de progresso a cada tantos downloads: o log mostra o ritmo da coleta mesmo se o passo estourar o limite de tempo. */
     private static final int PROGRESSO_A_CADA = 250;
@@ -162,6 +162,16 @@ public final class Coleta {
         void derivar(Path baixado, Path destino) throws IOException;
     }
 
+    /** Grupo da listagem suspeita (ADR-0104). O alerta avisa na primeira execução, sem esperar o prazo dos demais (ADR-0107). */
+    public static final String LISTAGEM = "listagem";
+
+    private static final class ListagemSuspeita extends IOException {
+
+        ListagemSuspeita(String mensagem) {
+            super(mensagem);
+        }
+    }
+
     /**
      * Derivação que recusa a resposta com menos itens que o mínimo. A API que responde 200 com a lista vazia não apaga a
      * cópia anterior (ADR-0104): vale a cópia, e a fonte fica parcial, com o motivo no cursor.
@@ -171,7 +181,7 @@ public final class Coleta {
             JsonNode resposta = Json.ler(baixado);
             int total = contar.applyAsInt(resposta);
             if (total < minimo) {
-                throw new IOException(lista + ": a resposta tem " + total + ", e o mínimo é " + minimo);
+                throw new ListagemSuspeita(lista + ": a resposta tem " + total + ", e o mínimo é " + minimo);
             }
             Json.gravar(destino, resposta);
         };
@@ -327,7 +337,7 @@ public final class Coleta {
             if (emCache == null && !opcional) {
                 throw e;
             }
-            return reserva(grupo, emCache, e.getMessage());
+            return reserva(e instanceof ListagemSuspeita ? LISTAGEM : grupo, emCache, e.getMessage());
         }
     }
 
@@ -337,7 +347,7 @@ public final class Coleta {
      * fonte instável que alterna sucesso e erro não pode prender a coleta por horas.
      */
     private Arquivo reserva(String grupo, Arquivo emCache, String erro) {
-        reservas.merge(grupo, 1, Integer::sum);
+        reservas.merge(grupo, new Reserva(1, emCache == null ? 1 : 0, emCache == null ? null : emCache.capturadoEm()), Reserva::mais);
         if (erro != null) {
             primeiroErro.putIfAbsent(grupo, erro);
         }
@@ -347,12 +357,44 @@ public final class Coleta {
         return emCache;
     }
 
+    /** Arquivos de um grupo que ficaram sem atualização. */
+    private record Reserva(int arquivos, int semCopia, Instant copiaMaisAntiga) {
+
+        Reserva mais(Reserva outra) {
+            Instant antiga = copiaMaisAntiga == null || outra.copiaMaisAntiga != null && outra.copiaMaisAntiga.isBefore(copiaMaisAntiga)
+                    ? outra.copiaMaisAntiga : copiaMaisAntiga;
+            return new Reserva(arquivos + outra.arquivos, semCopia + outra.semCopia, antiga);
+        }
+    }
+
     /** Falhas de atualização cobertas por cópia anterior, por tipo de arquivo. Vazio quando tudo foi atualizado. */
     public List<String> reservasUsadas() {
         List<String> descricoes = new ArrayList<>();
-        reservas.forEach((grupo, n) -> descricoes.add(grupo + ": " + n + " arquivo(s) sem atualização, com cópia anterior quando existe ("
+        reservas.forEach((grupo, r) -> descricoes.add(grupo + ": " + r.arquivos() + " arquivo(s) sem atualização, com cópia anterior quando existe ("
                 + primeiroErro.getOrDefault(grupo, "falhas seguidas") + ")"));
         return descricoes;
+    }
+
+    /**
+     * Os mesmos grupos, com a data do dado em uso. O arquivo sem cópia não tem essa data: vale a primeira das execuções
+     * seguidas em que o grupo faltou, que vem do cursor anterior.
+     */
+    public List<Meta.Parcial> parciais(List<Meta.Parcial> anteriores) {
+        List<Meta.Parcial> parciais = new ArrayList<>();
+        reservas.forEach((grupo, r) -> {
+            Instant desde = r.copiaMaisAntiga();
+            if (r.semCopia() > 0) {
+                Instant primeira = ctx.agora();
+                for (Meta.Parcial anterior : anteriores) {
+                    if (anterior.grupo().equals(grupo) && anterior.desde().isBefore(primeira)) {
+                        primeira = anterior.desde();
+                    }
+                }
+                desde = desde == null || primeira.isBefore(desde) ? primeira : desde;
+            }
+            parciais.add(new Meta.Parcial(grupo, r.arquivos(), desde, primeiroErro.getOrDefault(grupo, "falhas seguidas")));
+        });
+        return parciais;
     }
 
     /**

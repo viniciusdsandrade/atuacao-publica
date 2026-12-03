@@ -42,7 +42,22 @@
         "additionalProperties": false
       }
     },
-    "erros": { "type": "array", "items": { "type": "string" } }
+    "erros": { "type": "array", "items": { "type": "string" } },
+    "parciais": {
+      "description": "Grupos de arquivos sem atualização na última coleta. A data é a da cópia mais antiga em uso ou, sem cópia, a da primeira das execuções seguidas em que o grupo faltou.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["grupo", "arquivos", "desde", "erro"],
+        "properties": {
+          "grupo": { "type": "string" },
+          "arquivos": { "$ref": "comum.schema.json#/$defs/contagem" },
+          "desde": { "$ref": "comum.schema.json#/$defs/instante" },
+          "erro": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    }
   },
   "additionalProperties": false
 }

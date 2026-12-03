@@ -1,0 +1,11 @@
+{
+  "fonte": "caraguatatuba",
+  "status": "parcial",
+  "ultima_execucao": "2026-12-02T05:43:48Z",
+  "ultima_coleta_ok": "2026-12-02T05:43:48Z",
+  "periodo": null,
+  "contagens": { "vereadores": 25, "listas_de_presenca": 85 },
+  "arquivos": [],
+  "erros": ["sagl: 44 arquivo(s) sem atualização, com cópia anterior quando existe (HTTP connect timed out)"],
+  "parciais": [ { "grupo": "sagl", "arquivos": 44, "desde": "2026-11-19T05:43:48Z", "erro": "HTTP connect timed out" } ]
+}

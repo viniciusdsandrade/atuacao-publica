@@ -205,7 +205,8 @@ public final class Main {
                 coletou ? ctx.agora() : anterior.ultimaColetaOk(),
                 coletou ? periodo(coleta, anterior) : anterior.periodo(),
                 coletou ? coleta.contagens() : anterior.contagens(),
-                coletou ? coleta.arquivos() : anterior.arquivos(), erros);
+                coletou ? coleta.arquivos() : anterior.arquivos(), erros,
+                coletou ? coleta.parciais(anterior.parciais()) : anterior.parciais());
     }
 
     static int normalize(Contexto ctx, List<Fonte> fontes) {

@@ -146,7 +146,7 @@ public final class HistoricoDeputados {
     public static void conferir(Contexto ctx, Coleta coleta, String fonte, List<Snapshot> ativos) {
         Set<String> daUltimaListagem = daUltimaListagem(ler(ctx.raw().resolve(fonte).resolve(ARQUIVO)));
         if (listagemSuspeita(ativos, daUltimaListagem)) {
-            coleta.falhaParcial("listagem", textoDaSuspeita(ativos, daUltimaListagem));
+            coleta.falhaParcial(Coleta.LISTAGEM, textoDaSuspeita(ativos, daUltimaListagem));
         }
     }
 

@@ -76,6 +76,8 @@ public final class Publicador {
     private static final Map<String, String> CAMPO_DATA = Map.of(
             "votos", "data", "proposicoes", "data_apresentacao", "discursos", "data", "eventos", "data",
             "atos_normativos", "data", "agenda_oficial", "data", "despesas", "data");
+    /** Casa com menos perfis em exercício que isso não entra na conferência de queda. */
+    private static final int MINIMO_PARA_QUEDA = 10;
     /** Fonte da CLI de onde vem cada bloco, para marcar bloco desatualizado quando a coleta falha. */
     private static final Map<String, String> ORIGEM_DO_BLOCO = Map.of("candidaturas", "tse", "atos_normativos", "executivo",
             "despesas_executivo", "tcesp", "emendas", "cgu", "financiamento_campanha", "tse");
@@ -226,6 +228,10 @@ public final class Publicador {
             System.err.println("publish: nada foi gravado; o site continua com a publicação anterior (ADR-0006)");
             return 1;
         }
+        List<Meta.Queda> quedas = quedas(anterior.emExercicio(), emExercicio(indice));
+        for (Meta.Queda q : quedas) {
+            System.err.println("publish: queda de perfis em exercício: " + q.cargo() + " em " + q.ente() + ", de " + q.antes() + " para " + q.depois());
+        }
         apagar(pasta);
         mover(nova, pasta);
         ObjectNode mapa = Json.SAIDA.createObjectNode();
@@ -241,10 +247,11 @@ public final class Publicador {
         List<Meta.StatusFonte> status = new ArrayList<>();
         for (String fonte : FONTES_CLI) {
             Meta.Cursor c = cursores.get(fonte);
-            status.add(new Meta.StatusFonte(fonte, c.status(), c.ultimaColetaOk(), c.erros().isEmpty() ? null : c.erros().getFirst()));
+            status.add(new Meta.StatusFonte(fonte, c.status(), c.ultimaColetaOk(), c.erros().isEmpty() ? null : c.erros().getFirst(),
+                    c.parcialDesde()));
         }
         Meta.Execucao execucao = new Meta.Execucao(new Meta.Projeto(Projeto.NOME, Projeto.VERSAO, ctx.repositorioUrl()),
-                inicio, Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS), status, publicados.size(), rejeitados);
+                inicio, Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS), status, publicados.size(), rejeitados, quedas);
         gravarValidado("execucao", Meta.pasta(ctx).resolve("execucao.json"), Json.arvore(execucao));
         System.out.println("publish: " + publicados.size() + " perfis publicados, " + aliases.size() + " alias(es), " + rejeitados.size() + " rejeição(ões)");
         if (!blocosSemFonteDeclarada.isEmpty()) {
@@ -672,7 +679,35 @@ public final class Publicador {
     }
 
     /** Publicação anterior: id canônico por identificador externo, ids publicados e aliases. */
-    record Anterior(Map<String, String> porChave, Set<String> ids, Map<String, String> aliases) {
+    record Anterior(Map<String, String> porChave, Set<String> ids, Map<String, String> aliases, Map<String, Integer> emExercicio) {
+    }
+
+    /** Perfis em exercício por cargo e ente, na forma "cargo/ente". */
+    static Map<String, Integer> emExercicio(JsonNode indice) {
+        Map<String, Integer> contagem = new TreeMap<>();
+        for (JsonNode p : indice) {
+            if (p.path("em_exercicio").asBoolean(false)) {
+                contagem.merge(Json.texto(p, "cargo") + "/" + Json.texto(p, "ente"), 1, Integer::sum);
+            }
+        }
+        return contagem;
+    }
+
+    /**
+     * Cargo e ente que perderam mais da metade dos perfis em exercício desde a publicação anterior. É o efeito comum de
+     * listagem lida errado e o efeito normal do dia da posse: o publish avisa e não bloqueia (ADR-0107).
+     */
+    static List<Meta.Queda> quedas(Map<String, Integer> antes, Map<String, Integer> depois) {
+        List<Meta.Queda> quedas = new ArrayList<>();
+        for (var anterior : antes.entrySet()) {
+            int agora = depois.getOrDefault(anterior.getKey(), 0);
+            if (anterior.getValue() >= MINIMO_PARA_QUEDA && agora * 2 < anterior.getValue()) {
+                int barra = anterior.getKey().indexOf('/');
+                quedas.add(new Meta.Queda(anterior.getKey().substring(0, barra), anterior.getKey().substring(barra + 1),
+                        anterior.getValue(), agora));
+            }
+        }
+        return quedas;
     }
 
     private Anterior anterior() {
@@ -681,7 +716,7 @@ public final class Publicador {
         Set<String> ids = new HashSet<>();
         Map<String, String> aliases = new HashMap<>();
         if (!Files.exists(indice)) {
-            return new Anterior(porChave, ids, aliases);
+            return new Anterior(porChave, ids, aliases, Map.of());
         }
         JsonNode documento = Json.ler(indice);
         for (JsonNode p : documento.path("politicos")) {
@@ -794,7 +829,7 @@ public final class Publicador {
         for (var alias : documento.path("aliases").properties()) {
             aliases.put(alias.getKey(), alias.getValue().stringValue());
         }
-        return new Anterior(porChave, ids, aliases);
+        return new Anterior(porChave, ids, aliases, emExercicio(documento.path("politicos")));
     }
 
     /**

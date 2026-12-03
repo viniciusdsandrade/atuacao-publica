@@ -25,7 +25,11 @@
           "fonte": { "type": "string", "pattern": "^[a-z]+$" },
           "status": { "enum": ["ok", "parcial", "falha", "nao_executada"] },
           "ultima_coleta_ok": { "anyOf": [{ "$ref": "comum.schema.json#/$defs/instante" }, { "type": "null" }] },
-          "mensagem": { "type": ["string", "null"] }
+          "mensagem": { "type": ["string", "null"] },
+          "parcial_desde": {
+            "description": "Data do dado mais antigo sem atualização, quando a última coleta foi parcial.",
+            "anyOf": [{ "$ref": "comum.schema.json#/$defs/instante" }, { "type": "null" }]
+          }
         },
         "additionalProperties": false
       }
@@ -39,6 +43,21 @@
         "properties": {
           "arquivo": { "type": "string" },
           "motivo": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "quedas": {
+      "description": "Cargo e ente com menos da metade dos perfis em exercício da publicação anterior.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["cargo", "ente", "antes", "depois"],
+        "properties": {
+          "cargo": { "type": "string" },
+          "ente": { "type": "string" },
+          "antes": { "$ref": "comum.schema.json#/$defs/contagem" },
+          "depois": { "$ref": "comum.schema.json#/$defs/contagem" }
         },
         "additionalProperties": false
       }

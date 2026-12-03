@@ -4,8 +4,10 @@
   "terminado_em": "2026-10-30T03:10:00Z",
   "fontes": [
     { "fonte": "camara", "status": "ok", "ultima_coleta_ok": "2026-10-30T03:00:00Z", "mensagem": null },
-    { "fonte": "senado", "status": "falha", "ultima_coleta_ok": "2026-10-29T03:00:00Z", "mensagem": "HTTP 503 em https://legis.senado.leg.br/dadosabertos/votacao" }
+    { "fonte": "senado", "status": "falha", "ultima_coleta_ok": "2026-10-29T03:00:00Z", "mensagem": "HTTP 503 em https://legis.senado.leg.br/dadosabertos/votacao" },
+    { "fonte": "caraguatatuba", "status": "parcial", "ultima_coleta_ok": "2026-10-30T03:00:00Z", "mensagem": "sagl: 44 arquivo(s) sem atualização, com cópia anterior quando existe (HTTP connect timed out)", "parcial_desde": "2026-10-12T03:00:00Z" }
   ],
   "publicados": 622,
-  "rejeitados": [ { "arquivo": "politicos/cam-900001.json", "motivo": "registro com padrão de CPF em /blocos/despesas" } ]
+  "rejeitados": [ { "arquivo": "politicos/cam-900001.json", "motivo": "registro com padrão de CPF em /blocos/despesas" } ],
+  "quedas": [ { "cargo": "deputado_distrital", "ente": "DF", "antes": 24, "depois": 0 } ]
 }
