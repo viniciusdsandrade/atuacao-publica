@@ -1677,6 +1677,8 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 
 - URL base: `https://sapl3.al.pb.leg.br/api/parlamentares/composicaomesa/`
 - Composição dos cargos da Mesa Diretora nas sessões legislativas da 20ª Legislatura (Presidente, Vice-Presidentes, Secretários e Corregedores).
+- As datas do cargo são as da Mesa ou, quando a Mesa vem sem data, as da sessão legislativa dela, em `/parlamentares/sessaolegislativa/` (ADR-0106).
+- A lista geral tem 186 linhas em duas páginas. A composição é pedida por Mesa. A de 2026 está vazia na fonte (conferido em 2026-12-03).
 
 ### `alpb-filiacao`: histórico partidário e filiação vigente
 
@@ -1727,6 +1729,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 
 - URL base: `https://sapl.al.am.leg.br/api/parlamentares/composicaomesa/`
 - Cargos da Mesa Diretora nas sessões legislativas da 20ª Legislatura (Presidente, Vice-Presidentes, Secretários, etc.).
+- As datas do cargo são as da Mesa ou, quando a Mesa vem sem data, as da sessão legislativa dela, em `/parlamentares/sessaolegislativa/` (ADR-0106).
 
 ### `aleam-filiacao`: filiação partidária oficial
 
@@ -1777,6 +1780,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 
 - URL base: `https://sapl.al.al.leg.br/api/parlamentares/composicaomesa/`
 - Cargos da Mesa Diretora nas sessões legislativas da 20ª Legislatura (Presidente, Vice-Presidentes, Secretários e Suplentes).
+- As datas do cargo são as da Mesa ou, quando a Mesa vem sem data, as da sessão legislativa dela, em `/parlamentares/sessaolegislativa/` (ADR-0106).
 
 ### `aleal-filiacao`: filiação partidária oficial
 
@@ -1817,6 +1821,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 
 - URL base: `https://sapl.al.ro.leg.br/api/parlamentares/composicaomesa/`
 - Cargos da Mesa Diretora nas sessões legislativas da 11ª Legislatura (Presidente, Vice-Presidentes e Secretários).
+- As datas do cargo são as da Mesa ou, quando a Mesa vem sem data, as da sessão legislativa dela, em `/parlamentares/sessaolegislativa/` (ADR-0106).
 
 ### `alero-filiacao`: filiação partidária oficial
 
@@ -1867,6 +1872,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 
 - URL base: `https://sapl.al.pi.leg.br/api/parlamentares/composicaomesa/`
 - Cargos da Mesa Diretora nas sessões legislativas da 20ª Legislatura (Presidente, Vice-Presidentes e Secretários).
+- As datas do cargo são as da Mesa ou, quando a Mesa vem sem data, as da sessão legislativa dela, em `/parlamentares/sessaolegislativa/` (ADR-0106).
 
 ### `alepi-filiacao`: filiação partidária oficial
 
@@ -1957,6 +1963,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 
 - URL base: `https://sapl.al.to.leg.br/api/parlamentares/composicaomesa/?sessao_legislativa={id}`
 - Composição da Mesa Diretora nas sessões legislativas da 10ª Legislatura (Presidente, Vice-Presidentes e Secretários).
+- As datas do cargo são as da Mesa ou, quando a Mesa vem sem data, as da sessão legislativa dela, em `/parlamentares/sessaolegislativa/` (ADR-0106).
 
 ### `aleto-filiacao`: filiação partidária
 
@@ -2070,6 +2077,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 
 - URL base: `https://sapl.al.ac.leg.br/api/parlamentares/composicaomesa/`
 - Composição oficial da Mesa Diretora da 16ª Legislatura (Presidente, Vice-Presidentes e Secretários por sessão legislativa).
+- As datas do cargo são as da Mesa ou, quando a Mesa vem sem data, as da sessão legislativa dela, em `/parlamentares/sessaolegislativa/` (ADR-0106).
 
 ### `aleac-filiacao`: filiação partidária oficial
 
@@ -2119,6 +2127,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 
 - URL base: `https://sapl.al.rr.leg.br/api/parlamentares/composicaomesa/`
 - Composição oficial da Mesa Diretora da 9ª Legislatura (Presidente, Vice-Presidentes e Secretários por sessão legislativa).
+- As datas do cargo são as da Mesa ou, quando a Mesa vem sem data, as da sessão legislativa dela, em `/parlamentares/sessaolegislativa/` (ADR-0106).
 
 ### `alerr-filiacao`: filiação partidária oficial
 

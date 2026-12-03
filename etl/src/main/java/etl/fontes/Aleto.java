@@ -105,6 +105,7 @@ public final class Aleto implements Fonte {
 
         // 3. Mesas Diretoras, Cargos e Composição
         Coleta.Arquivo arqMesas = coleta.obterOuVazio(API + "/parlamentares/mesadiretora/?page_size=" + PAGINA + "&format=json", "mesas.json", JSON, Politica.SEMANAL);
+        SaplMesa.fetch(coleta, API);
         coleta.obterOuVazio(API + "/parlamentares/cargomesa/?page_size=" + PAGINA + "&format=json", "cargos_mesa.json", JSON, Politica.SEMANAL);
         coleta.obterOuVazio(API + "/parlamentares/composicaomesa/?page_size=" + PAGINA + "&format=json", "composicao_mesa.json", JSON, Politica.SEMANAL);
 
@@ -115,7 +116,7 @@ public final class Aleto implements Fonte {
                 String str = Json.texto(m, "__str__");
                 int idMesa = m.path("id").asInt();
                 if (str != null && str.contains("10ª") && idMesa > 0) {
-                    coleta.obterOuVazio(API + "/parlamentares/composicaomesa/?mesa_diretora=" + idMesa + "&format=json",
+                    coleta.obterOuVazio(API + "/parlamentares/composicaomesa/?mesa_diretora=" + idMesa + "&page_size=" + PAGINA + "&format=json",
                             "composicao_mesa_" + idMesa + ".json", JSON, Politica.SEMANAL);
                 }
             }
@@ -275,6 +276,7 @@ public final class Aleto implements Fonte {
         if (arq == null || !Files.exists(Coleta.caminho(ctx, arq))) {
             return mapa;
         }
+        Map<Integer, SaplMesa.Periodo> sessoes = SaplMesa.sessoes(ctx, nome());
         JsonNode root = Json.ler(Coleta.caminho(ctx, arq));
         for (JsonNode m : resultados(root)) {
             int id = m.path("id").asInt();
@@ -282,10 +284,9 @@ public final class Aleto implements Fonte {
             if (desc == null || desc.isBlank()) {
                 desc = Json.texto(m, "__str__");
             }
-            LocalDate inicio = parseData(Json.texto(m, "data_inicio"));
-            LocalDate fim = parseData(Json.texto(m, "data_fim"));
+            SaplMesa.Periodo periodo = SaplMesa.periodo(m, sessoes);
             if (id > 0) {
-                mapa.put(id, new MesaInfo(id, desc, inicio, fim));
+                mapa.put(id, new MesaInfo(id, desc, periodo.inicio(), periodo.fim()));
             }
         }
         return mapa;
@@ -345,8 +346,8 @@ public final class Aleto implements Fonte {
                 }
 
                 MesaInfo mesa = mesas.get(idMesa);
-                LocalDate inicio = mesa != null && mesa.inicio() != null ? mesa.inicio() : INICIO_LEG_10;
-                LocalDate fim = mesa != null && mesa.fim() != null ? mesa.fim() : FIM_LEG_10;
+                LocalDate inicio = mesa == null ? null : mesa.inicio();
+                LocalDate fim = mesa == null ? null : mesa.fim();
 
                 OrgaoOuFrente orgao = new OrgaoOuFrente("orgao", "Mesa Diretora", null,
                         cargoNome != null ? cargoNome : "Membro da Mesa", inicio, fim, prov);

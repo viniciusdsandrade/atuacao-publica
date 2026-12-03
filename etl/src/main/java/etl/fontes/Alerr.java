@@ -104,6 +104,7 @@ public final class Alerr implements Fonte {
 
         // 3. Mesas Diretoras, Cargos e Composição
         Coleta.Arquivo arqMesas = coleta.obterOuVazio(API + "/parlamentares/mesadiretora/?page_size=" + PAGINA + "&format=json", "mesas.json", JSON, Politica.SEMANAL);
+        SaplMesa.fetch(coleta, API);
         coleta.obterOuVazio(API + "/parlamentares/cargomesa/?page_size=" + PAGINA + "&format=json", "cargos_mesa.json", JSON, Politica.SEMANAL);
         coleta.obterOuVazio(API + "/parlamentares/composicaomesa/?page_size=" + PAGINA + "&format=json", "composicao_mesa.json", JSON, Politica.SEMANAL);
 
@@ -114,7 +115,7 @@ public final class Alerr implements Fonte {
                 String str = Json.texto(m, "__str__");
                 int idMesa = m.path("id").asInt();
                 if (idMesa > 0 && (str == null || str.contains("9ª") || str.contains("2023") || str.contains("2024") || str.contains("2025") || str.contains("2026"))) {
-                    String urlComp = API + "/parlamentares/composicaomesa/?mesa_diretora=" + idMesa + "&format=json";
+                    String urlComp = API + "/parlamentares/composicaomesa/?mesa_diretora=" + idMesa + "&page_size=" + PAGINA + "&format=json";
                     coleta.obterOuVazio(urlComp, "composicao_mesa/" + idMesa + ".json", JSON, Politica.SEMANAL);
                 }
             }
@@ -336,32 +337,15 @@ public final class Alerr implements Fonte {
         if (arq == null || !Files.exists(Coleta.caminho(ctx, arq))) {
             return mapa;
         }
+        Map<Integer, SaplMesa.Periodo> sessoes = SaplMesa.sessoes(ctx, nome());
         try {
             JsonNode root = Json.ler(Coleta.caminho(ctx, arq));
             for (JsonNode m : resultados(root)) {
                 int id = m.path("id").asInt();
                 String desc = Json.texto(m, "descricao");
                 String str = Json.texto(m, "__str__");
-                LocalDate ini = m.hasNonNull("data_inicio") ? LocalDate.parse(m.get("data_inicio").stringValue()) : null;
-                LocalDate fim = m.hasNonNull("data_fim") ? LocalDate.parse(m.get("data_fim").stringValue()) : null;
-
-                // Estima datas pela sessão caso data_inicio seja nula
-                if (ini == null && str != null) {
-                    if (str.contains("2023")) {
-                        ini = LocalDate.of(2023, 1, 1);
-                        fim = LocalDate.of(2024, 12, 31);
-                    } else if (str.contains("2024")) {
-                        ini = LocalDate.of(2023, 1, 1);
-                        fim = LocalDate.of(2024, 12, 31);
-                    } else if (str.contains("2025")) {
-                        ini = LocalDate.of(2025, 1, 1);
-                        fim = LocalDate.of(2026, 12, 31);
-                    } else if (str.contains("2026")) {
-                        ini = LocalDate.of(2025, 1, 1);
-                        fim = LocalDate.of(2026, 12, 31);
-                    }
-                }
-                mapa.put(id, new MesaInfo(id, desc != null ? desc : str, ini, fim));
+                SaplMesa.Periodo periodo = SaplMesa.periodo(m, sessoes);
+                mapa.put(id, new MesaInfo(id, desc != null ? desc : str, periodo.inicio(), periodo.fim()));
             }
         } catch (Exception e) {
             System.err.println("alerr: erro ao carregar mesas: " + e.getMessage());
@@ -449,8 +433,8 @@ public final class Alerr implements Fonte {
             }
 
             MesaInfo mesa = mesas.get(mesaId);
-            LocalDate inicio = mesa != null && mesa.inicio() != null ? mesa.inicio() : INICIO_LEG_9;
-            LocalDate fim = mesa != null && mesa.fim() != null ? mesa.fim() : FIM_LEG_9;
+            LocalDate inicio = mesa == null ? null : mesa.inicio();
+            LocalDate fim = mesa == null ? null : mesa.fim();
 
             OrgaoOuFrente orgao = new OrgaoOuFrente("orgao", "Mesa Diretora", null, cargo, inicio, fim, provMesa);
             resultado.computeIfAbsent(pid, k -> new ArrayList<>()).add(orgao);
