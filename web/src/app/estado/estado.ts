@@ -141,7 +141,12 @@ function resumoDasColetas(fontes: Execucao['fontes']): string {
                     Última coleta em {{ data(f.ultima_coleta_ok) }}.
                   }
                   @case ('parcial') {
-                    Coleta incompleta em {{ data(f.ultima_coleta_ok) }}: parte dos dados vem de coleta anterior.
+                    Coleta incompleta em {{ data(f.ultima_coleta_ok) }}: parte dos dados
+                    @if (f.parcial_desde) {
+                      está sem atualização desde {{ data(f.parcial_desde) }}.
+                    } @else {
+                      vem de coleta anterior.
+                    }
                   }
                   @case ('falha') {
                     A última coleta falhou. Última coleta válida em {{ data(f.ultima_coleta_ok) }}.

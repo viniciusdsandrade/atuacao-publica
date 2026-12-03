@@ -152,6 +152,12 @@ export interface Execucao {
   projeto: { nome: string; versao: string; repositorio_url: string | null };
   iniciado_em: string;
   terminado_em: string;
-  fontes: { fonte: string; status: string; ultima_coleta_ok: string | null; mensagem: string | null }[];
+  fontes: {
+    fonte: string;
+    status: string;
+    ultima_coleta_ok: string | null;
+    mensagem: string | null;
+    parcial_desde?: string | null;
+  }[];
   publicados: number;
 }
