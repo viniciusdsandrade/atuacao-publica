@@ -53,7 +53,7 @@ Ensaio de 2026-12-03, sobre a cópia de 2026-11-23:
 
 - O lançamento que a fonte corrige sem mudar o número nem o dia do mês não é visto.
 - O mês da cópia antiga guarda a data e o endereço da captura. Aberto hoje, esse endereço mostra a lista de meses sem os lançamentos.
-- A lista de quem saiu do exercício não renova, como antes. A fonte publica o mês até cinco meses depois: o de junho de 2026 do primeiro deputado conferido saiu em 2026-11-12.
+- A lista de quem saiu do exercício não renova, como antes. A fonte publica o mês até cinco meses depois: o de junho de 2026 do primeiro deputado conferido saiu em 2026-11-12. Resolvida no ADR-0114: a lista renova por mais um ano.
 - A API não tem documentação. Nada garante o formato novo.
 
 ## Alternativas consideradas

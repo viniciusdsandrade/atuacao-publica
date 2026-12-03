@@ -31,3 +31,7 @@ Na ALESC, verificou-se também que o site oficial expõe todas as páginas indiv
 - Trocas de suplentes, licenças e afastamentos deixam de quebrar o `publish` em todas as assembleias cobertas e na CMSP.
 - Despesas, proposições e votações de suplentes e licenciados da 20ª legislatura na ALESC deixam de ficar órfãos na normalização.
 - Como os demais 16 portais estaduais consultados não expõem índice equivalente de suplentes/afastados em endpoint aberto, uma reconstrução a partir do zero fora do cache recupera apenas quem estiver na listagem ativa no momento da reconstrução; enquanto o cache bruto (`actions/cache` e `semente`) for preservado, o histórico da legislatura fica protegido desde a primeira coleta em que cada parlamentar apareceu.
+
+## Atualização em 2026-12-03
+
+- O ADR-0114 trata do que a fonte faz com os dados de quem sai: no RS e no ES, a coleta perderia o que já estava publicado.
