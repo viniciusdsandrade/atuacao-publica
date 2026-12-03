@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -187,6 +188,28 @@ public final class Coleta {
         };
     }
 
+    /** Diz se o arquivo veio sem dado: a fonte responde 200, mas a página não traz nada do que foi pedido. */
+    public interface SemDado {
+        boolean testar(Path arquivo) throws IOException;
+    }
+
+    private static final class PerdeuODado extends IOException {
+
+        PerdeuODado() {
+            super("a resposta veio sem dado, e a cópia anterior tem");
+        }
+    }
+
+    /**
+     * Como obterOpcional, para a fonte que deixa de responder por quem saiu do cargo: a resposta sem dado não troca a cópia
+     * que tem dado (ADR-0114). Vale a cópia, com a data dela, e a fonte fica parcial. Não é falha do servidor, e não conta
+     * para LIMITE_DE_FALHAS.
+     */
+    public Arquivo obterSemPerder(String url, String caminho, String accept, Politica politica, SemDado semDado)
+            throws IOException, InterruptedException {
+        return obter(url, caminho, accept, politica, true, null, semDado, false, Map.of(), null);
+    }
+
     /**
      * Recurso que pode não existir (página de um dia sem agenda, mês ainda não publicado): 404 e 403 guardam um arquivo
      * vazio, com bytes 0 no meta, e não contam como falha. O rodízio da política renova a tentativa depois.
@@ -198,6 +221,17 @@ public final class Coleta {
 
     public Arquivo obterOuVazio(String url, String caminho, String accept, Politica politica, Map<String, String> cabecalhos)
             throws IOException, InterruptedException {
+        return obterOuVazio(url, caminho, accept, politica, cabecalhos, null);
+    }
+
+    /** Como obterOuVazio, com a regra de obterSemPerder para a resposta 200 sem dado. */
+    public Arquivo obterOuVazioSemPerder(String url, String caminho, String accept, Politica politica, SemDado semDado)
+            throws IOException, InterruptedException {
+        return obterOuVazio(url, caminho, accept, politica, Map.of(), semDado);
+    }
+
+    private Arquivo obterOuVazio(String url, String caminho, String accept, Politica politica, Map<String, String> cabecalhos,
+                                 SemDado semDado) throws IOException, InterruptedException {
         Path destino = ctx.raw().resolve(fonte).resolve(caminho);
         Path meta = lateral(destino);
         Arquivo emCache = emCache(meta);
@@ -207,7 +241,7 @@ public final class Coleta {
             return emCache;
         }
         try {
-            return obter(url, caminho, accept, politica, true, null, true, cabecalhos);
+            return obter(url, caminho, accept, politica, true, null, semDado, true, cabecalhos, null);
         } catch (Http.NaoEncontrado e) {
             Files.createDirectories(destino.getParent());
             Files.write(destino, new byte[0]);
@@ -244,7 +278,7 @@ public final class Coleta {
      */
     public Arquivo obterPostOpcional(String url, String corpoJson, String caminho, String accept, Politica politica)
             throws IOException, InterruptedException {
-        return obter(url, caminho, accept, politica, true, null, false, Map.of(), corpoJson);
+        return obter(url, caminho, accept, politica, true, null, null, false, Map.of(), corpoJson);
     }
 
     /** POST de formulário, como o postback de uma página ASP.NET. Os campos vão na ordem do mapa. */
@@ -253,8 +287,8 @@ public final class Coleta {
         StringJoiner corpo = new StringJoiner("&");
         campos.forEach((nome, valor) -> corpo.add(java.net.URLEncoder.encode(nome, java.nio.charset.StandardCharsets.UTF_8) + "="
                 + java.net.URLEncoder.encode(valor == null ? "" : valor, java.nio.charset.StandardCharsets.UTF_8)));
-        return obter(url, caminho, accept, politica, true, null, false, Map.of("Content-Type", "application/x-www-form-urlencoded"),
-                corpo.toString());
+        return obter(url, caminho, accept, politica, true, null, null, false,
+                Map.of("Content-Type", "application/x-www-form-urlencoded"), corpo.toString());
     }
 
     private Arquivo obter(String url, String caminho, String accept, Politica politica, boolean opcional, Derivacao derivacao,
@@ -264,11 +298,11 @@ public final class Coleta {
 
     private Arquivo obter(String url, String caminho, String accept, Politica politica, boolean opcional, Derivacao derivacao,
                           boolean propagarNaoEncontrado, Map<String, String> cabecalhos) throws IOException, InterruptedException {
-        return obter(url, caminho, accept, politica, opcional, derivacao, propagarNaoEncontrado, cabecalhos, null);
+        return obter(url, caminho, accept, politica, opcional, derivacao, null, propagarNaoEncontrado, cabecalhos, null);
     }
 
     private Arquivo obter(String url, String caminho, String accept, Politica politica, boolean opcional, Derivacao derivacao,
-                          boolean propagarNaoEncontrado, Map<String, String> cabecalhos, String corpoJson)
+                          SemDado semDado, boolean propagarNaoEncontrado, Map<String, String> cabecalhos, String corpoJson)
             throws IOException, InterruptedException {
         Path destino = ctx.raw().resolve(fonte).resolve(caminho);
         Path meta = lateral(destino);
@@ -298,15 +332,20 @@ public final class Coleta {
         }
         try {
             Http.Baixado baixado;
-            if (derivacao == null) {
+            if (derivacao == null && semDado == null) {
                 baixado = ctx.http().baixar(url, destino, accept, cabecalhos, corpoJson);
             } else {
                 Files.createDirectories(destino.getParent());
                 Path temporario = Files.createTempFile(ctx.raw(), "download-", ".tmp");
                 try {
                     baixado = ctx.http().baixar(url, temporario, accept, cabecalhos, corpoJson);
-                    derivacao.derivar(baixado.arquivo(), destino);
-                    baixado = new Http.Baixado(destino, baixado.sha256(), baixado.bytes());
+                    Path guardado = destino;
+                    if (derivacao != null) {
+                        derivacao.derivar(baixado.arquivo(), destino);
+                    } else {
+                        guardado = trocarSemPerder(baixado.arquivo(), destino, emCache, semDado);
+                    }
+                    baixado = new Http.Baixado(guardado, baixado.sha256(), baixado.bytes());
                 } finally {
                     Files.deleteIfExists(temporario);
                     Files.deleteIfExists(temporario.resolveSibling(temporario.getFileName() + ".gz"));
@@ -330,6 +369,8 @@ public final class Coleta {
                 throw e;
             }
             return reserva(grupo, emCache, e.getMessage());
+        } catch (PerdeuODado e) {
+            return reserva(grupo, emCache, e.getMessage());
         } catch (IOException e) {
             if (falhas.merge(grupo, 1, Integer::sum) <= LIMITE_DE_FALHAS) {
                 System.err.println(fonte + ": falha em " + caminho + ": " + e.getMessage());
@@ -339,6 +380,17 @@ public final class Coleta {
             }
             return reserva(e instanceof ListagemSuspeita ? LISTAGEM : grupo, emCache, e.getMessage());
         }
+    }
+
+    /** Põe o download no lugar da cópia, compactado ou não como veio, se ele não perder o dado que a cópia tem. */
+    private Path trocarSemPerder(Path baixado, Path destino, Arquivo emCache, SemDado semDado) throws IOException {
+        Path copia = emCache == null ? null : caminho(ctx, emCache);
+        if (copia != null && Files.exists(copia) && semDado.testar(baixado) && !semDado.testar(copia)) {
+            throw new PerdeuODado();
+        }
+        Path alvo = baixado.toString().endsWith(".gz") ? destino.resolveSibling(destino.getFileName() + ".gz") : destino;
+        Files.move(baixado, alvo, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        return alvo;
     }
 
     /**

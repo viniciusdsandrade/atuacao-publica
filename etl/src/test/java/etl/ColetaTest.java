@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -17,7 +18,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.zip.GZIPOutputStream;
 
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
@@ -166,6 +169,96 @@ class ColetaTest {
         } finally {
             servidor.stop(0);
         }
+    }
+
+    @Test
+    void respostaSemDadoNaoTrocaACopiaQueTem() throws Exception {
+        AtomicReference<String> resposta = new AtomicReference<>("gasto: 10");
+        AtomicInteger pedidos = new AtomicInteger();
+        HttpServer servidor = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        servidor.createContext("/", troca -> {
+            pedidos.incrementAndGet();
+            ByteArrayOutputStream corpo = new ByteArrayOutputStream();
+            try (GZIPOutputStream gz = new GZIPOutputStream(corpo)) {
+                gz.write(resposta.get().getBytes(StandardCharsets.UTF_8));
+            }
+            troca.getResponseHeaders().set("Content-Encoding", "gzip");
+            troca.sendResponseHeaders(200, corpo.size());
+            troca.getResponseBody().write(corpo.toByteArray());
+            troca.close();
+        });
+        servidor.start();
+        try {
+            String url = "http://localhost:" + servidor.getAddress().getPort() + "/";
+            Contexto ctx = new Contexto(tmp, tmp.resolve("data"), new Http("teste/0", 1), null, Instant.now(), null);
+            int meses = Coleta.LIMITE_DE_FALHAS + 1;
+            for (int mes = 1; mes <= meses; mes++) {
+                obterGastos(new Coleta(ctx, "alrs", null), url, mes);
+            }
+            // Quem saiu do cargo: o portal responde 200, sem dado, em todos os meses (ADR-0114).
+            resposta.set("nenhuma ocorrência");
+            Coleta depois = new Coleta(ctx, "alrs", null);
+            for (int mes = 1; mes <= meses; mes++) {
+                assertEquals("gasto: 10", Texto.lerArquivo(Coleta.caminho(ctx, obterGastos(depois, url, mes))));
+            }
+            assertEquals(2 * meses, pedidos.get(), "não é falha do servidor: todos os meses são pedidos");
+            assertTrue(depois.reservasUsadas().getFirst().startsWith("gastos: 4 arquivo(s) sem atualização"), depois.reservasUsadas().toString());
+            assertTrue(depois.reservasUsadas().getFirst().contains("a resposta veio sem dado, e a cópia anterior tem"));
+            // Sem cópia com dado, a resposta vazia vale. A resposta com dado troca a cópia.
+            assertEquals("nenhuma ocorrência", Texto.lerArquivo(Coleta.caminho(ctx, obterGastos(depois, url, 9))));
+            Coleta vazia = new Coleta(ctx, "alrs", null);
+            obterGastos(vazia, url, 9);
+            assertTrue(vazia.reservasUsadas().isEmpty(), "sem dado antes e depois: nada se perdeu");
+            resposta.set("gasto: 12");
+            Coleta boa = new Coleta(ctx, "alrs", null);
+            assertEquals("gasto: 12", Texto.lerArquivo(Coleta.caminho(ctx, obterGastos(boa, url, 1))));
+            assertEquals("gasto: 12", Texto.lerArquivo(Coleta.caminho(ctx, obterGastos(boa, url, 9))));
+            assertTrue(boa.reservasUsadas().isEmpty());
+        } finally {
+            servidor.stop(0);
+        }
+    }
+
+    @Test
+    void recursoQuePodeFaltarTambemNaoPerdeODado() throws Exception {
+        AtomicReference<String> resposta = new AtomicReference<>("perfil: Ana");
+        AtomicInteger status = new AtomicInteger(200);
+        HttpServer servidor = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        servidor.createContext("/", troca -> {
+            byte[] corpo = resposta.get().getBytes(StandardCharsets.UTF_8);
+            troca.sendResponseHeaders(status.get(), corpo.length);
+            troca.getResponseBody().write(corpo);
+            troca.close();
+        });
+        servidor.start();
+        try {
+            String url = "http://localhost:" + servidor.getAddress().getPort() + "/";
+            Contexto ctx = new Contexto(tmp, tmp.resolve("data"), new Http("teste/0", 1), null, Instant.now(), null);
+            Coleta primeira = new Coleta(ctx, "ales", null);
+            assertEquals("perfil: Ana", Texto.lerArquivo(Coleta.caminho(ctx, obterPerfil(primeira, url))));
+            // O endereço leva a outra página, com status 200.
+            resposta.set("página genérica");
+            Coleta generica = new Coleta(ctx, "ales", null);
+            assertEquals("perfil: Ana", Texto.lerArquivo(Coleta.caminho(ctx, obterPerfil(generica, url))));
+            assertEquals(1, generica.reservasUsadas().size());
+            // O 404 segue a regra de obterOuVazio: não troca a cópia com conteúdo, e sem cópia guarda o vazio.
+            status.set(404);
+            Coleta semPagina = new Coleta(ctx, "ales", null);
+            assertEquals("perfil: Ana", Texto.lerArquivo(Coleta.caminho(ctx, obterPerfil(semPagina, url))));
+            assertEquals(0, obterPerfil(new Coleta(ctx, "alba", null), url).bytes());
+        } finally {
+            servidor.stop(0);
+        }
+    }
+
+    private static Coleta.Arquivo obterPerfil(Coleta coleta, String url) throws Exception {
+        return coleta.obterOuVazioSemPerder(url, "perfis/1.html", "text/html", Politica.SEMPRE,
+                arquivo -> !Texto.lerArquivo(arquivo).contains("perfil:"));
+    }
+
+    private static Coleta.Arquivo obterGastos(Coleta coleta, String url, int mes) throws Exception {
+        return coleta.obterSemPerder(url + mes, "gastos/" + mes + ".html", "text/html", Politica.SEMPRE,
+                arquivo -> Texto.lerArquivo(arquivo).contains("nenhuma ocorrência"));
     }
 
     @Test
