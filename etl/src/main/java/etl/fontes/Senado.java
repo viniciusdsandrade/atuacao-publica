@@ -71,9 +71,18 @@ public final class Senado implements Fonte {
         // Quem exerceu mandato desde a primeira legislatura coberta continua no arquivo (ADR-0006).
         List<JsonNode> porLegislatura = new ArrayList<>();
         for (int numero = Camara.PRIMEIRA_LEGISLATURA; numero <= leg.numero(); numero++) {
-            Coleta.Arquivo arq = coleta.obter(API + "/senador/lista/legislatura/" + numero, "legislaturas/" + numero + ".json",
-                    JSON, numero == leg.numero() ? Politica.SEMPRE : Politica.SE_AUSENTE);
-            porLegislatura.addAll(daLegislatura(Json.ler(Coleta.caminho(ctx, arq))));
+            String url = API + "/senador/lista/legislatura/" + numero;
+            String caminho = "legislaturas/" + numero + ".json";
+            if (numero < leg.numero()) {
+                Coleta.Arquivo arq = coleta.obter(url, caminho, JSON, Politica.SE_AUSENTE);
+                porLegislatura.addAll(daLegislatura(Json.ler(Coleta.caminho(ctx, arq))));
+                continue;
+            }
+            // No dia da posse, a lista da legislatura nova pode não existir (ADR-0105).
+            Coleta.Arquivo arq = coleta.obterOuVazio(url, caminho, JSON, Politica.SEMPRE);
+            if (arq != null && arq.bytes() > 0) {
+                porLegislatura.addAll(daLegislatura(Json.ler(Coleta.caminho(ctx, arq))));
+            }
         }
         LocalDate inicio = inicioDaCobertura(porLegislatura);
         Map<String, JsonNode> membros = membros(atuais, porLegislatura, inicio, ctx.hoje());
@@ -236,7 +245,10 @@ public final class Senado implements Fonte {
         List<JsonNode> porLegislatura = new ArrayList<>();
         Map<String, Coleta.Arquivo> arqDaLegislatura = new HashMap<>();
         for (int numero = Camara.PRIMEIRA_LEGISLATURA; numero <= leg.numero(); numero++) {
-            Coleta.Arquivo arq = arquivo(ctx, "legislaturas/" + numero + ".json");
+            Coleta.Arquivo arq = Coleta.doPeriodo(ctx, "senado", "legislaturas/" + numero + ".json", numero == leg.numero());
+            if (arq == null) {
+                continue;
+            }
             for (JsonNode p : daLegislatura(Json.ler(Coleta.caminho(ctx, arq)))) {
                 porLegislatura.add(p);
                 arqDaLegislatura.put(Json.texto(p.path("IdentificacaoParlamentar"), "CodigoParlamentar"), arq);

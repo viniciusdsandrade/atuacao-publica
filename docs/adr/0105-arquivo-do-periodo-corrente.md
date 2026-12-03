@@ -35,7 +35,7 @@ Dois adaptadores tinham o ano de 2026 fixo: a ALESC (despesas) e a ALMG (verba i
 
 ## Decisão
 
-1. O arquivo do ano corrente que a fonte ainda não publicou é aceito como vazio, na Câmara, no Senado (CEAPS) e nos vetos. O mesmo vale para os órgãos da legislatura corrente da Câmara.
+1. O arquivo do ano corrente que a fonte ainda não publicou é aceito como vazio, na Câmara, no Senado (CEAPS) e nos vetos. O mesmo vale para os órgãos da legislatura corrente da Câmara e para a lista da legislatura corrente do Senado.
 2. O arquivo de ano fechado segue obrigatório: a falta dele é perda de dado.
 3. Na normalização, o arquivo do período corrente pode faltar no cache. O bloco sai sem os registros do período, e o resto da fonte é publicado.
 4. O recurso que segue inexistente não conta como falha. A cópia vazia é renovada.
@@ -44,7 +44,7 @@ Dois adaptadores tinham o ano de 2026 fixo: a ALESC (despesas) e a ALMG (verba i
 
 ## Consequências
 
-- Com `ETL_AGORA=2027-01-01` e os dados de dezembro, nenhuma fonte falha na normalização.
+- Com `ETL_AGORA=2027-01-01` e os dados de dezembro, nenhuma fonte falha na normalização. Com `ETL_AGORA=2027-02-01`, faltava só a lista da 58ª legislatura do Senado, e a falta dela derrubava a casa inteira.
 - Se a Câmara demorar a publicar os arquivos de 2027, o site segue atualizado, só sem a atuação do ano novo.
 - A agenda do Executivo e os demais usos de `obterOuVazio` deixam de ficar `parcial` por um dia que segue sem página.
 
