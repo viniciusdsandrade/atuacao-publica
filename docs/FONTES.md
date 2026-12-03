@@ -1314,6 +1314,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 
 - URL base: `https://www.al.ce.gov.br/deputados/` e `https://www.al.ce.gov.br/comissoes-permanentes/{slug}/composicao`
 - Biografia parlamentar detalhada contendo nome civil, data e município de nascimento, e histórico político.
+- Da página do deputado, o projeto usa só o campo "Nome Completo", para o vínculo com as listas da casa e com o TSE (ADR-0116). Ele não é publicado.
 - Comissões permanentes: 20 órgãos temáticos com presidente, vice-presidente, titulares e suplentes populando `orgaos_e_frentes`.
 - Dados de gabinete, telefones e e-mails institucionais descartados na ingestão por regra estrita de privacidade.
 
@@ -1328,9 +1329,11 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - O mês precisa de dois dígitos: com `mes=5`, o CSV vem vazio.
 - Colunas: `DEPUTADO;PERIODO;EMPENHO;DESCRICAO;CNPJ;CREDOR;VALOR`. A primeira linha do arquivo vem vazia, antes do cabeçalho.
 - O deputado vem pelo nome ("DEP FULANO"). O vínculo ignora acento e pontuação e tira o complemento que a fonte às vezes junta ao nome (" - SERVICOS POSTAIS"). Erro de digitação não casa e é descartado.
+- As listas guardam o nome parlamentar da época. Sem deputado com esse nome, vale o nome completo da página oficial, se o nome da lista tiver a primeira e a última palavra dele e servir a uma só pessoa (ADR-0116).
 - A descrição do empenho é texto livre, um por lançamento, e não vira categoria. A categoria é o nome da verba.
 - A coluna `CNPJ` traz CPF no reembolso a pessoa física, inclusive ao próprio deputado. O CPF é descartado.
 - Na validação: 15.444 lançamentos de 2023 a 2026 nos 54 deputados em exercício, 80% com CNPJ. 1.657 linhas de quem não está em exercício, ou com nome digitado errado, ficaram fora. 673 lançamentos negativos (estornos) entram como vieram.
+- Em 2026-12-03, 16.346 lançamentos, 329 deles pelo nome completo. 1.333 linhas ficaram fora.
 - O servidor responde 403 ao User-Agent padrão do curl e 200 ao do projeto. Respondeu a provas nos EUA (Azure e AWS) e no Brasil.
 
 ### `alece-votacoes`: votações nominais
@@ -1341,6 +1344,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - Deputado listado sem coluna marcada vira "Sem voto registrado" e conta na participação como votação sem registro.
 - O vínculo usa a mesma chave de nome das despesas (`alece-despesas`).
 - Na validação: 61 votações de 2023 a 2026 e 2.427 votos nos 54 deputados em exercício. 377 linhas de quem não está em exercício ficaram fora.
+- Em 2026-12-03, 2.473 votos, 46 deles pelo nome completo.
 - O ETL lê a planilha com `Planilha.java`: só a primeira aba, sem DTD nem entidade externa.
 
 ### `alece-proposicoes`: proposições
@@ -1348,10 +1352,13 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - URL base: `https://www2.al.ce.gov.br/legislativo/proposicoes/numero.php?nome=31_legislatura&tabela={tabela}&opcao={opcao}&absolutepage={page}`. Validação em 2026-11-08.
 - Tabelas: projetos de lei (`projeto_lei`), projetos de indicação (`projeto_indi`), projetos de decreto legislativo (`projeto_decre`), projetos de lei complementar (`projeto_compl`), propostas de emenda constitucional (`projeto_emen`) e projetos de resolução (`projeto_reso`).
 - Situação: tramitando (`opcao=T`) e deliberado (`opcao=D`).
-- Cada página HTML traz 20 proposições em blocos com número/ano, autoria, data de entrada (`dd.MM.yy`), ementa e endereço da tramitação oficial.
-- Autores são vinculados pela mesma chave de nome das despesas e votações nominais (`chaveDoNome`). Coautorias são separadas por vírgula ou " e ", com atribuição a cada deputado e sinalização de proponente para o primeiro autor. Autor sem perfil em exercício é descartado. Ementas passam pela guarda de privacidade.
+- Cada página HTML traz 20 proposições em blocos com número/ano, autoria, data de entrada, ementa e endereço da tramitação oficial. A lista é digitada à mão, e qualquer campo pode vir vazio: a leitura é por bloco (ADR-0116).
+- A data vem em vários formatos (`02.02.23`, `05.11.2026`, `04/02/25`, `25..09.25`) e, em parte das linhas, com o ano trocado (`18.03.86`). Data de outro ano que não o do número, anterior à legislatura ou depois da captura não é publicada.
+- O ano do número também tem erro (`75/75`, `572/256`): fora do período da legislatura, a proposição sai com a identificação como a fonte escreve e sem ano.
+- O campo do autor traz um ou mais nomes, com vírgula, "e" ou rótulo de coautoria. Desde agosto de 2026, parte das linhas vem como `AUTORIA: DEPUTADO FULANO.`. Cada deputado entra, e o primeiro é o proponente.
+- Autores são vinculados pela mesma chave de nome das despesas e votações nominais. Autor sem perfil na casa é descartado. Ementas passam pela guarda de privacidade.
 - A listagem é UTF-8 com BOM e, em algumas páginas, um byte Windows-1252 (0x96) no meio do texto. O ETL lê com substituição, para não perder a paginação nem a página.
-- No site em 2026-11-09, 5.573 proposições em 53 deputados da 31ª legislatura.
+- No site em 2026-11-09, 5.573 proposições em 53 deputados da 31ª legislatura. Com a leitura nova, sobre as 328 páginas de 2026-12-03, 6.422 em 54.
 
 ### `ce-transparencia` e `ce-diario-oficial`: Executivo estadual
 
