@@ -770,7 +770,11 @@ Feito em 2026-11-21. Primeiro governo estadual depois de São Paulo.
 | Distrito Federal | `executivodf`: decretos do Governador pelo SINJ-DF (ADR-0099): 6.906 decretos | concluída; ficou fora do site de 2026-11-29 a 2026-12-02, com o certificado errado no SINJ-DF |
 | Acre | `executivoac`: decretos normativos pelo LEGIS (ADR-0101): 721 decretos, base parcial | concluída; o LEGIS responde ao runner desde 2026-11-29 |
 | Amazonas e Mato Grosso | Decretos do Executivo | não feito: o Legisla.AM tem 38 decretos de 2022 a 2026; a base da ALMT não tem decreto do Executivo, e a do governo de MT pede o desafio do Cloudflare (ADR-0101) |
-| Próximos estados | Os outros 16 governos sem nenhum bloco do Executivo. A sondagem de 2026-11-28 lista os portais que respondem | pendente |
+| Paraná | `executivopr`: decretos do Executivo pelo Sistema Estadual de Legislação, sem os de pessoal (ADR-0108): 5.522 decretos | concluída no código; primeira coleta no runner pendente |
+| Sergipe | `executivose`: decretos numerados pelo LegisOn, sem os de pessoal (ADR-0109): 1.401 decretos | concluída no código; chega pela semente da coleta local |
+| Rio Grande do Norte | `executivorn`: decretos normativos pelo acervo do Gabinete Civil (ADR-0110): 4.744 decretos | concluída no código; chega pela semente da coleta local |
+| Pará e Tocantins | Decretos do Executivo | não feito: o SISLEIS do Pará termina no Decreto nº 2.323, de 2022-05-02, e a busca da Assembleia do Tocantins só tem leis (ADR-0110) |
+| Próximos estados | Os outros 13 governos sem nenhum bloco do Executivo: AL, AM, AP, CE, MA, MT, PA, PB, PI, RJ, RO, RR e TO. Nenhum portal da sondagem de 2026-11-28 segue sem avaliação | pendente |
 
 Verificação em 2026-11-21:
 
@@ -832,6 +836,17 @@ Verificação em 2026-11-28 (ADR-0101, Acre, Amazonas e Mato Grosso):
 - ETL com dois testes novos do adaptador do Acre.
 - Não validado: a resposta do LEGIS ao runner. Em 2026-11-28, respondeu 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha.
 - Conferido em 2026-12-01: o LEGIS responde ao runner. De 2026-11-29 a 2026-12-01, `fetch executivoac` baixou o arquivo do dia, sem falha.
+
+Verificação em 2026-12-03 (ADR-0108 a ADR-0110, Paraná, Sergipe e Rio Grande do Norte):
+
+- Paraná: listas lidas em HTML, por ano fechado e por mês do ano aberto. São 18.899 linhas de 2022 a 2026, das quais 5.522 são de decreto geral. O corte dos decretos de pessoal é na coleta, e o cache ocupa 0,3 MB.
+- Paraná: a primeira versão do adaptador pedia um mês por vez, sem pausa, e o portal bloqueou a rede na 20ª consulta. O adaptador passou a pedir uma lista a cada 15 s. No ritmo novo, a coleta completa fez as 16 consultas em 4 min, sem bloqueio.
+- Sergipe: coleta real pelo ETL, 35 consultas. São 1.616 decretos numerados no portal e 1.401 sem os de pessoal.
+- Rio Grande do Norte: coleta real pelo ETL, 101 consultas. São 4.850 documentos no acervo e 4.744 decretos.
+- Assinaturas conferidas nos arquivos: cinco decretos de Sergipe e oito do Rio Grande do Norte, de 2022 a 2026, com o governador do período. O Decreto nº 29.030 de Sergipe, cadastrado em 2023, é de 2013.
+- Ensaio de `publish`: 3.021 perfis, sem rejeição dos três governos. Ratinho Junior sai com 5.522 decretos; Belivaldo Chagas, com os 216 de 2022, e Fábio Mitidieri, com 1.185; Fátima Bezerra, com 4.744.
+- ETL com seis testes novos dos adaptadores.
+- Não validado: a resposta do portal do Paraná ao runner. As fontes de Sergipe e do Rio Grande do Norte não conectam de fora do país e vêm da semente (ADR-0034).
 
 Sondagem de 2026-11-28, para os próximos estados (uma requisição por portal, da rede do mantenedor; estrutura não validada):
 
@@ -1140,7 +1155,7 @@ Pendências:
 | Presença | Presença em reunião de comissão no bloco de eventos, com a data local da reunião na API | concluída; coletada no runner desde 2026-11-29 |
 | Situação | Último andamento da tramitação, sem os avisos do sistema, numa linha e com até 300 caracteres | concluída; coletada no runner desde 2026-11-29 |
 | Votos de plenário | Votações nominais de plenário | concluída em 2026-11-28 pelo relatório do painel, em PDF (ADR-0102) |
-| Presença em plenário | Lista por deputado e mês na API (`/lista-presenca-parlamentar/{matrícula}/{mês}/{ano}`) | pendente: cerca de 9.000 consultas desde 2022 |
+| Presença em plenário | Lista por deputado e mês na API (`/lista-presenca-parlamentar/{matrícula}/{mês}/{ano}`) | concluída no código em 2026-12-03 (ADR-0111) |
 
 Verificação em 2026-11-28:
 
@@ -1177,9 +1192,22 @@ Conferência no runner em 2026-12-01:
 - A normalização no CI leu 161 relatórios, como na rede do mantenedor. "Patrícia Bezerra" segue sem perfil, com 24 votos.
 - No site, os perfis da ALESP trazem os votos de plenário desde a publicação de 2026-12-01.
 
-Pendências:
+### Presença em plenário da ALESP (ADR-0111, 2026-12-03)
 
-- A presença em plenário, pela lista por deputado e mês da API, segue sem coleta.
+| Frente | Entrega | Estado |
+|---|---|---|
+| Leitor | Lista de cada deputado e mês, com presença, ausência justificada, falta e ausência em sessão extraordinária. Licença e missão saem na coleta | concluída |
+| Schema | Valor `ausencia` no campo `presenca`, para a ausência sem indicação de justificativa | concluída |
+| Site | "Ausência" na tabela, contagem à parte por tipo e nota do bloco | concluída |
+
+Verificação em 2026-12-03:
+
+- Coleta real pelo ETL: 6.331 listas em 26 min, sem falha. São 57.335 registros de 649 sessões, com "Presente" em 46.087, "Justificada" em 7.402, "Ausência em Sessão Extraordinária" em 3.239 e "Não Justificada" em 607.
+- Nenhuma sessão aparece com duas datas ou dois títulos, e nenhum deputado tem a mesma sessão duas vezes.
+- A sessão não deliberativa vale para todos: em 26 sessões e 40 deputados, nenhuma mistura presença e "não deliberativa".
+- Ensaio de `publish`: 3.021 perfis, sem rejeição da ALESP. 147 perfis têm presença em plenário, e o site cresce 1,9 MB.
+- ETL com 551 testes verdes; site com 29 testes unitários.
+- Não validado: a primeira carga no runner, que leva duas ou três execuções.
 
 ## Fase 2 (depois da POC)
 
