@@ -827,6 +827,27 @@ A API não aceita conexão de parte das redes de fora do país: em 2026-12-03, a
 - O arquivo do ato, em PDF, está em `/api/v1/public/act/details?Number={número}&ActTypeId=4`. O ETL não o lê. Serviu para conferir quem assina, numa amostra.
 - A API é a do portal, sem documentação pública. O portal e a API não têm `robots.txt`.
 
+## Governo do Estado do Rio Grande do Norte (Executivo Estadual)
+
+Poder Executivo do Estado do Rio Grande do Norte (ADR-0110).
+Validação em 2026-12-03, com um cliente genérico e com o cliente do projeto, numa rede no Brasil.
+O acervo não aceita conexão de fora do país: em 2026-12-03, as sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha, não conectaram. A fonte vem da semente da coleta local (ADR-0034).
+
+| id | Fonte | Nível | Formato | Autenticação | Status | Validado em |
+|---|---|---|---|---|---|---|
+| `rn-gabinete-civil` | Acervo do Gabinete Civil do Rio Grande do Norte | T0 | HTML | nenhuma | validado com limitação | 2026-12-03 |
+
+### `rn-gabinete-civil`: decretos normativos do Governador
+
+- Acervo: `http://adcon.rn.gov.br/ACERVO/gac/`. **Responde só por HTTP, sem cifra**: a porta 443 não aceita conexão.
+- Catálogo: `Conteudo.asp?TRAN=CATALG&TARG=111`, com uma pasta por ano ("Decretos Normativos em 2026").
+- Pasta: `Conteudo.asp?TRAN=PASTAC&TARG={pasta}&PAGE={n}`, 50 documentos por página, do mais novo para o mais antigo.
+- Cada documento: a data de publicação por extenso, o título com número e data ("Decreto Normativo 32.388 de 30.12.2022"), a ementa e o arquivo (PDF, em geral).
+- Em 2026-12-03: 4.850 documentos de 2022 a 2026 (1.159, 954, 973, 970 e 794 por ano).
+- O título é digitado à mão: cerca de 2% têm a data com erro ("08.04.022", "10.11.3023"). A data de publicação está sempre completa.
+- A retificação entra na pasta como outro documento, com o número do decreto que corrige.
+- O site declara ISO-8859-1 e usa caracteres do Windows-1252. Não tem `robots.txt`.
+
 ## Governo do Estado da Bahia (Executivo Estadual)
 
 Poder Executivo do Estado da Bahia (ADR-0083).

@@ -198,11 +198,17 @@ public final class Texto {
 
     /** Lê arquivo de texto UTF-8, descompactando se terminar com .gz. */
     public static String lerArquivo(java.nio.file.Path arquivo) throws java.io.IOException {
-        if (arquivo.getFileName().toString().endsWith(".gz")) {
-            try (var in = new java.util.zip.GZIPInputStream(java.nio.file.Files.newInputStream(arquivo), 1 << 16)) {
-                return new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-            }
+        return arquivo.getFileName().toString().endsWith(".gz") ? lerArquivo(arquivo, java.nio.charset.StandardCharsets.UTF_8)
+                : java.nio.file.Files.readString(arquivo);
+    }
+
+    /** Lê arquivo de texto no conjunto de caracteres da fonte, descompactando se terminar com .gz. */
+    public static String lerArquivo(java.nio.file.Path arquivo, java.nio.charset.Charset caracteres) throws java.io.IOException {
+        if (!arquivo.getFileName().toString().endsWith(".gz")) {
+            return new String(java.nio.file.Files.readAllBytes(arquivo), caracteres);
         }
-        return java.nio.file.Files.readString(arquivo);
+        try (var in = new java.util.zip.GZIPInputStream(java.nio.file.Files.newInputStream(arquivo), 1 << 16)) {
+            return new String(in.readAllBytes(), caracteres);
+        }
     }
 }

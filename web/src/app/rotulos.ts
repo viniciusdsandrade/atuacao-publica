@@ -332,6 +332,10 @@ const NOTAS_DO_GOVERNO_ESTADUAL: Record<string, Record<string, string>> = {
     atos_normativos:
       'Decretos numerados do Poder Executivo de Sergipe, como registrados no LegisOn, o portal da legislação do Estado, pela data do ato. Ficam de fora os decretos de pessoal, reconhecidos pelo texto da ementa: nomeação, exoneração, designação e convocação de militar da reserva. A lista não informa quem assinou cada ato.',
   },
+  RN: {
+    atos_normativos:
+      'Decretos normativos do Poder Executivo do Rio Grande do Norte, como registrados no acervo do Gabinete Civil, pela data do título. Quando a data do título tem erro de digitação, vale a da publicação. As retificações de um mesmo decreto ficam de fora. A lista não informa quem assinou cada ato.',
+  },
   DF: {
     atos_normativos:
       'Decretos do Governador do Distrito Federal, como registrados no Sistema Integrado de Normas Jurídicas do DF (SINJ-DF), pela data de assinatura. Ficam de fora os decretos do Gabinete de Intervenção Federal na segurança pública, de janeiro de 2023. A lista não informa quem assinou cada ato: de 9 de janeiro a 15 de março de 2023, 205 dos 206 decretos trazem a assinatura da vice-governadora em exercício, e todos saem no perfil do titular.',
@@ -730,6 +734,7 @@ export const ANCORAS_FONTES: Record<string, string> = {
   executivoac: 'doc-governo-do-estado-do-acre-executivo-estadual',
   executivopr: 'doc-governo-do-estado-do-parana-executivo-estadual',
   executivose: 'doc-governo-do-estado-de-sergipe-executivo-estadual',
+  executivorn: 'doc-governo-do-estado-do-rio-grande-do-norte-executivo-estadual',
   almg: 'doc-assembleia-legislativa-do-estado-de-minas-gerais-almg',
   alep: 'doc-assembleia-legislativa-do-estado-do-parana-alep',
   alba: 'doc-fontes-da-bahia-alba-governo-do-estado',

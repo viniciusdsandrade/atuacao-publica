@@ -1023,6 +1023,21 @@
   status: validado com limitação
   validado_em: 2026-12-03
 
+- id: rn-gabinete-civil
+  nome: Acervo do Gabinete Civil do Rio Grande do Norte, decretos normativos
+  orgao: Gabinete Civil do Governo do Estado do Rio Grande do Norte
+  esfera: estadual
+  ente: RN
+  categoria: dados
+  nivel_confianca: T0
+  url_base: http://adcon.rn.gov.br/ACERVO/gac/
+  formato: HTML
+  autenticacao: nenhuma
+  licenca: null
+  limitacoes: "Responde só por HTTP e só a conexões do país. Título digitado à mão, com erros na data e no número."
+  status: validado com limitação
+  validado_em: 2026-12-03
+
 - id: df-sinj
   nome: Sistema Integrado de Normas Jurídicas do Distrito Federal (SINJ-DF)
   orgao: Governo do Distrito Federal
