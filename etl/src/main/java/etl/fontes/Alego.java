@@ -139,7 +139,7 @@ public final class Alego implements Fonte {
         coleta.obter(URL_DEPUTADOS, "deputados.html", "text/html", Politica.SEMANAL);
 
         List<HistoricoDeputados.Entrada> entradas = HistoricoDeputados.mesclar(
-                ctx, nome(), extrairDeputados(ctx), provDeputados(ctx), Alego::paraSnapshot);
+                ctx, coleta, nome(), extrairDeputados(ctx), provDeputados(ctx), Alego::paraSnapshot);
 
         // Quatro JSON anuais, antes das dezenas de páginas do portal e da verba. No CI o orçamento
         // de 15 min esgota nas biografias e nas despesas, e as votações ficavam só no cache vazio.

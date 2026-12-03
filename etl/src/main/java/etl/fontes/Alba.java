@@ -150,7 +150,7 @@ public final class Alba implements Fonte {
 
         // Consolida o histórico e baixa os perfis biográficos individuais (apenas se ausentes para ex-deputados)
         List<HistoricoDeputados.Entrada> entradas = HistoricoDeputados.mesclar(
-                ctx, nome(), extrairDeputados(ctx), provDeputados(ctx), Alba::paraSnapshot);
+                ctx, coleta, nome(), extrairDeputados(ctx), provDeputados(ctx), Alba::paraSnapshot);
         for (HistoricoDeputados.Entrada ent : entradas) {
             coleta.obterOuVazio(SITE + "/deputados/deputado-estadual/" + ent.id(),
                     "perfil/" + ent.id() + ".html", "text/html",

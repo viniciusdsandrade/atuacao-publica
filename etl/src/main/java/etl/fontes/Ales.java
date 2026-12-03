@@ -168,7 +168,7 @@ public final class Ales implements Fonte {
         coleta.obter(URL_DEPUTADOS, "deputados.html", "text/html", Politica.SEMANAL);
 
         List<HistoricoDeputados.Entrada> entradas = HistoricoDeputados.mesclar(
-                ctx, nome(), extrairDeputados(ctx), provDeputados(ctx), Ales::paraSnapshot);
+                ctx, coleta, nome(), extrairDeputados(ctx), provDeputados(ctx), Ales::paraSnapshot);
         for (HistoricoDeputados.Entrada e : entradas) {
             String slug = e.extra() != null ? e.extra() : e.id();
             String urlPerfil = SITE + "/Deputado/" + slug;

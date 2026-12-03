@@ -108,7 +108,7 @@ public final class Alep implements Fonte {
 
         // Consolida o histórico e baixa os perfis individuais (apenas se ausentes para ex-deputados)
         List<HistoricoDeputados.Entrada> entradas = HistoricoDeputados.mesclar(
-                ctx, nome(), extrairDeputados(ctx), provConheca(ctx), Alep::paraSnapshot);
+                ctx, coleta, nome(), extrairDeputados(ctx), provConheca(ctx), Alep::paraSnapshot);
         for (HistoricoDeputados.Entrada ent : entradas) {
             coleta.obterOuVazio(SITE + "/deputados/perfil/" + ent.id(),
                     "perfil/" + ent.id() + ".html", "text/html",

@@ -124,7 +124,7 @@ public final class Alerj implements Fonte {
         coleta.obter(SITE + "/Deputados/QuemSao", "deputados.html", "text/html", Politica.SEMANAL);
 
         List<HistoricoDeputados.Entrada> entradas = HistoricoDeputados.mesclar(
-                ctx, nome(), extrairDeputados(ctx), provDeputados(ctx), Alerj::paraSnapshot);
+                ctx, coleta, nome(), extrairDeputados(ctx), provDeputados(ctx), Alerj::paraSnapshot);
         for (HistoricoDeputados.Entrada e : entradas) {
             String urlPerfil = SITE + "/Deputados/PerfilDeputado/" + e.id() + "?Legislatura=20";
             coleta.obterOuVazio(urlPerfil, "perfis/" + e.id() + ".html", "text/html",

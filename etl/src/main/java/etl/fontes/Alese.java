@@ -137,7 +137,7 @@ public final class Alese implements Fonte {
                 ? parseDeputados(Texto.lerArquivo(Coleta.caminho(ctx, arqDeputados)))
                 : List.of();
         List<HistoricoDeputados.Entrada> entradas = HistoricoDeputados.mesclar(
-                ctx, nome(), ativos, provDep, Alese::paraSnapshot);
+                ctx, coleta, nome(), ativos, provDep, Alese::paraSnapshot);
 
         Map<String, LinkProducao> linksProducao = new LinkedHashMap<>();
         for (HistoricoDeputados.Entrada ent : entradas) {

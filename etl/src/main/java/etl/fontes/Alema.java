@@ -118,7 +118,7 @@ public final class Alema implements Fonte {
                 ? parseDeputados(Texto.lerArquivo(Coleta.caminho(ctx, arqDeputados)))
                 : List.of();
         List<HistoricoDeputados.Entrada> entradas = HistoricoDeputados.mesclar(
-                ctx, nome(), ativos, provDep, Alema::paraSnapshot);
+                ctx, coleta, nome(), ativos, provDep, Alema::paraSnapshot);
 
         for (HistoricoDeputados.Entrada ent : entradas) {
             String urlParl = URL_PARLAMENTAR + ent.id() + "/";

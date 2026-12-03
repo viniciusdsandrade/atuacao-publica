@@ -103,7 +103,7 @@ public final class Alrs implements Fonte {
         coleta.obter(API_DEPUTADOS, "deputados.json", "application/json", Politica.SEMANAL);
 
         List<HistoricoDeputados.Entrada> entradas = HistoricoDeputados.mesclar(
-                ctx, nome(), extrairDeputados(ctx), provDeputados(ctx), Alrs::paraSnapshot);
+                ctx, coleta, nome(), extrairDeputados(ctx), provDeputados(ctx), Alrs::paraSnapshot);
         for (HistoricoDeputados.Entrada ent : entradas) {
             Politica pol = ent.emExercicio() ? Politica.SEMANAL : Politica.SE_AUSENTE;
             String urlPerfil = SITE + "/deputados/" + ent.id();

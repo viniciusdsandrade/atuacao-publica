@@ -149,7 +149,7 @@ public final class Alap implements Fonte {
                 ? parseDeputados(Texto.lerArquivo(Coleta.caminho(ctx, arqLeg)))
                 : List.of();
         List<HistoricoDeputados.Entrada> entradas = HistoricoDeputados.mesclar(
-                ctx, nome(), ativos, provLeg, Alap::paraSnapshot);
+                ctx, coleta, nome(), ativos, provLeg, Alap::paraSnapshot);
 
         for (HistoricoDeputados.Entrada ent : entradas) {
             String urlParl = URL_PARLAMENTAR + ent.id();

@@ -17,6 +17,7 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import etl.Coleta;
 import etl.Contexto;
 import etl.Registros.Prov;
 
@@ -137,6 +138,52 @@ class HistoricoDeputadosTest {
         // A estreante fica no arquivo acumulado, com a data em que apareceu.
         assertTrue(HistoricoDeputados.salvos(c2, "alems").stream()
                 .anyMatch(e -> e.id().equals("estreante") && e.primeiroVistoEm().equals(LocalDate.of(2027, 2, 2))));
+    }
+
+    @Test
+    void listagemComMenosDaMetadeDasPessoasNaoTiraNinguemDoCargo(@TempDir Path tempDir) {
+        // ADR-0104: o portal da CLDF mudou, a lista veio vazia, e os 24 distritais saíram como "Fora de exercício".
+        Contexto c1 = new Contexto(tempDir, tempDir.resolve("data"), null, null, T1, null);
+        Prov prov = new Prov("cldf-deputados", "https://exemplo.leg.br/deputados", T1);
+        HistoricoDeputados.Snapshot ana = HistoricoDeputados.Snapshot.de("ana", "Ana Silva", "PSOL", null, null, prov);
+        HistoricoDeputados.Snapshot bruno = HistoricoDeputados.Snapshot.de("bruno", "Bruno Souza", "MDB", null, null, prov);
+        HistoricoDeputados.Snapshot carla = HistoricoDeputados.Snapshot.de("carla", "Carla Lima", "PT", null, null, prov);
+        HistoricoDeputados.mesclar(c1, "cldf", List.of(ana, bruno, carla), prov);
+
+        Contexto c2 = new Contexto(tempDir, tempDir.resolve("data"), null, null, T2, null);
+        List<HistoricoDeputados.Entrada> vazia = HistoricoDeputados.mesclar(c2, "cldf", List.of(), prov);
+        assertEquals(3, vazia.stream().filter(HistoricoDeputados.Entrada::emExercicio).count());
+
+        // A listagem pela metade não vira a última válida: na execução seguinte, a conferência segue pela de três pessoas.
+        Contexto c3 = new Contexto(tempDir, tempDir.resolve("data"), null, null, T3, null);
+        assertEquals(3, HistoricoDeputados.mesclar(c3, "cldf", List.of(ana), prov).stream()
+                .filter(HistoricoDeputados.Entrada::emExercicio).count());
+        assertEquals(3, HistoricoDeputados.mesclar(c3, "cldf", List.of(ana), prov).stream()
+                .filter(HistoricoDeputados.Entrada::emExercicio).count());
+
+        // Quem sai sozinho da listagem continua saindo do cargo.
+        List<HistoricoDeputados.Entrada> semCarla = HistoricoDeputados.mesclar(c3, "cldf", List.of(ana, bruno), prov);
+        assertEquals(Set.of("ana", "bruno"), semCarla.stream().filter(HistoricoDeputados.Entrada::emExercicio)
+                .map(HistoricoDeputados.Entrada::id).collect(Collectors.toSet()));
+    }
+
+    @Test
+    void listagemSuspeitaDeixaAFonteParcial(@TempDir Path tempDir) {
+        Contexto ctx = new Contexto(tempDir, tempDir.resolve("data"), null, null, T1, null);
+        Prov prov = new Prov("cldf-deputados", "https://exemplo.leg.br/deputados", T1);
+        HistoricoDeputados.mesclar(ctx, "cldf", List.of(
+                HistoricoDeputados.Snapshot.de("ana", "Ana Silva", "PSOL", null, null, prov),
+                HistoricoDeputados.Snapshot.de("bruno", "Bruno Souza", "MDB", null, null, prov)), prov);
+
+        Coleta boa = new Coleta(ctx, "cldf", null);
+        HistoricoDeputados.conferir(ctx, boa, "cldf", List.of(
+                HistoricoDeputados.Snapshot.de("ana", "Ana Silva", "PSOL", null, null, prov)));
+        Coleta vazia = new Coleta(ctx, "cldf", null);
+        HistoricoDeputados.conferir(ctx, vazia, "cldf", List.of());
+
+        assertTrue(boa.reservasUsadas().isEmpty());
+        assertEquals(1, vazia.reservasUsadas().size());
+        assertTrue(vazia.reservasUsadas().getFirst().contains("a última válida tinha 2"));
     }
 
     @Test

@@ -131,7 +131,7 @@ public final class Alepa implements Fonte {
         coleta.obter(URL_DEPUTADOS, "deputados.html", "text/html", Politica.SEMANAL);
 
         List<HistoricoDeputados.Entrada> entradas = HistoricoDeputados.mesclar(
-                ctx, nome(), extrairDeputados(ctx), provDeputados(ctx), Alepa::paraSnapshot);
+                ctx, coleta, nome(), extrairDeputados(ctx), provDeputados(ctx), Alepa::paraSnapshot);
         for (HistoricoDeputados.Entrada e : entradas) {
             String urlPerfil = SITE + "/Institucional/Deputado/" + e.id();
             coleta.obterOuVazio(urlPerfil, "perfis/" + e.id() + ".html", "text/html",

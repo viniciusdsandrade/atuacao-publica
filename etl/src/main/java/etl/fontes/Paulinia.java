@@ -137,6 +137,7 @@ public final class Paulinia implements Fonte {
         guardar(coleta, URL_COMISSOES, ARQ_COMISSOES, Politica.SEMANAL);
         registrarHistorico(ctx);
         Composicao composicao = composicao(ctx);
+        HistoricoDeputados.conferir(ctx, coleta, nome(), composicao == null ? List.of() : retratos(composicao, legislaturas(ctx)));
         coleta.contar("vereadores_em_exercicio", composicao == null ? 0 : composicao.vereadores().size());
         if (composicao != null && composicao.inicio() != null) {
             coleta.periodo(new Meta.Periodo(composicao.inicio(), ctx.hoje()));

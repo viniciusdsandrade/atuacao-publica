@@ -141,7 +141,7 @@ public final class Alece implements Fonte {
         coleta.obter(SITE + "/deputados", "deputados.html", "text/html", Politica.SEMANAL);
 
         List<HistoricoDeputados.Entrada> entradas = HistoricoDeputados.mesclar(
-                ctx, nome(), extrairDeputados(ctx), provDeputados(ctx), Alece::paraSnapshot);
+                ctx, coleta, nome(), extrairDeputados(ctx), provDeputados(ctx), Alece::paraSnapshot);
         for (HistoricoDeputados.Entrada ent : entradas) {
             String urlPerfil = SITE + "/deputados/" + ent.id();
             coleta.obterOuVazio(urlPerfil, "perfis/" + ent.id() + ".html", "text/html",

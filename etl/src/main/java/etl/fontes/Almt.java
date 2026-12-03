@@ -130,7 +130,7 @@ public final class Almt implements Fonte {
         coleta.obter(URL_DEPUTADOS, "deputados.html", "text/html", Politica.SEMANAL);
 
         List<HistoricoDeputados.Entrada> entradas = HistoricoDeputados.mesclar(
-                ctx, nome(), extrairDeputados(ctx), provDeputados(ctx), Almt::paraSnapshot);
+                ctx, coleta, nome(), extrairDeputados(ctx), provDeputados(ctx), Almt::paraSnapshot);
         for (HistoricoDeputados.Entrada e : entradas) {
             String urlPerfil = SITE + "/parlamento/deputados/" + e.id() + "/perfil";
             coleta.obterOuVazio(urlPerfil, "perfis/" + e.id() + ".html", "text/html",

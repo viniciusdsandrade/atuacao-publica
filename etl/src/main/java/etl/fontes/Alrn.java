@@ -119,7 +119,7 @@ public final class Alrn implements Fonte {
                 ? parseDeputados(Texto.lerArquivo(Coleta.caminho(ctx, arqDeputados)))
                 : List.of();
         List<HistoricoDeputados.Entrada> entradas = HistoricoDeputados.mesclar(
-                ctx, nome(), ativos, provDep, Alrn::paraSnapshot);
+                ctx, coleta, nome(), ativos, provDep, Alrn::paraSnapshot);
 
         for (HistoricoDeputados.Entrada e : entradas) {
             String slug = e.extra() != null ? e.extra() : "";

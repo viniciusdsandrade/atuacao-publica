@@ -161,7 +161,7 @@ public final class Alepe implements Fonte {
         coleta.obter(URL_DEPUTADOS, "deputados.html", "text/html", Politica.SEMANAL);
 
         List<HistoricoDeputados.Entrada> entradas = HistoricoDeputados.mesclar(
-                ctx, nome(), extrairDeputados(ctx), provDeputados(ctx), Alepe::paraSnapshot);
+                ctx, coleta, nome(), extrairDeputados(ctx), provDeputados(ctx), Alepe::paraSnapshot);
         List<DeputadoBruto> todos = new ArrayList<>(entradas.size());
         for (HistoricoDeputados.Entrada ent : entradas) {
             todos.add(new DeputadoBruto(ent.id(), ent.nome(), ent.partido(), ent.fotoUrl()));

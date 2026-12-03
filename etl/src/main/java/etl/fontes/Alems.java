@@ -104,7 +104,7 @@ public final class Alems implements Fonte {
         coleta.obter(URL_DEPUTADOS, "deputados.html", "text/html", Politica.SEMANAL);
 
         List<HistoricoDeputados.Entrada> entradas = HistoricoDeputados.mesclar(
-                ctx, nome(), extrairDeputados(ctx), provDeputados(ctx), Alems::paraSnapshot);
+                ctx, coleta, nome(), extrairDeputados(ctx), provDeputados(ctx), Alems::paraSnapshot);
         for (HistoricoDeputados.Entrada e : entradas) {
             String urlPerfil = SITE + "/Deputados/Visualizar/" + e.id();
             coleta.obterOuVazio(urlPerfil, "perfis/" + e.id() + ".html", "text/html",

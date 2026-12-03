@@ -93,7 +93,7 @@ public final class Cmsp implements Fonte {
                     Politica.SEMANAL);
         }
         List<HistoricoDeputados.Entrada> entradas = HistoricoDeputados.mesclar(
-                ctx, nome(), emExercicio(ctx), provVereadores(ctx), Cmsp::paraSnapshot);
+                ctx, coleta, nome(), emExercicio(ctx), provVereadores(ctx), Cmsp::paraSnapshot);
         for (HistoricoDeputados.Entrada ent : entradas) {
             Politica pol = ent.emExercicio() ? Politica.SEMANAL : Politica.SE_AUSENTE;
             coleta.obterOpcional(URL_LEIS + "?Codigo=" + ent.id(), arquivoDeAutoria(ent.id(), "leis"), "application/json",

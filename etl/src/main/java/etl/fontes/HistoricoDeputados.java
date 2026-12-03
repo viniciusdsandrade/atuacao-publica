@@ -13,6 +13,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 
+import etl.Coleta;
 import etl.Contexto;
 import etl.Json;
 import etl.Registros.FonteUsada;
@@ -133,6 +134,22 @@ public final class HistoricoDeputados {
         return mesclar(ctx, fonte, mapearSnapshots(ativos, mapear), provPadrao, List.of());
     }
 
+    /** Como na normalização, com a conferência da listagem: se ela for suspeita, a fonte fica parcial, com o motivo no cursor. */
+    public static <T> List<Entrada> mesclar(Contexto ctx, Coleta coleta, String fonte, List<T> ativos, Prov provPadrao,
+                                            Function<T, Snapshot> mapear) {
+        List<Snapshot> retrato = mapearSnapshots(ativos, mapear);
+        conferir(ctx, coleta, fonte, retrato);
+        return mesclar(ctx, fonte, retrato, provPadrao, List.of());
+    }
+
+    /** Deixa a fonte parcial se a listagem trouxer menos da metade das pessoas da última válida (ADR-0104). */
+    public static void conferir(Contexto ctx, Coleta coleta, String fonte, List<Snapshot> ativos) {
+        Set<String> daUltimaListagem = daUltimaListagem(ler(ctx.raw().resolve(fonte).resolve(ARQUIVO)));
+        if (listagemSuspeita(ativos, daUltimaListagem)) {
+            coleta.falhaParcial("listagem", textoDaSuspeita(ativos, daUltimaListagem));
+        }
+    }
+
     private static <T> List<Snapshot> mapearSnapshots(List<T> itens, Function<T, Snapshot> mapear) {
         if (itens == null || itens.isEmpty()) {
             return List.of();
@@ -162,7 +179,11 @@ public final class HistoricoDeputados {
 
         LocalDate hoje = hoje(ctx);
         Set<String> ativosIds = new HashSet<>();
-        if (ativos != null) {
+        Set<String> daUltimaListagem = daUltimaListagem(anteriores);
+        if (listagemSuspeita(ativos, daUltimaListagem)) {
+            System.err.println(fonte + ": " + textoDaSuspeita(ativos, daUltimaListagem));
+            ativosIds.addAll(daUltimaListagem);
+        } else if (ativos != null) {
             for (Snapshot a : ativos) {
                 if (a == null || a.id() == null || a.id().isBlank()) {
                     continue;
@@ -223,6 +244,36 @@ public final class HistoricoDeputados {
                     + " coberta (" + fimDaLegislatura + ") ficam fora até o adaptador cobrir a legislatura nova (ADR-0071)");
         }
         return resultado;
+    }
+
+    /** Quem estava na última listagem válida: os que têm a data mais recente em que alguém foi visto. */
+    private static Set<String> daUltimaListagem(List<Salvo> anteriores) {
+        LocalDate ultima = null;
+        for (Salvo s : anteriores) {
+            if (s.ultimoVistoEm() != null && (ultima == null || s.ultimoVistoEm().isAfter(ultima))) {
+                ultima = s.ultimoVistoEm();
+            }
+        }
+        Set<String> ids = new HashSet<>();
+        for (Salvo s : anteriores) {
+            if (ultima != null && ultima.equals(s.ultimoVistoEm())) {
+                ids.add(s.id());
+            }
+        }
+        return ids;
+    }
+
+    /**
+     * Listagem com menos da metade das pessoas da última válida: a página mudou ou veio pela metade. A ausência nela não
+     * diz que alguém deixou o cargo, e vale a listagem anterior (ADR-0104).
+     */
+    private static boolean listagemSuspeita(List<Snapshot> ativos, Set<String> daUltimaListagem) {
+        return (ativos == null ? 0 : ativos.size()) * 2 < daUltimaListagem.size();
+    }
+
+    private static String textoDaSuspeita(List<Snapshot> ativos, Set<String> daUltimaListagem) {
+        return "a listagem trouxe " + (ativos == null ? 0 : ativos.size()) + " pessoa(s), e a última válida tinha "
+                + daUltimaListagem.size() + "; vale a anterior (ADR-0104)";
     }
 
     /** Quem foi visto pela primeira vez depois do fim da legislatura coberta é da legislatura seguinte. */
