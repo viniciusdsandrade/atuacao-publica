@@ -392,14 +392,20 @@ public final class Almt implements Fonte {
         return SITE + "/" + limpa;
     }
 
-    private static boolean redeValida(String url) {
+    /** Redes da própria Assembleia, no cabeçalho de toda página do portal: não são do deputado. */
+    private static final Set<String> REDES_DA_CASA = Set.of("instagram.com/assembleiamt", "twitter.com/@assembleiamt",
+            "facebook.com/pages/assembleia-legislativa-do-estado-de-mato-grosso/175136909200706?sk=wall",
+            "youtube.com/channel/ucixlleyzjwplb_cxpc-e74w");
+
+    static boolean redeValida(String url) {
         if (url == null || url.isBlank()) {
             return false;
         }
         String u = url.toLowerCase(Locale.ROOT);
         return (u.contains("twitter.com") || u.contains("x.com") || u.contains("facebook.com")
                 || u.contains("youtube.com") || u.contains("instagram.com"))
-                && !u.contains("whatsapp") && !u.contains("telegram");
+                && !u.contains("whatsapp") && !u.contains("telegram")
+                && !REDES_DA_CASA.contains(u.replaceFirst("^https?://(?:www\\.)?", "").replaceAll("/+$", ""));
     }
 
     public static String limparEspacos(String s) {

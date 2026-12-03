@@ -869,6 +869,10 @@ public final class Alepe implements Fonte {
         return semTags.isBlank() ? null : semTags;
     }
 
+    /** Redes da própria Assembleia, no cabeçalho e no rodapé de toda página do portal: não são do deputado. */
+    private static final Set<String> REDES_DA_CASA = Set.of("facebook.com/assembleiape", "x.com/assembleiape",
+            "instagram.com/assembleiape", "twitter.com/alepeoficial", "instagram.com/fotoalepe");
+
     public static boolean redeValida(String url) {
         if (url == null || url.isBlank()) {
             return false;
@@ -877,7 +881,8 @@ public final class Alepe implements Fonte {
         return !u.endsWith("facebook.com")
                 && !u.endsWith("instagram.com")
                 && !u.endsWith("twitter.com")
-                && !u.endsWith("x.com");
+                && !u.endsWith("x.com")
+                && !REDES_DA_CASA.contains(u.replaceFirst("^https?://(?:www\\.)?", ""));
     }
 
     public static String formatarNome(String nomeRaw) {

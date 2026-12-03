@@ -1,6 +1,7 @@
 package etl.fontes;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -29,6 +30,13 @@ import etl.Registros.Prov;
 import tools.jackson.databind.JsonNode;
 
 class AlepeTest {
+
+    @Test
+    void redeDaAssembleiaNaoSaiComoRedeDoDeputado() {
+        assertFalse(Alepe.redeValida("http://www.twitter.com/alepeoficial"));
+        assertFalse(Alepe.redeValida("https://www.instagram.com/assembleiape/"));
+        assertTrue(Alepe.redeValida("http://www.instagram.com/deputadoadaltosantos"));
+    }
 
     private static final Prov PROV = new Prov(Alepe.FONTE_PROPOSICOES, Alepe.API_PROPOSICOES + "requerimentos/?ano=2025",
             Instant.parse("2026-11-07T12:00:00Z"));

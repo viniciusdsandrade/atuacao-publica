@@ -28,6 +28,13 @@ import etl.Registros.Prov;
 class AlmtTest {
 
     @Test
+    void redeDaAssembleiaNaoSaiComoRedeDoDeputado() {
+        assertFalse(Almt.redeValida("https://www.instagram.com/assembleiamt/"));
+        assertFalse(Almt.redeValida("https://www.youtube.com/channel/UCIxlLEYzjWPLb_CXpc-e74w"));
+        assertTrue(Almt.redeValida("http://www.instagram.com/JanainaRiva"));
+    }
+
+    @Test
     void parseDeputadosExtraiCardsComIdNomePartidoEFoto() {
         String html = """
                 <div class="row">
