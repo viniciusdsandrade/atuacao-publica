@@ -1143,6 +1143,32 @@ Limitações:
 
 - As do ADR-0107. A fonte com erro na normalização segue fora do alerta.
 
+## Alerta de dado parado (ADR-0117)
+
+Os dois defeitos de 2026-12-03 (ADR-0115 e ADR-0116) ficaram meses no ar com a coleta `ok`. O alerta olha o dado publicado, e não a resposta da fonte.
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Publicação | `_meta/frescor.json`: por fonte e bloco, a data mais nova, o limite pela história da própria fonte, as datas impossíveis e os avisos | concluída no código |
+| Publicação | A despesa e a proposição de data impossível saem sem a data | concluída no código |
+| Adaptadores | 18 adaptadores que ligam pelo nome contam, por mês, os nomes sem perfil | concluída no código |
+| Alerta | Quatro issues novas: dado parado, datas impossíveis, nomes sem perfil e menos registros | concluída no código |
+| Alerta | Lista versionada do que a própria fonte parou de publicar (`scripts/dado-parado-conhecido.txt`) | concluída no código |
+
+Verificação em 2026-12-03:
+
+- ETL com 580 testes verdes, 15 deles novos. Cada um dos 52 defeitos plantados nas regras do alerta derruba algum teste.
+- Publicação com o código anterior e com o novo, sobre a mesma cópia de dados: 78 pares de fonte e bloco e 3.998.667 registros. Só mudam o arquivo novo e 56 despesas, que perdem a data impossível: 27 do Senado, 25 da ALEGO, 3 da ALEPE e 1 da Câmara.
+- `scripts/alerta-coleta.sh` ensaiado com um `gh` de teste. Abre a issue, não repete, fecha quando o aviso sai e respeita a lista de conhecidos, que volta a valer com outra data. Sem o arquivo, não faz nada. Com a API fora do ar, sai com erro e não abre issue.
+- Teste para trás, dia a dia, de 2025-01-01 a 2026-12-03, com os dados do site: o dado parado abriria issue em 13 dos 95 pares. A ALECE seria avisada em 2026-10-01.
+
+Não validado:
+
+- A primeira publicação no CI com o arquivo. O aviso "menos registros" só vale a partir da segunda.
+- O aviso "nomes sem perfil" não tem caso real. No teste para trás, desde 2024, ele não abriria nenhuma issue.
+
+Limitações: as do ADR-0117.
+
 ## Cache cifrado e padrões de privacidade no CI (ADR-0061 e ADR-0069)
 
 O workflow já cifrava o cache quando há o segredo `CACHE_CHAVE`, e o CI já lia o segredo `PRIVACY_PATTERNS`. Nenhum dos dois estava cadastrado.
