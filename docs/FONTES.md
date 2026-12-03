@@ -786,6 +786,27 @@ O LEGIS responde ao runner do GitHub: nas execuções agendadas do `dados` de 20
 - Os decretos conjuntos têm numeração própria, de 1 a 4. O ETL identifica cada decreto pelo `id` do portal.
 - O portal avisa que tem natureza consultiva e não substitui o Diário Oficial do Estado.
 
+## Governo do Estado do Paraná (Executivo Estadual)
+
+Poder Executivo do Estado do Paraná (ADR-0108).
+Validação em 2026-12-03, com um cliente genérico e com o cliente do projeto, numa rede no Brasil.
+Não validado: se o portal responde ao runner do GitHub, fora do país. Em 2026-12-03, respondeu 200 a sondas do Globalping na Microsoft e na AWS, nos EUA, e não respondeu à da Hetzner, na Alemanha.
+
+| id | Fonte | Nível | Formato | Autenticação | Status | Validado em |
+|---|---|---|---|---|---|---|
+| `pr-legislacao` | Sistema Estadual de Legislação do Paraná, da Casa Civil | T0 | HTML | nenhuma | validado com limitação | 2026-12-03 |
+
+### `pr-legislacao`: decretos do Governador
+
+- Portal: `https://www.legislacao.pr.gov.br/legislacao/`.
+- Lista usada: `listarAtosAno.do?action=listarAtos&anoAto={AAAA}&mesAto={m}`, com o tipo 11 (decreto) e o órgão 1100 (Poder Executivo). O mês vai de 1 a 12, e 13 traz o ano inteiro. Responde a GET, sem sessão, em HTML.
+- O ano inteiro leva de 25 s a 54 s, com 2,4 MB a 3,8 MB. Um mês leva de 2 s a 3 s.
+- Cada linha: o código do ato, a epígrafe ("Decreto 15959 - 1 de Dezembro de 2026"), a súmula e a data de publicação. A página diz quantos registros listou.
+- Página do ato: `pesquisarAto.do?action=exibir&codAto={código}`.
+- **O portal limita a taxa**: em 2026-12-03, depois de 19 consultas em um minuto, passou a responder 403, com "Acesso temporariamente bloqueado". O ETL faz uma consulta a cada 15 s. Nesse ritmo, a coleta completa do mesmo dia fez 16 consultas em 4 min, sem bloqueio.
+- Campos descartados na coleta: as linhas de decreto de pessoal, com nome e às vezes RG de servidor. O cache guarda só os decretos que entram.
+- O portal não tem `robots.txt` (404).
+
 ## Governo do Estado da Bahia (Executivo Estadual)
 
 Poder Executivo do Estado da Bahia (ADR-0083).

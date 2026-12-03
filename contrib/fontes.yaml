@@ -993,6 +993,21 @@
   status: validado com limitação
   validado_em: 2026-11-28
 
+- id: pr-legislacao
+  nome: Sistema Estadual de Legislação do Paraná
+  orgao: Casa Civil do Governo do Estado do Paraná
+  esfera: estadual
+  ente: PR
+  categoria: dados
+  nivel_confianca: T0
+  url_base: https://www.legislacao.pr.gov.br/legislacao/
+  formato: HTML
+  autenticacao: nenhuma
+  licenca: null
+  limitacoes: "Lista por ano ou por mês. A série de decretos é uma só, e a maior parte é de pessoal: o ETL deixa esses de fora pelo texto da súmula. O portal limita a taxa e bloqueia por um tempo quem consulta demais."
+  status: validado com limitação
+  validado_em: 2026-12-03
+
 - id: df-sinj
   nome: Sistema Integrado de Normas Jurídicas do Distrito Federal (SINJ-DF)
   orgao: Governo do Distrito Federal

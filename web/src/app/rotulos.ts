@@ -324,6 +324,10 @@ const NOTAS_DO_GOVERNO_ESTADUAL: Record<string, Record<string, string>> = {
     atos_normativos:
       'Decretos do Poder Executivo do Acre, como registrados no LEGIS, o portal da legislação do Estado, pela data do ato. O portal publica só os decretos normativos editados ou alterados depois de maio de 2020, sem os de pessoal: a lista não traz todos os decretos. A lista não informa quem assinou cada ato.',
   },
+  PR: {
+    atos_normativos:
+      'Decretos do Poder Executivo do Paraná, como registrados no Sistema Estadual de Legislação, da Casa Civil, pela data do ato. Ficam de fora os decretos de pessoal, como nomeação, exoneração, promoção e cumprimento de decisão judicial: são cerca de 70% da série. Eles são reconhecidos pelo texto da súmula, e a regra pode deixar de fora um decreto geral. A lista não informa quem assinou cada ato.',
+  },
   DF: {
     atos_normativos:
       'Decretos do Governador do Distrito Federal, como registrados no Sistema Integrado de Normas Jurídicas do DF (SINJ-DF), pela data de assinatura. Ficam de fora os decretos do Gabinete de Intervenção Federal na segurança pública, de janeiro de 2023. A lista não informa quem assinou cada ato: de 9 de janeiro a 15 de março de 2023, 205 dos 206 decretos trazem a assinatura da vice-governadora em exercício, e todos saem no perfil do titular.',
@@ -720,6 +724,7 @@ export const ANCORAS_FONTES: Record<string, string> = {
   executivoms: 'doc-governo-do-estado-de-mato-grosso-do-sul-executivo-estadual',
   executivodf: 'doc-governo-do-distrito-federal-executivo-distrital',
   executivoac: 'doc-governo-do-estado-do-acre-executivo-estadual',
+  executivopr: 'doc-governo-do-estado-do-parana-executivo-estadual',
   almg: 'doc-assembleia-legislativa-do-estado-de-minas-gerais-almg',
   alep: 'doc-assembleia-legislativa-do-estado-do-parana-alep',
   alba: 'doc-fontes-da-bahia-alba-governo-do-estado',

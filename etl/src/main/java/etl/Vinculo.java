@@ -2688,7 +2688,7 @@ final class Vinculo {
     static final Map<String, String> EXECUTIVOS_ESTADUAIS = Map.ofEntries(Map.entry("SP", "executivosp"), Map.entry("MG", "executivomg"),
             Map.entry("GO", "executivogo"), Map.entry("ES", "executivoes"), Map.entry("RS", "executivors"), Map.entry("BA", "executivoba"),
             Map.entry("PE", "executivope"), Map.entry("SC", "executivosc"), Map.entry("MS", "executivoms"), Map.entry("DF", "executivodf"),
-            Map.entry("AC", "executivoac"));
+            Map.entry("AC", "executivoac"), Map.entry("PR", "executivopr"));
 
     /**
      * Despesas do Poder Executivo estadual (ADR-0014) no perfil do governador já empossado.
