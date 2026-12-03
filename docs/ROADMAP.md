@@ -965,6 +965,33 @@ Limitações:
 - Não investigado: as listagens de AL (33), CE (53), MA (43) e TO (25) têm mais deputados em exercício que as cadeiras (27, 46, 42 e 24).
 - A fonte não tem a Mesa de 2026 da ALPB, nem as da ALEAL depois de 2024.
 
+## Dado de quem sai do cargo (ADR-0114)
+
+Auditoria e correção de 2026-12-03, a partir da linha da ALERJ no checklist abaixo.
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Auditoria | Pedidos por quem já saiu, nas casas em que a coleta pede por pessoa | concluída |
+| ALRS | A página sem dado não troca a cópia dos gastos e dos votos; listagem diária | concluída no código |
+| ALES | Lista dos ocupantes dos gabinetes, perfil protegido, listagem e seletor diários | concluída no código |
+| ALERJ e ALESE | Verba de gabinete e produção de quem saiu renovam por um ano | concluída no código |
+| CMSP | Listas de autoria de quem saiu renovam toda semana | concluída no código |
+| Semente | A restauração junta a lista de ocupantes do CI e a da semente | concluída no código |
+
+Verificação em 2026-12-03:
+
+- ETL com 563 testes verdes, sete deles novos. Cada um dos 20 defeitos plantados nas regras novas derruba algum teste.
+- Simulação da virada no ES: 15 dos 30 gabinetes fora do seletor, páginas de 2026 deles sem o nome civil e perfis trocados. Com o código anterior, 1.317 lançamentos em 15 deputados. Com o novo, 3.108 nos 30, como antes da virada.
+- Coleta real do RS e do ES, pelo código novo, sobre uma cópia do cache da semente: 135 páginas em 2 min e 726 em 5 min, com status `ok`. No RS, 28.016 lançamentos, como antes, e 35.196 votos, seis a mais. No ES, 3.123 lançamentos, como antes, e 30 gabinetes na lista de ocupantes.
+- Sobre o cache de antes da lista de ocupantes, o `normalize` do ES sai igual ao do código anterior.
+
+Não validado:
+
+- A primeira semente com a lista de ocupantes e a restauração dela no CI. O script não foi ensaiado inteiro; a junção foi testada à parte.
+- O que cada portal fará em fevereiro de 2027.
+
+Limitação: no RS, o que o portal publicar depois da saída não entra.
+
 ## Checklist da virada de legislatura de 2027
 
 Preparado em 2026-11-21 e ensaiado em 2026-12-03 (seção anterior). O código de transição já está pronto: o mandato da casa sai de exercício quando acaba ou quando os sucessores tomam posse (ADR-0071 e ADR-0073), e os eleitos em 2026 aparecem com posse prevista (ADR-0070 e ADR-0072).
@@ -977,7 +1004,7 @@ Datas de posse: Presidente e vice em 2027-01-05; governadores e vices em 2027-01
 | ALEAC, ALEAL, ALEAM, ALEPI, ALERO, ALERR, ALETO, ALPB (SAPL) | Constantes `INICIO_LEG`/`FIM_LEG` e o id da legislatura no SAPL (`LEGISLATURA_*`, que não é o número ordinal em ALEAC, ALEAL e ALETO). A composição da Mesa filtra pelo texto da legislatura ("10ª", "20ª" ou os anos de 2023 a 2026) e muda junto | `/api/parlamentares/legislatura/` de cada SAPL |
 | ALBA, ALEP, ALERJ, ALESP, ALMG | Constantes da legislatura nova, ao lado das duas que já existem | listagem de deputados de cada portal |
 | ALERJ, proposições | Base `scpro2327.nsf` é da legislatura 2023-2027: a nova terá outro nome e outras visões | índice do processo legislativo em `alerjln1.alerj.rj.gov.br` |
-| ALERJ, verba de gabinete | `AlerjDespesas.LEGISLATURA = 2`. A lista de meses de quem sai do exercício não renova, e a fonte publica o mês até cinco meses depois: sem mudança, os últimos meses de quem não se reelegeu ficam fora | `/legislatures` do DOCIGP |
+| ALERJ, verba de gabinete | `AlerjDespesas.LEGISLATURA = 2`. Quem sai segue acompanhado por um ano (ADR-0114) | `legislature_id` de cada mês, na lista do DOCIGP. `/legislatures` responde 404 (2026-12-03) |
 | ALMT | `legislatura/21` na URL da Mesa Diretora | página da Mesa Diretora |
 | ALAP, ALECE, ALEGO, ALEMA, ALEMS, ALEPA, ALEPE, ALES, ALESC, ALESE, ALRN, ALRS, CLDF | Constantes da legislatura | listagem de deputados de cada portal |
 | ALEMA, ALRN, ALMT (proposições) | Nenhuma: a pesquisa é por data ou ano; o autor se liga pelo nome do perfil | as mesmas APIs |
@@ -990,6 +1017,7 @@ O que falta:
 
 - Em 2027-01-05, 2027-01-06 e 2027-02-01: conferir no site Presidente, governadores, vices, CLDF, ALERR, Câmara e Senado.
 - Primeira semana de fevereiro de 2027: conferir, casa por casa, se a listagem já traz a legislatura nova, e atualizar o adaptador com a fonte validada.
+- Nos mesmos dias: conferir no site se os gastos e os votos do RS e as cotas do ES seguem nos perfis de quem saiu, e se a ALRS ficou parcial (ADR-0114).
 - O TSE não tem o resultado de 285 candidaturas do Amapá em 2026 (`#NULO`, conferido em 2026-12-03). Os eleitos para a Assembleia e para a Câmara pelo Amapá ficam sem posse prevista até o TSE publicar.
 
 ## Tempo do job de dados (2026-11-21)
