@@ -1062,7 +1062,7 @@ Conferência no site em 2026-12-03, na publicação das 05:48 UTC (execução 47
 - `execucao.json` traz `parcial_desde` nas fontes parciais e `quedas`, vazio: nenhuma queda de perfis em exercício.
 - Três fontes parciais: ALERJ, com 20 arquivos sem atualização desde 2026-11-25; ALRN, com os dois grupos da lista versionada; e Caraguatatuba, com 44 arquivos.
 - O alerta conferiu as 50 fontes e não abriu issue: a ALERJ está abaixo dos 10 dias, a ALRN está na lista versionada, e o cursor de Caraguatatuba veio da semente de 2026-12-02, sem o campo.
-- A semente de 2026-12-03 já traz o campo: Caraguatatuba está sem atualização desde 2026-11-13. A issue deve abrir na execução que a restaurar.
+- A semente de 2026-12-03 já traz o campo: Caraguatatuba está sem atualização desde 2026-11-13. Na execução que a restaurou (47047061179), o alerta abriu a issue #31, "coleta parcial: caraguatatuba".
 - "Estado das coletas" mostra "parte dos dados está sem atualização desde 25/11/2026" na ALERJ.
 
 Limitações:
