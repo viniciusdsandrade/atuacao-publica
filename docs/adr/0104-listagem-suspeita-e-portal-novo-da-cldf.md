@@ -31,6 +31,7 @@ Conferido em 2026-12-03, da rede do mantenedor:
 8. O fim da 9ª legislatura passa a 2026-12-31, como o portal publica. Quem está no cargo segue em exercício até a posse dos sucessores, em 2027-01-06 (ADR-0071 e ADR-0073).
 9. "Democrata" sai como DEMOCRATA.
 10. As redes da pessoa saem da lista de redes do perfil dela. Na ALEPE e na ALMT, as redes da própria casa ficam fora.
+11. Na Câmara e no Senado, o exercício sai da lista atual da API. A lista com menos da metade das cadeiras (513 e 81) não substitui a cópia anterior, e a fonte fica `parcial`. É a proteção do dia da posse, em 2027-02-01: a API da Câmara responde 200, com a lista vazia, quando ainda não conhece a legislatura (ADR-0105).
 
 ## Consequências
 
@@ -42,7 +43,7 @@ Conferido em 2026-12-03, da rede do mantenedor:
 
 - O limite é a metade. Uma listagem que perde menos da metade das pessoas por erro de leitura ainda tira do cargo quem faltou.
 - Uma casa que perdesse de verdade mais da metade dos membros, sem substitutos, ficaria com a listagem anterior até a correção. Não há caso conhecido.
-- As casas em SAPL, a ALESP, a ALMG, a Câmara e o Senado não usam a listagem do ADR-0059. Nelas, o exercício vem do registro de cada mandato.
+- As casas em SAPL, a ALESP e a ALMG não usam a listagem do ADR-0059. Nelas, o exercício vem do registro de cada mandato, e a regra não vale.
 - A legislatura nova da CLDF segue pendente: depende da posse (ADR-0071).
 
 ## Alternativas consideradas

@@ -11,11 +11,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
@@ -133,6 +135,40 @@ class ColetaTest {
         } finally {
             servidor.stop(0);
         }
+    }
+
+    @Test
+    void listaVaziaNaoApagaACopiaAnterior() throws Exception {
+        AtomicReference<String> resposta = new AtomicReference<>("{\"dados\": [1, 2, 3]}");
+        HttpServer servidor = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        servidor.createContext("/", troca -> {
+            byte[] corpo = resposta.get().getBytes(StandardCharsets.UTF_8);
+            troca.sendResponseHeaders(200, corpo.length);
+            troca.getResponseBody().write(corpo);
+            troca.close();
+        });
+        servidor.start();
+        try {
+            String url = "http://localhost:" + servidor.getAddress().getPort() + "/deputados";
+            Contexto ctx = new Contexto(tmp, tmp.resolve("data"), new Http("teste/0", 1), null, Instant.now(), null);
+            Coleta cheia = new Coleta(ctx, "camara", null);
+            obterLista(cheia, url);
+            assertTrue(cheia.reservasUsadas().isEmpty());
+            // No dia da posse, a API responde 200 com a lista vazia: os da véspera seguem em exercício (ADR-0104).
+            resposta.set("{\"dados\": []}");
+            Coleta vazia = new Coleta(ctx, "camara", null);
+            Coleta.Arquivo arquivo = obterLista(vazia, url);
+            assertEquals(3, Json.ler(Coleta.caminho(ctx, arquivo)).path("dados").size());
+            assertTrue(vazia.reservasUsadas().getFirst().contains("deputados em exercício: a resposta tem 0, e o mínimo é 2"),
+                    vazia.reservasUsadas().toString());
+        } finally {
+            servidor.stop(0);
+        }
+    }
+
+    private static Coleta.Arquivo obterLista(Coleta coleta, String url) throws Exception {
+        return coleta.obterDerivado(url, "deputados.json", "application/json", Politica.SEMPRE,
+                Coleta.comAoMenos(2, "deputados em exercício", r -> r.path("dados").size()));
     }
 
     @Test

@@ -19,6 +19,9 @@ import java.util.concurrent.ConcurrentSkipListMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.ToIntFunction;
+
+import tools.jackson.databind.JsonNode;
 
 /**
  * Cache de dados brutos em data/raw/{fonte}. Cada arquivo tem ao lado um .meta.json
@@ -160,6 +163,21 @@ public final class Coleta {
     }
 
     /**
+     * Derivação que recusa a resposta com menos itens que o mínimo. A API que responde 200 com a lista vazia não apaga a
+     * cópia anterior (ADR-0104): vale a cópia, e a fonte fica parcial, com o motivo no cursor.
+     */
+    public static Derivacao comAoMenos(int minimo, String lista, ToIntFunction<JsonNode> contar) {
+        return (baixado, destino) -> {
+            JsonNode resposta = Json.ler(baixado);
+            int total = contar.applyAsInt(resposta);
+            if (total < minimo) {
+                throw new IOException(lista + ": a resposta tem " + total + ", e o mínimo é " + minimo);
+            }
+            Json.gravar(destino, resposta);
+        };
+    }
+
+    /**
      * Recurso que pode não existir (página de um dia sem agenda, mês ainda não publicado): 404 e 403 guardam um arquivo
      * vazio, com bytes 0 no meta, e não contam como falha. O rodízio da política renova a tentativa depois.
      */
@@ -273,10 +291,10 @@ public final class Coleta {
             if (derivacao == null) {
                 baixado = ctx.http().baixar(url, destino, accept, cabecalhos, corpoJson);
             } else {
+                Files.createDirectories(destino.getParent());
                 Path temporario = Files.createTempFile(ctx.raw(), "download-", ".tmp");
                 try {
                     baixado = ctx.http().baixar(url, temporario, accept, cabecalhos, corpoJson);
-                    Files.createDirectories(destino.getParent());
                     derivacao.derivar(baixado.arquivo(), destino);
                     baixado = new Http.Baixado(destino, baixado.sha256(), baixado.bytes());
                 } finally {

@@ -45,6 +45,7 @@ public final class Senado implements Fonte {
     static final String API = "https://legis.senado.leg.br/dadosabertos";
     static final String CEAPS = "https://www.senado.leg.br/transparencia/LAI/verba";
     private static final String JSON = "application/json";
+    private static final int CADEIRAS = 81;
     private static final DateTimeFormatter COMPACTA = DateTimeFormatter.BASIC_ISO_DATE;
     private static final Set<String> VOTO_REGISTRADO = Set.of("Sim", "Não", "Abstenção", "Obstrução", "Votou");
 
@@ -60,7 +61,11 @@ public final class Senado implements Fonte {
 
     @Override
     public void fetch(Contexto ctx, Coleta coleta) throws Exception {
-        Coleta.Arquivo lista = coleta.obter(API + "/senador/lista/atual", "senadores.json", JSON, Politica.SEMPRE);
+        Coleta.Arquivo lista = coleta.obterDerivado(API + "/senador/lista/atual", "senadores.json", JSON, Politica.SEMPRE,
+                Coleta.comAoMenos(CADEIRAS / 2, "senadores em exercício", r -> parlamentares(r).size()));
+        if (lista == null) {
+            lista = arquivo(ctx, "senadores.json");
+        }
         List<JsonNode> atuais = parlamentares(Json.ler(Coleta.caminho(ctx, lista)));
         Legislatura leg = legislatura(atuais, ctx.hoje());
         // Quem exerceu mandato desde a primeira legislatura coberta continua no arquivo (ADR-0006).

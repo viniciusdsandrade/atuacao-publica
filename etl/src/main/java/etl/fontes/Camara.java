@@ -53,6 +53,7 @@ public final class Camara implements Fonte {
     public static final int PRIMEIRA_LEGISLATURA = 56;
     /** Início da cobertura temporal, no federal e no piloto (ADR-0009). Anos anteriores entram quando o mantenedor pedir. */
     public static final LocalDate INICIO_DA_COBERTURA = LocalDate.of(2022, 1, 1);
+    private static final int CADEIRAS = 513;
 
     static final String API = "https://dadosabertos.camara.leg.br/api/v2";
     static final String ARQUIVOS = "https://dadosabertos.camara.leg.br/arquivos";
@@ -96,18 +97,16 @@ public final class Camara implements Fonte {
     public void fetch(Contexto ctx, Coleta coleta) throws Exception {
         // A busca pela data da posse vem vazia enquanto a API não conhece a legislatura nova (ADR-0105). Vale a anterior.
         Coleta.Arquivo arquivoLeg = coleta.obterDerivado(API + "/legislaturas?data=" + ctx.hoje(), "legislatura.json", JSON,
-                Politica.SEMPRE, (baixado, destino) -> {
-                    JsonNode resposta = Json.ler(baixado);
-                    if (resposta.path("dados").isEmpty()) {
-                        throw new IOException("a API não devolveu legislatura para " + ctx.hoje());
-                    }
-                    Json.gravar(destino, resposta);
-                });
+                Politica.SEMPRE, Coleta.comAoMenos(1, "legislatura em " + ctx.hoje(), r -> r.path("dados").size()));
         if (arquivoLeg == null) {
             arquivoLeg = arquivo(ctx, "legislatura.json");
         }
         Legislatura atual = legislatura(Json.ler(Coleta.caminho(ctx, arquivoLeg)));
-        Coleta.Arquivo lista = coleta.obter(API + "/deputados?itens=1000", "deputados.json", JSON, Politica.SEMPRE);
+        Coleta.Arquivo lista = coleta.obterDerivado(API + "/deputados?itens=1000", "deputados.json", JSON, Politica.SEMPRE,
+                Coleta.comAoMenos(CADEIRAS / 2, "deputados em exercício", r -> r.path("dados").size()));
+        if (lista == null) {
+            lista = arquivo(ctx, "deputados.json");
+        }
         Set<String> emExercicio = new LinkedHashSet<>();
         for (JsonNode d : Json.ler(Coleta.caminho(ctx, lista)).path("dados")) {
             emExercicio.add(Json.texto(d, "id"));
