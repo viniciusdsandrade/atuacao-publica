@@ -1651,7 +1651,7 @@
   formato: XML
   autenticacao: nenhuma
   licenca: Creative Commons Attribution (rodapé do portal de dados abertos, sem versão)
-  limitacoes: "Lista só quem esteve presente em cada reunião das comissões permanentes. Quase não traz CPI. A data vem da API de reuniões do processo legislativo. A presença em plenário, por deputado e mês, vem de outra consulta da API, não coletada."
+  limitacoes: "Lista só quem esteve presente em cada reunião das comissões permanentes. Quase não traz CPI. A data vem da API de reuniões do processo legislativo. A presença em plenário vem da fonte alesp-plenario-presenca."
   status: validado com limitação
   validado_em: 2026-11-28
 
@@ -1684,6 +1684,21 @@
   limitacoes: "Sessões plenárias e matérias votadas em JSON. Os votos nominais individuais em plenário saem só no relatório do painel, em PDF, lido pela fonte alesp-plenario-votacoes."
   status: validado com limitação
   validado_em: 2026-11-28
+
+- id: alesp-plenario-presenca
+  nome: Assembleia Legislativa do Estado de São Paulo, presença nas sessões plenárias
+  orgao: Assembleia Legislativa do Estado de São Paulo
+  esfera: estadual
+  ente: SP
+  categoria: dados
+  nivel_confianca: T0
+  url_base: https://legis-api-portal-prd.al.sp.gov.br/lista-presenca-parlamentar/
+  formato: JSON
+  autenticacao: nenhuma
+  licenca: null
+  limitacoes: "Uma lista por deputado e mês, publicada com semanas de atraso. O ETL guarda só a presença, a ausência justificada, a não justificada e a ausência em sessão extraordinária, que a fonte não diz se foi justificada. Licença, afastamento e missão oficial saem na coleta."
+  status: validado com limitação
+  validado_em: 2026-12-03
 
 - id: alesp-plenario-votacoes
   nome: Assembleia Legislativa do Estado de São Paulo, votações nominais do plenário

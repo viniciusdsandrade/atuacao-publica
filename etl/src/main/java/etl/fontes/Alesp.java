@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -28,6 +29,7 @@ import etl.Contexto;
 import etl.Fonte;
 import etl.Guarda;
 import etl.Json;
+import etl.Meta;
 import etl.Registros.Despesa;
 import etl.Registros.Evento;
 import etl.Registros.FonteUsada;
@@ -67,6 +69,7 @@ public final class Alesp implements Fonte {
     public static final String SITE = "https://www.al.sp.gov.br";
 
     static final int MAX_PAGINAS_REUNIOES = 10;
+    static final String ARQ_PARLAMENTARES = "parlamentares-todos.json";
     static final String ARQ_VOTACOES = "dados-abertos/votacoes-comissoes.xml.gz";
     static final String ARQ_PRESENCAS = "dados-abertos/presenca-comissoes.xml.gz";
     static final String ARQ_DESPESAS = "dados-abertos/despesas.xml.gz";
@@ -87,6 +90,8 @@ public final class Alesp implements Fonte {
     private static final LocalDate FIM_LEG_19 = LocalDate.of(2023, 3, 14);
     private static final LocalDate INICIO_LEG_20 = LocalDate.of(2023, 3, 15);
     private static final LocalDate FIM_LEG_20 = LocalDate.of(2027, 1, 31);
+    private static final Map<Integer, Meta.Periodo> LEGISLATURAS = Map.of(LEGISLATURA_19, new Meta.Periodo(INICIO_LEG_19, FIM_LEG_19),
+            LEGISLATURA_20, new Meta.Periodo(INICIO_LEG_20, FIM_LEG_20));
 
     /** Início do período de cobertura histórico (ADR-0009). */
     private static final LocalDate INICIO_COBERTURA = LocalDate.of(2022, 1, 1);
@@ -98,7 +103,7 @@ public final class Alesp implements Fonte {
 
     @Override
     public void fetch(Contexto ctx, Coleta coleta) throws Exception {
-        coleta.obter(API + "/parlamentar-portal/todos", "parlamentares-todos.json", "application/json", Politica.SEMANAL);
+        coleta.obter(API + "/parlamentar-portal/todos", ARQ_PARLAMENTARES, "application/json", Politica.SEMANAL);
         coleta.obter(API + "/colegiado-ocupacao/todos", "colegiado-ocupacoes.json", "application/json", Politica.SEMANAL);
         // Os arquivos do portal e as reuniões se cruzam pelos identificadores (reunião, processo): ficam na mesma pasta do
         // cache e renovam no mesmo dia da semana.
@@ -129,7 +134,7 @@ public final class Alesp implements Fonte {
         coleta.obterDerivado(DADOS + "/autores.xml", ARQ_AUTORES, XML, semanal, (baixado, destino) ->
                 Xml.recortar(baixado, destino, "autores", "autor", Alesp::recortarAutor));
 
-        Coleta.Arquivo arqTodos = Coleta.metadados(ctx, "alesp", "parlamentares-todos.json");
+        Coleta.Arquivo arqTodos = Coleta.metadados(ctx, "alesp", ARQ_PARLAMENTARES);
         if (arqTodos != null) {
             Path caminhoTodos = Coleta.caminho(ctx, arqTodos);
             if (Files.exists(caminhoTodos)) {
@@ -148,7 +153,7 @@ public final class Alesp implements Fonte {
 
         // Tramitação: 603 MB, com todos os andamentos da base. O cache guarda só o último andamento de cada propositura
         // de 2022 em diante. Sem o arquivo de proposituras no cache, não há como saber quais são, e o arquivo não é pedido.
-        // É o maior arquivo e fica por último: se demorar, não toma o orçamento dos demais.
+        // É o maior arquivo e vem depois dos demais: se demorar, só a presença em plenário fica sem orçamento.
         // Votações nominais do plenário: a lista de cada ano e o relatório de cada votação (ADR-0102).
         AlespPlenario.fetch(ctx, coleta, INICIO_COBERTURA.getYear());
 
@@ -157,6 +162,16 @@ public final class Alesp implements Fonte {
             coleta.obterDerivado(DADOS + "/tramitacao.xml", ARQ_ANDAMENTOS, XML, semanal,
                     (baixado, destino) -> ultimosAndamentos(baixado, destino, desde2022));
         }
+
+        // Presença em plenário: uma consulta por deputado e mês (ADR-0111). Por último: a primeira carga passa de um dia.
+        if (noCache(ctx, ARQ_PARLAMENTARES)) {
+            AlespPresenca.fetch(ctx, coleta, mesesDePresenca(ctx));
+        }
+    }
+
+    private static Map<String, List<YearMonth>> mesesDePresenca(Contexto ctx) {
+        JsonNode parlamentares = Json.ler(Coleta.caminho(ctx, Coleta.metadados(ctx, "alesp", ARQ_PARLAMENTARES)));
+        return AlespPresenca.meses(parlamentares, LEGISLATURAS, INICIO_COBERTURA, ctx.hoje());
     }
 
     private static boolean temLegislaturaDeInteresse(JsonNode parl) {
@@ -201,7 +216,7 @@ public final class Alesp implements Fonte {
             return;
         }
 
-        Coleta.Arquivo arqTodos = Coleta.metadados(ctx, "alesp", "parlamentares-todos.json");
+        Coleta.Arquivo arqTodos = Coleta.metadados(ctx, "alesp", ARQ_PARLAMENTARES);
         if (arqTodos == null) {
             System.out.println("alesp: parlamentares-todos.json ausente");
             return;
@@ -284,6 +299,9 @@ public final class Alesp implements Fonte {
         if (noCache(ctx, ARQ_PRESENCAS) && temReunioes(ctx)) {
             presencasDoPortal(ctx, acumulados);
         }
+
+        // Presença nas sessões plenárias, pela lista de cada deputado e mês (ADR-0111).
+        AlespPresenca.presencas(ctx, acumulados, mesesDePresenca(ctx));
 
         // Gravação
         Path saida = ctx.normalizado().resolve("alesp");

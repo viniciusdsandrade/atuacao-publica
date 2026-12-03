@@ -504,6 +504,7 @@ Em 2026-11-28, os arquivos de dados abertos passaram ao portal novo da ALESP, co
 | `alesp-proposituras` | ALESP, proposituras e autores | T0 | XML | nenhuma | validado com limitação | 2026-11-28 |
 | `alesp-sessoes` | ALESP, sessões plenárias e pautas | T0 | JSON e PDF | nenhuma | validado com limitação | 2026-11-28 |
 | `alesp-plenario-votacoes` | ALESP, votações nominais do plenário | T0 | JSON e PDF | nenhuma | validado com limitação | 2026-11-28 |
+| `alesp-plenario-presenca` | ALESP, presença nas sessões plenárias | T0 | JSON | nenhuma | validado com limitação | 2026-12-03 |
 | `alesp-legislacao` | ALESP, legislação estadual | T0 | HTML | nenhuma | validado | 2026-11-19 |
 
 ### Portal de dados abertos da ALESP (ADR-0094)
@@ -574,7 +575,7 @@ Em 2026-11-28, os arquivos de dados abertos passaram ao portal novo da ALESP, co
   - `proposituras.xml` não traz o Requerimento a Comissão (natureza 1000000003).
   - Matérias votadas em plenário estão abertas em JSON, mas os votos nominais individuais dos deputados em plenário saem só no relatório do painel, em PDF (`urlArquivoPrincipal`). A fonte `alesp-plenario-votacoes` lê o relatório (ver abaixo).
   - Conferido em 2026-11-28: `/votacao/{ano}` lista 36 votações nominais em 2022, 35 em 2023, 41 em 2024, 39 em 2025 e 12 em 2026, cada uma com o PDF. `/sessoes-plenarias/{id}/votacoes` repete a lista da sessão, sem os votos. Nenhum conjunto do portal de dados abertos traz voto de plenário.
-  - A presença em plenário está na API, por deputado e mês: `/lista-presenca-parlamentar/{matrícula}/{mês}/{ano}`, com a sessão, a data e a situação ("Presente", "Justificada", "Em Comissão de Representação" e outras). Não é coletada.
+  - A presença em plenário está na API, por deputado e mês. A fonte `alesp-plenario-presenca` a lê (ver abaixo).
 
 ### `alesp-plenario-votacoes`: votações nominais do plenário
 
@@ -591,6 +592,19 @@ Em 2026-11-28, os arquivos de dados abertos passaram ao portal novo da ALESP, co
   - O significado das marcas L e G não está no relatório.
   - Votação simbólica não tem relatório.
   - A licença não está declarada.
+
+### `alesp-plenario-presenca`: presença nas sessões plenárias
+
+- URL base: `https://legis-api-portal-prd.al.sp.gov.br/lista-presenca-parlamentar/{matrícula}/{mês}/{ano}`, com o mês em dois dígitos. JSON, sem autenticação. Validação em 2026-12-03.
+- A API publica a própria documentação em `/v3/api-docs` (OpenAPI).
+- Página pública: `https://www.al.sp.gov.br/deputado/presenca-plenario?matriculaDeputado={matrícula}`. Ela mostra a mesma lista, com o texto da API, e não traz legenda das situações.
+- A lista traz todas as sessões do mês: `idSessaoPlenaria`, `tituloSessaoPlenaria`, `data` (dd/mm/aaaa), `dataDiaSemana` e `situacao`. Mês sem mandato ou ainda não publicado vem como lista vazia, com 200.
+- Em 2026-12-03, novembro de 2026 ainda vinha vazio em todos os deputados, e outubro estava publicado.
+- Não há consulta por sessão. `/lista-presenca-parlamentar/parlamentares` e `/lista-presenca-parlamentar/mesesAnosMandatosParlamentar/{id}` dão os deputados e os meses.
+- Situações em 523 listas de cinco meses, de 2022 a 2026 (13.355 registros): "Presente" (5.722), "Sessão não Deliberativa - com quórum regimental para abertura da sessão" (5.413), "Justificada" (816), "Licença-Saúde" (502), "Ausência em Sessão Extraordinária" (300), "Em Comissão de Representação" (260), "Afastamento temporário de exercente de mandato eletivo para cargo em comissão" (195), "Licença de Interesse Particular, sem remuneração" (50), "Não Justificada" (35), "A Serviço do Poder Legislativo" (23), "Licença Maternidade" (23), "Em Audiência Pública" (10), "Em Comissão Parlamentar de Inquérito" (4) e "Licença Para Missão Cultural/Diplomática" (2).
+- Dados descartados na coleta: a licença e o motivo dela, o afastamento, a missão oficial e a sessão não deliberativa. O cache guarda só presença e ausência.
+- O título dá o tipo: "Sessão Ordinária", "Sessão Extraordinária", as duas do "Período Adicional" ou "Reunião". A reunião é a sessão que não abriu: a ementa da 7ª e a da 9ª de 2026 dizem "número insuficiente para a abertura dos trabalhos".
+- Conferido em 2026-12-03, na coleta completa (6.331 listas): fevereiro de 2022 vem vazio em todos os deputados. Janeiro e julho também, salvo três sessões em julho de 2025 e doze em julho de 2026.
 
 ### `alesp-legislacao`: legislação estadual
 

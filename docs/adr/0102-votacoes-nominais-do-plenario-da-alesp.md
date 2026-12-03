@@ -63,3 +63,7 @@ Conferido em 2026-11-28, da rede do mantenedor:
 - **Guardar o PDF no cache**: descartada. São 25 MB, quase tudo da imagem do brasão. O JSON lido ocupa 1,9 MB.
 - **Ligar "Patrícia Bezerra" a Patrícia Gama pela troca na tabela**: descartada. A troca no mesmo partido não prova que é a mesma pessoa.
 - **Manter os votos em comissão na participação**: descartada. A comissão só lista quem votou, e todo voto sairia registrado.
+
+## Atualização em 2026-12-03
+
+A presença em plenário passou a ser coletada, pela lista de cada deputado e mês (ADR-0111).

@@ -442,8 +442,8 @@ public final class Publicador {
     }
 
     /**
-     * Tipo na contagem do bloco. No bloco de eventos, a ausência justificada e a falta contam à parte do mesmo tipo de
-     * evento: a contagem do tipo continua sendo de presença registrada.
+     * Tipo na contagem do bloco. No bloco de eventos, a ausência justificada, a falta e a ausência sem indicação de
+     * justificativa contam à parte do mesmo tipo de evento: a contagem do tipo continua sendo de presença registrada.
      */
     static String tipoNaContagem(String bloco, JsonNode registro, String tipo) {
         if (bloco.equals("eventos")) {
@@ -453,6 +453,9 @@ public final class Publicador {
             }
             if (presenca.equals("falta")) {
                 return tipo + " · falta";
+            }
+            if (presenca.equals("ausencia")) {
+                return tipo + " · ausência";
             }
         }
         return tipo;

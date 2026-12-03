@@ -64,3 +64,7 @@ O cache ganha 0,4 MB de presença e 0,4 MB de andamentos.
 
 Os votos nominais de plenário entraram pelo relatório do painel, lido com a JDK, sem biblioteca de PDF (ADR-0102).
 A participação da ALESP passou a contar só essas votações.
+
+## Atualização em 2026-12-03
+
+A presença em plenário entrou no bloco de eventos, pela lista de cada deputado e mês (ADR-0111).
