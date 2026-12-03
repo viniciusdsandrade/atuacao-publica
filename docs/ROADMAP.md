@@ -992,6 +992,24 @@ Não validado:
 
 Limitação: no RS, o que o portal publicar depois da saída não entra.
 
+## Correções no ar de 2026-12-03 (ADR-0115 e ADR-0116)
+
+Auditoria do site publicado em 2026-12-03, bloco a bloco: datas impossíveis, blocos parados e autores que deixaram de casar.
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Governo de São Paulo | A agenda, que era de outras autoridades, e as despesas, que nunca foram coletadas, saem do ar (ADR-0115) | concluída no código |
+| ALECE, proposições | Uma proposição por bloco, coautores, formatos de data e anos digitados errado (ADR-0116) | concluída no código |
+| ALECE, nomes | Quem trocou de nome parlamentar casa pelo nome completo da página oficial, nas proposições, na verba, nos votos e no TSE (ADR-0116) | concluída no código |
+
+Verificação em 2026-12-03:
+
+- ETL com 565 testes verdes. Cada um dos 25 defeitos plantados na leitura da ALECE derruba algum teste.
+- Coleta real da ALECE, com 328 páginas de proposições. No `normalize`, antes e depois: proposições de 5.573 para 6.422, lançamentos da verba de 16.017 para 16.346 e votos de 2.427 para 2.473.
+- Ensaio de publicação com o código anterior e com o novo: 3.021 perfis antes e 3.020 depois. Só um perfil muda de vínculo. O `tse-60002536977` vira alias de `alece-carmelo-bolsonaro`.
+
+Limitação: os nomes com erro de digitação na lista da ALECE seguem sem deputado (ADR-0116).
+
 ## Checklist da virada de legislatura de 2027
 
 Preparado em 2026-11-21 e ensaiado em 2026-12-03 (seção anterior). O código de transição já está pronto: o mandato da casa sai de exercício quando acaba ou quando os sucessores tomam posse (ADR-0071 e ADR-0073), e os eleitos em 2026 aparecem com posse prevista (ADR-0070 e ADR-0072).
