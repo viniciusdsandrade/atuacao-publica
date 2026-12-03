@@ -86,8 +86,14 @@ public final class Senado implements Fonte {
                     "orientacao/" + mes + ".json", JSON, politica);
         }
         for (int ano = inicio.getYear(); ano <= atual.getYear(); ano++) {
-            coleta.obter(CEAPS + "/despesa_ceaps_" + ano + ".csv", "ceaps/despesa_ceaps_" + ano + ".csv", "*/*",
-                    Politica.porAno(ano, ctx.hoje()));
+            String url = CEAPS + "/despesa_ceaps_" + ano + ".csv";
+            String caminho = "ceaps/despesa_ceaps_" + ano + ".csv";
+            if (ano == atual.getYear()) {
+                // O arquivo do ano só aparece depois dos primeiros lançamentos (ADR-0105).
+                coleta.obterOuVazio(url, caminho, "*/*", Politica.porAno(ano, ctx.hoje()));
+            } else {
+                coleta.obter(url, caminho, "*/*", Politica.porAno(ano, ctx.hoje()));
+            }
         }
 
         List<String> falhas = Camara.paraCadaDeputado(new ArrayList<>(membros.keySet()), codigo -> {
@@ -292,8 +298,11 @@ public final class Senado implements Fonte {
         List<FonteUsada> usadas = new ArrayList<>();
         YearMonth atual = YearMonth.from(ctx.hoje());
         for (YearMonth mes = YearMonth.from(inicio); !mes.isAfter(atual); mes = mes.plusMonths(1)) {
-            Coleta.Arquivo arqVotacao = arquivo(ctx, "votacao/" + mes + ".json");
-            Coleta.Arquivo arqOrientacao = arquivo(ctx, "orientacao/" + mes + ".json");
+            Coleta.Arquivo arqVotacao = Coleta.doPeriodo(ctx, "senado", "votacao/" + mes + ".json", mes.equals(atual));
+            Coleta.Arquivo arqOrientacao = Coleta.doPeriodo(ctx, "senado", "orientacao/" + mes + ".json", mes.equals(atual));
+            if (arqVotacao == null || arqOrientacao == null) {
+                continue;
+            }
             Map<String, Map<String, String>> orientacoes = new HashMap<>();
             for (JsonNode v : Json.lista(Json.ler(Coleta.caminho(ctx, arqOrientacao)).path("votacoes"))) {
                 Map<String, String> porPartido = new LinkedHashMap<>();
@@ -340,7 +349,10 @@ public final class Senado implements Fonte {
         List<FonteUsada> usadas = new ArrayList<>();
         Set<String> semCorrespondencia = new HashSet<>();
         for (int ano = inicio.getYear(); ano <= ctx.hoje().getYear(); ano++) {
-            Coleta.Arquivo arq = arquivo(ctx, "ceaps/despesa_ceaps_" + ano + ".csv");
+            Coleta.Arquivo arq = Coleta.doPeriodo(ctx, "senado", "ceaps/despesa_ceaps_" + ano + ".csv", ano == ctx.hoje().getYear());
+            if (arq == null) {
+                continue;
+            }
             Prov prov = Prov.de("senado-ceaps", arq.url(), arq);
             Set<Map<String, String>> vistas = new HashSet<>();
             try (var entrada = Json.abrir(Coleta.caminho(ctx, arq))) {
@@ -426,7 +438,10 @@ public final class Senado implements Fonte {
         List<Discurso> lista = new ArrayList<>();
         List<FonteUsada> usadas = new ArrayList<>();
         for (int ano = inicio.getYear(); ano <= ctx.hoje().getYear(); ano++) {
-            Coleta.Arquivo arq = arquivo(ctx, "discursos/" + codigo + "-" + ano + ".json");
+            Coleta.Arquivo arq = Coleta.doPeriodo(ctx, "senado", "discursos/" + codigo + "-" + ano + ".json", ano == ctx.hoje().getYear());
+            if (arq == null) {
+                continue;
+            }
             JsonNode raiz = Json.ler(Coleta.caminho(ctx, arq)).path("DiscursosParlamentar").path("Parlamentar");
             for (JsonNode d : Json.lista(raiz.path("Pronunciamentos").path("Pronunciamento"))) {
                 String data = Json.texto(d, "DataPronunciamento");

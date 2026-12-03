@@ -9,12 +9,15 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.IOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
+import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -107,6 +110,36 @@ class ColetaTest {
         assertEquals(vazio, coleta.obterOuVazio("https://exemplo.invalid/dias/2026-01-01", "dias/2026-01-01.html", "text/html",
                 Politica.SE_AUSENTE));
         assertTrue(coleta.reservasUsadas().isEmpty());
+    }
+
+    @Test
+    void recursoQueSegueInexistenteNaoContaComoFalha() throws Exception {
+        HttpServer servidor = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        servidor.createContext("/", troca -> {
+            troca.sendResponseHeaders(404, -1);
+            troca.close();
+        });
+        servidor.start();
+        try {
+            String url = "http://localhost:" + servidor.getAddress().getPort() + "/cotas/Ano-2027.json.zip";
+            Contexto ctx = new Contexto(tmp, tmp.resolve("data"), new Http("teste/0", 1), null, Instant.now(), null);
+            // No primeiro dia do ano, o arquivo ainda não existe (ADR-0105). No segundo, o vazio do primeiro está no cache.
+            for (int dia = 1; dia <= 2; dia++) {
+                Coleta coleta = new Coleta(ctx, "camara", null);
+                assertEquals(0, coleta.obterOuVazio(url, "cotas/Ano-2027.json.zip", "application/zip", Politica.SEMPRE).bytes());
+                assertTrue(coleta.reservasUsadas().isEmpty(), "dia " + dia);
+            }
+            assertNull(Coleta.doPeriodo(ctx, "camara", "cotas/Ano-2027.json.zip", false));
+        } finally {
+            servidor.stop(0);
+        }
+    }
+
+    @Test
+    void soOPeriodoCorrentePodeFaltarNoCache() {
+        Contexto ctx = new Contexto(tmp, tmp.resolve("data"), null, null, Instant.now(), null);
+        assertNull(Coleta.doPeriodo(ctx, "camara", "arquivos/votacoes-2027.json", true));
+        assertThrows(IllegalStateException.class, () -> Coleta.doPeriodo(ctx, "camara", "arquivos/votacoes-2026.json", false));
     }
 
     @Test

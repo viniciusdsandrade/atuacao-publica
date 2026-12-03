@@ -290,8 +290,9 @@ public final class Coleta {
             baixou();
             return arquivo;
         } catch (Http.NaoEncontrado e) {
-            // Recurso que pode não existir: quem chamou obterOuVazio trata; os demais seguem o caminho comum de falha.
-            if (propagarNaoEncontrado && emCache == null) {
+            // Recurso que pode não existir: quem chamou obterOuVazio trata, também quando a cópia anterior já era o vazio
+            // dele. Os demais seguem o caminho comum de falha.
+            if (propagarNaoEncontrado && (emCache == null || emCache.bytes() == 0)) {
                 throw e;
             }
             if (falhas.merge(grupo, 1, Integer::sum) <= LIMITE_DE_FALHAS) {
@@ -334,6 +335,19 @@ public final class Coleta {
         reservas.forEach((grupo, n) -> descricoes.add(grupo + ": " + n + " arquivo(s) sem atualização, com cópia anterior quando existe ("
                 + primeiroErro.getOrDefault(grupo, "falhas seguidas") + ")"));
         return descricoes;
+    }
+
+    /**
+     * Arquivo bruto de um período, para a normalização. Nulo quando a fonte não tem o arquivo (cópia vazia) ou quando o
+     * período corrente ainda não foi coletado: nos primeiros dias do ano, a falta do arquivo novo não derruba a fonte
+     * inteira (ADR-0105). O período fechado tem de estar no cache.
+     */
+    public static Arquivo doPeriodo(Contexto ctx, String fonte, String relativo, boolean corrente) {
+        Arquivo arquivo = metadados(ctx, fonte, relativo);
+        if (arquivo == null && !corrente) {
+            throw new IllegalStateException("arquivo bruto ausente: raw/" + fonte + "/" + relativo + " (rode fetch " + fonte + ")");
+        }
+        return arquivo == null || arquivo.bytes() == 0 ? null : arquivo;
     }
 
     private Arquivo emCache(Path meta) {

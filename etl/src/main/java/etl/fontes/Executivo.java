@@ -58,7 +58,12 @@ public final class Executivo implements Fonte {
                 coleta.obter(Senado.API + "/legislacao/lista?tipo=" + tipo + "&ano=" + ano, "legislacao/" + tipo + "-" + ano + ".json",
                         "application/json", politica);
             }
-            coleta.obter(Senado.API + "/materia/vetos/" + ano, "vetos/" + ano + ".json", "application/json", politica);
+            if (ano == anoAtual) {
+                // A lista de vetos do ano só existe depois do primeiro veto (ADR-0105).
+                coleta.obterOuVazio(Senado.API + "/materia/vetos/" + ano, "vetos/" + ano + ".json", "application/json", politica);
+            } else {
+                coleta.obter(Senado.API + "/materia/vetos/" + ano, "vetos/" + ano + ".json", "application/json", politica);
+            }
         }
         coleta.periodo(new Meta.Periodo(inicio, ctx.hoje()));
     }
@@ -69,7 +74,10 @@ public final class Executivo implements Fonte {
         LocalDate inicio = inicioDaCobertura(ctx);
         for (int ano = inicio.getYear(); ano <= ctx.hoje().getYear(); ano++) {
             for (String tipo : TIPOS) {
-                Coleta.Arquivo arq = arquivo(ctx, "legislacao/" + tipo + "-" + ano + ".json");
+                Coleta.Arquivo arq = doAno(ctx, "legislacao/" + tipo + "-" + ano + ".json", ano);
+                if (arq == null) {
+                    continue;
+                }
                 for (JsonNode n : Json.lista(Json.ler(Coleta.caminho(ctx, arq)).path("ListaDocumento").path("documentos").path("documento"))) {
                     String id = Json.texto(n, "id");
                     String data = Texto.dataBr(Json.texto(n, "dataassinatura"));
@@ -78,7 +86,10 @@ public final class Executivo implements Fonte {
                             Prov.de("senado-api", Senado.API + "/legislacao/" + id, arq)));
                 }
             }
-            Coleta.Arquivo arqVetos = arquivo(ctx, "vetos/" + ano + ".json");
+            Coleta.Arquivo arqVetos = doAno(ctx, "vetos/" + ano + ".json", ano);
+            if (arqVetos == null) {
+                continue;
+            }
             for (JsonNode v : Json.lista(Json.ler(Coleta.caminho(ctx, arqVetos)).path("ListaVetosAnoCN").path("Vetos").path("Veto"))) {
                 JsonNode materia = v.path("Materia");
                 JsonNode vetada = v.path("MateriaVetada");
@@ -96,11 +107,7 @@ public final class Executivo implements Fonte {
         System.out.println("executivo: " + atos.size() + " atos normativos normalizados");
     }
 
-    private static Coleta.Arquivo arquivo(Contexto ctx, String relativo) {
-        Coleta.Arquivo arquivo = Coleta.metadados(ctx, "executivo", relativo);
-        if (arquivo == null) {
-            throw new IllegalStateException("arquivo bruto ausente: raw/executivo/" + relativo + " (rode fetch executivo)");
-        }
-        return arquivo;
+    private static Coleta.Arquivo doAno(Contexto ctx, String relativo, int ano) {
+        return Coleta.doPeriodo(ctx, "executivo", relativo, ano == ctx.hoje().getYear());
     }
 }

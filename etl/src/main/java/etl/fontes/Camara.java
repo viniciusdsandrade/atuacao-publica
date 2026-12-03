@@ -1,5 +1,6 @@
 package etl.fontes;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -17,6 +18,7 @@ import java.util.TreeMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.function.Consumer;
 
 import etl.Coleta;
 import etl.Coleta.Politica;
@@ -92,7 +94,18 @@ public final class Camara implements Fonte {
 
     @Override
     public void fetch(Contexto ctx, Coleta coleta) throws Exception {
-        Coleta.Arquivo arquivoLeg = coleta.obter(API + "/legislaturas?data=" + ctx.hoje(), "legislatura.json", JSON, Politica.SEMPRE);
+        // A busca pela data da posse vem vazia enquanto a API não conhece a legislatura nova (ADR-0105). Vale a anterior.
+        Coleta.Arquivo arquivoLeg = coleta.obterDerivado(API + "/legislaturas?data=" + ctx.hoje(), "legislatura.json", JSON,
+                Politica.SEMPRE, (baixado, destino) -> {
+                    JsonNode resposta = Json.ler(baixado);
+                    if (resposta.path("dados").isEmpty()) {
+                        throw new IOException("a API não devolveu legislatura para " + ctx.hoje());
+                    }
+                    Json.gravar(destino, resposta);
+                });
+        if (arquivoLeg == null) {
+            arquivoLeg = arquivo(ctx, "legislatura.json");
+        }
         Legislatura atual = legislatura(Json.ler(Coleta.caminho(ctx, arquivoLeg)));
         Coleta.Arquivo lista = coleta.obter(API + "/deputados?itens=1000", "deputados.json", JSON, Politica.SEMPRE);
         Set<String> emExercicio = new LinkedHashSet<>();
@@ -134,14 +147,16 @@ public final class Camara implements Fonte {
             Politica doAno = Politica.porAno(ano, ctx.hoje());
             for (String nome : ANUAIS) {
                 Politica politica = SEMPRE_ATUAIS.contains(nome) ? Politica.SEMPRE : doAno;
-                coleta.obter(ARQUIVOS + "/" + nome + "/json/" + nome + "-" + ano + ".json",
-                        "arquivos/" + nome + "-" + ano + ".json", JSON, politica);
+                doPeriodo(coleta, ARQUIVOS + "/" + nome + "/json/" + nome + "-" + ano + ".json",
+                        "arquivos/" + nome + "-" + ano + ".json", JSON, politica, ano == anoAtual);
             }
-            coleta.obter(COTAS + "/Ano-" + ano + ".json.zip", "cotas/Ano-" + ano + ".json.zip", "application/zip", doAno);
+            doPeriodo(coleta, COTAS + "/Ano-" + ano + ".json.zip", "cotas/Ano-" + ano + ".json.zip", "application/zip", doAno,
+                    ano == anoAtual);
         }
         for (Legislatura leg : legislaturas) {
-            coleta.obter(ARQUIVOS + "/orgaosDeputados/json/orgaosDeputados-L" + leg.id() + ".json",
-                    "arquivos/orgaosDeputados-L" + leg.id() + ".json", JSON, leg == atual ? Politica.SEMPRE : Politica.SE_AUSENTE);
+            doPeriodo(coleta, ARQUIVOS + "/orgaosDeputados/json/orgaosDeputados-L" + leg.id() + ".json",
+                    "arquivos/orgaosDeputados-L" + leg.id() + ".json", JSON, leg == atual ? Politica.SEMPRE : Politica.SE_AUSENTE,
+                    leg == atual);
         }
 
         List<String> falhas = paraCadaDeputado(new ArrayList<>(ids),
@@ -153,6 +168,16 @@ public final class Camara implements Fonte {
             coleta.falhaParcial("deputados", falha);
         }
         coleta.periodo(new Meta.Periodo(cobertura.inicio(), ctx.hoje()));
+    }
+
+    /** O arquivo do período corrente pode ainda não existir nos primeiros dias do ano ou da legislatura (ADR-0105). */
+    private static void doPeriodo(Coleta coleta, String url, String caminho, String accept, Politica politica, boolean corrente)
+            throws IOException, InterruptedException {
+        if (corrente) {
+            coleta.obterOuVazio(url, caminho, accept, politica);
+        } else {
+            coleta.obter(url, caminho, accept, politica);
+        }
     }
 
     private static String membrosDaLegislatura(int numero, int pagina) {
@@ -466,23 +491,25 @@ public final class Camara implements Fonte {
         List<FonteUsada> usadas = new ArrayList<>();
         for (int ano = cobertura.inicio().getYear(); ano <= ctx.hoje().getYear(); ano++) {
             Map<String, Votacao> votacoes = new HashMap<>();
-            Coleta.Arquivo arqVotacoes = arquivo(ctx, "arquivos/votacoes-" + ano + ".json");
+            Coleta.Arquivo arqVotacoes = doAno(ctx, "arquivos/votacoes-" + ano + ".json", ano);
+            Coleta.Arquivo arqVotos = doAno(ctx, "arquivos/votacoesVotos-" + ano + ".json", ano);
+            if (arqVotacoes == null || arqVotos == null) {
+                continue;
+            }
             Json.paraCada(Coleta.caminho(ctx, arqVotacoes), "dados", v -> votacoes.put(Json.texto(v, "id"),
                     new Votacao(Json.texto(v, "siglaOrgao"), primeiro(Json.texto(v, "dataHoraRegistro"), Json.texto(v, "data")),
                             Texto.semEntidades(Json.texto(v, "descricao")))));
             Map<String, String> objetos = new HashMap<>();
-            Coleta.Arquivo arqObjetos = arquivo(ctx, "arquivos/votacoesObjetos-" + ano + ".json");
-            Json.paraCada(Coleta.caminho(ctx, arqObjetos), "dados", o -> objetos.putIfAbsent(Json.texto(o, "idVotacao"),
-                    identificacao(o.path("proposicao_"))));
+            Coleta.Arquivo arqObjetos = doAno(ctx, "arquivos/votacoesObjetos-" + ano + ".json", ano);
+            paraCada(ctx, arqObjetos, o -> objetos.putIfAbsent(Json.texto(o, "idVotacao"), identificacao(o.path("proposicao_"))));
             Map<String, Map<String, String>> orientacoes = new HashMap<>();
-            Coleta.Arquivo arqOrientacoes = arquivo(ctx, "arquivos/votacoesOrientacoes-" + ano + ".json");
-            Json.paraCada(Coleta.caminho(ctx, arqOrientacoes), "dados", o -> orientacoes
+            Coleta.Arquivo arqOrientacoes = doAno(ctx, "arquivos/votacoesOrientacoes-" + ano + ".json", ano);
+            paraCada(ctx, arqOrientacoes, o -> orientacoes
                     .computeIfAbsent(Json.texto(o, "idVotacao"), k -> new LinkedHashMap<>())
                     .put(Json.texto(o, "siglaBancada"), primeiro(Json.texto(o, "orientacao"), "")));
 
             Map<String, Map<String, String>> votoPorDeputado = new HashMap<>();
             Set<String> nominais = new HashSet<>();
-            Coleta.Arquivo arqVotos = arquivo(ctx, "arquivos/votacoesVotos-" + ano + ".json");
             Json.paraCada(Coleta.caminho(ctx, arqVotos), "dados", registro -> {
                 String idVotacao = Json.texto(registro, "idVotacao");
                 nominais.add(idVotacao);
@@ -538,7 +565,9 @@ public final class Camara implements Fonte {
             }
             usadas.add(FonteUsada.de("camara-arquivos", arqVotos));
             usadas.add(FonteUsada.de("camara-arquivos", arqVotacoes));
-            usadas.add(FonteUsada.de("camara-arquivos", arqOrientacoes));
+            if (arqOrientacoes != null) {
+                usadas.add(FonteUsada.de("camara-arquivos", arqOrientacoes));
+            }
         }
         fontes.put("votos", usadas);
         fontes.put("participacao_votacoes", usadas);
@@ -548,7 +577,10 @@ public final class Camara implements Fonte {
                                  Map<String, List<FonteUsada>> fontes) {
         List<FonteUsada> usadas = new ArrayList<>();
         for (int ano = cobertura.inicio().getYear(); ano <= ctx.hoje().getYear(); ano++) {
-            Coleta.Arquivo arq = arquivo(ctx, "cotas/Ano-" + ano + ".json.zip");
+            Coleta.Arquivo arq = doAno(ctx, "cotas/Ano-" + ano + ".json.zip", ano);
+            if (arq == null) {
+                continue;
+            }
             Prov prov = Prov.de("camara-cotas", arq.url(), arq);
             Json.paraCadaNoZip(Coleta.caminho(ctx, arq), "dados", d -> {
                 Acumulado a = acumulados.get(Json.texto(d, "idDeputado"));
@@ -598,7 +630,10 @@ public final class Camara implements Fonte {
         Set<String> necessarias = new HashSet<>();
         List<FonteUsada> usadas = new ArrayList<>();
         for (int ano = cobertura.inicio().getYear(); ano <= ctx.hoje().getYear(); ano++) {
-            Coleta.Arquivo arq = arquivo(ctx, "arquivos/proposicoesAutores-" + ano + ".json");
+            Coleta.Arquivo arq = doAno(ctx, "arquivos/proposicoesAutores-" + ano + ".json", ano);
+            if (arq == null) {
+                continue;
+            }
             Json.paraCada(Coleta.caminho(ctx, arq), "dados", a -> {
                 String deputado = Json.texto(a, "idDeputadoAutor");
                 if (deputado != null && acumulados.containsKey(deputado)) {
@@ -615,7 +650,10 @@ public final class Camara implements Fonte {
         Map<String, List<String>> temas = new HashMap<>();
         Map<String, Coleta.Arquivo> origem = new HashMap<>();
         for (int ano = cobertura.inicio().getYear(); ano <= ctx.hoje().getYear(); ano++) {
-            Coleta.Arquivo arq = arquivo(ctx, "arquivos/proposicoes-" + ano + ".json");
+            Coleta.Arquivo arq = doAno(ctx, "arquivos/proposicoes-" + ano + ".json", ano);
+            if (arq == null) {
+                continue;
+            }
             Json.paraCada(Coleta.caminho(ctx, arq), "dados", p -> {
                 String id = Json.texto(p, "id");
                 if (necessarias.contains(id)) {
@@ -623,8 +661,8 @@ public final class Camara implements Fonte {
                     origem.put(id, arq);
                 }
             });
-            Coleta.Arquivo arqTemas = arquivo(ctx, "arquivos/proposicoesTemas-" + ano + ".json");
-            Json.paraCada(Coleta.caminho(ctx, arqTemas), "dados", t -> {
+            Coleta.Arquivo arqTemas = doAno(ctx, "arquivos/proposicoesTemas-" + ano + ".json", ano);
+            paraCada(ctx, arqTemas, t -> {
                 String uri = Json.texto(t, "uriProposicao");
                 String id = uri == null ? null : uri.substring(uri.lastIndexOf('/') + 1);
                 if (necessarias.contains(id) && Json.texto(t, "tema") != null) {
@@ -635,7 +673,9 @@ public final class Camara implements Fonte {
                 }
             });
             usadas.add(FonteUsada.de("camara-arquivos", arq));
-            usadas.add(FonteUsada.de("camara-arquivos", arqTemas));
+            if (arqTemas != null) {
+                usadas.add(FonteUsada.de("camara-arquivos", arqTemas));
+            }
         }
         for (Autoria autoria : autorias) {
             JsonNode p = dados.get(autoria.proposicao());
@@ -664,12 +704,15 @@ public final class Camara implements Fonte {
         List<FonteUsada> usadas = new ArrayList<>();
         for (int ano = cobertura.inicio().getYear(); ano <= ctx.hoje().getYear(); ano++) {
             Map<String, JsonNode> eventos = new HashMap<>();
-            Coleta.Arquivo arqEventos = arquivo(ctx, "arquivos/eventos-" + ano + ".json");
+            Coleta.Arquivo arqEventos = doAno(ctx, "arquivos/eventos-" + ano + ".json", ano);
+            Coleta.Arquivo arqPresenca = doAno(ctx, "arquivos/eventosPresencaDeputados-" + ano + ".json", ano);
+            if (arqEventos == null || arqPresenca == null) {
+                continue;
+            }
             Json.paraCada(Coleta.caminho(ctx, arqEventos), "dados", e -> eventos.put(Json.texto(e, "id"), e));
             Map<String, String> orgaos = new HashMap<>();
-            Coleta.Arquivo arqOrgaos = arquivo(ctx, "arquivos/eventosOrgaos-" + ano + ".json");
-            Json.paraCada(Coleta.caminho(ctx, arqOrgaos), "dados", o -> orgaos.putIfAbsent(Json.texto(o, "idEvento"), Json.texto(o, "siglaOrgao")));
-            Coleta.Arquivo arqPresenca = arquivo(ctx, "arquivos/eventosPresencaDeputados-" + ano + ".json");
+            paraCada(ctx, doAno(ctx, "arquivos/eventosOrgaos-" + ano + ".json", ano),
+                    o -> orgaos.putIfAbsent(Json.texto(o, "idEvento"), Json.texto(o, "siglaOrgao")));
             Json.paraCada(Coleta.caminho(ctx, arqPresenca), "dados", p -> {
                 Acumulado a = acumulados.get(Json.texto(p, "idDeputado"));
                 String idEvento = Json.texto(p, "idEvento");
@@ -692,7 +735,11 @@ public final class Camara implements Fonte {
                                Map<String, List<FonteUsada>> fontes) {
         List<FonteUsada> usadas = new ArrayList<>();
         for (Legislatura leg : cobertura.legislaturas()) {
-            Coleta.Arquivo arq = arquivo(ctx, "arquivos/orgaosDeputados-L" + leg.id() + ".json");
+            Coleta.Arquivo arq = Coleta.doPeriodo(ctx, "camara", "arquivos/orgaosDeputados-L" + leg.id() + ".json",
+                    leg == cobertura.atual());
+            if (arq == null) {
+                continue;
+            }
             Json.paraCada(Coleta.caminho(ctx, arq), "dados", o -> {
                 String uri = Json.texto(o, "uriDeputado");
                 Acumulado a = uri == null ? null : acumulados.get(uri.substring(uri.lastIndexOf('/') + 1));
@@ -780,6 +827,17 @@ public final class Camara implements Fonte {
 
     private static LocalDate data(String texto) {
         return texto == null || texto.length() < 10 ? null : LocalDate.parse(texto.substring(0, 10));
+    }
+
+    private static Coleta.Arquivo doAno(Contexto ctx, String relativo, int ano) {
+        return Coleta.doPeriodo(ctx, "camara", relativo, ano == ctx.hoje().getYear());
+    }
+
+    /** Registros de um arquivo que pode faltar no período corrente. */
+    private static void paraCada(Contexto ctx, Coleta.Arquivo arquivo, Consumer<JsonNode> acao) {
+        if (arquivo != null) {
+            Json.paraCada(Coleta.caminho(ctx, arquivo), "dados", acao);
+        }
     }
 
     private static Path caminho(Contexto ctx, String relativo) {

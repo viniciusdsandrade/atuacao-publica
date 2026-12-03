@@ -191,7 +191,7 @@ public final class Alesc implements Fonte {
         List<DeputadoBruto> ativos = extrairDeputados(ctx);
         registrarAtivos(ctx, ativos);
         HistoricoDeputados.conferir(ctx, coleta, nome(), paraSnapshots(ativos, null));
-        for (int ano = 2023; ano <= 2026; ano++) {
+        for (int ano = INICIO_LEG_20.getYear(); ano <= ctx.hoje().getYear(); ano++) {
             coleta.obterOuVazio(URL_DESPESAS + ano, "despesas/" + ano + ".csv", "text/csv", Politica.porAno(ano, ctx.hoje()));
         }
         coleta.obterOpcional("https://www.alesc.sc.gov.br/post_team-sitemap.xml",
@@ -832,7 +832,7 @@ public final class Alesc implements Fonte {
         Map<String, List<Despesa>> despesasPorSlug = new HashMap<>();
         int vinculadas = 0;
         int semPerfil = 0;
-        for (int ano = 2023; ano <= 2026; ano++) {
+        for (int ano = INICIO_LEG_20.getYear(); ano <= ctx.hoje().getYear(); ano++) {
             Coleta.Arquivo arq = Coleta.metadados(ctx, "alesc", "despesas/" + ano + ".csv");
             if (arq == null) {
                 continue;

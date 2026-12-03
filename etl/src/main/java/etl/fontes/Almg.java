@@ -73,7 +73,7 @@ public final class Almg implements Fonte {
     private static final LocalDate FIM_LEG_20 = LocalDate.of(2027, 1, 31);
 
     private static final LocalDate INICIO_COBERTURA = LocalDate.of(2022, 1, 1);
-    private static final LocalDate FIM_COBERTURA = LocalDate.of(2026, 12, 31);
+    private static final LocalDate FIM_COBERTURA = FIM_LEG_20;
 
     private static final DateTimeFormatter[] FORMATOS_NASCIMENTO = {
             DateTimeFormatter.ofPattern("d/M/yyyy"),
@@ -114,7 +114,7 @@ public final class Almg implements Fonte {
             coleta.obterOuVazio(API + "/prestacao_contas/verbas_indenizatorias/deputados/" + id + "/datas?formato=json",
                     "verbas/" + id + "-datas.json", "application/json", Politica.SEMANAL);
 
-            // Coleta meses de verba indenizatória dentro da cobertura (2022 a 2026)
+            // Coleta meses de verba indenizatória dentro da cobertura
             Coleta.Arquivo arqDatas = Coleta.metadados(ctx, "almg", "verbas/" + id + "-datas.json");
             if (arqDatas != null && Files.exists(Coleta.caminho(ctx, arqDatas)) && arqDatas.bytes() > 0) {
                 JsonNode raizDatas = Json.ler(Coleta.caminho(ctx, arqDatas));
@@ -125,7 +125,7 @@ public final class Almg implements Fonte {
                         if (dataRef != null && dataRef.length() >= 7) {
                             int ano = Integer.parseInt(dataRef.substring(0, 4));
                             int mes = Integer.parseInt(dataRef.substring(5, 7));
-                            if (ano >= 2022 && ano <= 2026) {
+                            if (ano >= INICIO_COBERTURA.getYear() && ano <= FIM_COBERTURA.getYear()) {
                                 String mesFormatado = String.format("%02d", mes);
                                 coleta.obterOuVazio(API + "/prestacao_contas/verbas_indenizatorias/deputados/" + id + "/" + ano + "/" + mesFormatado + "?formato=json",
                                         "verbas/" + id + "-" + ano + "-" + mesFormatado + ".json", "application/json", Politica.porAnoSemanal(ano, ctx.hoje()));
@@ -371,7 +371,7 @@ public final class Almg implements Fonte {
         if (!Files.exists(pastaVerbas)) {
             return;
         }
-        for (int ano = 2022; ano <= 2026; ano++) {
+        for (int ano = INICIO_COBERTURA.getYear(); ano <= FIM_COBERTURA.getYear(); ano++) {
             for (int mes = 1; mes <= 12; mes++) {
                 String mesFormatado = String.format("%02d", mes);
                 String arqRelativo = "verbas/" + id + "-" + ano + "-" + mesFormatado + ".json";
