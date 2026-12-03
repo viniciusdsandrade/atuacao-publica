@@ -20,7 +20,7 @@ const NOMES: Record<string, string> = {
   agenda: 'Agenda do Presidente da República (Planalto)',
   contrib: 'Registros manuais revisados (contribuições)',
   alesp: 'Assembleia Legislativa do Estado de São Paulo (ALESP)',
-  executivosp: 'Governo do Estado de São Paulo (agenda, despesas e atos)',
+  executivosp: 'Governo do Estado de São Paulo (atos normativos)',
   executivomg: 'Governo do Estado de Minas Gerais (agenda e decretos)',
   executivogo: 'Governo do Estado de Goiás (decretos e despesas)',
   executivoes: 'Governo do Estado do Espírito Santo (agenda)',

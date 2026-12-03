@@ -1,6 +1,6 @@
 # ADR-0014: Executivo Estadual: gastos e agenda do Governador de São Paulo
 
-- Status: aceita
+- Status: aceita. A agenda e as despesas de São Paulo foram retiradas pelo ADR-0115, em 2026-12-03
 - Data: 2026-11-03
 
 ## Contexto

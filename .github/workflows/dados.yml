@@ -185,7 +185,7 @@ jobs:
           ETL_ORCAMENTO_MINUTOS: '22'
         run: java -Xmx4g -jar etl/target/etl.jar fetch alesp
       - name: fetch executivosp
-        # Poder Executivo do Estado de São Paulo: agenda do Governador e despesas orçamentárias estaduais.
+        # Poder Executivo do Estado de São Paulo: atos normativos (ADR-0094 e ADR-0115).
         if: env.FONTE == 'todas' || env.FONTE == 'executivosp'
         continue-on-error: true
         timeout-minutes: 20

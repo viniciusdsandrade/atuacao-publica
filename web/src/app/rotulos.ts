@@ -294,8 +294,8 @@ const NOTAS_DO_GOVERNO_ESTADUAL: Record<string, Record<string, string>> = {
   SP: {
     atos_normativos:
       'Decretos e leis do Poder Executivo estadual registrados no acervo oficial de legislação do Estado de São Paulo. A fonte não informa quem assinou cada ato.',
-    despesas_executivo:
-      'Despesas orçamentárias do Gabinete do Governador e secretarias da administração direta, somadas por mês a partir do Portal da Transparência do Estado de São Paulo. A fonte não informa quem autorizou cada gasto.',
+    agenda_oficial:
+      'A plataforma SP-Agendas publica os compromissos de outras autoridades do Estado. Em 2026-12-03, não trazia nenhum do governador. O projeto ainda não tem fonte validada para essa agenda.',
   },
   GO: {
     atos_normativos:
@@ -374,7 +374,7 @@ function notaDoGovernoEstadual(bloco: string, uf: string | null | undefined): st
     return nota;
   }
   if (bloco === 'agenda_oficial') {
-    return uf && NOTAS_DO_GOVERNO_ESTADUAL[uf] ? NOTAS[bloco] ?? null : 'O projeto ainda não tem fonte validada para a agenda do governo deste estado.';
+    return 'O projeto ainda não tem fonte validada para a agenda do governo deste estado.';
   }
   return bloco === 'atos_normativos'
     ? 'O projeto ainda não tem fonte validada para os atos normativos do governo deste estado.'

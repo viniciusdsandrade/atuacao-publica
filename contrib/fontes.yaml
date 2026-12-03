@@ -1379,9 +1379,9 @@
   formato: HTML e CSV
   autenticacao: nenhuma
   licenca: null
-  limitacoes: "Despesas orçamentárias mensais e relatórios contábeis."
-  status: validado
-  validado_em: 2026-11-03
+  limitacoes: "A página de despesas responde 200. A exportação não foi validada, e o projeto não coleta esta fonte (ADR-0115)."
+  status: validado com limitação
+  validado_em: 2026-12-03
 
 - id: sp-agendas
   nome: Plataforma SP-Agendas, compromissos públicos do Governo de São Paulo
@@ -1394,9 +1394,9 @@
   formato: JSON e HTML
   autenticacao: nenhuma
   licenca: null
-  limitacoes: "Compromissos oficiais diários das autoridades do Executivo paulista (Decreto 69.475)."
-  status: validado
-  validado_em: 2026-11-03
+  limitacoes: "Compromissos das autoridades do Executivo paulista (Decreto 69.475), sem os do governador. O projeto deixou de coletar esta fonte em 2026-12-03 (ADR-0115)."
+  status: validado com limitação
+  validado_em: 2026-12-03
 
 - id: sp-legislacao
   nome: Assembleia Legislativa do Estado de São Paulo, normas da base de legislação

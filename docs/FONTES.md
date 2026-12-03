@@ -667,25 +667,27 @@ Nenhum servidor bloqueou o cliente.
 
 | id | Fonte | Nível | Formato | Autenticação | Status | Validado em |
 |---|---|---|---|---|---|---|
-| `sp-agendas` | Plataforma SP-Agendas (SGGD) | T0 | JSON e HTML | nenhuma | validado | 2026-11-03 |
-| `sp-transparencia` | Portal da Transparência do Estado de São Paulo | T0 | CSV e JSON | nenhuma | validado | 2026-11-03 |
+| `sp-agendas` | Plataforma SP-Agendas (SGGD) | T0 | JSON e XLSX | nenhuma | validado com limitação (não coletada) | 2026-12-03 |
+| `sp-transparencia` | Portal da Transparência do Estado de São Paulo | T0 | HTML | nenhuma | validado com limitação (não coletada) | 2026-12-03 |
 | `sp-diario-oficial` | Diário Oficial do Estado de São Paulo | T0 | HTML e PDF | nenhuma | validado | 2026-11-03 |
 | `sp-legislacao` | Normas da base de legislação da ALESP | T0 | XML | nenhuma | validado | 2026-11-28 |
 
-### `sp-agendas`: agenda oficial do Governador de São Paulo
+### `sp-agendas`: compromissos de autoridades do Executivo paulista (não coletada)
 
 - URL base: `https://spagendas.sp.gov.br/`
 - Regulamentação: Decreto Estadual nº 69.475, sistema eletrônico de integridade e transparência da Secretaria de Gestão e Governo Digital (SGGD).
-- Endpoints validados com resposta 200 via HTTP/2:
-  - `/Home/GetOrgaosPorNaturezaJuridica?naturezaJuridicaId=...`: lista de órgãos públicos do estado (`40e96b34-9c5c-436c-82bd-e79d9f080697` = Gabinete do Governador).
-  - `/Home/GetCargosPorOrgao?orgaoId=...`: cargos por órgão (`ef4562ac-5970-4647-92ed-bcc38432ed4c` = Governador).
-  - `/Home/Exportar?usuarioId=...&dataInicial=...&dataFinal=...`: exportação de compromissos públicos com data, horário, título e local.
+- A plataforma não traz o governador. Conferido em 2026-12-03:
+  - `/Home/GetCargosPorOrgao?orgaoId=...` do Gabinete do Governador lista o cargo "GOVERNADOR";
+  - `/Home/BuscarAgentes?orgaoId=...&cargoId=...` com esse cargo devolve uma lista vazia; sem o cargo, devolve uma pessoa, que não é o governador;
+  - `/Home/Exportar?dataInicial=...&dataFinal=...` devolve um XLSX com as autoridades de todos os órgãos, sem o cargo. Nenhuma linha é do governador.
+- O projeto deixou de coletar a fonte e retirou a agenda do perfil (ADR-0115).
+- O servidor não tem `robots.txt` (HTTP 404 em 2026-12-03).
 
-### `sp-transparencia`: despesas do Executivo Estadual
+### `sp-transparencia`: despesas do Executivo estadual (não coletada)
 
 - URL base: `https://www.transparencia.sp.gov.br/Despesas`
-- Consulta e exportação mensal por órgão e elemento econômico (`/Despesas/ExportarCsv`).
-- Metodologia de agregação: despesas consolidadas por mês e categoria no perfil do Governador (ADR-0014), sem lançamentos individuais de pessoas físicas.
+- A página responde 200. O endereço `/Despesas/ExportarCsv` responde HTTP 405 ao GET. A exportação não foi validada.
+- O projeto nunca coletou despesas desta fonte (ADR-0115).
 
 ### `sp-legislacao`: atos normativos e decretos do Governador
 

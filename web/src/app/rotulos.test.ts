@@ -148,13 +148,15 @@ test('título e nota dos atos e das despesas do Executivo dependem da esfera', (
   assert.match(notaDoBloco('atos_normativos', 'estadual', 'SP') ?? '', /São Paulo/);
   assert.match(notaDoBloco('atos_normativos', 'estadual', 'MG') ?? '', /Minas Gerais/);
   assert.match(notaDoBloco('agenda_oficial', 'estadual', 'MG') ?? '', /Agência Minas/);
-  assert.match(notaDoBloco('agenda_oficial', 'estadual', 'SP') ?? '', /página de cada dia/);
+  assert.match(notaDoBloco('agenda_oficial', 'estadual', 'SP') ?? '', /não trazia nenhum do governador/);
   // Sem fonte validada no estado, o bloco vazio diz isso, e não cita a fonte de outro estado.
   assert.match(notaDoBloco('atos_normativos', 'estadual', 'RJ') ?? '', /ainda não tem fonte validada/);
   assert.match(notaDoBloco('despesas_executivo', 'estadual', 'MG') ?? '', /ainda não tem fonte validada/);
   assert.match(notaDoBloco('agenda_oficial', 'estadual', 'RJ') ?? '', /ainda não tem fonte validada/);
+  // Goiás tem fonte de atos e de despesas, e não de agenda: a nota do Planalto não vale para ele.
+  assert.match(notaDoBloco('agenda_oficial', 'estadual', 'GO') ?? '', /ainda não tem fonte validada/);
   assert.match(notaDoBloco('atos_normativos', 'federal') ?? '', /não informa quem assinou/);
-  assert.match(notaDoBloco('despesas_executivo', 'estadual', 'SP') ?? '', /Gabinete do Governador/);
+  assert.match(notaDoBloco('despesas_executivo', 'estadual', 'SP') ?? '', /ainda não tem fonte validada/);
   assert.match(notaDoBloco('despesas_executivo', 'estadual', 'GO') ?? '', /linhas da fonte/);
   assert.match(notaDoBloco('agenda_oficial', 'estadual', 'ES') ?? '', /Agenda do Governador/);
   assert.match(notaDoBloco('despesas_executivo', 'estadual', 'RS') ?? '', /Despesa do Estado/);

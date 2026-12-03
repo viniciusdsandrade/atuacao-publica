@@ -1335,7 +1335,7 @@ Conferência no site em 2026-12-03, na publicação das 08:34 UTC (execução 47
      g. Proposituras e autoria: ingestão em streaming (StAX em ZIP) de `proposituras.zip` e `documento_autor.zip`, com vínculo por `idAutor` e identificação por natureza (PL, PLC, PEC, etc.).
      h. Votações nominais e datação: ingestão de `comissoes_permanentes_reunioes.xml` associada a `comissoes_permanentes_votacoes.xml`, permitindo a datação e o cômputo da participação anual dos deputados estaduais nas comissões permanentes.
 3. Gastos, atos normativos e agenda de governadores a partir dos portais estaduais catalogados em `docs/FONTES.md`:
-   - Governo do Estado de São Paulo: concluído em 2026-11-03 (ADR-0014).
+   - Governo do Estado de São Paulo: concluído em 2026-11-03 (ADR-0014). Correção em 2026-12-03 (ADR-0115): a agenda publicada era de outras autoridades e saiu do ar; as despesas nunca foram coletadas. Ficam os atos normativos.
    - Fontes catalogadas e validadas: Plataforma SP-Agendas (`https://spagendas.sp.gov.br`, SGGD), Portal da Transparência de SP (`https://www.transparencia.sp.gov.br`) e repositório oficial de normas do Estado (`sp-legislacao`).
    - Modelo: expansão dos blocos do cargo `governador` em `Publicador.java` para paridade com `presidente` e `prefeito` (`despesas_executivo`, `agenda_oficial`, `atos_normativos`).
    - Adaptador `ExecutivoSp.java` implementado: ingestão de compromissos da SP-Agendas (formato OpenXML/XLSX via StAX em streaming com deduplicação), despesas orçamentárias estaduais e atos normativos (decretos e leis estaduais promulgadas pelo Executivo) integrados ao perfil do Governador de SP.
