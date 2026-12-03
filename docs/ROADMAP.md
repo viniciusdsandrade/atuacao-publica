@@ -927,6 +927,14 @@ Verificação em 2026-12-03:
 - Em 2027-02-01, com os dados de dezembro, as casas saem de exercício: 1.031 eleitos para as assembleias e a CLDF, 179 para a Câmara e 40 para o Senado ficam "sem registro de exercício". No dia, a Câmara e o Senado voltam quando as APIs trouxerem a legislatura nova.
 - O ensaio achou e o código corrige: três fontes que falhavam em 2027-01-01, o Senado que falhava em 2027-02-01, 54 deputados do PI e de RR fora de exercício já em 2027-01-01, e datas erradas em 250 registros de Mesa.
 
+Conferência no site em 2026-12-03, na publicação das 04:32 UTC (execução 47026671272, 3.041 perfis):
+
+- CLDF: 24 distritais em exercício, e Jorge Vianna no Democrata. Na publicação anterior, nenhum distrital saía em exercício.
+- Redes: nenhum perfil da CLDF, da ALEPE ou da ALMT aponta para a rede da própria casa. Na publicação anterior, as redes da casa apareciam em todos os perfis dela.
+- Mesa Diretora: 9 cargos em cada Mesa da ALEAC, a de 2026 de 2026-02-03 a 2026-12-31; 17 em cada Mesa da ALPB, de 2023 a 2025.
+- `agenda`, `alep` e `cgu` saem com status `ok`. Saíam `parcial`, por arquivo que a fonte ainda não publicou.
+- A lista da legislatura nova do Senado (ADR-0105) entra na execução seguinte (47030475994).
+
 Limitações:
 
 - `ETL_AGORA` não vale para o `fetch`. A resposta das fontes para 2027 foi conferida uma a uma (ADR-0105).
