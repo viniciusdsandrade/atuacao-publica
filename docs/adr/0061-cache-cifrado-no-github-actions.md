@@ -31,4 +31,5 @@ Ao mesmo tempo, é necessário manter compatibilidade retroativa com execuções
 - A chave troca pelo segredo `CACHE_CHAVE_NOVA`: a execução abre o pacote com a atual e grava com a nova. A chave antiga não precisa estar guardada. Antes, a execução seguinte à troca voltava ao cache sem cifra, parado na data da ativação, ou começava do zero.
 - O pacote só vale se o resultado da decifragem é um gzip íntegro. Com a chave errada, o OpenSSL pode terminar sem erro.
 - O pacote que nenhuma chave abre para a execução antes da coleta (ADR-0069).
+- A conferência dos caminhos do pacote lê a lista inteira. Com `grep -q` e `pipefail`, o caminho inesperado no começo de uma lista longa podia passar.
 - Os caches sem cifra anteriores à ativação seguem no repositório até o GitHub os remover, por desuso ou por espaço.

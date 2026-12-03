@@ -42,8 +42,10 @@ if [[ -z "$aberto" ]]; then
   exit 0
 fi
 
-# Só entram os três caminhos previstos pelo workflow dados.yml.
-if tar -tzf "$pasta/dados.tar.gz" | grep -vqE '^(raw(/.*)?|publicado/_meta(/.*)?|publicado/index\.json)$'; then
+# Só entram os três caminhos previstos pelo workflow dados.yml. A lista é lida até o fim: com grep -q, o tar morreria no
+# cano fechado, e o pipefail esconderia o caminho inesperado.
+inesperados=$(tar -tzf "$pasta/dados.tar.gz" | grep -vcE '^(raw(/.*)?|publicado/_meta(/.*)?|publicado/index\.json)$' || true)
+if [[ "$inesperados" != 0 ]]; then
   echo "cache cifrado: o pacote traz caminho inesperado; nada restaurado"
   exit 1
 fi
