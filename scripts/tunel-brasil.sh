@@ -78,7 +78,7 @@ done | sudo tee -a /etc/hosts > /dev/null
 for url in "https://dadosabertos.almg.gov.br/api/v2/legislaturas/pesquisa_deputados?leg=20&formato=json" \
     "https://ww4.al.rs.gov.br:5000/listarDestaqueDeputados" \
     "https://www.al.es.gov.br/Deputado/Lista" \
-    "https://www.cl.df.gov.br/deputados-2023-2026" \
+    "https://www.cl.df.gov.br/deputados" \
     "https://transparencia.al.rs.gov.br/" \
     "https://www3.al.es.gov.br/" \
     "https://ple.cl.df.gov.br/" \

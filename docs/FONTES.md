@@ -1546,14 +1546,18 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 
 ### `cldf-deputados`: parlamentares distritais em exercício
 
-- URL base: `https://www.cl.df.gov.br/deputados-2023-2026`
-- Deputados distritais da 9ª legislatura (2023–2027), com slug oficial, nome parlamentar, foto oficial e sigla partidária.
-- Identificador canônico no projeto: `cldf-{slug}` (ex.: `cldf-chico-vigilante`, `cldf-fabio-felix`, `cldf-paula-belmonte`).
+- URL base: `https://www.cl.df.gov.br/deputados`. Validação em 2026-12-03.
+- Deputados distritais da 9ª legislatura (2023–2026), com o endereço da página de cada um, nome parlamentar, foto oficial e partido.
+- O portal foi refeito entre 2026-11-21 e 2026-11-28 (ADR-0104). O endereço `deputados-2023-2026` redireciona para a lista da legislatura atual.
+- A lista diz a legislatura ("9ª legislatura"). O ETL só lê a da 9ª: depois da posse de 2027-01-06, a mesma página passa a trazer a 10ª.
+- O portal dá o período de exercício da 9ª legislatura como 01/01/2023 a 31/12/2026 (`https://www.cl.df.gov.br/todos-os-deputados`).
+- Identificador canônico no projeto: `cldf-{slug}`. O slug é o endereço que a página tinha no portal anterior (ex.: `cldf-chico-vigilante-2019-2022`). O portal redireciona cada endereço antigo para o novo, e 13 mudaram.
 
 ### `cldf-deputados-detalhes`: perfil individual, biografia e comissões
 
-- URL base: `https://www.cl.df.gov.br/web/guest/` e `https://www.cl.df.gov.br/comissoes-permanentes`
+- URL base: `https://www.cl.df.gov.br/{slug}?legislatura=9` e `https://www.cl.df.gov.br/comissoes-permanentes`
 - Perfil biográfico individual e atuação parlamentar no portal Liferay da CLDF.
+- As redes sociais saem da lista de redes da pessoa. A página traz também as redes da Câmara Legislativa e os botões de compartilhar, que ficam fora.
 - 16 comissões permanentes populando `orgaos_e_frentes` com vínculos determinísticos pelos identificadores e nomes dos parlamentares (Presidente, Vice-Presidente, Membro e Suplente).
 - Dados de gabinete, telefones e e-mails institucionais descartados na ingestão por regra estrita de privacidade.
 

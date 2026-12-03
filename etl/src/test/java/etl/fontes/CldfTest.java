@@ -108,45 +108,51 @@ class CldfTest {
     }
 
     @Test
-    void extraiDeputadosDoHtml() {
-        String html = """
-                <html>
-                <body>
-                  <div class="col-md-3 mb-4">
-                    <a class="card card-image card-interactive card-interactive-primary card-type-template template-card h-100" href="/web/guest/chico-vigilante-2019-2022">
-                      <img src="https://www.cl.df.gov.br/documents/chico.jpg" class="w-100" />
-                      <span class="card-body">
-                        <span class="card-title">Chico Vigilante</span>
-                        <span class="card-text">Partido dos Trabalhadores (PT)</span>
-                      </span>
-                    </a>
-                  </div>
-                  <div class="col-md-3 mb-4">
-                    <a class="card card-image card-interactive card-interactive-primary card-type-template template-card h-100" href="/paula-belmonte">
-                      <img src="https://www.cl.df.gov.br/documents/paula.jpg" class="w-100" />
-                      <span class="card-body">
-                        <span class="card-title">Paula Belmonte</span>
-                        <span class="card-text">Partido da Social Democracia Brasileira (PSDB)</span>
-                      </span>
-                    </a>
-                  </div>
-                </body>
-                </html>
-                """;
+    void extraiDeputadosDaListaDaLegislatura() {
+        List<Cldf.DeputadoBruto> deputados = Cldf.extrairDeputadosDeHtml(lista("9ª legislatura"));
+        assertEquals(3, deputados.size());
 
-        List<Cldf.DeputadoBruto> deputados = Cldf.extrairDeputadosDeHtml(html);
-        assertEquals(2, deputados.size());
+        Cldf.DeputadoBruto chico = deputados.get(0);
+        assertEquals("chico-vigilante-2019-2022", chico.slug(), "o id do perfil não muda com o endereço novo da página");
+        assertEquals("/chico-vigilante?legislatura=9", chico.href());
+        assertEquals("Chico Vigilante", chico.nome());
+        assertEquals("PT", chico.partido());
+        assertEquals("https://www.cl.df.gov.br/documents/chico.jpg?version=1.0&imageThumbnail=2", chico.fotoUrl());
 
-        Cldf.DeputadoBruto d1 = deputados.get(0);
-        assertEquals("chico-vigilante-2019-2022", d1.slug());
-        assertEquals("Chico Vigilante", d1.nome());
-        assertEquals("PT", d1.partido());
-        assertEquals("https://www.cl.df.gov.br/documents/chico.jpg", d1.fotoUrl());
+        Cldf.DeputadoBruto jorge = deputados.get(1);
+        assertEquals("jorge-vianna-2019-2022", jorge.slug());
+        assertEquals("DEMOCRATA", jorge.partido(), "o Democrata não é o União Brasil");
+        assertNull(jorge.fotoUrl(), "item sem foto não toma a do seguinte");
 
-        Cldf.DeputadoBruto d2 = deputados.get(1);
-        assertEquals("paula-belmonte", d2.slug());
-        assertEquals("Paula Belmonte", d2.nome());
-        assertEquals("PSDB", d2.partido());
+        assertEquals("paula-belmonte", deputados.get(2).slug());
+        assertEquals("PSDB", deputados.get(2).partido());
+    }
+
+    @Test
+    void listaDeOutraLegislaturaNaoDizQuemExerceEsta() {
+        // Depois da posse de 2027-01-06, a mesma página traz a 10ª legislatura.
+        assertTrue(Cldf.extrairDeputadosDeHtml(lista("10ª legislatura")).isEmpty());
+    }
+
+    private static String lista(String legislatura) {
+        return """
+                <h2 class="grid-legislatura__numero" id="grid-legislatura-titulo">%s</h2>
+                <p class="grid-legislatura__periodo">2023 - 2026</p>
+                <ul class="grid-legislatura__lista">
+                  <li class="grid-legislatura__item"> <a class="grid-legislatura__link" href="/chico-vigilante?legislatura=9">
+                    <img class="grid-legislatura__foto lfr-portal-tooltip" src="/documents/chico.jpg?version=1.0&amp;imageThumbnail=2" alt="" title="Chico Vigilante" />
+                    <span class="grid-legislatura__nome">Chico Vigilante</span> </a>
+                    <span class="grid-legislatura__partido">Partido dos Trabalhadores (PT)</span> </li>
+                  <li class="grid-legislatura__item"> <a class="grid-legislatura__link" href="/jorge-vianna?legislatura=9">
+                    <span class="grid-legislatura__foto grid-legislatura__foto--vazia" role="img"></span>
+                    <span class="grid-legislatura__nome">Jorge Vianna</span> </a>
+                    <span class="grid-legislatura__partido">Democrata</span> </li>
+                  <li class="grid-legislatura__item"> <a class="grid-legislatura__link" href="/paula-belmonte?legislatura=9">
+                    <img class="grid-legislatura__foto lfr-portal-tooltip" src="/documents/paula.jpg" alt="" title="Paula Belmonte" />
+                    <span class="grid-legislatura__nome">Paula Belmonte</span> </a>
+                    <span class="grid-legislatura__partido">Partido da Social Democracia Brasileira (PSDB)</span> </li>
+                </ul>
+                """.formatted(legislatura);
     }
 
     @Test
@@ -199,27 +205,16 @@ class CldfTest {
         Path rawCldf = ctx.raw().resolve("cldf");
         Files.createDirectories(rawCldf.resolve("perfis"));
 
-        String listaHtml = """
-                <a class="card template-card" href="/web/guest/chico-vigilante-2019-2022">
-                  <img src="https://www.cl.df.gov.br/documents/chico.jpg" />
-                  <span class="card-title">Chico Vigilante</span>
-                  <span class="card-text">Partido dos Trabalhadores (PT)</span>
-                </a>
-                """;
-        Files.writeString(rawCldf.resolve("deputados.html"), listaHtml);
-        gravarMetadado(rawCldf, "deputados.html", "https://www.cl.df.gov.br/deputados-2023-2026");
+        Files.writeString(rawCldf.resolve("deputados.html"), lista("9ª legislatura"));
+        gravarMetadado(rawCldf, "deputados.html", "https://www.cl.df.gov.br/deputados");
 
         String perfilHtml = """
-                <html>
-                <body>
-                  <p>Quem poderia imaginar que um cidadão viria a construir uma belíssima história na capital?</p>
-                  <p>Eleito com quase 45 mil votos para a sua quinta legislatura na Câmara Legislativa do DF.</p>
-                  <p><a href="https://www.instagram.com/chicovigilanteoficial">Instagram</a></p>
-                </body>
-                </html>
+                <a href="https://www.instagram.com/cldfoficial">Redes da Câmara Legislativa</a>
+                <ul class="perfil-parlamentar__redes"> <li> <a class="perfil-parlamentar__rede lfr-portal-tooltip" href="https://www.instagram.com/chicovigilanteoficial" target="_blank">Instagram</a> </li> </ul>
+                <a href="https://www.facebook.com/sharer/sharer.php">Compartilhar</a>
                 """;
         Files.writeString(rawCldf.resolve("perfis/chico-vigilante-2019-2022.html"), perfilHtml);
-        gravarMetadado(rawCldf, "perfis/chico-vigilante-2019-2022.html", "https://www.cl.df.gov.br/web/guest/chico-vigilante-2019-2022");
+        gravarMetadado(rawCldf, "perfis/chico-vigilante-2019-2022.html", "https://www.cl.df.gov.br/chico-vigilante?legislatura=9");
 
         String comissaoHtml = """
                 comissaoNome:"Comissão de Transporte e Mobilidade Urbana",comissaoSigla:"CTMU",membros:[
@@ -237,7 +232,7 @@ class CldfTest {
 
         JsonNode pessoasNode = Json.ler(pessoasJson);
         assertTrue(pessoasNode.isArray());
-        assertEquals(1, pessoasNode.size());
+        assertEquals(3, pessoasNode.size());
 
         JsonNode dep = pessoasNode.get(0);
         assertEquals("cldf", dep.get("fonte").stringValue());
@@ -247,6 +242,9 @@ class CldfTest {
         assertEquals("estadual", dep.get("esfera").stringValue());
         assertEquals("DF", dep.get("ente").stringValue());
         assertEquals("PT", dep.get("partido").stringValue());
+        assertEquals(List.of("https://www.cl.df.gov.br/chico-vigilante?legislatura=9", "https://www.instagram.com/chicovigilanteoficial"),
+                dep.get("links").valueStream().map(l -> l.get("url").stringValue()).toList(),
+                "as redes da Câmara Legislativa e o botão de compartilhar não são da pessoa");
 
         Path blocoJson = ctx.normalizado().resolve("cldf/blocos/chico-vigilante-2019-2022.json");
         assertTrue(Files.exists(blocoJson));

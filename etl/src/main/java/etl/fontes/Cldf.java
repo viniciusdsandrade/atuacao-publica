@@ -52,22 +52,44 @@ public final class Cldf implements Fonte {
     private static final Pattern NUMERO_E_ANO = Pattern.compile("(\\d+)/(\\d{4})$");
 
     public static final String SITE = "https://www.cl.df.gov.br";
-    public static final String URL_DEPUTADOS = "https://www.cl.df.gov.br/deputados-2023-2026";
+    /** Legislatura atual. O portal, refeito em novembro de 2026, redireciona para cá o endereço "deputados-2023-2026" (ADR-0104). */
+    public static final String URL_DEPUTADOS = "https://www.cl.df.gov.br/deputados";
     public static final String URL_COMISSOES = "https://www.cl.df.gov.br/comissoes-permanentes";
     public static final String UF = "DF";
 
     public static final LocalDate INICIO_LEG_9 = LocalDate.of(2023, 1, 1);
-    public static final LocalDate FIM_LEG_9 = LocalDate.of(2027, 1, 31);
+    /** Último dia do período de exercício que o portal dá à 9ª legislatura. A posse seguinte é em 2027-01-06 (ADR-0070). */
+    public static final LocalDate FIM_LEG_9 = LocalDate.of(2026, 12, 31);
     public static final int LEGISLATURA_9 = 9;
 
-    public static final Pattern CARD_PATTERN = Pattern.compile(
-            "<a[^>]+class=[\"'][^\"']*template-card[^\"']*[\"'][^>]+href=[\"']([^\"']+)[\"'][^>]*>.*?<img[^>]+src=[\"']([^\"']+)[\"'].*?<span class=[\"']card-title[\"']>([^<]+)</span>\\s*<span class=[\"']card-text[\"']>([^<]+)</span>",
-            Pattern.DOTALL | Pattern.CASE_INSENSITIVE);
+    private static final Pattern LEGISLATURA_DA_PAGINA = Pattern.compile("class=\"grid-legislatura__numero\"[^>]*>\\s*(\\d+)ª legislatura");
+    private static final Pattern ITEM_DA_LISTA = Pattern.compile("<li class=\"grid-legislatura__item\">(.*?)</li>", Pattern.DOTALL);
+    private static final Pattern LINK_DO_ITEM = Pattern.compile("class=\"grid-legislatura__link\" href=\"([^\"]+)\"");
+    private static final Pattern FOTO_DO_ITEM = Pattern.compile("<img class=\"grid-legislatura__foto[^\"]*\" src=\"([^\"]+)\"");
+    private static final Pattern NOME_DO_ITEM = Pattern.compile("class=\"grid-legislatura__nome\">([^<]+)<");
+    private static final Pattern PARTIDO_DO_ITEM = Pattern.compile("class=\"grid-legislatura__partido\">([^<]*)<");
 
+    /**
+     * Endereço que a página da pessoa tinha no portal anterior, quando era outro. É o id do perfil, que não muda (ADR-0002).
+     * O portal redireciona cada endereço antigo para o novo.
+     */
+    private static final Map<String, String> ENDERECO_ANTERIOR = Map.ofEntries(
+            Map.entry("chico-vigilante", "chico-vigilante-2019-2022"),
+            Map.entry("daniel-donizet", "daniel-donizet-2019-2022"),
+            Map.entry("eduardo-pedrosa", "eduardo-pedrosa-2019-2022"),
+            Map.entry("fabio-felix", "fabio-felix-2019-2022"),
+            Map.entry("hermeto", "hermeto-2019-2022"),
+            Map.entry("iolando", "iolando-2019-2022"),
+            Map.entry("jaqueline-silva", "jaqueline-silva-2019-2022"),
+            Map.entry("joao-cardoso", "joao-cardoso-2019-2022"),
+            Map.entry("jorge-vianna", "jorge-vianna-2019-2022"),
+            Map.entry("martins-machado", "martins-machado-2019-2022"),
+            Map.entry("max-maciel", "max-maciel-2023-2026"),
+            Map.entry("roberio-negreiros", "roberio-negreiros-2019-2022"),
+            Map.entry("wellington-luiz", "wellington-luiz1"));
 
-    public static final Pattern REDES_PATTERN = Pattern.compile(
-            "href=[\"'](https?://(?:www\\.)?(?:facebook|instagram|twitter|x|youtube)\\.com/[^\"'#\\s]+)[\"']",
-            Pattern.CASE_INSENSITIVE);
+    /** Redes da própria pessoa. A página traz também as redes da Câmara Legislativa e os botões de compartilhar, fora desta lista. */
+    private static final Pattern REDES_PATTERN = Pattern.compile("class=\"perfil-parlamentar__rede[^\"]*\" href=\"(https?://[^\"\\s]+)\"");
 
     @Override
     public String nome() {
@@ -93,7 +115,7 @@ public final class Cldf implements Fonte {
         coleta.obter(URL_DEPUTADOS, "deputados.html", "text/html", Politica.SEMANAL);
 
         List<HistoricoDeputados.Entrada> entradas = HistoricoDeputados.mesclar(
-                ctx, nome(), extrairDeputados(ctx), provDeputados(ctx), Cldf::paraSnapshot);
+                ctx, coleta, nome(), extrairDeputados(ctx), provDeputados(ctx), Cldf::paraSnapshot);
         for (HistoricoDeputados.Entrada e : entradas) {
             String href = e.extra() != null ? e.extra() : "/web/guest/" + e.id();
             String urlPerfil = href.startsWith("http") ? href : SITE + href;
@@ -204,7 +226,7 @@ public final class Cldf implements Fonte {
 
             List<Mandato> mandatos = List.of(new Mandato("deputado_distrital", "estadual", UF, UF,
                     INICIO_LEG_9, FIM_LEG_9, situacao, ent.emExercicio() ? "Titular" : null, LEGISLATURA_9, 2022,
-                    "Deputado Distrital na 9ª Legislatura (2023–2027)", provMandato));
+                    "Deputado Distrital na 9ª Legislatura (2023–2026)", provMandato));
 
             String chaveNome = normalizarChaveNome(nome);
             List<OrgaoOuFrente> orgaos = comissoesPorNome.getOrDefault(chaveNome, List.of());
@@ -248,33 +270,36 @@ public final class Cldf implements Fonte {
         }
     }
 
+    /** Quem está na lista da 9ª legislatura. A página de outra legislatura não diz quem exerce esta. */
     public static List<DeputadoBruto> extrairDeputadosDeHtml(String html) {
+        Matcher legislatura = LEGISLATURA_DA_PAGINA.matcher(html);
+        if (!legislatura.find() || Integer.parseInt(legislatura.group(1)) != LEGISLATURA_9) {
+            return List.of();
+        }
         List<DeputadoBruto> lista = new ArrayList<>();
-        Matcher m = CARD_PATTERN.matcher(html);
         Set<String> slugsVistos = new HashSet<>();
-
-        while (m.find()) {
-            String href = m.group(1).trim();
-            String fotoRaw = m.group(2).trim();
-            String nomeRaw = m.group(3).trim();
-            String partidoRaw = m.group(4).trim();
-
-            String slug = href.replaceAll("^/web/guest/", "")
-                    .replaceAll("^/+", "")
-                    .replaceAll("/+$", "");
+        Matcher item = ITEM_DA_LISTA.matcher(html);
+        while (item.find()) {
+            String href = primeiro(LINK_DO_ITEM, item.group(1));
+            String nome = Texto.semEntidades(primeiro(NOME_DO_ITEM, item.group(1)));
+            if (href == null || nome == null) {
+                continue;
+            }
+            String endereco = href.replaceFirst("^(?:https?://[^/]+)?/+", "").replaceFirst("[?#].*$", "").replaceFirst("/+$", "");
+            String slug = ENDERECO_ANTERIOR.getOrDefault(endereco, endereco);
             if (slug.isBlank() || !slugsVistos.add(slug)) {
                 continue;
             }
-
-            String nome = nomeRaw.replaceAll("\\s+", " ").trim();
-            String partido = normalizarPartido(partidoRaw);
-            String fotoUrl = normalizarUrlFoto(fotoRaw);
-
-            lista.add(new DeputadoBruto(slug, nome, partido, fotoUrl, href));
+            lista.add(new DeputadoBruto(slug, nome, normalizarPartido(Texto.semEntidades(primeiro(PARTIDO_DO_ITEM, item.group(1)))),
+                    normalizarUrlFoto(primeiro(FOTO_DO_ITEM, item.group(1))), href));
         }
-
         lista.sort(Comparator.comparing(DeputadoBruto::slug));
         return lista;
+    }
+
+    private static String primeiro(Pattern padrao, String texto) {
+        Matcher m = padrao.matcher(texto);
+        return m.find() ? m.group(1) : null;
     }
 
     public static Map<String, List<OrgaoOuFrente>> extrairComissoes(Contexto ctx) {
@@ -372,7 +397,8 @@ public final class Cldf implements Fonte {
         String maiusc = p.toUpperCase(Locale.ROOT);
         return switch (maiusc) {
             case "REPUBLICANOS" -> "REPUBLICANOS";
-            case "UNIÃO BRASIL", "UNIAO BRASIL", "UNIÃO", "UNIAO", "DEMOCRATA", "DEM" -> "UNIÃO";
+            case "UNIÃO BRASIL", "UNIAO BRASIL", "UNIÃO", "UNIAO", "DEM" -> "UNIÃO";
+            case "DEMOCRATA" -> "DEMOCRATA";
             case "PROGRESSISTAS", "PP" -> "PP";
             case "PODEMOS", "PODE" -> "PODE";
             case "NOVO" -> "NOVO";
@@ -493,6 +519,7 @@ public final class Cldf implements Fonte {
                 && !u.endsWith("twitter.com")
                 && !u.endsWith("x.com")
                 && !u.endsWith("youtube.com")
+                && !u.endsWith("facebook.com/cldfnoticias")
                 && !u.contains("cl.df.gov.br");
     }
 }

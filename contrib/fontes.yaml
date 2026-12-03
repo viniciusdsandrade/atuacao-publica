@@ -3042,13 +3042,13 @@
   ente: DF
   categoria: dados
   nivel_confianca: T0
-  url_base: https://www.cl.df.gov.br/deputados-2023-2026
+  url_base: https://www.cl.df.gov.br/deputados
   formato: HTML
   autenticacao: nenhuma
   licenca: null
-  limitacoes: "Listagem oficial de deputados distritais em exercício na 9ª legislatura (2023–2027)."
+  limitacoes: "Listagem oficial de deputados distritais em exercício na 9ª legislatura (2023–2026). O portal foi refeito em novembro de 2026 (ADR-0104)."
   status: validado
-  validado_em: 2026-11-06
+  validado_em: 2026-12-03
 
 - id: cldf-deputados-detalhes
   nome: Câmara Legislativa do Distrito Federal, perfis parlamentares e comissões
