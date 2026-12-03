@@ -673,6 +673,7 @@ final class Vinculo {
         Map<String, JsonNode> candPorAleceNomeCivil = new HashMap<>();
         Map<String, JsonNode> candPorAleceNomeUrna = new HashMap<>();
         Map<String, String> cpfPorAleceChave = new HashMap<>();
+        Map<String, String> aleceNomesCivis = lerNomesCivis(ctx, "alece");
         Map<String, JsonNode> candPorAlescNomeCivil = new HashMap<>();
         Map<String, JsonNode> candPorAlescNomeUrna = new HashMap<>();
         Map<String, String> cpfPorAlescChave = new HashMap<>();
@@ -1291,9 +1292,16 @@ final class Vinculo {
                     }
                 }
             } else if ("alece".equals(p.fonteCli)) {
+                String nomeCivilAlece = aleceNomesCivis.get(p.ids.get("alece"));
                 String nomeNorm = Texto.normalizarNome(p.nome);
                 String nomeLimpo = Texto.normalizarNome(limparTitulo(p.nome));
-                JsonNode cand = candPorAleceNomeUrna.get(nomeNorm);
+                JsonNode cand = null;
+                if (nomeCivilAlece != null) {
+                    cand = candPorAleceNomeCivil.get(Texto.normalizarNome(nomeCivilAlece));
+                }
+                if (cand == null) {
+                    cand = candPorAleceNomeUrna.get(nomeNorm);
+                }
                 if (cand == null) {
                     cand = candPorAleceNomeCivil.get(nomeNorm);
                 }
