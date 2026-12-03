@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Frescor do dado por fonte e bloco (_meta/frescor.json)",
+  "type": "object",
+  "required": ["gerado_em", "blocos"],
+  "properties": {
+    "gerado_em": { "$ref": "comum.schema.json#/$defs/instante" },
+    "blocos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["fonte_id", "bloco", "registros", "registros_antes", "ultima_data", "dias_sem_registro", "limite_dias", "datas_impossiveis", "sem_perfil_recente", "sem_perfil_antes", "avisos"],
+        "properties": {
+          "fonte_id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "bloco": { "type": "string", "pattern": "^[a-z_]+$" },
+          "registros": { "$ref": "comum.schema.json#/$defs/contagem" },
+          "registros_antes": {
+            "description": "Registros na publicação anterior. null na primeira publicação da fonte.",
+            "anyOf": [{ "$ref": "comum.schema.json#/$defs/contagem" }, { "type": "null" }]
+          },
+          "ultima_data": {
+            "description": "Data mais nova até o dia da publicação. null quando a fonte não traz data.",
+            "$ref": "comum.schema.json#/$defs/data_ou_nulo"
+          },
+          "dias_sem_registro": { "anyOf": [{ "$ref": "comum.schema.json#/$defs/contagem" }, { "type": "null" }] },
+          "limite_dias": {
+            "description": "Maior intervalo entre duas datas da fonte nos últimos anos, com folga.",
+            "anyOf": [{ "$ref": "comum.schema.json#/$defs/contagem" }, { "type": "null" }]
+          },
+          "datas_impossiveis": {
+            "description": "Registros com data posterior à captura ou longe do mês de referência.",
+            "$ref": "comum.schema.json#/$defs/contagem"
+          },
+          "sem_perfil_recente": {
+            "description": "Percentual de nomes da fonte sem perfil, neste mês e nos dois anteriores.",
+            "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 100 }, { "type": "null" }]
+          },
+          "sem_perfil_antes": {
+            "description": "O mesmo percentual nos doze meses anteriores a esses.",
+            "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 100 }, { "type": "null" }]
+          },
+          "avisos": { "type": "array", "items": { "enum": ["parado", "datas_impossiveis", "nomes_sem_perfil", "encolheu"] } }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

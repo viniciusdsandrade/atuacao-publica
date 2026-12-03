@@ -1,0 +1,31 @@
+{
+  "gerado_em": "2026-12-03T06:50:00Z",
+  "blocos": [
+    {
+      "fonte_id": "aleac-presenca",
+      "bloco": "eventos",
+      "registros": 3027,
+      "registros_antes": 3027,
+      "ultima_data": "2026-08-25",
+      "dias_sem_registro": 100,
+      "limite_dias": 63,
+      "datas_impossiveis": 0,
+      "sem_perfil_recente": null,
+      "sem_perfil_antes": null,
+      "avisos": ["parado"]
+    },
+    {
+      "fonte_id": "alrs-proposicoes",
+      "bloco": "proposicoes",
+      "registros": 4540,
+      "registros_antes": null,
+      "ultima_data": null,
+      "dias_sem_registro": null,
+      "limite_dias": null,
+      "datas_impossiveis": 0,
+      "sem_perfil_recente": 12,
+      "sem_perfil_antes": 15,
+      "avisos": []
+    }
+  ]
+}

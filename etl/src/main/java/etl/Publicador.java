@@ -73,7 +73,7 @@ public final class Publicador {
     private static final Map<String, String> AMOSTRA = Map.of(
             "votos", "voto", "proposicoes", "tipo", "discursos", "tipo", "eventos", "tipo",
             "atos_normativos", "tipo", "agenda_oficial", "");
-    private static final Map<String, String> CAMPO_DATA = Map.of(
+    static final Map<String, String> CAMPO_DATA = Map.of(
             "votos", "data", "proposicoes", "data_apresentacao", "discursos", "data", "eventos", "data",
             "atos_normativos", "data", "agenda_oficial", "data", "despesas", "data");
     /** Casa com menos perfis em exercício que isso não entra na conferência de queda. */
@@ -182,9 +182,11 @@ public final class Publicador {
     /** Blocos com registro e sem fonte declarada pelo adaptador, por nome do bloco: as fontes vieram dos registros. */
     private final Map<String, Integer> blocosSemFonteDeclarada = new TreeMap<>();
     private final Map<String, Meta.Cursor> cursores = new HashMap<>();
+    private final Frescor frescor;
 
     public Publicador(Contexto ctx) {
         this.ctx = ctx;
+        this.frescor = new Frescor(ctx.hoje());
         for (String fonte : FONTES_CLI) {
             cursores.put(fonte, Meta.cursor(ctx, fonte));
         }
@@ -243,6 +245,7 @@ public final class Publicador {
                 .set("aliases", mapa));
         gravarValidado("fontes", ctx.publicado().resolve("fontes.json"), Json.arvore(catalogo.itens()));
         gerarDumps(indice, ctx.publicado().resolve("dumps"), ctx.agora());
+        gravarFrescor();
 
         List<Meta.StatusFonte> status = new ArrayList<>();
         for (String fonte : FONTES_CLI) {
@@ -259,6 +262,20 @@ public final class Publicador {
         }
         rejeitados.stream().limit(10).forEach(r -> System.out.println("publish: rejeitado " + r.arquivo() + ": " + r.motivo()));
         return publicados.isEmpty() ? 1 : 0;
+    }
+
+    /** Data mais nova, datas impossíveis e nomes sem perfil de cada fonte e bloco (ADR-0117). Avisa, e não bloqueia. */
+    private void gravarFrescor() {
+        Path arquivo = Meta.pasta(ctx).resolve("frescor.json");
+        List<Frescor.Linha> linhas = frescor.linhas(Ligacao.todas(ctx), Frescor.registrosAnteriores(arquivo));
+        for (Frescor.Linha l : linhas) {
+            if (!l.avisos().isEmpty()) {
+                System.err.println("publish: " + l.fonteId() + ", " + l.bloco() + ": " + String.join(", ", l.avisos()) + "; último registro de "
+                        + l.ultimaData() + ", limite de " + l.limiteDias() + " dias, " + l.datasImpossiveis() + " data(s) impossível(is)");
+            }
+        }
+        gravarValidado("frescor", arquivo, Json.SAIDA.createObjectNode().put("gerado_em", ctx.agora().toString())
+                .set("blocos", Json.arvore(linhas)));
     }
 
     ObjectNode documento(Perfil perfil, Path pasta) {
@@ -279,6 +296,7 @@ public final class Publicador {
         Map<String, List<JsonNode>> todos = registrosDoPerfil(perfil);
         for (String bloco : blocosDoPerfil(perfil)) {
             List<JsonNode> registros = seguros(perfil, bloco, todos.getOrDefault(bloco, List.of()));
+            frescor.contar(bloco, registros);
             blocos.set(bloco, bloco(perfil, bloco, registros, pasta));
         }
         return doc;
