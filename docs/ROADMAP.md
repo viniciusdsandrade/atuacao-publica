@@ -1040,10 +1040,16 @@ Verificação em 2026-12-04:
 - Mesa: 33 cargos da ALEMA, em quatro sessões, no lugar de 8 de uma lista fixa. A ALESE vai de 2023-02-01 a 2025-01-31, e não mais até 2027-01-31. ALAP e ALRN ficam sem data. A ALEMS e a ALMT não mudam: as páginas trazem o período.
 - As páginas dos portais de AL e TO responderam de fora do Brasil em 2026-12-04, com 27 e 24 deputados.
 
+No site, em 2026-12-04 (execução 47338242914, que coletou a ALEAL, com a semente local do mesmo dia):
+
+- Em exercício: AL 27, CE 46 e MA 41. A lista do portal de AL entrou na primeira coleta do CI, sem falha.
+- A Mesa da ALEMA tem 33 cargos, de quatro sessões.
+- A ALRS tem 620 participações como "Membro (comissão encerrada)" e 839 órgãos sem início. A semente do dia trouxe dados mais novos que os do ensaio.
+- `_meta/frescor.json` saiu pela primeira vez no CI (ADR-0117). O site segue com 3.040 perfis.
+
 Não validado:
 
-- A primeira coleta das listas dos portais no CI.
-- A Mesa e os licenciados da ALEMA no site: a ALEMA é coletada na semente local (ADR-0034).
+- A lista do portal de TO no CI. Até a primeira coleta dela, vale o SAPL, e TO segue com 25 em exercício.
 
 Limitações: as dos ADR-0118 e ADR-0119.
 
