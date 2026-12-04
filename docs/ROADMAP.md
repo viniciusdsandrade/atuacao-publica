@@ -990,6 +990,13 @@ Não validado:
 - A primeira semente com a lista de ocupantes e a restauração dela no CI. O script não foi ensaiado inteiro; a junção foi testada à parte.
 - O que cada portal fará em fevereiro de 2027.
 
+Conferido em 2026-12-04:
+
+- A semente local leva a lista de ocupantes, com 30 gabinetes. A primeira com a lista é a de 2026-12-04, às 04:33 UTC, restaurada pela execução agendada do mesmo dia (47281456637). Dali em diante, o cache do CI guarda a lista.
+- As execuções 47338242914 e 47345340062 restauraram sementes novas sobre esse cache. A restauração passou pela junção, sem erro.
+- No site, a ALES segue com 3.123 lançamentos de cota, como no ensaio.
+- O efeito da junção só aparece quando um gabinete sair do seletor, na virada.
+
 Limitação: no RS, o que o portal publicar depois da saída não entra.
 
 ## Correções no ar de 2026-12-03 (ADR-0115 e ADR-0116)
@@ -1112,6 +1119,8 @@ Datas de posse: Presidente e vice em 2027-01-05; governadores e vices em 2027-01
 | Câmara e Senado | Nenhuma: a legislatura corrente vem da API. `PRIMEIRA_LEGISLATURA = 56` é a primeira coberta, e não muda | APIs de dados abertos |
 | TSE | Em janeiro de 2028, `consulta_cand_2028.zip` pode não existir, e a coleta falharia até ele aparecer (ADR-0105) | dados abertos do TSE |
 | Histórico do ADR-0059 | `FIM_DA_LEGISLATURA` em `HistoricoDeputados`, a partir das constantes novas | código |
+
+Conferido em 2026-12-04: nenhum dos oito SAPL tem ainda a legislatura de 2027 em `/api/parlamentares/legislatura/`. A última termina em 2026-12-31 na ALEPI e na ALERR, e em 2027-01-31 nas outras seis.
 
 O que falta:
 
@@ -1242,6 +1251,12 @@ Não validado:
 
 - A primeira publicação no CI com o arquivo. O aviso "menos registros" só vale a partir da segunda.
 - O aviso "nomes sem perfil" não tem caso real. No teste para trás, desde 2024, ele não abriria nenhuma issue.
+
+Conferido no CI em 2026-12-04:
+
+- O arquivo saiu pela primeira vez na execução 47338242914. Na seguinte, 47345340062, os 94 pares de fonte e bloco trazem a contagem da publicação anterior. Nenhum caiu. As proposições das casas em SAPL sobem com o ADR-0120: a ALPB, de 14.091 para 48.586.
+- Os únicos avisos são os dois de dado parado da ALEAC, que estão na lista de conhecidos. Nas duas execuções, o alerta conferiu as 53 fontes e não abriu issue.
+- O aviso "nomes sem perfil" segue sem caso real.
 
 Limitações: as do ADR-0117.
 
