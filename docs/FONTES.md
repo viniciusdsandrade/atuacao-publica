@@ -419,7 +419,7 @@ Em 2024, o município (`SG_UE` 62910) tem 1 prefeito, 1 vice-prefeito e 33 verea
   - `sessao/ordemdia/?sessao_plenaria={id}` e `sessao/expedientemateria/?sessao_plenaria={id}`: itens votados de cada sessão, com `data_ordem` e matéria em `__str__`.
   - `sessao/sessaoplenaria/`: lista inteira (2.102 sessões em 2026-11-01), com `data_inicio`, `hora_inicio`, `tipo`, `numero` e `legislatura_numero`.
   - `sessao/sessaoplenariapresenca/?parlamentar={id}&sessao_plenaria__gte={sessao}`: presença em sessão. `sessao/presencaordemdia/` traz a presença na ordem do dia.
-  - `materia/materialegislativa/?autores={autor}&ano={ano}`: matérias de autoria. `materia/tipomaterialegislativa/` dá sigla e descrição de cada tipo. `base/autor/?object_id={id}` liga o parlamentar ao autor.
+  - `materia/materialegislativa/?autores={autor}&ano={ano}`: matérias de autoria. `materia/tipomaterialegislativa/` dá sigla e descrição de cada tipo. `base/autor/?object_id={id}` liga o parlamentar ao autor. A consulta traz também a comissão de mesmo `object_id`: vale o autor do tipo "Parlamentar" em `base/tipoautor/` (ADR-0120).
   - `norma/normajuridica/?ano={ano}&tipo={tipo}`: 58.068 normas. Tipos usados: 1 (lei), 2 (lei complementar) e 4 (decreto). Traz `data`, `numero`, `ementa` e `texto_integral` (PDF). Página: `/norma/{id}`.
   - `comissoes/participacao/?parlamentar={id}`, `comissoes/composicao/?periodo={id}`, `comissoes/comissao/`, `comissoes/periodo/` e `comissoes/cargocomissao/`: comissões. A lista geral de composição pagina de forma instável (330 únicos em 335); por período cabe numa página.
   - `sessao/orador/` e `sessao/oradorexpediente/`, com `?parlamentar=` e `sessao_plenaria__gte`: ordem e tempo de fala.
@@ -1802,6 +1802,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 ### `alpb-proposicoes`: matérias legislativas dos deputados estaduais
 
 - URL base: `https://sapl3.al.pb.leg.br/api/materia/materialegislativa/`
+- O autor é o do tipo "Parlamentar" em `base/tipoautor/`, e a lista de cada ano vem com todas as páginas (ADR-0120).
 - Catálogo de matérias e proposições legislativas (projetos de lei, requerimentos, indicações) apresentadas pelos deputados estaduais na 20ª Legislatura.
 - Metadados incluem tipo, número, ano, ementa, situação de tramitação, data de apresentação e link oficial do inteiro teor.
 
@@ -1853,8 +1854,10 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 ### `aleam-proposicoes`: matérias legislativas dos deputados estaduais
 
 - URL base: `https://sapl.al.am.leg.br/api/materia/materialegislativa/`
+- O autor é o do tipo "Parlamentar" em `base/tipoautor/`, e a lista de cada ano vem com todas as páginas (ADR-0120).
 - Catálogo de matérias e proposições legislativas apresentadas pelos deputados estaduais na 20ª Legislatura.
 - Metadados incluem tipo, número, ano, ementa, situação de tramitação, data de apresentação e link oficial do inteiro teor.
+- Sob carga, a API responde 503 e, às vezes, 404 a uma página que existe (2026-12-04). O 404 conta como falha da coleta, e a página volta na execução seguinte (ADR-0120).
 
 ### `aleam-portal`: fotografias oficiais
 
@@ -1905,6 +1908,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 ### `aleal-proposicoes`: matérias legislativas dos deputados estaduais
 
 - URL base: `https://sapl.al.al.leg.br/api/materia/materialegislativa/`
+- O autor é o do tipo "Parlamentar" em `base/tipoautor/`, e a lista de cada ano vem com todas as páginas (ADR-0120).
 - Catálogo de matérias e proposições legislativas apresentadas pelos deputados estaduais na 20ª Legislatura.
 - Metadados incluem tipo, número, ano, ementa, situação de tramitação, data de apresentação e link oficial do inteiro teor.
 
@@ -1955,6 +1959,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 ### `alero-proposicoes`: matérias legislativas dos deputados estaduais
 
 - URL base: `https://sapl.al.ro.leg.br/api/materia/materialegislativa/`
+- O autor é o do tipo "Parlamentar" em `base/tipoautor/`, e a lista de cada ano vem com todas as páginas (ADR-0120).
 - Catálogo de matérias e proposições legislativas apresentadas pelos deputados estaduais na 11ª Legislatura.
 - Metadados incluem tipo, número, ano, ementa, situação de tramitação, data de apresentação e link oficial do inteiro teor.
 
@@ -2006,6 +2011,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 ### `alepi-proposicoes`: matérias legislativas dos deputados estaduais
 
 - URL base: `https://sapl.al.pi.leg.br/api/materia/materialegislativa/`
+- O autor é o do tipo "Parlamentar" em `base/tipoautor/`, e a lista de cada ano vem com todas as páginas (ADR-0120).
 - Catálogo de matérias e proposições legislativas apresentadas pelos deputados estaduais na 20ª Legislatura.
 - Metadados incluem tipo, número, ano, ementa, situação de tramitação, data de apresentação e link oficial do inteiro teor.
 
@@ -2099,6 +2105,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 ### `aleto-proposicoes`: matérias legislativas via SAPL
 
 - URL base: `https://sapl.al.to.leg.br/api/materia/materialegislativa/?ano={ano}`
+- O autor é o do tipo "Parlamentar" em `base/tipoautor/`, e a lista de cada ano vem com todas as páginas (ADR-0120).
 - Matérias legislativas e proposições estaduais com autorias mapeadas aos deputados estaduais.
 
 ### `aleto-portal`: fotografias oficiais
@@ -2229,6 +2236,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 ### `aleac-proposicoes`: matérias legislativas
 
 - URL base: `https://sapl.al.ac.leg.br/api/materia/materialegislativa/`
+- O autor é o do tipo "Parlamentar" em `base/tipoautor/`, e a lista de cada ano vem com todas as páginas (ADR-0120).
 - Proposições legislativas com autores mapeados por legislatura e ano via `SaplMateria`.
 
 ### `aleac-portal`: fotografias oficiais
@@ -2279,6 +2287,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 ### `alerr-proposicoes`: matérias legislativas
 
 - URL base: `https://sapl.al.rr.leg.br/api/materia/materialegislativa/`
+- O autor é o do tipo "Parlamentar" em `base/tipoautor/`, e a lista de cada ano vem com todas as páginas (ADR-0120).
 - Proposições legislativas com autores mapeados por legislatura e ano via `SaplMateria`.
 
 ### `alerr-portal`: fotografias oficiais
