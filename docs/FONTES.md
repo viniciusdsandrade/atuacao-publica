@@ -528,6 +528,8 @@ Em 2026-11-28, os arquivos de dados abertos passaram ao portal novo da ALESP, co
   - `/lista-presenca-parlamentar/{matricula}/{mes}/{ano}`: presenças em plenário por mês e ano.
 - O arquivo `deputados.xml` do portal de dados abertos traz os 94 deputados em exercício, com telefone, e-mail e dia do aniversário. O ETL não o coleta mais: os outros arquivos já trazem a matrícula (ADR-0094).
 - Identificador no projeto: `alesp-{matricula}` (ADR-0013).
+- O detalhe traz cada mandato em `listaMandatos`, com `dtInicio` e `dtTermino`. O mandato publicado tem esse período: o suplente que assumiu duas vezes tem dois mandatos, e quem saiu antes do fim tem o mandato encerrado. Sem a lista ou sem a data, vale o período da legislatura. A fonte não diz quem é titular (ADR-0118).
+- Em 2026-12-03, 104 dos 153 detalhes traziam as datas na 20ª legislatura, e dois deputados tinham mais de um mandato nela.
 - Dados descartados na ingestão: telefone, sala e e-mail institucional do gabinete.
 
 ### `alesp-despesas`: despesas com verba de gabinete
@@ -1257,6 +1259,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 
 - URL base: `https://ww4.al.rs.gov.br/deputados/`
 - Páginas institucionais dos deputados estaduais e comissões parlamentares integradas (`/deputados/{id}/comissoes`).
+- Nas comissões, `situacaoComissao` "SIM" marca a comissão encerrada, que pode ser de outra legislatura. A fonte não dá o papel nem as datas: a participação sai sem data, e a da comissão encerrada sai como "Membro (comissão encerrada)" (ADR-0119).
 - Dados de gabinete, telefones e e-mails institucionais descartados na ingestão por regra estrita de privacidade.
 
 ### `alrs-portal`: portal institucional e fotos
@@ -1308,6 +1311,8 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 
 - URL base: `https://www.al.ce.gov.br/deputados`
 - Deputados estaduais da 31ª legislatura (2023–2027), com slug textual oficial, nome parlamentar, partido e foto oficial.
+- A página lista primeiro quem ocupa a cadeira e depois, sob o título "Suplentes em Exercício", os suplentes. A condição do mandato vem da seção (ADR-0118).
+- O cartão do licenciado tem a classe `licenciado`. Ele segue na lista e sai como "Fora de exercício (licença)" (ADR-0118).
 - Identificador canônico no projeto: `alece-{slug}` (ex.: `alece-agenor-neto`).
 
 ### `alece-deputados-detalhes`: perfil biográfico e atuação
@@ -1315,7 +1320,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - URL base: `https://www.al.ce.gov.br/deputados/` e `https://www.al.ce.gov.br/comissoes-permanentes/{slug}/composicao`
 - Biografia parlamentar detalhada contendo nome civil, data e município de nascimento, e histórico político.
 - Da página do deputado, o projeto usa só o campo "Nome Completo", para o vínculo com as listas da casa e com o TSE (ADR-0116). Ele não é publicado.
-- Comissões permanentes: 20 órgãos temáticos com presidente, vice-presidente, titulares e suplentes populando `orgaos_e_frentes`.
+- Comissões permanentes: 20 órgãos temáticos com presidente, vice-presidente, titulares e suplentes populando `orgaos_e_frentes`. A página traz a composição atual, sem data, e a participação sai sem data (ADR-0119).
 - Dados de gabinete, telefones e e-mails institucionais descartados na ingestão por regra estrita de privacidade.
 
 ### `alece-portal`: portal institucional e fotos
@@ -1753,6 +1758,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 
 - URL base: `https://al.ms.gov.br/Paginas/783/12-legislatura`
 - Relação dos cargos da Mesa Diretora da 12ª Legislatura (Presidente, Vice-Presidentes e Secretários), populando `orgaos_e_frentes` com vínculos determinísticos pelos identificadores e nomes dos parlamentares.
+- O período do cargo é o que a página escreve entre o título da Mesa e a tabela. Em 2026-12-03: "Fevereiro de 2023 a Janeiro de 2025". Sem o texto, o cargo sai sem data (ADR-0119).
 
 ### `alems-portal`: fotos oficiais em alta resolução
 
@@ -1878,6 +1884,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 
 - URL base: `https://sapl.al.al.leg.br/api/parlamentares/mandato/?legislatura=35`
 - Relação oficial dos deputados estaduais da 20ª Legislatura (2023–2027, identificada como legislatura 35 no sistema) via API REST JSON do SAPL, identificando deputados titulares (27 vagas) e suplentes com mandato exercido.
+- O SAPL mantém aberto o mandato de quem já saiu. Em 2026-12-03, a regra só do SAPL dava 33 deputados em exercício para 27 cadeiras. Em exercício é quem também está na página da legislatura do portal (`aleal-em-exercicio`, ADR-0118).
 
 ### `aleal-parlamentares`: perfis parlamentares e biografias
 
@@ -1905,6 +1912,15 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 
 - URL base: `https://sapl.al.al.leg.br/media/sapl/public/parlamentar/`
 - Repositório de imagens oficiais dos parlamentares hospedadas no SAPL da Assembleia Legislativa de Alagoas.
+
+### `aleal-em-exercicio`: deputados que exercem o mandato (ADR-0118)
+
+- URL base: `https://www.al.al.leg.br/processo-legislativo/20-a-legislatura`. Validação em 2026-12-03.
+- A página lista os deputados que exercem o mandato, cada um com o link da ficha no SAPL (`sapl.al.al.leg.br/parlamentar/{id}`). No fim, sob o título "Parlamentares eleitos mas que não estão exercendo o mandato", vêm os eleitos fora do cargo.
+- O ETL lê os ids do SAPL antes desse título. Em 2026-12-03: 27 ids, um por cadeira.
+- O cache guarda só a lista de ids, renovada uma vez por semana.
+- A lista só vale inteira. Se um id dela não tem mandato aberto no SAPL, ou se ela traz menos da metade dos que têm, vale o SAPL, e a fonte fica `parcial` no grupo `listagem`.
+- A URL traz o número da legislatura e muda na virada de 2027.
 
 ### `al-transparencia` e `al-diario-oficial`: Executivo estadual
 
@@ -2031,6 +2047,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 
 - URL base: `https://www.al.rn.leg.br/deputados/mesadiretora`
 - Composição oficial da Mesa Diretora da 63ª Legislatura (Presidente, Vice-Presidentes e Secretários).
+- A página traz a Mesa atual, sem data. O cargo sai sem data (ADR-0119).
 
 ### `alrn-elegis`: proposições (ADR-0080)
 
@@ -2061,6 +2078,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 
 - URL base: `https://sapl.al.to.leg.br/api/parlamentares/mandato/?legislatura=11&page_size=100`
 - Relação oficial dos mandatos da 10ª Legislatura (2023–2027), identificando 27 mandatos (titulares e suplentes), tipo de causa de fim de mandato, votos e parlamentar associado.
+- O SAPL mantém aberto o mandato de um suplente que já saiu. Em exercício é quem também está na página de deputados do portal (`aleto-em-exercicio`, ADR-0118).
 
 ### `aleto-parlamentares`: cadastro individual e biografias
 
@@ -2087,6 +2105,14 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 
 - URL base: `https://sapl.al.to.leg.br/media/sapl/public/parlamentar/`
 - Repositório de imagens oficiais dos parlamentares hospedadas no SAPL da ALETO.
+
+### `aleto-em-exercicio`: deputados em exercício (ADR-0118)
+
+- URL base: `https://www.al.to.leg.br/perfil`. Validação em 2026-12-03.
+- Cada deputado é um bloco `quadro-deputado-container` com o nome parlamentar no atributo `data-search`.
+- O nome casa com o nome parlamentar do SAPL sem acento, sem ponto e sem o título "Deputado": o portal escreve "Dr Danilo", e o SAPL, "DR. DANILO". Em 2026-12-03: 24 nomes, os 24 com par.
+- A página traz telefone e e-mail. O cache guarda só a lista de nomes, renovada uma vez por semana.
+- A lista só vale inteira, com a mesma regra da `aleal-em-exercicio`. Depois do fim da legislatura, a página já é a da seguinte, e a lista deixa de valer.
 
 ### `to-transparencia` e `to-diario-oficial`: Executivo estadual
 
@@ -2119,6 +2145,8 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 
 - URL base: `https://al.se.leg.br/mesa-diretora/`
 - Composição oficial da Mesa Diretora da 20ª Legislatura (Presidente, Vice-Presidente e Secretários).
+- A página põe os dois biênios lado a lado, com as datas no título de cada coluna: "01/02/2023 à 31/01/2025" e "01/02/2025 à 31/01/2027". O cargo leva o período do biênio da coluna (ADR-0119).
+- Em 2026-12-03, o segundo biênio vinha sem nomes.
 
 ### `alese-portal`: fotografias oficiais
 
@@ -2138,6 +2166,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 
 - URL base: `https://www.al.ma.leg.br/sitealema/deputados/`
 - Relação oficial dos 42 deputados estaduais em exercício na 20ª Legislatura (2023–2027), identificando parlamentares em exercício, partidos e vínculos institucionais.
+- Os licenciados ficam no fim da página, sob o título "Deputados licenciados". Eles saem como "Fora de exercício (licença)" (ADR-0118). Em 2026-12-03, a página tinha 41 deputados em exercício, para 42 cadeiras, e dois licenciados.
 
 ### `alema-parlamentares`: fichas individuais e biografias
 
@@ -2146,8 +2175,12 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 
 ### `alema-mesa-diretora`: composição da Mesa Diretora
 
-- URL base: `https://www.al.ma.leg.br/sitealema/mesa-diretora/`
-- Composição oficial da Mesa Diretora da 20ª Legislatura (biênio 2025–2027: Presidente Iracema Vale, Vice-Presidentes e Secretários).
+- API pública do sistema legislativo, a mesma das proposições: `https://alemalegis.al.ma.leg.br/api/v1/public/`. Validação em 2026-12-03, numa rede no Brasil (ADR-0119).
+- Sessões legislativas: `legislative-session/filter/legislature/20`, com `id`, `startDate` e `endDate`. Mesa de cada sessão: `board-directors/filter/legislative-session/{id}`. Composição: `composition-board-directors/filter/board-directors/{id}`, com `parliamentaryName` e `positionBoardDescription`.
+- O cargo leva o período da sessão legislativa. O deputado casa pelo nome parlamentar, como nas proposições.
+- Em 2026-12-03: quatro sessões, de 2023 a 2026, com 9, 9, 8 e 9 cargos. A de 2025 não tem o terceiro vice-presidente. A sessão de 2023 começa em 2023-01-01 na fonte, antes da posse.
+- O 2º secretário de 2023 e 2024 não tem perfil, e os dois cargos dele ficam fora. Saem 33 cargos.
+- Antes do ADR-0119, a Mesa era uma lista fixa no código. A página `/sitealema/mesa-diretora/` não é mais usada.
 
 ### `alema-legis`: proposições (ADR-0079)
 
@@ -2276,6 +2309,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 
 - URL base: `https://www.al.ap.leg.br/pagina.php?pg=exibir_mesadiretora`
 - Composição oficial da Mesa Diretora da 9ª Legislatura (Presidente Alliny Serrão, Vice-Presidentes e Secretários).
+- A página traz a Mesa atual, sem data. O cargo sai sem data (ADR-0119).
 
 ### `alap-ceap`: verba indenizatória parlamentar (CEAP)
 
