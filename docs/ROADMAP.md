@@ -1046,10 +1046,7 @@ No site, em 2026-12-04 (execução 47338242914, que coletou a ALEAL, com a semen
 - A Mesa da ALEMA tem 33 cargos, de quatro sessões.
 - A ALRS tem 620 participações como "Membro (comissão encerrada)" e 839 órgãos sem início. A semente do dia trouxe dados mais novos que os do ensaio.
 - `_meta/frescor.json` saiu pela primeira vez no CI (ADR-0117). O site segue com 3.040 perfis.
-
-Não validado:
-
-- A lista do portal de TO no CI. Até a primeira coleta dela, vale o SAPL, e TO segue com 25 em exercício.
+- Na execução 47345340062, do mesmo dia, a lista do portal de TO entrou na coleta do CI, e TO ficou com 24 em exercício.
 
 Limitações: as dos ADR-0118 e ADR-0119.
 
