@@ -266,15 +266,16 @@ public final class Aleal implements Fonte {
 
             List<OrgaoOuFrente> orgaos = orgaosPorParlamentar.getOrDefault(pid, List.of());
 
+            Map<String, List<Registros.FonteUsada>> fontesDeclaradas = new HashMap<>();
             List<Registros.Proposicao> proposicoes = SaplMateria.normalizarProposicoes(
-                    ctx, nome(), FONTE_PROPOSICOES, SITE, pid, anosLeg, tiposMateria, null);
+                    ctx, nome(), FONTE_PROPOSICOES, SITE, pid, anosLeg, tiposMateria, fontesDeclaradas);
 
             var blocosNode = Json.SAIDA.createObjectNode();
             blocosNode.set("mandatos", Json.SAIDA.valueToTree(mandatosFormatados));
             blocosNode.set("orgaos_e_frentes", Json.SAIDA.valueToTree(orgaos));
             blocosNode.set("despesas", Json.SAIDA.createArrayNode());
             blocosNode.set("proposicoes", Json.SAIDA.valueToTree(proposicoes));
-            blocosNode.set("fontes", Json.SAIDA.valueToTree(lista.comPagina(Registros.fontesDosBlocos(blocosNode))));
+            blocosNode.set("fontes", Json.SAIDA.valueToTree(lista.comPagina(SaplMateria.fontesDosBlocos(blocosNode, fontesDeclaradas))));
 
             try {
                 Path arquivoBloco = pastaBlocos.resolve(idStr + ".json");

@@ -228,8 +228,9 @@ public final class Aleam implements Fonte {
 
             List<OrgaoOuFrente> orgaos = orgaosPorParlamentar.getOrDefault(pid, List.of());
 
+            Map<String, List<Registros.FonteUsada>> fontesDeclaradas = new HashMap<>();
             List<Registros.Proposicao> proposicoes = SaplMateria.normalizarProposicoes(
-                    ctx, nome(), FONTE_PROPOSICOES, SITE, pid, anosLeg, tiposMateria, null);
+                    ctx, nome(), FONTE_PROPOSICOES, SITE, pid, anosLeg, tiposMateria, fontesDeclaradas);
 
             var blocosNode = Json.SAIDA.createObjectNode();
             blocosNode.set("mandatos", Json.SAIDA.valueToTree(mandatosFormatados));
@@ -239,7 +240,7 @@ public final class Aleam implements Fonte {
             blocosNode.set("votos", Json.SAIDA.valueToTree(sessoes.votos(pid)));
             blocosNode.set("participacao_votacoes", Json.SAIDA.valueToTree(sessoes.participacoes(pid)));
             blocosNode.set("eventos", Json.SAIDA.valueToTree(sessoes.eventos(pid)));
-            blocosNode.set("fontes", Json.SAIDA.valueToTree(Registros.fontesDosBlocos(blocosNode)));
+            blocosNode.set("fontes", Json.SAIDA.valueToTree(SaplMateria.fontesDosBlocos(blocosNode, fontesDeclaradas)));
 
             try {
                 Path arquivoBloco = pastaBlocos.resolve(idStr + ".json");

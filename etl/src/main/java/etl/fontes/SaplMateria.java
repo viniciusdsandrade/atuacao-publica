@@ -19,6 +19,7 @@ import etl.Coleta;
 import etl.Coleta.Politica;
 import etl.Contexto;
 import etl.Json;
+import etl.Registros;
 import etl.Registros.FonteUsada;
 import etl.Registros.Proposicao;
 import etl.Registros.Prov;
@@ -221,6 +222,16 @@ public final class SaplMateria {
         }
 
         return proposicoes;
+    }
+
+    /**
+     * Fontes dos blocos do deputado. As proposições citam as páginas da API que a normalização leu, como no piloto
+     * municipal, e não uma fonte por matéria: com todas as páginas, o perfil passaria de milhares de fontes (ADR-0120).
+     */
+    public static Map<String, List<FonteUsada>> fontesDosBlocos(JsonNode blocos, Map<String, List<FonteUsada>> declaradas) {
+        Map<String, List<FonteUsada>> fontes = Registros.fontesDosBlocos(blocos);
+        fontes.putAll(declaradas);
+        return fontes;
     }
 
     public static List<JsonNode> resultados(JsonNode raiz) {

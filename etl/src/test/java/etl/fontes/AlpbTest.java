@@ -274,6 +274,11 @@ class AlpbTest {
         assertEquals(10, prop.get("numero").asInt());
         assertEquals("Aprovado", prop.get("situacao").stringValue());
         assertEquals("alpb-proposicoes", prop.get("fonte_id").stringValue());
+        // O bloco cita a página da API que a normalização leu, e não cada matéria (ADR-0120).
+        JsonNode fontesProposicoes = bloco.get("fontes").get("proposicoes");
+        assertEquals(1, fontesProposicoes.size());
+        assertEquals(Alpb.API + "/materia/materialegislativa/?autores=89&ano=2023&page_size=100&page=1",
+                fontesProposicoes.get(0).get("url_origem").stringValue());
 
         assertEquals(1, bloco.get("votos").size());
         assertEquals("alpb-votacoes", bloco.get("votos").get(0).get("fonte_id").stringValue());
