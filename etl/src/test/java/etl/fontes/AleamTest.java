@@ -221,6 +221,10 @@ class AleamTest {
                 """;
         Files.writeString(rawAleam.resolve("materias/5-2023-p1.json"), materiasJson);
         gravarMetadado(rawAleam, "materias/5-2023-p1.json", Aleam.API + "/materia/materialegislativa/?autores=5&ano=2023&page_size=100&page=1");
+        // O autor do deputado, que dá a lista de matérias (ADR-0120).
+        Files.createDirectories(rawAleam.resolve("autores"));
+        Files.writeString(rawAleam.resolve("autores/5.json"), "{\"results\": [{\"id\": 5, \"object_id\": 5, \"tipo\": 1}]}");
+        gravarMetadado(rawAleam, "autores/5.json", Aleam.API + "/base/autor/?object_id=5&format=json");
 
         Files.createDirectories(rawAleam.resolve("sessoes"));
         Files.createDirectories(rawAleam.resolve("presencas"));

@@ -218,6 +218,10 @@ class AlpbTest {
                 """;
         Files.writeString(rawAlpb.resolve("materias/89-2023-p1.json"), materiasJson);
         gravarMetadado(rawAlpb, "materias/89-2023-p1.json", Alpb.API + "/materia/materialegislativa/?autores=89&ano=2023&page_size=100&page=1");
+        // O autor do deputado, que dá a lista de matérias (ADR-0120).
+        Files.createDirectories(rawAlpb.resolve("autores"));
+        Files.writeString(rawAlpb.resolve("autores/89.json"), "{\"results\": [{\"id\": 89, \"object_id\": 89, \"tipo\": 1}]}");
+        gravarMetadado(rawAlpb, "autores/89.json", Alpb.API + "/base/autor/?object_id=89&format=json");
 
         Files.createDirectories(rawAlpb.resolve("sessoes"));
         Files.createDirectories(rawAlpb.resolve("presencas"));

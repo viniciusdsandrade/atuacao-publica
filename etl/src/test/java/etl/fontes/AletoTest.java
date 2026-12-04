@@ -226,6 +226,10 @@ class AletoTest {
                 """;
         Files.writeString(rawAleto.resolve("materias/3-2023-p1.json"), materiasJson);
         gravarMetadado(rawAleto, "materias/3-2023-p1.json", Aleto.API + "/materia/materialegislativa/?autores=3&ano=2023&page_size=100&page=1");
+        // O autor do deputado, que dá a lista de matérias (ADR-0120).
+        Files.createDirectories(rawAleto.resolve("autores"));
+        Files.writeString(rawAleto.resolve("autores/3.json"), "{\"results\": [{\"id\": 3, \"object_id\": 3, \"tipo\": 1}]}");
+        gravarMetadado(rawAleto, "autores/3.json", Aleto.API + "/base/autor/?object_id=3&format=json");
 
         // Executa normalização
         Aleto aleto = new Aleto();

@@ -229,6 +229,10 @@ class AlepiTest {
                 """;
         Files.writeString(rawAlepi.resolve("materias/278-2023-p1.json"), materiasJson);
         gravarMetadado(rawAlepi, "materias/278-2023-p1.json", Alepi.API + "/materia/materialegislativa/?autores=278&ano=2023&page_size=100&page=1");
+        // O autor do deputado, que dá a lista de matérias (ADR-0120).
+        Files.createDirectories(rawAlepi.resolve("autores"));
+        Files.writeString(rawAlepi.resolve("autores/278.json"), "{\"results\": [{\"id\": 278, \"object_id\": 278, \"tipo\": 1}]}");
+        gravarMetadado(rawAlepi, "autores/278.json", Alepi.API + "/base/autor/?object_id=278&format=json");
 
         Files.createDirectories(rawAlepi.resolve("sessoes"));
         Files.createDirectories(rawAlepi.resolve("presencas"));

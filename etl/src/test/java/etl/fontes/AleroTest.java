@@ -229,6 +229,10 @@ class AleroTest {
                 """;
         Files.writeString(rawAlero.resolve("materias/256-2023-p1.json"), materiasJson);
         gravarMetadado(rawAlero, "materias/256-2023-p1.json", Alero.API + "/materia/materialegislativa/?autores=256&ano=2023&page_size=100&page=1");
+        // O autor do deputado, que dá a lista de matérias (ADR-0120).
+        Files.createDirectories(rawAlero.resolve("autores"));
+        Files.writeString(rawAlero.resolve("autores/256.json"), "{\"results\": [{\"id\": 256, \"object_id\": 256, \"tipo\": 1}]}");
+        gravarMetadado(rawAlero, "autores/256.json", Alero.API + "/base/autor/?object_id=256&format=json");
 
         Files.createDirectories(rawAlero.resolve("sessoes"));
         Files.createDirectories(rawAlero.resolve("presencas"));

@@ -226,6 +226,10 @@ class AleacTest {
                 """;
         Files.writeString(rawAleac.resolve("materias/248-2023-p1.json"), materiasJson);
         gravarMetadado(rawAleac, "materias/248-2023-p1.json", Aleac.API + "/materia/materialegislativa/?autores=248&ano=2023&page_size=100&page=1");
+        // O autor do deputado, que dá a lista de matérias (ADR-0120).
+        Files.createDirectories(rawAleac.resolve("autores"));
+        Files.writeString(rawAleac.resolve("autores/248.json"), "{\"results\": [{\"id\": 248, \"object_id\": 248, \"tipo\": 1}]}");
+        gravarMetadado(rawAleac, "autores/248.json", Aleac.API + "/base/autor/?object_id=248&format=json");
 
         Files.createDirectories(rawAleac.resolve("sessoes"));
         Files.createDirectories(rawAleac.resolve("presencas"));

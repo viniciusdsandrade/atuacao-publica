@@ -6,8 +6,12 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import tools.jackson.databind.JsonNode;
 
@@ -18,6 +22,7 @@ import etl.Json;
 import etl.Registros.FonteUsada;
 import etl.Registros.Proposicao;
 import etl.Registros.Prov;
+import etl.Texto;
 
 /**
  * Utilitário compartilhado para coleta e normalização de proposições legislativas
@@ -28,6 +33,9 @@ public final class SaplMateria {
     private static final String JSON = "application/json";
     private static final int PAGINA = 100;
     private static final int LIMITE_DE_PAGINAS = 50;
+    /** Tipos de autor da casa. O tipo "Parlamentar" separa o deputado da comissão, da frente e do órgão de mesmo object_id. */
+    static final String TIPOS_AUTOR = "tipos-autor.json";
+    private static final Pattern AUTOR_NA_URL = Pattern.compile("[?&]autores=(\\d+)(?:&|$)");
 
     private SaplMateria() {
     }
@@ -42,43 +50,98 @@ public final class SaplMateria {
         return anos;
     }
 
-    public static Politica politicaAnual(int ano, LocalDate hoje) {
-        return Politica.porAnoSemanal(ano, hoje);
-    }
-
     public static void fetchTipos(Coleta coleta, String apiUrl) throws IOException, InterruptedException {
         coleta.obterOuVazio(apiUrl + "/materia/tipomaterialegislativa/?page_size=" + PAGINA + "&format=json",
                 "tipos-materia.json", JSON, Politica.SEMANAL);
+        coleta.obterOpcional(apiUrl + "/base/tipoautor/?page_size=" + PAGINA + "&format=json", TIPOS_AUTOR, JSON, Politica.SEMANAL);
     }
 
     public static void fetchAutorEMaterias(Contexto ctx, Coleta coleta, String apiUrl, int parlamentarId, List<Integer> anos)
             throws Exception {
-        String urlAutor = apiUrl + "/base/autor/?object_id=" + parlamentarId + "&format=json";
-        Coleta.Arquivo arqAutor = coleta.obterOuVazio(urlAutor, "autores/" + parlamentarId + ".json", JSON, Politica.SEMANAL);
-        String autorId = null;
-        if (arqAutor != null && Files.exists(Coleta.caminho(ctx, arqAutor))) {
-            JsonNode raiz = Json.ler(Coleta.caminho(ctx, arqAutor));
-            autorId = extrairAutorId(raiz, String.valueOf(parlamentarId));
+        // Sob carga, o SAPL responde 404 a página que existe. O 404 conta como falha, e o arquivo volta na execução seguinte:
+        // guardado vazio, fecharia a lista de um ano fechado para sempre (ADR-0120).
+        String caminhoAutor = "autores/" + parlamentarId + ".json";
+        coleta.obterOpcional(apiUrl + "/base/autor/?object_id=" + parlamentarId + "&format=json", caminhoAutor, JSON,
+                semVazio(ctx, coleta, caminhoAutor, Politica.SEMANAL));
+        String autorId = autorDoParlamentar(ctx, coleta.fonte(), String.valueOf(parlamentarId));
+        if (autorId == null) {
+            return;
         }
-
-        if (autorId != null) {
-            for (int ano : anos) {
-                Politica politica = politicaAnual(ano, ctx.hoje());
-                String caminhoBase = "materias/" + parlamentarId + "-" + ano;
-                for (int p = 1; p <= LIMITE_DE_PAGINAS; p++) {
-                    String url = apiUrl + "/materia/materialegislativa/?autores=" + autorId + "&ano=" + ano
-                            + "&page_size=" + PAGINA + "&page=" + p + "&format=json";
-                    Coleta.Arquivo arq = coleta.obterOuVazio(url, caminhoBase + "-p" + p + ".json", JSON, politica);
-                    if (arq == null || !Files.exists(Coleta.caminho(ctx, arq))) {
-                        break;
-                    }
-                    JsonNode pagNode = Json.ler(Coleta.caminho(ctx, arq));
-                    if (!pagNode.hasNonNull("next")) {
-                        break;
-                    }
+        for (int ano : anos) {
+            // A lista vem por tipo e número: a matéria nova desloca as seguintes, e as páginas renovam juntas (ADR-0120).
+            Politica politica = Politica.porAnoSemanalEmLista(ano, ctx.hoje());
+            String caminhoBase = "materias/" + parlamentarId + "-" + ano;
+            for (int p = 1; p <= LIMITE_DE_PAGINAS; p++) {
+                String url = apiUrl + "/materia/materialegislativa/?autores=" + autorId + "&ano=" + ano
+                        + "&page_size=" + PAGINA + "&page=" + p + "&format=json";
+                String caminho = caminhoBase + "-p" + p + ".json";
+                Coleta.Arquivo arq = coleta.obterOpcional(url, caminho, JSON, semVazio(ctx, coleta, caminho, politica));
+                if (arq == null || !Files.exists(Coleta.caminho(ctx, arq)) || !temProxima(Json.ler(Coleta.caminho(ctx, arq)))) {
+                    break;
                 }
             }
         }
+    }
+
+    /** Arquivo que a coleta anterior guardou vazio, por um 404: renova já. Pela política, no ano fechado, ficaria vazio. */
+    private static Politica semVazio(Contexto ctx, Coleta coleta, String caminho, Politica politica) {
+        Coleta.Arquivo anterior = Coleta.metadados(ctx, coleta.fonte(), caminho);
+        return anterior != null && anterior.bytes() == 0 ? Politica.SEMPRE : politica;
+    }
+
+    /** A página indica a seguinte: em pagination.links.next no SAPL 3, ou em next no formato antigo da API. */
+    static boolean temProxima(JsonNode pagina) {
+        return pagina != null && (Json.texto(pagina.path("pagination").path("links"), "next") != null
+                || Json.texto(pagina, "next") != null);
+    }
+
+    /** Autor do parlamentar, pelos arquivos em cache: base/autor do parlamentar e os tipos de autor da casa. */
+    static String autorDoParlamentar(Contexto ctx, String fonte, String parlamentarId) {
+        return autorId(lerEmCache(ctx, fonte, "autores/" + parlamentarId + ".json"), parlamentarId,
+                tipoParlamentar(lerEmCache(ctx, fonte, TIPOS_AUTOR)));
+    }
+
+    /**
+     * A consulta base/autor/?object_id= traz todo autor com aquele número: o parlamentar, e também a comissão, a frente
+     * ou o órgão de mesmo object_id. Vale o autor do tipo "Parlamentar". Sem esse tipo, só o candidato único (ADR-0120).
+     */
+    static String autorId(JsonNode raiz, String parlamentarId, String tipoParlamentar) {
+        List<JsonNode> candidatos = new ArrayList<>();
+        for (JsonNode a : resultados(raiz)) {
+            if (parlamentarId.equals(Json.texto(a, "object_id"))) {
+                candidatos.add(a);
+            }
+        }
+        if (tipoParlamentar == null) {
+            return candidatos.size() == 1 ? Json.texto(candidatos.getFirst(), "id") : null;
+        }
+        for (JsonNode a : candidatos) {
+            if (tipoParlamentar.equals(Json.texto(a, "tipo"))) {
+                return Json.texto(a, "id");
+            }
+        }
+        return null;
+    }
+
+    /** Id do tipo de autor "Parlamentar" em base/tipoautor, ou nulo. Bancada, bloco e frente parlamentar são outros tipos. */
+    static String tipoParlamentar(JsonNode tiposAutor) {
+        for (JsonNode t : resultados(tiposAutor)) {
+            if ("PARLAMENTAR".equals(Texto.normalizarNome(Json.texto(t, "descricao")))) {
+                return Json.texto(t, "id");
+            }
+        }
+        return null;
+    }
+
+    /** Diz se a página de matérias é a do autor: a de outro autor, de antes da correção, fica fora. */
+    static boolean doAutor(Coleta.Arquivo pagina, String autorId) {
+        Matcher m = AUTOR_NA_URL.matcher(pagina.url());
+        return m.find() && m.group(1).equals(autorId);
+    }
+
+    private static JsonNode lerEmCache(Contexto ctx, String fonte, String caminho) {
+        Coleta.Arquivo arq = Coleta.metadados(ctx, fonte, caminho);
+        return arq == null || !Files.exists(Coleta.caminho(ctx, arq)) ? null : Json.ler(Coleta.caminho(ctx, arq));
     }
 
     public static Map<String, String[]> carregarTipos(Contexto ctx, String fonte) {
@@ -96,37 +159,31 @@ public final class SaplMateria {
         return tipos;
     }
 
-    public static String extrairAutorId(JsonNode raiz, String parlamentarId) {
-        if (raiz == null) {
-            return null;
-        }
-        for (JsonNode a : resultados(raiz)) {
-            if (parlamentarId.equals(Json.texto(a, "object_id"))) {
-                return Json.texto(a, "id");
-            }
-        }
-        return null;
-    }
-
     public static List<Proposicao> normalizarProposicoes(Contexto ctx, String fonte, String fonteProposicoesId,
                                                          String siteUrl, int parlamentarId, List<Integer> anos,
                                                          Map<String, String[]> tipos,
                                                          Map<String, List<FonteUsada>> fontesUsadas) {
         List<Proposicao> proposicoes = new ArrayList<>();
         List<FonteUsada> usadas = new ArrayList<>();
+        String autorId = autorDoParlamentar(ctx, fonte, String.valueOf(parlamentarId));
+        if (autorId == null) {
+            return proposicoes;
+        }
+        // A matéria que mudou de página entre duas coletas aparece nas duas: entra uma vez.
+        Set<String> vistas = new HashSet<>();
 
         for (int ano : anos) {
             String caminhoBase = "materias/" + parlamentarId + "-" + ano;
             for (int p = 1; p <= LIMITE_DE_PAGINAS; p++) {
                 Coleta.Arquivo arq = Coleta.metadados(ctx, fonte, caminhoBase + "-p" + p + ".json");
-                if (arq == null || !Files.exists(Coleta.caminho(ctx, arq))) {
+                if (arq == null || !Files.exists(Coleta.caminho(ctx, arq)) || !doAutor(arq, autorId)) {
                     break;
                 }
                 JsonNode pagNode = Json.ler(Coleta.caminho(ctx, arq));
                 List<JsonNode> materias = resultados(pagNode);
                 for (JsonNode m : materias) {
                     String idMateria = Json.texto(m, "id");
-                    if (idMateria == null) {
+                    if (idMateria == null || !vistas.add(idMateria)) {
                         continue;
                     }
                     String[] tipo = tipos.get(Json.texto(m, "tipo"));
@@ -152,7 +209,7 @@ public final class SaplMateria {
                             dataApresentacao, null, null, urlTexto, prov));
                 }
                 usadas.add(FonteUsada.de(fonteProposicoesId, arq));
-                if (!pagNode.hasNonNull("next")) {
+                if (!temProxima(pagNode)) {
                     break;
                 }
             }

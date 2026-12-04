@@ -226,6 +226,10 @@ class AlerrTest {
                 """;
         Files.writeString(rawAlerr.resolve("materias/1-2023-p1.json"), materiasJson);
         gravarMetadado(rawAlerr, "materias/1-2023-p1.json", Alerr.API + "/materia/materialegislativa/?autores=1&ano=2023&page_size=100&page=1");
+        // O autor do deputado, que dá a lista de matérias (ADR-0120).
+        Files.createDirectories(rawAlerr.resolve("autores"));
+        Files.writeString(rawAlerr.resolve("autores/1.json"), "{\"results\": [{\"id\": 1, \"object_id\": 1, \"tipo\": 1}]}");
+        gravarMetadado(rawAlerr, "autores/1.json", Alerr.API + "/base/autor/?object_id=1&format=json");
 
         new Alerr().normalize(ctx);
 

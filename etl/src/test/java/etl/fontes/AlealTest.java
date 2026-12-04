@@ -230,6 +230,10 @@ class AlealTest {
                 """;
         Files.writeString(rawAleal.resolve("materias/16-2023-p1.json"), materiasJson);
         gravarMetadado(rawAleal, "materias/16-2023-p1.json", Aleal.API + "/materia/materialegislativa/?autores=16&ano=2023&page_size=100&page=1");
+        // O autor do deputado, que dá a lista de matérias (ADR-0120).
+        Files.createDirectories(rawAleal.resolve("autores"));
+        Files.writeString(rawAleal.resolve("autores/16.json"), "{\"results\": [{\"id\": 16, \"object_id\": 16, \"tipo\": 1}]}");
+        gravarMetadado(rawAleal, "autores/16.json", Aleal.API + "/base/autor/?object_id=16&format=json");
 
         new Aleal().normalize(ctx);
 

@@ -148,6 +148,11 @@ public final class Coleta {
         return orcamentoEsgotado();
     }
 
+    /** Nome da fonte desta coleta, que é a pasta do cache em data/raw. */
+    public String fonte() {
+        return fonte;
+    }
+
     public Arquivo obter(String url, String caminho, String accept, Politica politica)
             throws IOException, InterruptedException {
         return obter(url, caminho, accept, politica, false, null, false, Map.of());

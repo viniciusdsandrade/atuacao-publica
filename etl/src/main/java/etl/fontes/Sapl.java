@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -149,6 +150,7 @@ public final class Sapl implements Fonte {
         // Sessões, itens votados e registros de votação da legislatura vigente: dão data aos votos e às presenças.
         Coleta.Arquivo arqSessoes = coleta.obter(API + "/sessao/sessaoplenaria/", "sessoes.json", JSON, Politica.SEMANAL);
         coleta.obterOpcional(API + "/materia/tipomaterialegislativa/?page_size=" + PAGINA, "tipos-materia.json", JSON, Politica.SEMANAL);
+        coleta.obterOpcional(API + "/base/tipoautor/?page_size=" + PAGINA, SaplMateria.TIPOS_AUTOR, JSON, Politica.SEMANAL);
         Map<Integer, Sessao> sessoes = sessoes(Json.ler(Coleta.caminho(ctx, arqSessoes)), cobertas);
         List<Sessao> realizadas = realizadas(sessoes, ctx.hoje());
         coleta.contar("sessoes", realizadas.size());
@@ -214,9 +216,8 @@ public final class Sapl implements Fonte {
                         "oradores-explicacoes/" + id, Politica.SEMANAL);
             }
             paginas(ctx, coleta, API + "/comissoes/participacao/?parlamentar=" + id, "participacoes/" + id, Politica.SEMANAL);
-            Coleta.Arquivo arqAutor = coleta.obterOpcional(API + "/base/autor/?object_id=" + id, "autores/" + id + ".json", JSON,
-                    Politica.SEMANAL);
-            String autorId = arqAutor == null ? null : autorId(Json.ler(Coleta.caminho(ctx, arqAutor)), id);
+            coleta.obterOpcional(API + "/base/autor/?object_id=" + id, "autores/" + id + ".json", JSON, Politica.SEMANAL);
+            String autorId = SaplMateria.autorDoParlamentar(ctx, "sapl", id);
             if (autorId != null) {
                 for (int ano : anos) {
                     paginas(ctx, coleta, API + "/materia/materialegislativa/?autores=" + autorId + "&ano=" + ano,
@@ -292,10 +293,15 @@ public final class Sapl implements Fonte {
 
     /** Lê as páginas já coletadas de uma listagem, na ordem, até a última. O item repetido em duas páginas entra uma vez. */
     private static List<JsonNode> paginados(Contexto ctx, String caminho) {
+        return paginados(ctx, caminho, arq -> true);
+    }
+
+    /** Como paginados, até a primeira página que não passa no teste. */
+    private static List<JsonNode> paginados(Contexto ctx, String caminho, Predicate<Coleta.Arquivo> valida) {
         List<List<JsonNode>> paginas = new ArrayList<>();
         for (int p = 1; p <= LIMITE_DE_PAGINAS; p++) {
             Coleta.Arquivo arq = Coleta.metadados(ctx, "sapl", caminho + "-p" + p + ".json");
-            if (arq == null) {
+            if (arq == null || !valida.test(arq)) {
                 break;
             }
             JsonNode pagina = Json.ler(Coleta.caminho(ctx, arq));
@@ -681,13 +687,15 @@ public final class Sapl implements Fonte {
                                                 Map<String, List<FonteUsada>> fontes) {
         List<Proposicao> proposicoes = new ArrayList<>();
         List<FonteUsada> usadas = new ArrayList<>();
+        String autorId = SaplMateria.autorDoParlamentar(ctx, "sapl", id);
         for (int ano : anos) {
             String caminho = "materias/" + id + "-" + ano;
             Coleta.Arquivo arq = primeiraPagina(ctx, caminho);
-            if (arq == null) {
+            // A lista de outro autor, de antes da escolha pelo tipo "Parlamentar", fica fora (ADR-0120).
+            if (arq == null || autorId == null || !SaplMateria.doAutor(arq, autorId)) {
                 continue;
             }
-            for (JsonNode m : paginados(ctx, caminho)) {
+            for (JsonNode m : paginados(ctx, caminho, pagina -> SaplMateria.doAutor(pagina, autorId))) {
                 String idMateria = Json.texto(m, "id");
                 if (idMateria == null) {
                     continue;
@@ -978,16 +986,6 @@ public final class Sapl implements Fonte {
             }
         }
         return map;
-    }
-
-    /** O autor em base/autor que aponta para o parlamentar (object_id). */
-    static String autorId(JsonNode raiz, String parlamentarId) {
-        for (JsonNode a : resultados(raiz)) {
-            if (parlamentarId.equals(Json.texto(a, "object_id"))) {
-                return Json.texto(a, "id");
-            }
-        }
-        return null;
     }
 
     /** idSAPL -> id do vereador no portal da transparência. */
