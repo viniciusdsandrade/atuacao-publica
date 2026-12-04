@@ -250,6 +250,67 @@ class SaplMateriaTest {
         }
     }
 
+    @Test
+    void listaComPaginasDeColetasDiferentesRenovaInteiraNoAnoFechado(@TempDir Path tempDir) throws Exception {
+        AtomicInteger pedidosDe2025 = new AtomicInteger();
+        HttpServer servidor = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        servidor.createContext("/", troca -> {
+            String caminho = troca.getRequestURI().toString();
+            String corpo;
+            if (caminho.startsWith("/api/base/tipoautor/")) {
+                corpo = TIPOS_AUTOR;
+            } else if (caminho.startsWith("/api/materia/tipomaterialegislativa/")) {
+                corpo = "{\"results\": []}";
+            } else if (caminho.startsWith("/api/base/autor/")) {
+                corpo = AUTORES_COM_COMISSAO;
+            } else if (caminho.contains("&ano=2025&")) {
+                pedidosDe2025.incrementAndGet();
+                corpo = pagina(null, materia(20, 1, 20, "2025-03-01", null, false));
+            } else if (caminho.contains("&page=1&")) {
+                // A matéria 2 saiu da lista depois da coleta antiga: a 3 subiu para a primeira página.
+                corpo = pagina("http://sapl.exemplo/api/materia/materialegislativa/?page=2",
+                        materia(1, 1, 1, "2024-03-01", null, false) + "," + materia(3, 1, 3, "2024-03-03", null, false));
+            } else {
+                corpo = pagina(null, materia(4, 1, 4, "2024-03-04", null, false));
+            }
+            byte[] bytes = corpo.getBytes(StandardCharsets.UTF_8);
+            troca.sendResponseHeaders(200, bytes.length);
+            troca.getResponseBody().write(bytes);
+            troca.close();
+        });
+        servidor.start();
+        try {
+            String api = "http://localhost:" + servidor.getAddress().getPort() + "/api";
+            Contexto ctx = new Contexto(tempDir, tempDir.resolve("data"), new Http("teste/0", 1), null,
+                    Instant.parse("2026-12-04T12:00:00Z"), null);
+            Path raw = ctx.raw().resolve("aleal");
+            Files.createDirectories(raw.resolve("materias"));
+            String lista = api + "/materia/materialegislativa/?autores=2&ano=%d&page_size=100&page=%d&format=json";
+            String segunda = "http://sapl.exemplo/api/materia/materialegislativa/?page=2";
+            // 2024: a primeira página é de uma coleta antiga, e a segunda, de hoje. A matéria 3 não está em nenhuma das duas.
+            gravar(raw, "materias/2-2024-p1.json", lista.formatted(2024, 1), pagina(segunda,
+                    materia(1, 1, 1, "2024-03-01", null, false) + "," + materia(2, 1, 2, "2024-03-02", null, false)),
+                    Instant.parse("2026-11-12T20:00:00Z"));
+            gravar(raw, "materias/2-2024-p2.json", lista.formatted(2024, 2), pagina(null, materia(4, 1, 4, "2024-03-04", null, false)),
+                    Instant.parse("2026-12-04T10:00:00Z"));
+            // 2025: as duas páginas são da mesma coleta e ficam no cache.
+            gravar(raw, "materias/2-2025-p1.json", lista.formatted(2025, 1), pagina(segunda, materia(21, 1, 21, "2025-03-01", null, false)),
+                    Instant.parse("2026-11-20T06:00:00Z"));
+            gravar(raw, "materias/2-2025-p2.json", lista.formatted(2025, 2), pagina(null, materia(22, 1, 22, "2025-03-02", null, false)),
+                    Instant.parse("2026-11-20T06:01:00Z"));
+
+            Coleta coleta = new Coleta(ctx, "aleal", null);
+            SaplMateria.fetchTipos(coleta, api);
+            SaplMateria.fetchAutorEMaterias(ctx, coleta, api, 2, List.of(2024, 2025));
+
+            assertEquals(0, pedidosDe2025.get(), "a lista de uma só coleta fica no cache");
+            assertEquals(List.of("1", "21", "22", "3", "4"), SaplMateria.normalizarProposicoes(ctx, "aleal", "aleal-proposicoes",
+                    "https://sapl.exemplo", 2, List.of(2024, 2025), Map.of(), null).stream().map(Proposicao::idFonte).sorted().toList());
+        } finally {
+            servidor.stop(0);
+        }
+    }
+
     private static String pagina(String proxima, String materias) {
         String next = proxima == null ? "null" : "\"" + proxima + "\"";
         return "{\"pagination\": {\"links\": {\"next\": " + next + ", \"previous\": null}, \"next_page\": " + (proxima == null ? "null" : "2")
@@ -266,9 +327,12 @@ class SaplMateriaTest {
     }
 
     private static void gravar(Path dir, String arquivo, String url, String conteudo) throws IOException {
+        gravar(dir, arquivo, url, conteudo, Instant.parse("2026-12-04T10:00:00Z"));
+    }
+
+    private static void gravar(Path dir, String arquivo, String url, String conteudo, Instant capturadoEm) throws IOException {
         Files.writeString(dir.resolve(arquivo), conteudo);
-        Coleta.Arquivo arq = new Coleta.Arquivo(url, "raw/" + dir.getFileName() + "/" + arquivo, "abc", conteudo.length(),
-                Instant.parse("2026-12-04T10:00:00Z"));
+        Coleta.Arquivo arq = new Coleta.Arquivo(url, "raw/" + dir.getFileName() + "/" + arquivo, "abc", conteudo.length(), capturadoEm);
         Json.gravar(dir.resolve(arquivo + ".meta.json"), arq, true);
     }
 }

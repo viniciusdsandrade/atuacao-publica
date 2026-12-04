@@ -247,7 +247,7 @@ public final class Sapl implements Fonte {
      * Todas as páginas da lista seguem a mesma decisão de renovar (ADR-0067).
      */
     private static void paginas(Contexto ctx, Coleta coleta, String url, String caminho, Politica politica) throws Exception {
-        Politica daLista = politicaDaLista(capturasDaLista(ctx, caminho), caminho, politica, ctx.agora());
+        Politica daLista = politicaDaLista(capturasDaLista(ctx, "sapl", caminho), caminho, politica, ctx.agora());
         for (int p = 1; p <= LIMITE_DE_PAGINAS; p++) {
             Coleta.Arquivo arq = coleta.obterOpcional(url + "&page_size=" + PAGINA + "&page=" + p, caminho + "-p" + p + ".json", JSON, daLista);
             if (arq == null || proxima(Json.ler(Coleta.caminho(ctx, arq))) == null) {
@@ -256,16 +256,16 @@ public final class Sapl implements Fonte {
         }
     }
 
-    /** Momento de captura de cada página em cache de uma lista, da primeira até a que não indica próxima. */
-    private static List<Instant> capturasDaLista(Contexto ctx, String caminho) {
+    /** Momento de captura de cada página em cache de uma lista da fonte, da primeira até a que não indica próxima. */
+    static List<Instant> capturasDaLista(Contexto ctx, String fonte, String caminho) {
         List<Instant> capturas = new ArrayList<>();
         for (int p = 1; p <= LIMITE_DE_PAGINAS; p++) {
-            Coleta.Arquivo arq = Coleta.metadados(ctx, "sapl", caminho + "-p" + p + ".json");
+            Coleta.Arquivo arq = Coleta.metadados(ctx, fonte, caminho + "-p" + p + ".json");
             if (arq == null || !Files.exists(Coleta.caminho(ctx, arq))) {
                 break;
             }
             capturas.add(arq.capturadoEm());
-            if (proxima(Json.ler(Coleta.caminho(ctx, arq))) == null) {
+            if (!SaplMateria.temProxima(Json.ler(Coleta.caminho(ctx, arq)))) {
                 break;
             }
         }
@@ -276,6 +276,7 @@ public final class Sapl implements Fonte {
      * Política de uma lista paginada. A lista desloca a cada item novo: a página renovada sozinha perde o item que mudou
      * de página e repete o que voltou. Por isso as páginas renovam todas na mesma execução: no dia de rodízio da lista,
      * ou já, quando as cópias em cache são de coletas diferentes. Isso vale também para a lista de período fechado.
+     * O caminho dá o dia de rodízio: o da lista, ou o da pasta, quando as listas da pasta renovam no mesmo dia.
      */
     static Politica politicaDaLista(List<Instant> capturas, String caminho, Politica politica, Instant agora) {
         if (capturas.isEmpty() || politica == Politica.SEMPRE) {

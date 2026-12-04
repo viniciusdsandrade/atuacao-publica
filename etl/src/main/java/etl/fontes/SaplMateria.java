@@ -33,6 +33,8 @@ public final class SaplMateria {
 
     private static final String JSON = "application/json";
     private static final int PAGINA = 100;
+    /** Pasta das listas de matérias no cache. O dia de rodízio é o da pasta, igual para todas as listas (ADR-0063). */
+    private static final String MATERIAS = "materias";
     private static final int LIMITE_DE_PAGINAS = 50;
     /** Tipos de autor da casa. O tipo "Parlamentar" separa o deputado da comissão, da frente e do órgão de mesmo object_id. */
     static final String TIPOS_AUTOR = "tipos-autor.json";
@@ -69,9 +71,11 @@ public final class SaplMateria {
             return;
         }
         for (int ano : anos) {
-            // A lista vem por tipo e número: a matéria nova desloca as seguintes, e as páginas renovam juntas (ADR-0120).
-            Politica politica = Politica.porAnoSemanalEmLista(ano, ctx.hoje());
-            String caminhoBase = "materias/" + parlamentarId + "-" + ano;
+            // A lista vem por tipo e número: a matéria nova desloca as seguintes. As páginas renovam juntas: no rodízio, ou já,
+            // quando as cópias em cache são de coletas diferentes, como no piloto municipal (ADR-0067 e ADR-0120).
+            String caminhoBase = MATERIAS + "/" + parlamentarId + "-" + ano;
+            Politica politica = Sapl.politicaDaLista(Sapl.capturasDaLista(ctx, coleta.fonte(), caminhoBase), MATERIAS,
+                    Politica.porAnoSemanalEmLista(ano, ctx.hoje()), ctx.agora());
             for (int p = 1; p <= LIMITE_DE_PAGINAS; p++) {
                 String url = apiUrl + "/materia/materialegislativa/?autores=" + autorId + "&ano=" + ano
                         + "&page_size=" + PAGINA + "&page=" + p + "&format=json";
@@ -174,7 +178,7 @@ public final class SaplMateria {
         Set<String> vistas = new HashSet<>();
 
         for (int ano : anos) {
-            String caminhoBase = "materias/" + parlamentarId + "-" + ano;
+            String caminhoBase = MATERIAS + "/" + parlamentarId + "-" + ano;
             for (int p = 1; p <= LIMITE_DE_PAGINAS; p++) {
                 Coleta.Arquivo arq = Coleta.metadados(ctx, fonte, caminhoBase + "-p" + p + ".json");
                 if (arq == null || !Files.exists(Coleta.caminho(ctx, arq)) || !doAutor(arq, autorId)) {
