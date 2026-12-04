@@ -351,8 +351,9 @@ public final class Almt implements Fonte {
         String[] sessoes = html.split("<h6>\\s*([0-9]+)ª Sessão Legislativa");
         for (int i = 1; i < sessoes.length; i++) {
             String bloco = sessoes[i];
-            LocalDate dataInicio = INICIO_LEG_20;
-            LocalDate dataFim = FIM_LEG_20;
+            // Sem o período da sessão na página, o cargo sai sem data (ADR-0119).
+            LocalDate dataInicio = null;
+            LocalDate dataFim = null;
 
             Matcher mDatas = INTERVALO_DATAS_PATTERN.matcher(bloco);
             if (mDatas.find()) {

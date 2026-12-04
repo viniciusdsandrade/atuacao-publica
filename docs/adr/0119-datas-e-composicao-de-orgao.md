@@ -12,6 +12,7 @@ A conferência do ADR-0118 achou o mesmo defeito fora delas.
 - **ALESE**: a página da Mesa traz os dois biênios lado a lado, e o segundo está sem nomes. A Mesa de 2023 a 2025 saía como de 2023 a 2027.
 - **ALAP e ALRN**: a página lista a Mesa atual, sem data. Ela saía com o período da legislatura inteira.
 - **ALEMS**: a página diz "Fevereiro de 2023 a Janeiro de 2025". As datas estavam fixas no código.
+- **ALMT**: a página traz o período de cada sessão legislativa. Sem ele, o cargo sairia com a legislatura inteira. Nos dados de 2026-12-04, todas as sessões traziam o período.
 - **Comissões de ALBA, ALECE, ALEGO, ALEP, ALEPA, ALEPE, ALES, ALESC e CLDF**: a página lista a composição atual, sem data. O início saía como o da legislatura em 2.304 registros normalizados.
 - **ALRS**: o campo `situacaoComissao` é "SIM" na comissão encerrada. O adaptador lia como em andamento, até 2027-01-31. A fonte tinha 1.149 participações encerradas, que viravam 602 registros publicados, e o nome de muitas delas traz o ano, de 1999 a 2026.
 

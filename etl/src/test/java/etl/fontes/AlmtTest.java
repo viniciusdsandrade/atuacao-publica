@@ -207,6 +207,11 @@ class AlmtTest {
         assertEquals("Presidente", doMax.get(0).papel());
         assertEquals(LocalDate.of(2025, 2, 1), doMax.get(0).inicio());
         assertEquals(LocalDate.of(2026, 1, 30), doMax.get(0).fim());
+
+        OrgaoOuFrente semPeriodo = Almt.parseMesaDiretora(html.replace("01/02/2025 - 30/01/2026", ""), prov)
+                .get(Almt.normalizarChaveNome("Max Russi")).getFirst();
+        assertNull(semPeriodo.inicio(), "sem o período da sessão na página, o cargo sai sem data");
+        assertNull(semPeriodo.fim());
     }
 
     @Test
