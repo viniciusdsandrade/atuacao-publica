@@ -201,7 +201,7 @@ public final class Alrn implements Fonte {
             pessoas.add(pessoa);
 
             List<Mandato> mandatos = List.of(new Mandato("deputado_estadual", "estadual", UF, UF,
-                    INICIO_LEG_63, FIM_LEG_63, situacao, ent.emExercicio() ? "Titular" : null,
+                    INICIO_LEG_63, FIM_LEG_63, situacao, null,
                     NUMERO_LEGISLATURA, 2022,
                     "Deputado Estadual na 63ª Legislatura (2023–2027)", provMandato));
 

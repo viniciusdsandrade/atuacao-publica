@@ -197,7 +197,35 @@ class HistoricoDeputadosTest {
     }
 
     private static HistoricoDeputados.Entrada entrada(LocalDate ultimoVistoEm, boolean emExercicio) {
-        return new HistoricoDeputados.Entrada("1", "Ana Silva", "PV", null, null, null, ultimoVistoEm, ultimoVistoEm, emExercicio);
+        return new HistoricoDeputados.Entrada("1", "Ana Silva", "PV", null, null, null, ultimoVistoEm, ultimoVistoEm, emExercicio, false);
+    }
+
+    @Test
+    void licenciadoFicaNaListagemENaoExerceOMandato(@TempDir Path tempDir) {
+        // ADR-0118: a ALECE e a ALEMA listam também quem está de licença.
+        Prov prov = new Prov("alema-deputados", "https://exemplo.leg.br/deputados", T1);
+        HistoricoDeputados.Snapshot ana = HistoricoDeputados.Snapshot.de("ana", "Ana Silva", "PSOL", null, null, prov);
+        HistoricoDeputados.Snapshot bruno = HistoricoDeputados.Snapshot.de("bruno", "Bruno Souza", "MDB", null, null, prov);
+        Contexto c1 = new Contexto(tempDir, tempDir.resolve("data"), null, null, T1, null);
+        assertEquals(Map.of("ana", "Em exercício", "bruno", "Fora de exercício (licença)"),
+                situacoes(HistoricoDeputados.mesclar(c1, "alema", List.of(ana, bruno.comLicenca(true)), prov)));
+
+        // A listagem suspeita mantém a última válida, com a licença dela.
+        Contexto c2 = new Contexto(tempDir, tempDir.resolve("data"), null, null, T2, null);
+        assertEquals(Map.of("ana", "Em exercício", "bruno", "Fora de exercício (licença)"),
+                situacoes(HistoricoDeputados.mesclar(c2, "alema", List.of(), prov)));
+
+        Contexto c3 = new Contexto(tempDir, tempDir.resolve("data"), null, null, T3, null);
+        assertEquals(Map.of("ana", "Em exercício", "bruno", "Em exercício"),
+                situacoes(HistoricoDeputados.mesclar(c3, "alema", List.of(ana, bruno), prov)));
+        // Quem sai da listagem durante a licença sai do cargo: a licença não fica.
+        HistoricoDeputados.mesclar(c3, "alema", List.of(ana, bruno.comLicenca(true)), prov);
+        assertEquals(Map.of("ana", "Em exercício", "bruno", "Fora de exercício"),
+                situacoes(HistoricoDeputados.mesclar(c3, "alema", List.of(ana), prov)));
+    }
+
+    private static Map<String, String> situacoes(List<HistoricoDeputados.Entrada> entradas) {
+        return entradas.stream().collect(Collectors.toMap(HistoricoDeputados.Entrada::id, e -> e.situacao("Em exercício")));
     }
 
     @Test

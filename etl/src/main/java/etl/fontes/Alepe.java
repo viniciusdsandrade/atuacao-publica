@@ -395,7 +395,7 @@ public final class Alepe implements Fonte {
             pessoas.add(pessoa);
 
             List<Mandato> mandatos = List.of(new Mandato("deputado_estadual", "estadual", UF, UF,
-                    INICIO_LEG_20, FIM_LEG_20, situacao, ent.emExercicio() ? "Titular" : null, LEGISLATURA_20, 2022,
+                    INICIO_LEG_20, FIM_LEG_20, situacao, null, LEGISLATURA_20, 2022,
                     "Deputado Estadual na 20ª Legislatura (2023–2027)", provMandato));
 
             List<OrgaoOuFrente> orgaos = comissoesPorDeputado.getOrDefault(slug, List.of());

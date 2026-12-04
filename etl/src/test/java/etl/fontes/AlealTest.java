@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -274,6 +275,58 @@ class AlealTest {
         assertEquals(33, prop.get("numero").asInt());
         assertEquals("Aprovado", prop.get("situacao").stringValue());
         assertEquals("aleal-proposicoes", prop.get("fonte_id").stringValue());
+    }
+
+    @Test
+    void paginaDoPortalSeparaQuemNaoExerceOMandato() {
+        String html = """
+                <h2>20ª LEGISLATURA</h2>
+                <p><a href="https://sapl.al.al.leg.br/parlamentar/16">DEPUTADO A</a></p>
+                <p><a href="http://sapl.al.al.leg.br/parlamentar/123/proposituras">DEPUTADA B</a> <a href="https://sapl.al.al.leg.br/parlamentar/16">foto</a></p>
+                <h2>PARLAMENTARES ELEITOS MAS QUE N&Atilde;O EST&Atilde;O&nbsp;EXERCENDO O MANDATO</h2>
+                <p><a href="https://sapl.al.al.leg.br/parlamentar/2">DEPUTADO C</a></p>
+                """;
+        assertEquals(List.of("16", "123"), Aleal.idsDaPagina(html));
+        assertEquals(List.of("16", "123", "2"), Aleal.idsDaPagina(html.replace("EXERCENDO", "")), "sem o título, todos valem");
+    }
+
+    @Test
+    void quemOPortalNaoListaFicaForaDeExercicio(@TempDir Path tempDir) throws IOException {
+        // ADR-0118: o SAPL mantém aberto o mandato do suplente que já saiu e de quem renunciou.
+        Contexto ctx = new Contexto(tempDir, tempDir.resolve("data"), null, null, Instant.parse("2026-12-03T12:00:00Z"), null);
+        Path raw = ctx.raw().resolve("aleal");
+        Files.createDirectories(raw.resolve("parlamentares"));
+        Files.createDirectories(raw.resolve("portal"));
+        List<String> mandatos = new ArrayList<>();
+        for (int id : List.of(2, 16, 46, 123)) {
+            mandatos.add("""
+                    {"id": %1$d, "parlamentar": %1$d, "titular": %2$s, "data_inicio_mandato": "2023-02-01", "data_fim_mandato": "2027-01-31"}
+                    """.formatted(id, id != 46));
+            Files.writeString(raw.resolve("parlamentares/" + id + ".json"), """
+                    {"id": %d, "nome_parlamentar": "Nome %d", "nome_completo": "Nome Completo %d", "ativo": %s}
+                    """.formatted(id, id, id, id != 123));
+            gravarMetadado(raw, "parlamentares/" + id + ".json", Aleal.API + "/parlamentares/parlamentar/" + id + "/");
+        }
+        Files.writeString(raw.resolve("mandatos.json"), "{\"results\": [" + String.join(",", mandatos) + "]}");
+        gravarMetadado(raw, "mandatos.json", Aleal.API + "/parlamentares/mandato/");
+        Files.writeString(raw.resolve(ListaDoPortal.ARQUIVO), "[\"16\", \"123\"]");
+        gravarMetadado(raw, ListaDoPortal.ARQUIVO, Aleal.URL_EM_EXERCICIO);
+
+        new Aleal().normalize(ctx);
+
+        List<String> emExercicio = new ArrayList<>();
+        for (JsonNode p : Json.ler(ctx.normalizado().resolve("aleal/pessoas.json"))) {
+            if (p.path("em_exercicio").asBoolean()) {
+                emExercicio.add(Json.texto(p, "id_fonte"));
+            }
+        }
+        JsonNode blocos = Json.ler(ctx.normalizado().resolve("aleal/blocos/46.json"));
+        assertEquals(List.of("123", "16"), emExercicio);
+        assertEquals("Fora de exercício", Json.texto(blocos.path("mandatos").path(0), "situacao"));
+        assertEquals("Suplente", Json.texto(blocos.path("mandatos").path(0), "condicao"));
+        assertEquals(List.of(Aleal.FONTE_DEPUTADOS, Aleal.FONTE_EM_EXERCICIO), List.of(
+                Json.texto(blocos.path("fontes").path("mandatos").path(0), "fonte_id"),
+                Json.texto(blocos.path("fontes").path("mandatos").path(1), "fonte_id")));
     }
 
     private static void gravarMetadado(Path dir, String arquivo, String url) throws IOException {

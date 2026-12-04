@@ -17,6 +17,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.GZIPInputStream;
@@ -73,7 +74,9 @@ public final class Alece implements Fonte {
     public static final int LEGISLATURA_31 = 31;
 
     private static final Pattern CARD_CONTAINER_PATTERN = Pattern.compile(
-            "<div\\s+[^>]*class=\"deputado_card[^\"]*\"[^>]*>");
+            "<div\\s+[^>]*class=\"deputado_card([^\"]*)\"[^>]*>");
+    /** A página lista primeiro quem ocupa a cadeira, em exercício ou licenciado, e depois os suplentes em exercício. */
+    private static final Pattern SUPLENTES_PATTERN = Pattern.compile("(?iu)<h\\d[^>]*>\\s*Suplentes\\s+em\\s+Exerc");
 
     private static final Pattern IMG_PATTERN = Pattern.compile("src=\"([^\"]+)\"");
     private static final Pattern SLUG_NOME_PATTERN = Pattern.compile(
@@ -139,11 +142,13 @@ public final class Alece implements Fonte {
         return "alece";
     }
 
-    public record DeputadoBruto(String slug, String nome, String partido, String fotoUrl) {
+    /** Deputado da listagem. A condição é "Titular" ou "Suplente", pela seção da página, ou nula se a página não separa. */
+    public record DeputadoBruto(String slug, String nome, String partido, String fotoUrl, String condicao, boolean licenciado) {
     }
 
     private static HistoricoDeputados.Snapshot paraSnapshot(DeputadoBruto d) {
-        return HistoricoDeputados.Snapshot.de(d.slug(), d.nome(), d.partido(), d.fotoUrl(), null, null);
+        return HistoricoDeputados.Snapshot.de(d.slug(), d.nome(), d.partido(), d.fotoUrl(), d.condicao(), null)
+                .comLicenca(d.licenciado());
     }
 
     private Prov provDeputados(Contexto ctx) {
@@ -746,7 +751,7 @@ public final class Alece implements Fonte {
 
         List<DeputadoBruto> deputados = new ArrayList<>(entradas.size());
         for (HistoricoDeputados.Entrada e : entradas) {
-            deputados.add(new DeputadoBruto(e.id(), e.nome(), e.partido(), e.fotoUrl()));
+            deputados.add(new DeputadoBruto(e.id(), e.nome(), e.partido(), e.fotoUrl(), e.extra(), e.licenciado()));
         }
 
         Path pastaBlocos = ctx.normalizado().resolve("alece/blocos");
@@ -778,7 +783,8 @@ public final class Alece implements Fonte {
             String situacao = ent.situacao("Em exercício");
             List<Mandato> mandatos = new ArrayList<>();
             mandatos.add(new Mandato("deputado_estadual", "estadual", UF, UF,
-                    INICIO_LEG_31, FIM_LEG_31, situacao, ent.emExercicio() ? "Titular" : null, LEGISLATURA_31, 2022,
+                    INICIO_LEG_31, FIM_LEG_31, situacao, ent.emExercicio() || ent.licenciado() ? ent.extra() : null,
+                    LEGISLATURA_31, 2022,
                     "Deputado Estadual na 31ª Legislatura (2023–2027)", provMandato));
 
             List<LinkOficial> links = provPerfil != null
@@ -898,14 +904,14 @@ public final class Alece implements Fonte {
         if (html == null || html.isBlank()) {
             return List.of();
         }
-        String[] partes = CARD_CONTAINER_PATTERN.split(html);
-        if (partes.length <= 1) {
-            return List.of();
-        }
+        Matcher tituloDosSuplentes = SUPLENTES_PATTERN.matcher(html);
+        int inicioDosSuplentes = tituloDosSuplentes.find() ? tituloDosSuplentes.start() : -1;
+        List<MatchResult> cartoes = CARD_CONTAINER_PATTERN.matcher(html).results().toList();
         List<DeputadoBruto> deputados = new ArrayList<>();
         Set<String> vistos = new HashSet<>();
-        for (int i = 1; i < partes.length; i++) {
-            String trecho = partes[i];
+        for (int i = 0; i < cartoes.size(); i++) {
+            MatchResult cartao = cartoes.get(i);
+            String trecho = html.substring(cartao.end(), i + 1 < cartoes.size() ? cartoes.get(i + 1).start() : html.length());
             Matcher mImg = IMG_PATTERN.matcher(trecho);
             Matcher mSlug = SLUG_NOME_PATTERN.matcher(trecho);
             Matcher mPartido = PARTIDO_PATTERN.matcher(trecho);
@@ -915,7 +921,9 @@ public final class Alece implements Fonte {
                     String foto = mImg.group(1).trim().replace(" ", "%20");
                     String nome = Texto.semEntidades(mSlug.group(2).trim());
                     String partido = Texto.semEntidades(mPartido.group(1).trim());
-                    deputados.add(new DeputadoBruto(slug, nome, partido, foto));
+                    String condicao = inicioDosSuplentes < 0 ? null
+                            : cartao.start() > inicioDosSuplentes ? "Suplente" : "Titular";
+                    deputados.add(new DeputadoBruto(slug, nome, partido, foto, condicao, cartao.group(1).contains("licenciad")));
                 }
             }
         }

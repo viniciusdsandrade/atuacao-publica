@@ -51,10 +51,24 @@ class AlemaTest {
                         <span class="news-card-divider"></span>
                     </div>
                 </div>
+                <!-- Exibir deputados licenciados -->
+                <h5 class="fs-4 fw-bold">Deputados licenciados</h5>
+                <div class="news-card">
+                    <div class="news-card-image">
+                        <img src="https://www.al.ma.leg.br/sitealema/wp-content/uploads/2025/01/exemplo.jpg" alt="Exemplo">
+                    </div>
+                    <div class="news-card-content">
+                        <h3 class="news-card-title"><a href="https://www.al.ma.leg.br/sitealema/deputado/zeca-exemplo/">Zeca Exemplo</a></h3>
+                        <p class="news-card-chapeu">PV</p>
+                    </div>
+                </div>
                 """;
 
         List<Alema.DeputadoCard> deputados = Alema.parseDeputados(html);
-        assertEquals(2, deputados.size());
+        assertEquals(3, deputados.size());
+        assertFalse(deputados.get(0).licenciado());
+        assertFalse(deputados.get(1).licenciado());
+        assertTrue(deputados.get(2).licenciado());
 
         Alema.DeputadoCard d1 = deputados.get(0);
         assertEquals("abigail-cunha", d1.slug());

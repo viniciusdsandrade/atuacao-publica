@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -28,6 +29,7 @@ import etl.Registros.Mandato;
 import etl.Registros.OrgaoOuFrente;
 import etl.Registros.Pessoa;
 import etl.Registros.Prov;
+import etl.Texto;
 
 /**
  * Assembleia Legislativa do Estado do Tocantins (ALETO, ADR-0046).
@@ -43,9 +45,12 @@ public final class Aleto implements Fonte {
     public static final String FONTE_FILIACAO = "aleto-filiacao";
     public static final String FONTE_PROPOSICOES = "aleto-proposicoes";
     public static final String FONTE_PORTAL = "aleto-portal";
+    public static final String FONTE_EM_EXERCICIO = "aleto-em-exercicio";
 
     public static final String API = "https://sapl.al.to.leg.br/api";
     public static final String SITE = "https://sapl.al.to.leg.br";
+    /** Página do portal com os deputados em exercício. */
+    static final String URL_EM_EXERCICIO = "https://www.al.to.leg.br/perfil";
     public static final String UF = "TO";
 
     public static final LocalDate INICIO_LEG_10 = LocalDate.of(2023, 2, 1);
@@ -55,6 +60,7 @@ public final class Aleto implements Fonte {
 
     private static final String JSON = "application/json";
     private static final int PAGINA = 100;
+    private static final Pattern DEPUTADO_NA_PAGINA = Pattern.compile("class=\"quadro-deputado-container\"\\s+data-search=\"([^\"]+)\"");
 
     public record MandatoInfo(int id, int parlamentarId, boolean titular, LocalDate inicio, LocalDate fim,
                               String causaFim, Integer votos) {
@@ -121,6 +127,52 @@ public final class Aleto implements Fonte {
                 }
             }
         }
+
+        // 4. Quem o portal da casa lista em exercício (ADR-0118). Depois da legislatura, a lista já é a da seguinte.
+        ListaDoPortal.coletar(coleta, URL_EM_EXERCICIO, Aleto::nomesDaPagina);
+        if (arqMandatos != null && Files.exists(Coleta.caminho(ctx, arqMandatos)) && !ctx.hoje().isAfter(FIM_LEG_10)) {
+            String problema = listaDoPortal(ctx, parseMandatos(Json.ler(Coleta.caminho(ctx, arqMandatos)))).problema();
+            if (problema != null) {
+                coleta.falhaParcial(Coleta.LISTAGEM, problema);
+            }
+        }
+    }
+
+    /** Nomes da página do portal, na forma em que casam com o nome parlamentar do SAPL. */
+    static List<String> nomesDaPagina(String html) {
+        Set<String> nomes = new LinkedHashSet<>();
+        Matcher m = DEPUTADO_NA_PAGINA.matcher(html);
+        while (m.find()) {
+            nomes.add(chaveDoNome(Texto.semEntidades(m.group(1))));
+        }
+        return List.copyOf(nomes);
+    }
+
+    /** Sem acento, ponto nem título: o portal escreve "Dr Danilo" e o SAPL, "DR. DANILO". */
+    static String chaveDoNome(String nome) {
+        return Texto.normalizarNome(nome.replace(".", "")).replaceFirst("^DEPUTAD[OA] ", "");
+    }
+
+    private static ListaDoPortal listaDoPortal(Contexto ctx, List<MandatoInfo> mandatos) {
+        LocalDate referencia = SaplMandato.referencia(ctx.hoje(), mandatos.stream().map(MandatoInfo::fim).toList());
+        Map<String, Integer> comMandatoAberto = new HashMap<>();
+        Set<String> repetidos = new HashSet<>();
+        for (MandatoInfo m : mandatos) {
+            Coleta.Arquivo ficha = Coleta.metadados(ctx, "aleto", "parlamentares/" + m.parlamentarId() + ".json");
+            if (m.fim() != null && m.fim().isBefore(referencia) || ficha == null || !Files.exists(Coleta.caminho(ctx, ficha))) {
+                continue;
+            }
+            String nome = Json.texto(Json.ler(Coleta.caminho(ctx, ficha)), "nome_parlamentar");
+            if (nome == null) {
+                continue;
+            }
+            Integer outro = comMandatoAberto.put(chaveDoNome(nome), m.parlamentarId());
+            if (outro != null && outro != m.parlamentarId()) {
+                repetidos.add(chaveDoNome(nome));
+            }
+        }
+        comMandatoAberto.keySet().removeAll(repetidos);
+        return ListaDoPortal.ler(ctx, "aleto", FONTE_EM_EXERCICIO, comMandatoAberto);
     }
 
     @Override
@@ -150,6 +202,8 @@ public final class Aleto implements Fonte {
         JsonNode mandatosRoot = Json.ler(Coleta.caminho(ctx, arqMandatos));
         List<MandatoInfo> mandatos = parseMandatos(mandatosRoot);
         LocalDate referencia = SaplMandato.referencia(ctx.hoje(), mandatos.stream().map(MandatoInfo::fim).toList());
+
+        ListaDoPortal lista = listaDoPortal(ctx, mandatos);
 
         // Agrupa mandatos por parlamentar
         Map<Integer, List<MandatoInfo>> mandatosPorParlamentar = new LinkedHashMap<>();
@@ -201,7 +255,8 @@ public final class Aleto implements Fonte {
             List<LinkOficial> links = List.of(new LinkOficial("Ficha no SAPL", urlFicha, provParl));
 
             // Verifica se está em exercício
-            boolean emExercicio = ativo && listaMandatos.stream().anyMatch(m -> m.fim() == null || !m.fim().isBefore(referencia));
+            boolean emExercicio = lista.emExercicio(pid, ativo)
+                    && listaMandatos.stream().anyMatch(m -> m.fim() == null || !m.fim().isBefore(referencia));
             String situacao = emExercicio ? "Em exercício" : "Fora de exercício";
 
             Pessoa pessoa = new Pessoa("aleto", idStr, nomeParlamentar, "deputado_estadual", "estadual", UF, UF,
@@ -228,7 +283,7 @@ public final class Aleto implements Fonte {
             blocosNode.set("orgaos_e_frentes", Json.SAIDA.valueToTree(orgaos));
             blocosNode.set("despesas", Json.SAIDA.createArrayNode());
             blocosNode.set("proposicoes", Json.SAIDA.valueToTree(proposicoes));
-            blocosNode.set("fontes", Json.SAIDA.valueToTree(Registros.fontesDosBlocos(blocosNode)));
+            blocosNode.set("fontes", Json.SAIDA.valueToTree(lista.comPagina(Registros.fontesDosBlocos(blocosNode))));
 
             try {
                 Path arquivoBloco = pastaBlocos.resolve(idStr + ".json");

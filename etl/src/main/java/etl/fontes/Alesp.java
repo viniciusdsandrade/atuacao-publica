@@ -251,7 +251,6 @@ public final class Alesp implements Fonte {
             }
             String partido = primeiro(Json.texto(det, "txPartido"), Json.texto(p, "txPartido"));
             boolean emExercicio = det.path("isEmExercicio").asBoolean(false);
-            String situacao = emExercicio ? "Exercício" : "Fim de mandato";
 
             String fotoUrl = null;
             JsonNode bio = det.path("biografia");
@@ -267,11 +266,9 @@ public final class Alesp implements Fonte {
             List<LinkOficial> links = List.of(
                     new LinkOficial("Página na ALESP", SITE + "/deputado/?matricula=" + matricula, provDep));
 
+            ac.mandatos.addAll(mandatos(det, emExercicio, ctx.hoje(), provDep));
             pessoas.add(new Pessoa("alesp", matricula, nome, "deputado_estadual", "estadual", UF, UF,
-                    partido, fotoUrl, situacao, emExercicio, links));
-
-            // Mandatos
-            montarMandatos(det, ac, provDep);
+                    partido, fotoUrl, situacao(emExercicio, temMandatoAberto(ac.mandatos, ctx.hoje())), emExercicio, links));
             ac.fontes.computeIfAbsent("mandatos", k -> new ArrayList<>()).add(FonteUsada.de(FONTE_DEPUTADOS, arqTodos));
         }
 
@@ -334,37 +331,57 @@ public final class Alesp implements Fonte {
         return SITE + (normalizado.startsWith("/") ? "" : "/") + normalizado;
     }
 
-    private static void montarMandatos(JsonNode det, Acumulado ac, Prov prov) {
-        JsonNode listaMandatos = det.path("listaMandatos");
-        if (listaMandatos.isArray() && !listaMandatos.isEmpty()) {
-            for (JsonNode m : listaMandatos) {
-                int leg = m.path("idLegislatura").asInt();
-                if (leg == LEGISLATURA_19) {
-                    ac.mandatos.add(new Mandato("deputado_estadual", "estadual", UF, UF, INICIO_LEG_19, FIM_LEG_19,
-                            "Exercício", "Titular", LEGISLATURA_19, 2018, null, prov));
-                } else if (leg == LEGISLATURA_20) {
-                    ac.mandatos.add(new Mandato("deputado_estadual", "estadual", UF, UF, INICIO_LEG_20, FIM_LEG_20,
-                            "Exercício", "Titular", LEGISLATURA_20, 2022, null, prov));
+    /**
+     * Mandatos nas legislaturas cobertas, com o período que a fonte informa: o suplente e quem saiu antes não exerceram a
+     * legislatura inteira (ADR-0118). Sem a lista de mandatos, vale o período da legislatura. A fonte não diz quem é titular.
+     */
+    static List<Mandato> mandatos(JsonNode det, boolean emExercicio, LocalDate hoje, Prov prov) {
+        List<Mandato> mandatos = new ArrayList<>();
+        for (JsonNode m : det.path("listaMandatos")) {
+            Meta.Periodo legislatura = LEGISLATURAS.get(m.path("idLegislatura").asInt());
+            if (legislatura != null) {
+                mandatos.add(mandato(m.path("idLegislatura").asInt(), dia(m, "dtInicio", legislatura.inicio()),
+                        dia(m, "dtTermino", legislatura.fim()), emExercicio, hoje, prov));
+            }
+        }
+        if (mandatos.isEmpty()) {
+            for (JsonNode l : det.path("listaLegislaturas")) {
+                int numero = l.isNumber() ? l.asInt() : l.path("idLegislatura").asInt();
+                Meta.Periodo legislatura = LEGISLATURAS.get(numero);
+                if (legislatura != null) {
+                    mandatos.add(mandato(numero, legislatura.inicio(), legislatura.fim(), emExercicio, hoje, prov));
                 }
             }
         }
-        if (ac.mandatos.isEmpty()) {
-            // Fallback pela listaLegislaturas
-            JsonNode legs = det.path("listaLegislaturas");
-            if (legs.isArray()) {
-                for (JsonNode l : legs) {
-                    int leg = l.isNumber() ? l.asInt() : l.path("idLegislatura").asInt();
-                    if (leg == LEGISLATURA_19) {
-                        ac.mandatos.add(new Mandato("deputado_estadual", "estadual", UF, UF, INICIO_LEG_19, FIM_LEG_19,
-                                "Exercício", "Titular", LEGISLATURA_19, 2018, null, prov));
-                    } else if (leg == LEGISLATURA_20) {
-                        ac.mandatos.add(new Mandato("deputado_estadual", "estadual", UF, UF, INICIO_LEG_20, FIM_LEG_20,
-                                "Exercício", "Titular", LEGISLATURA_20, 2022, null, prov));
-                    }
-                }
+        mandatos.sort(Comparator.comparing(Mandato::inicio));
+        return mandatos;
+    }
+
+    private static Mandato mandato(int legislatura, LocalDate inicio, LocalDate fim, boolean emExercicio, LocalDate hoje, Prov prov) {
+        boolean aberto = !fim.isBefore(hoje);
+        return new Mandato("deputado_estadual", "estadual", UF, UF, inicio, fim, situacao(emExercicio && aberto, aberto), null,
+                legislatura, legislatura == LEGISLATURA_19 ? 2018 : 2022, null, prov);
+    }
+
+    private static LocalDate dia(JsonNode no, String campo, LocalDate padrao) {
+        LocalDate dia = Sapl.data(Json.texto(no, campo));
+        return dia == null ? padrao : dia;
+    }
+
+    private static boolean temMandatoAberto(List<Mandato> mandatos, LocalDate hoje) {
+        for (Mandato m : mandatos) {
+            if (!m.fim().isBefore(hoje)) {
+                return true;
             }
         }
-        ac.mandatos.sort(Comparator.comparing(Mandato::inicio));
+        return false;
+    }
+
+    private static String situacao(boolean emExercicio, boolean mandatoAberto) {
+        if (emExercicio) {
+            return "Exercício";
+        }
+        return mandatoAberto ? "Fora de exercício" : "Fim de mandato";
     }
 
     static String arquivoDasReunioes(int ano, int pagina) {

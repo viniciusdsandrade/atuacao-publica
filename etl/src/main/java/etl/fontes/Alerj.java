@@ -170,13 +170,13 @@ public final class Alerj implements Fonte {
 
             if (temLegislaturaAnterior(htmlPerfil) && provPerfil != null) {
                 mandatos.add(new Mandato("deputado_estadual", "estadual", UF, UF,
-                        INICIO_LEG_12, FIM_LEG_12, "Encerrado", "Titular", LEGISLATURA_12, 2018,
+                        INICIO_LEG_12, FIM_LEG_12, "Encerrado", null, LEGISLATURA_12, 2018,
                         "Deputado Estadual na 12ª Legislatura (2019–2023)", provPerfil));
             }
 
             String situacao = ent.situacao("Em exercício");
             mandatos.add(new Mandato("deputado_estadual", "estadual", UF, UF,
-                    dataPosse, FIM_LEG_13, situacao, ent.emExercicio() ? "Titular" : null, LEGISLATURA_13, 2022,
+                    dataPosse, FIM_LEG_13, situacao, null, LEGISLATURA_13, 2022,
                     "Deputado Estadual na 13ª Legislatura (2023–2027)", provPerfil));
 
             mandatos.sort(Comparator.comparing(Mandato::inicio));

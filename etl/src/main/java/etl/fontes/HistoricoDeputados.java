@@ -13,6 +13,8 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import etl.Coleta;
 import etl.Contexto;
 import etl.Json;
@@ -55,20 +57,26 @@ public final class HistoricoDeputados {
     }
 
     /** Retrato de um parlamentar extraído da fonte oficial para consolidação no histórico. */
-    public record Snapshot(String id, String nome, String partido, String fotoUrl, String extra, Prov prov) {
+    public record Snapshot(String id, String nome, String partido, String fotoUrl, String extra, Prov prov, boolean licenciado) {
 
         public static Snapshot de(String id, String nome, String partido, String fotoUrl) {
-            return new Snapshot(id, nome, partido, fotoUrl, null, null);
+            return new Snapshot(id, nome, partido, fotoUrl, null, null, false);
         }
 
         public static Snapshot de(String id, String nome, String partido, String fotoUrl, String extra, Prov prov) {
-            return new Snapshot(id, nome, partido, fotoUrl, extra, prov);
+            return new Snapshot(id, nome, partido, fotoUrl, extra, prov, false);
+        }
+
+        /** Quem a listagem traz como licenciado: está nela e não exerce o mandato (ADR-0118). */
+        public Snapshot comLicenca(boolean licenca) {
+            return new Snapshot(id, nome, partido, fotoUrl, extra, prov, licenca);
         }
     }
 
     /** Registro persistido no arquivo bruto acumulado. */
     public record Salvo(String id, String nome, String partido, String fotoUrl, String extra, Prov prov,
-                        LocalDate primeiroVistoEm, LocalDate ultimoVistoEm) {
+                        LocalDate primeiroVistoEm, LocalDate ultimoVistoEm,
+                        @JsonInclude(JsonInclude.Include.NON_NULL) Boolean licenciado) {
     }
 
     /** Estrutura em disco de {@link #ARQUIVO}. */
@@ -77,7 +85,7 @@ public final class HistoricoDeputados {
 
     /** Entrada consolidada para coleta ou normalização. */
     public record Entrada(String id, String nome, String partido, String fotoUrl, String extra, Prov prov,
-                          LocalDate primeiroVistoEm, LocalDate ultimoVistoEm, boolean emExercicio) {
+                          LocalDate primeiroVistoEm, LocalDate ultimoVistoEm, boolean emExercicio, boolean licenciado) {
 
         /** Quem saiu há até um ano segue acompanhado: a fonte ainda publica o que é do tempo no cargo (ADR-0114). */
         public boolean acompanhado(LocalDate hoje) {
@@ -89,7 +97,10 @@ public final class HistoricoDeputados {
         }
 
         public String situacao(String textoAtivo) {
-            return emExercicio ? textoAtivo : "Fora de exercício";
+            if (emExercicio) {
+                return textoAtivo;
+            }
+            return licenciado ? "Fora de exercício (licença)" : "Fora de exercício";
         }
 
         public FonteUsada fonteUsada(Prov padrao) {
@@ -124,7 +135,7 @@ public final class HistoricoDeputados {
         List<Entrada> entradas = new ArrayList<>(lista.size());
         for (Salvo s : lista) {
             entradas.add(new Entrada(s.id(), s.nome(), s.partido(), s.fotoUrl(), s.extra(), s.prov(),
-                    s.primeiroVistoEm(), s.ultimoVistoEm(), false));
+                    s.primeiroVistoEm(), s.ultimoVistoEm(), false, false));
         }
         return entradas;
     }
@@ -167,9 +178,9 @@ public final class HistoricoDeputados {
     }
 
     /**
-     * Combina os parlamentares em exercício no retrato atual, eventuais suplementares descobertos em índice oficial
-     * (como o sitemap da ALESC) e os parlamentares vistos em coletas anteriores. Persiste o histórico atualizado e
-     * devolve a lista unificada indicando quem segue em exercício nesta leitura.
+     * Combina os parlamentares do retrato atual, eventuais suplementares descobertos em índice oficial (como o sitemap da
+     * ALESC) e os parlamentares vistos em coletas anteriores. Persiste o histórico atualizado e devolve a lista unificada
+     * indicando quem segue em exercício nesta leitura: quem está no retrato e não está licenciado.
      */
     public static List<Entrada> mesclar(Contexto ctx, String fonte, List<Snapshot> ativos, Prov provPadrao,
                                         List<Snapshot> suplementares) {
@@ -183,17 +194,17 @@ public final class HistoricoDeputados {
         }
 
         LocalDate hoje = hoje(ctx);
-        Set<String> ativosIds = new HashSet<>();
+        Set<String> naListagem = new HashSet<>();
         Set<String> daUltimaListagem = daUltimaListagem(anteriores);
         if (listagemSuspeita(ativos, daUltimaListagem)) {
             System.err.println(fonte + ": " + textoDaSuspeita(ativos, daUltimaListagem));
-            ativosIds.addAll(daUltimaListagem);
+            naListagem.addAll(daUltimaListagem);
         } else if (ativos != null) {
             for (Snapshot a : ativos) {
                 if (a == null || a.id() == null || a.id().isBlank()) {
                     continue;
                 }
-                ativosIds.add(a.id());
+                naListagem.add(a.id());
                 Salvo prev = porId.get(a.id());
                 LocalDate primeiro = prev != null && prev.primeiroVistoEm() != null ? prev.primeiroVistoEm() : hoje;
                 String nome = naoVazio(a.nome(), prev == null ? null : prev.nome());
@@ -201,20 +212,20 @@ public final class HistoricoDeputados {
                 String foto = naoVazio(a.fotoUrl(), prev == null ? null : prev.fotoUrl());
                 String extra = naoVazio(a.extra(), prev == null ? null : prev.extra());
                 Prov prov = a.prov() != null ? a.prov() : (provPadrao != null ? provPadrao : (prev == null ? null : prev.prov()));
-                porId.put(a.id(), new Salvo(a.id(), nome, partido, foto, extra, prov, primeiro, hoje));
+                porId.put(a.id(), new Salvo(a.id(), nome, partido, foto, extra, prov, primeiro, hoje, a.licenciado() ? true : null));
             }
         }
 
         if (suplementares != null) {
             for (Snapshot sup : suplementares) {
-                if (sup == null || sup.id() == null || sup.id().isBlank() || ativosIds.contains(sup.id())) {
+                if (sup == null || sup.id() == null || sup.id().isBlank() || naListagem.contains(sup.id())) {
                     continue;
                 }
                 Salvo prev = porId.get(sup.id());
                 if (prev == null) {
                     Prov prov = sup.prov() != null ? sup.prov() : provPadrao;
                     porId.put(sup.id(), new Salvo(sup.id(), sup.nome(), sup.partido(), sup.fotoUrl(), sup.extra(),
-                            prov, null, null));
+                            prov, null, null, null));
                 } else {
                     String nome = naoVazio(prev.nome(), sup.nome());
                     String partido = naoVazio(prev.partido(), sup.partido());
@@ -222,7 +233,7 @@ public final class HistoricoDeputados {
                     String extra = naoVazio(prev.extra(), sup.extra());
                     Prov prov = prev.prov() != null ? prev.prov() : (sup.prov() != null ? sup.prov() : provPadrao);
                     porId.put(sup.id(), new Salvo(sup.id(), nome, partido, foto, extra, prov,
-                            prev.primeiroVistoEm(), prev.ultimoVistoEm()));
+                            prev.primeiroVistoEm(), prev.ultimoVistoEm(), prev.licenciado()));
                 }
             }
         }
@@ -241,8 +252,10 @@ public final class HistoricoDeputados {
                 vistosDepoisDoFim++;
                 continue;
             }
+            boolean presente = naListagem.contains(s.id());
+            boolean licenciado = presente && Boolean.TRUE.equals(s.licenciado());
             resultado.add(new Entrada(s.id(), s.nome(), s.partido(), s.fotoUrl(), s.extra(), s.prov(),
-                    s.primeiroVistoEm(), s.ultimoVistoEm(), ativosIds.contains(s.id())));
+                    s.primeiroVistoEm(), s.ultimoVistoEm(), presente && !licenciado, licenciado));
         }
         if (vistosDepoisDoFim > 0) {
             System.out.println(fonte + ": " + vistosDepoisDoFim + " parlamentares vistos só depois do fim da legislatura"

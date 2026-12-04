@@ -8,10 +8,13 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import tools.jackson.databind.JsonNode;
 
@@ -26,6 +29,7 @@ import etl.Registros.Mandato;
 import etl.Registros.OrgaoOuFrente;
 import etl.Registros.Pessoa;
 import etl.Registros.Prov;
+import etl.Texto;
 
 /**
  * Assembleia Legislativa do Estado de Alagoas (ALEAL, ADR-0041).
@@ -41,9 +45,12 @@ public final class Aleal implements Fonte {
     public static final String FONTE_FILIACAO = "aleal-filiacao";
     public static final String FONTE_PROPOSICOES = "aleal-proposicoes";
     public static final String FONTE_PORTAL = "aleal-portal";
+    public static final String FONTE_EM_EXERCICIO = "aleal-em-exercicio";
 
     public static final String API = "https://sapl.al.al.leg.br/api";
     public static final String SITE = "https://sapl.al.al.leg.br";
+    /** Página do portal com os deputados da 20ª legislatura que exercem o mandato e, no fim, os eleitos que não exercem. */
+    static final String URL_EM_EXERCICIO = "https://www.al.al.leg.br/processo-legislativo/20-a-legislatura";
     public static final String UF = "AL";
 
     public static final LocalDate INICIO_LEG_20 = LocalDate.of(2023, 2, 1);
@@ -53,6 +60,8 @@ public final class Aleal implements Fonte {
 
     private static final String JSON = "application/json";
     private static final int PAGINA = 100;
+    private static final Pattern FICHA_NO_SAPL = Pattern.compile("sapl\\.al\\.al\\.leg\\.br/parlamentar/(\\d+)");
+    private static final Pattern FORA_DO_MANDATO = Pattern.compile("(?iu)não\\s+estão\\s+exercendo");
 
     public record MandatoInfo(int id, int parlamentarId, boolean titular, LocalDate inicio, LocalDate fim,
                               String causaFim, Integer votos) {
@@ -119,6 +128,39 @@ public final class Aleal implements Fonte {
                 }
             }
         }
+
+        // 4. Quem o portal da casa lista em exercício (ADR-0118)
+        ListaDoPortal.coletar(coleta, URL_EM_EXERCICIO, Aleal::idsDaPagina);
+        if (arqMandatos != null && Files.exists(Coleta.caminho(ctx, arqMandatos))) {
+            String problema = listaDoPortal(ctx, parseMandatos(Json.ler(Coleta.caminho(ctx, arqMandatos)))).problema();
+            if (problema != null) {
+                coleta.falhaParcial(Coleta.LISTAGEM, problema);
+            }
+        }
+    }
+
+    /** Ids do SAPL na página do portal, sem os eleitos que não exercem o mandato. */
+    static List<String> idsDaPagina(String html) {
+        String pagina = Texto.semEntidades(html);
+        Matcher fora = FORA_DO_MANDATO.matcher(pagina);
+        Matcher ficha = FICHA_NO_SAPL.matcher(pagina);
+        Set<String> ids = new LinkedHashSet<>();
+        int fim = fora.find() ? fora.start() : pagina.length();
+        while (ficha.find() && ficha.start() < fim) {
+            ids.add(ficha.group(1));
+        }
+        return List.copyOf(ids);
+    }
+
+    private static ListaDoPortal listaDoPortal(Contexto ctx, List<MandatoInfo> mandatos) {
+        LocalDate referencia = SaplMandato.referencia(ctx.hoje(), mandatos.stream().map(MandatoInfo::fim).toList());
+        Map<String, Integer> comMandatoAberto = new HashMap<>();
+        for (MandatoInfo m : mandatos) {
+            if (m.fim() == null || !m.fim().isBefore(referencia)) {
+                comMandatoAberto.put(String.valueOf(m.parlamentarId()), m.parlamentarId());
+            }
+        }
+        return ListaDoPortal.ler(ctx, "aleal", FONTE_EM_EXERCICIO, comMandatoAberto);
     }
 
     @Override
@@ -148,6 +190,8 @@ public final class Aleal implements Fonte {
         JsonNode mandatosRoot = Json.ler(Coleta.caminho(ctx, arqMandatos));
         List<MandatoInfo> mandatos = parseMandatos(mandatosRoot);
         LocalDate referencia = SaplMandato.referencia(ctx.hoje(), mandatos.stream().map(MandatoInfo::fim).toList());
+
+        ListaDoPortal lista = listaDoPortal(ctx, mandatos);
 
         // Agrupa mandatos por parlamentar
         Map<Integer, List<MandatoInfo>> mandatosPorParlamentar = new LinkedHashMap<>();
@@ -202,7 +246,8 @@ public final class Aleal implements Fonte {
             List<LinkOficial> links = List.of(new LinkOficial("Ficha no SAPL", urlFicha, provParl));
 
             // Verifica se está em exercício
-            boolean emExercicio = ativo && listaMandatos.stream().anyMatch(m -> m.fim() == null || !m.fim().isBefore(referencia));
+            boolean emExercicio = lista.emExercicio(pid, ativo)
+                    && listaMandatos.stream().anyMatch(m -> m.fim() == null || !m.fim().isBefore(referencia));
             String situacao = emExercicio ? "Em exercício" : "Fora de exercício";
 
             Pessoa pessoa = new Pessoa("aleal", idStr, nomeParlamentar, "deputado_estadual", "estadual", UF, UF,
@@ -229,7 +274,7 @@ public final class Aleal implements Fonte {
             blocosNode.set("orgaos_e_frentes", Json.SAIDA.valueToTree(orgaos));
             blocosNode.set("despesas", Json.SAIDA.createArrayNode());
             blocosNode.set("proposicoes", Json.SAIDA.valueToTree(proposicoes));
-            blocosNode.set("fontes", Json.SAIDA.valueToTree(Registros.fontesDosBlocos(blocosNode)));
+            blocosNode.set("fontes", Json.SAIDA.valueToTree(lista.comPagina(Registros.fontesDosBlocos(blocosNode))));
 
             try {
                 Path arquivoBloco = pastaBlocos.resolve(idStr + ".json");

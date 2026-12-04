@@ -478,7 +478,7 @@ public final class Alego implements Fonte {
             String situacao = ent.situacao("Em exercício");
             List<Mandato> mandatos = new ArrayList<>();
             mandatos.add(new Mandato("deputado_estadual", "estadual", UF, UF,
-                    INICIO_LEG_20, FIM_LEG_20, situacao, ent.emExercicio() ? "Titular" : null, LEGISLATURA_20, 2022,
+                    INICIO_LEG_20, FIM_LEG_20, situacao, null, LEGISLATURA_20, 2022,
                     "Deputado Estadual na 20ª Legislatura (2023–2027)", provMandato));
 
             List<LinkOficial> links = provPerfil != null

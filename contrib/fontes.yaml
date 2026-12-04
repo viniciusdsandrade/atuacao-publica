@@ -3642,6 +3642,21 @@
   status: validado
   validado_em: 2026-11-11
 
+- id: aleal-em-exercicio
+  nome: Assembleia Legislativa do Estado de Alagoas, deputados que exercem o mandato
+  orgao: Assembleia Legislativa do Estado de Alagoas
+  esfera: estadual
+  ente: AL
+  categoria: dados
+  nivel_confianca: T0
+  url_base: https://www.al.al.leg.br/processo-legislativo/20-a-legislatura
+  formato: HTML
+  autenticacao: nenhuma
+  licenca: null
+  limitacoes: "Página da 20ª Legislatura no portal, com o link da ficha no SAPL de cada deputado. Os eleitos que não exercem o mandato ficam no fim, sob título próprio. O cache guarda só o id do SAPL (ADR-0118)."
+  status: validado
+  validado_em: 2026-12-03
+
 - id: alero-deputados
   nome: Assembleia Legislativa do Estado de Rondônia, mandatos e deputados estaduais
   orgao: Assembleia Legislativa do Estado de Rondônia
@@ -4046,6 +4061,21 @@
   limitacoes: "Fotografias oficiais dos deputados estaduais hospedadas no SAPL."
   status: validado
   validado_em: 2026-11-11
+
+- id: aleto-em-exercicio
+  nome: Assembleia Legislativa do Estado do Tocantins, deputados em exercício
+  orgao: Assembleia Legislativa do Estado do Tocantins
+  esfera: estadual
+  ente: TO
+  categoria: dados
+  nivel_confianca: T0
+  url_base: https://www.al.to.leg.br/perfil
+  formato: HTML
+  autenticacao: nenhuma
+  licenca: null
+  limitacoes: "Página de deputados do portal, com o nome parlamentar de quem está em exercício. Ela traz telefone e e-mail: o cache guarda só o nome (ADR-0118)."
+  status: validado
+  validado_em: 2026-12-03
 
 - id: alese-deputados
   nome: Assembleia Legislativa do Estado de Sergipe, mandatos e deputados estaduais

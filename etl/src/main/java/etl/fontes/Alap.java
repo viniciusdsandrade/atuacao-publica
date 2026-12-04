@@ -314,7 +314,7 @@ public final class Alap implements Fonte {
             pessoas.add(pessoa);
 
             List<Mandato> mandatos = List.of(new Mandato("deputado_estadual", "estadual", UF, UF,
-                    INICIO_LEG_9, FIM_LEG_9, situacao, ent.emExercicio() ? "Titular" : null, NUMERO_LEGISLATURA, 2022,
+                    INICIO_LEG_9, FIM_LEG_9, situacao, null, NUMERO_LEGISLATURA, 2022,
                     "Deputado Estadual na 9ª Legislatura (2023–2027)", provMandato));
 
             List<OrgaoOuFrente> orgaos = new ArrayList<>();

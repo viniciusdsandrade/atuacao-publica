@@ -54,7 +54,7 @@ public final class Alema implements Fonte {
 
     private static final String HTML = "text/html";
 
-    public record DeputadoCard(String slug, String nome, String partido, String fotoUrl, String link) {
+    public record DeputadoCard(String slug, String nome, String partido, String fotoUrl, String link, boolean licenciado) {
     }
 
     public record MesaMembro(String cargo, String nome) {
@@ -66,7 +66,8 @@ public final class Alema implements Fonte {
                     "<h3[^>]*class=[\"']news-card-title[\"']>\\s*<a href=[\"']https?://www\\.al\\.ma\\.leg\\.br/sitealema/deputado/([^/\"']+)/?[\"']>([^<]+)</a></h3>.*?" +
                     "<p[^>]*class=[\"']news-card-chapeu[\"']>([^<]+)</p>",
             Pattern.DOTALL | Pattern.CASE_INSENSITIVE);
-
+    /** Os licenciados ficam no fim da listagem, sob um título próprio. */
+    private static final Pattern PATTERN_LICENCIADOS = Pattern.compile("(?iu)<h\\d[^>]*>\\s*Deputados\\s+licenciados");
 
     private static final List<MesaMembro> MESA_DIRETORA_PADRAO = List.of(
             new MesaMembro("Presidente", "Iracema Vale"),
@@ -86,7 +87,8 @@ public final class Alema implements Fonte {
     }
 
     private static HistoricoDeputados.Snapshot paraSnapshot(DeputadoCard d) {
-        return HistoricoDeputados.Snapshot.de(d.slug(), d.nome(), d.partido(), d.fotoUrl(), d.link(), null);
+        return HistoricoDeputados.Snapshot.de(d.slug(), d.nome(), d.partido(), d.fotoUrl(), d.link(), null)
+                .comLicenca(d.licenciado());
     }
 
     private Prov provDeputados(Contexto ctx) {
@@ -184,8 +186,7 @@ public final class Alema implements Fonte {
             pessoas.add(pessoa);
 
             List<Mandato> mandatos = List.of(new Mandato("deputado_estadual", "estadual", UF, UF,
-                    INICIO_LEG_20, FIM_LEG_20, situacao, ent.emExercicio() ? "Titular" : null,
-                    NUMERO_LEGISLATURA, 2022,
+                    INICIO_LEG_20, FIM_LEG_20, situacao, null, NUMERO_LEGISLATURA, 2022,
                     "Deputado Estadual na 20ª Legislatura (2023–2027)", provMandato));
 
             List<OrgaoOuFrente> orgaos = new ArrayList<>();
@@ -229,6 +230,8 @@ public final class Alema implements Fonte {
         }
         List<DeputadoCard> lista = new ArrayList<>();
         Set<String> vistos = new HashSet<>();
+        Matcher tituloDosLicenciados = PATTERN_LICENCIADOS.matcher(html);
+        int inicioDosLicenciados = tituloDosLicenciados.find() ? tituloDosLicenciados.start() : html.length();
         Matcher m = PATTERN_CARD.matcher(html);
         while (m.find()) {
             String fotoUrl = m.group(1).trim();
@@ -239,7 +242,7 @@ public final class Alema implements Fonte {
 
 
             if (vistos.add(slug)) {
-                lista.add(new DeputadoCard(slug, nome, partido, fotoUrl, link));
+                lista.add(new DeputadoCard(slug, nome, partido, fotoUrl, link, m.start() > inicioDosLicenciados));
             }
         }
         lista.sort(Comparator.comparing(DeputadoCard::nome));

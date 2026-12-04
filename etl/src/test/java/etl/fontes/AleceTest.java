@@ -14,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -164,6 +165,48 @@ class AleceTest {
         assertEquals("Alcides Fernandes", d2.nome());
         assertEquals("PL", d2.partido());
         assertEquals("https://www.al.ce.gov.br/image/392721", d2.fotoUrl());
+        assertFalse(d1.licenciado());
+        assertTrue(d2.licenciado());
+        assertNull(d1.condicao(), "sem a seção dos suplentes, a página não separa quem é titular");
+    }
+
+    private static String cartao(String classe, String slug, String nome) {
+        return """
+                <div class="deputado_card%s" style="max-width: 300px">
+                    <img src="https://www.al.ce.gov.br/image/1" alt="Foto">
+                    <p class="deputado_card--nome s-font-1"><a href="https://www.al.ce.gov.br/deputados/%s"> %s </a></p>
+                    <p class="deputado_card--partido s-font-1"> PV </p>
+                </div>
+                """.formatted(classe, slug, nome);
+    }
+
+    @Test
+    void licenciadoNaoExerceESuplenteSaiComoSuplente(@TempDir Path tempDir) throws Exception {
+        Contexto ctx = new Contexto(tempDir, tempDir.resolve("data"), null, null, Instant.parse("2026-12-03T12:00:00Z"), null);
+        Path raw = ctx.raw().resolve("alece");
+        Files.createDirectories(raw);
+        Files.writeString(raw.resolve("deputados.html"), """
+                <style>.deputado_card--licenciado { border: red solid 1px; }</style>
+                <h1 class="main_page--title">Em Exercício e <span style="color:red">Licenciados</span></h1>
+                """ + cartao(" ", "ana", "Ana Lima") + cartao(" licenciado", "bruno", "Bruno Reis")
+                + "<h2 class=\"main_page--title mt-lg-5\">Suplentes em Exercício</h2>" + cartao("", "carla", "Carla Dias"));
+        gravarMetadado(raw, "deputados.html", "https://www.al.ce.gov.br/deputados");
+
+        new Alece().normalize(ctx);
+
+        Map<String, JsonNode> pessoas = new HashMap<>();
+        for (JsonNode p : Json.ler(ctx.normalizado().resolve("alece/pessoas.json"))) {
+            pessoas.put(Json.texto(p, "id_fonte"), p);
+        }
+        assertEquals(List.of("Em exercício", "Fora de exercício (licença)", "Em exercício"),
+                List.of(Json.texto(pessoas.get("ana"), "situacao"), Json.texto(pessoas.get("bruno"), "situacao"),
+                        Json.texto(pessoas.get("carla"), "situacao")));
+        assertFalse(pessoas.get("bruno").path("em_exercicio").asBoolean());
+        assertEquals(List.of("Titular", "Titular", "Suplente"), List.of(condicao(ctx, "ana"), condicao(ctx, "bruno"), condicao(ctx, "carla")));
+    }
+
+    private static String condicao(Contexto ctx, String slug) {
+        return Json.texto(Json.ler(ctx.normalizado().resolve("alece/blocos/" + slug + ".json")).path("mandatos").path(0), "condicao");
     }
 
     @Test

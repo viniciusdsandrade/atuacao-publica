@@ -226,7 +226,7 @@ public final class Cldf implements Fonte {
             pessoas.add(pessoa);
 
             List<Mandato> mandatos = List.of(new Mandato("deputado_distrital", "estadual", UF, UF,
-                    INICIO_LEG_9, FIM_LEG_9, situacao, ent.emExercicio() ? "Titular" : null, LEGISLATURA_9, 2022,
+                    INICIO_LEG_9, FIM_LEG_9, situacao, null, LEGISLATURA_9, 2022,
                     "Deputado Distrital na 9ª Legislatura (2023–2026)", provMandato));
 
             String chaveNome = normalizarChaveNome(nome);

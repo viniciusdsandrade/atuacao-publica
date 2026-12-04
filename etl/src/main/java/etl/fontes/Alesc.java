@@ -621,7 +621,7 @@ public final class Alesc implements Fonte {
             String fotoUrl = normalizarFotoUrl(e.fotoUrl());
             boolean emExercicio = e.emExercicio();
             String situacao = e.situacao("Em exercício");
-            String condicao = condicaoDoPerfil(ctx, slug, emExercicio);
+            String condicao = condicaoDoPerfil(ctx, slug);
 
             String urlPerfil = SITE + "/deputado/" + slug + "/";
             Coleta.Arquivo arqPerfil = Coleta.metadados(ctx, nome(), "perfis/" + slug + ".html");
@@ -1186,18 +1186,15 @@ public final class Alesc implements Fonte {
         return contas;
     }
 
-    private static String condicaoDoPerfil(Contexto ctx, String slug, boolean emExercicio) {
+    private static String condicaoDoPerfil(Contexto ctx, String slug) {
         Coleta.Arquivo arq = Coleta.metadados(ctx, "alesc", "perfis/" + slug + ".html");
         if (arq != null && arq.bytes() > 0 && Files.exists(Coleta.caminho(ctx, arq))) {
             try {
-                String c = parsePerfilPagina(Texto.lerArquivo(Coleta.caminho(ctx, arq))).condicao();
-                if (c != null) {
-                    return c;
-                }
+                return parsePerfilPagina(Texto.lerArquivo(Coleta.caminho(ctx, arq))).condicao();
             } catch (Exception ignored) {
             }
         }
-        return emExercicio ? "Titular" : null;
+        return null;
     }
 
     public static String[] splitCsvPontoEVirgula(String linha) {

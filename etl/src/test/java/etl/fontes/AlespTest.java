@@ -8,10 +8,13 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import etl.Json;
+import etl.Registros;
 import etl.Registros.Despesa;
 import etl.Registros.Prov;
 
@@ -28,6 +31,37 @@ class AlespTest {
                 Alesp.urlAbsoluta("https://exemplo.org/foto teste.jpg"));
         assertNull(Alesp.urlAbsoluta("   "));
         assertNull(Alesp.urlAbsoluta(null));
+    }
+
+    @Test
+    void mandatoTemOPeriodoDaFonteEAFonteNaoDizQuemETitular() {
+        LocalDate hoje = LocalDate.parse("2026-12-03");
+        // Suplente com dois períodos na 20ª legislatura e um mandato fora da cobertura.
+        List<Registros.Mandato> doisPeriodos = Alesp.mandatos(Json.FONTE.readTree("""
+                {"listaMandatos": [
+                    {"idLegislatura": 20, "dtInicio": "2026-05-07", "dtTermino": "2027-01-31"},
+                    {"idLegislatura": 20, "dtInicio": "2025-07-14", "dtTermino": "2025-09-14"},
+                    {"idLegislatura": 18, "dtInicio": "2015-03-15", "dtTermino": "2019-03-14"}]}"""), true, hoje, PROV);
+        assertEquals(List.of("2025-07-14 a 2025-09-14: Fim de mandato", "2026-05-07 a 2027-01-31: Exercício"), resumo(doisPeriodos));
+        assertEquals(List.of(2022, 2022), doisPeriodos.stream().map(Registros.Mandato::eleicao).toList());
+        assertNull(doisPeriodos.getFirst().condicao());
+
+        // Quem saiu antes do fim da legislatura, e o licenciado, com o mandato aberto.
+        String mandatoAteOFim = "{\"listaMandatos\": [{\"idLegislatura\": 20, \"dtInicio\": \"2023-03-15\", \"dtTermino\": \"2027-01-31\"}]}";
+        assertEquals(List.of("2023-03-15 a 2024-12-31: Fim de mandato"),
+                resumo(Alesp.mandatos(Json.FONTE.readTree(mandatoAteOFim.replace("2027-01-31", "2024-12-31")), false, hoje, PROV)));
+        assertEquals(List.of("2023-03-15 a 2027-01-31: Fora de exercício"),
+                resumo(Alesp.mandatos(Json.FONTE.readTree(mandatoAteOFim), false, hoje, PROV)));
+
+        // Sem a lista de mandatos, ou sem a data, vale o período da legislatura.
+        assertEquals(List.of("2019-03-15 a 2023-03-14: Fim de mandato", "2023-03-15 a 2027-01-31: Exercício"),
+                resumo(Alesp.mandatos(Json.FONTE.readTree("{\"listaLegislaturas\": [20, 19]}"), true, hoje, PROV)));
+        assertEquals(List.of("2023-03-15 a 2027-01-31: Exercício"),
+                resumo(Alesp.mandatos(Json.FONTE.readTree("{\"listaMandatos\": [{\"idLegislatura\": 20, \"dtInicio\": null, \"dtTermino\": \"\"}]}"), true, hoje, PROV)));
+    }
+
+    private static List<String> resumo(List<Registros.Mandato> mandatos) {
+        return mandatos.stream().map(m -> m.inicio() + " a " + m.fim() + ": " + m.situacao()).toList();
     }
 
     @Test

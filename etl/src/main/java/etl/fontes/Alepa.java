@@ -484,7 +484,7 @@ public final class Alepa implements Fonte {
             pessoas.add(pessoa);
 
             List<Mandato> mandatos = List.of(new Mandato("deputado_estadual", "estadual", UF, UF,
-                    INICIO_LEG_60, FIM_LEG_60, situacao, ent.emExercicio() ? "Titular" : null, LEGISLATURA_60, 2022,
+                    INICIO_LEG_60, FIM_LEG_60, situacao, null, LEGISLATURA_60, 2022,
                     "Deputado Estadual na 60ª Legislatura (2023–2027)", provMandato));
 
             List<OrgaoOuFrente> orgaos = comissoesPorDeputado.getOrDefault(id, List.of());

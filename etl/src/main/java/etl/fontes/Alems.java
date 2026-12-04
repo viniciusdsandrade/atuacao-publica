@@ -183,7 +183,7 @@ public final class Alems implements Fonte {
             pessoas.add(pessoa);
 
             List<Mandato> mandatos = List.of(new Mandato("deputado_estadual", "estadual", UF, UF,
-                    INICIO_LEG_12, FIM_LEG_12, situacao, ent.emExercicio() ? "Titular" : null, LEGISLATURA_12, 2022,
+                    INICIO_LEG_12, FIM_LEG_12, situacao, null, LEGISLATURA_12, 2022,
                     "Deputado Estadual na 12ª Legislatura (2023–2027)", provMandato));
 
             String chaveNome = normalizarChaveNome(nomeParlamentar);

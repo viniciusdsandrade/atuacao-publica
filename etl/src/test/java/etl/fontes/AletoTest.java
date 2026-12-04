@@ -11,7 +11,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -270,6 +274,61 @@ class AletoTest {
         assertEquals(15, prop.get("numero").asInt());
         assertEquals("Aprovado", prop.get("situacao").stringValue());
         assertEquals("aleto-proposicoes", prop.get("fonte_id").stringValue());
+    }
+
+    @Test
+    void nomesDaPaginaDoPortalCasamComOSapl() {
+        String html = """
+                <div class="quadro-deputado-container" data-search="Deputado Gipão">
+                <div class="quadro-deputado-container"
+                     data-search="Dr. Danilo &amp; Filhos">
+                <div class="outro" data-search="Não é deputado">
+                """;
+        assertEquals(List.of("GIPAO", "DR DANILO & FILHOS"), Aleto.nomesDaPagina(html));
+        assertEquals("CLAUDIA LELIS", Aleto.chaveDoNome("DEPUTADA CLÁUDIA LELIS"));
+    }
+
+    @Test
+    void quemOPortalNaoListaFicaForaDeExercicio(@TempDir Path tempDir) throws IOException {
+        // ADR-0118: o SAPL mantém aberto o mandato do suplente que já saiu.
+        Contexto ctx = new Contexto(tempDir, tempDir.resolve("data"), null, null, Instant.parse("2026-12-03T12:00:00Z"), null);
+        Path raw = ctx.raw().resolve("aleto");
+        Files.createDirectories(raw.resolve("parlamentares"));
+        Files.createDirectories(raw.resolve("portal"));
+        Map<Integer, String> nomes = Map.of(3, "AMÉLIO CAYRES", 4, "DEPUTADO GIPÃO", 42, "Suplente Exemplo", 5, "José Lima", 6, "JOSE LIMA");
+        List<String> mandatos = new ArrayList<>();
+        for (var nome : nomes.entrySet()) {
+            mandatos.add("""
+                    {"id": %1$d, "parlamentar": %1$d, "titular": true, "data_inicio_mandato": "2023-02-01", "data_fim_mandato": "%2$s"}
+                    """.formatted(nome.getKey(), nome.getKey() < 5 || nome.getKey() > 6 ? "2027-01-31" : "2024-01-31"));
+            Files.writeString(raw.resolve("parlamentares/" + nome.getKey() + ".json"),
+                    "{\"id\": %d, \"nome_parlamentar\": \"%s\", \"ativo\": true}".formatted(nome.getKey(), nome.getValue()));
+            gravarMetadado(raw, "parlamentares/" + nome.getKey() + ".json", Aleto.API + "/parlamentares/parlamentar/" + nome.getKey() + "/");
+        }
+        String dosMandatos = "{\"results\": [" + String.join(",", mandatos) + "]}";
+        Files.writeString(raw.resolve("mandatos.json"), dosMandatos);
+        gravarMetadado(raw, "mandatos.json", Aleto.API + "/parlamentares/mandato/?legislatura=11");
+
+        assertEquals(Set.of("3", "4", "42"), emExercicio(ctx), "sem a lista do portal, vale o SAPL");
+        Files.writeString(raw.resolve(ListaDoPortal.ARQUIVO), "[\"AMELIO CAYRES\", \"GIPAO\"]");
+        gravarMetadado(raw, ListaDoPortal.ARQUIVO, Aleto.URL_EM_EXERCICIO);
+        assertEquals(Set.of("3", "4"), emExercicio(ctx));
+
+        // Dois com mandato aberto e o mesmo nome: a lista não diz qual deles está no cargo.
+        Files.writeString(raw.resolve("mandatos.json"), dosMandatos.replace("2024-01-31", "2027-01-31"));
+        Files.writeString(raw.resolve(ListaDoPortal.ARQUIVO), "[\"AMELIO CAYRES\", \"GIPAO\", \"JOSE LIMA\"]");
+        assertEquals(Set.of("3", "4", "42", "5", "6"), emExercicio(ctx));
+    }
+
+    private static Set<String> emExercicio(Contexto ctx) {
+        new Aleto().normalize(ctx);
+        Set<String> ids = new HashSet<>();
+        for (JsonNode p : Json.ler(ctx.normalizado().resolve("aleto/pessoas.json"))) {
+            if (p.path("em_exercicio").asBoolean()) {
+                ids.add(Json.texto(p, "id_fonte"));
+            }
+        }
+        return ids;
     }
 
     private static void gravarMetadado(Path dir, String arquivo, String url) throws IOException {
