@@ -571,7 +571,7 @@ public final class Alep implements Fonte {
                         papel = Texto.semEntidades(mBadge.group(1).trim());
                     }
                 }
-                var orgao = new OrgaoOuFrente("comissao", nomeComissao, null, papel, INICIO_LEG_20, null, prov);
+                var orgao = new OrgaoOuFrente("comissao", nomeComissao, null, papel, null, null, prov);
                 mapa.computeIfAbsent(slug, k -> new ArrayList<>()).add(orgao);
             }
         }

@@ -934,7 +934,7 @@ public final class Alba implements Fonte {
                         papel = "Vice-Presidente";
                     }
                     mapa.computeIfAbsent(depId, k -> new ArrayList<>())
-                            .add(new OrgaoOuFrente("comissao", nomeComissao, null, papel, INICIO_LEG_20, null, prov));
+                            .add(new OrgaoOuFrente("comissao", nomeComissao, null, papel, null, null, prov));
                 }
             }
 
@@ -944,7 +944,7 @@ public final class Alba implements Fonte {
                 String depId = idPorNomeNorm.get(norm);
                 if (depId != null) {
                     mapa.computeIfAbsent(depId, k -> new ArrayList<>())
-                            .add(new OrgaoOuFrente("comissao", nomeComissao, null, "Suplente", INICIO_LEG_20, null, prov));
+                            .add(new OrgaoOuFrente("comissao", nomeComissao, null, "Suplente", null, null, prov));
                 }
             }
         }

@@ -57,9 +57,6 @@ public final class Alema implements Fonte {
     public record DeputadoCard(String slug, String nome, String partido, String fotoUrl, String link, boolean licenciado) {
     }
 
-    public record MesaMembro(String cargo, String nome) {
-    }
-
     private static final Pattern PATTERN_CARD = Pattern.compile(
             "<div[^>]*class=[\"']news-card-image[\"']>\\s*" +
                     "<img[^>]+src=[\"']([^\"']+)[\"'][^>]*alt=[\"']([^\"']*)[\"'].*?" +
@@ -68,18 +65,6 @@ public final class Alema implements Fonte {
             Pattern.DOTALL | Pattern.CASE_INSENSITIVE);
     /** Os licenciados ficam no fim da listagem, sob um título próprio. */
     private static final Pattern PATTERN_LICENCIADOS = Pattern.compile("(?iu)<h\\d[^>]*>\\s*Deputados\\s+licenciados");
-
-    private static final List<MesaMembro> MESA_DIRETORA_PADRAO = List.of(
-            new MesaMembro("Presidente", "Iracema Vale"),
-            new MesaMembro("1º Vice-Presidente", "Antônio Pereira"),
-            new MesaMembro("2ª Vice-Presidente", "Fabiana Vilar"),
-            new MesaMembro("3º Vice-Presidente", "Hemetério Weba"),
-            new MesaMembro("4ª Vice-Presidente", "Andreia M. Rezende"),
-            new MesaMembro("1º Secretário", "Davi Brandão"),
-            new MesaMembro("2º Secretário", "Glalbert Cutrim"),
-            new MesaMembro("3º Secretário", "Osmar Filho"),
-            new MesaMembro("4º Secretário", "Guilherme Paz")
-    );
 
     @Override
     public String nome() {
@@ -127,7 +112,8 @@ public final class Alema implements Fonte {
             coleta.obterOuVazio(urlParl, "deputados/" + ent.id() + ".html", HTML,
                     ent.emExercicio() ? Politica.SEMANAL : Politica.SE_AUSENTE);
         }
-        // Proposições pela API pública do sistema legislativo (ADR-0079).
+        // Mesa Diretora e proposições pela API pública do sistema legislativo (ADR-0119 e ADR-0079).
+        AlemaMesa.coletar(ctx, coleta);
         AlemaProposicoes.coletar(ctx, coleta);
     }
 
@@ -149,20 +135,15 @@ public final class Alema implements Fonte {
             throw new RuntimeException("alema: erro ao criar pasta de blocos", e);
         }
 
-        Map<String, String> cargoMesaPorNome = new HashMap<>();
-        for (MesaMembro mm : MESA_DIRETORA_PADRAO) {
-            cargoMesaPorNome.put(Texto.normalizarNome(mm.nome()), mm.cargo());
-        }
-
-        Prov provMesa = arqDeputados != null ? Prov.de(FONTE_MESA_DIRETORA, URL_DEPUTADOS, arqDeputados) : null;
-
         List<Pessoa> pessoas = new ArrayList<>();
         Map<String, String> nomesCivisPorSlug = new HashMap<>();
         Map<String, String> nomePorId = new java.util.LinkedHashMap<>();
         for (HistoricoDeputados.Entrada ent : entradas) {
             nomePorId.putIfAbsent(ent.id(), ent.nome());
         }
-        Map<String, List<Registros.Proposicao>> proposicoes = AlemaProposicoes.porDeputado(ctx, new AutoriaPorNome(nomePorId));
+        AutoriaPorNome nomes = new AutoriaPorNome(nomePorId);
+        Map<String, List<Registros.Proposicao>> proposicoes = AlemaProposicoes.porDeputado(ctx, nomes);
+        Map<String, List<OrgaoOuFrente>> mesa = AlemaMesa.porDeputado(ctx, nomes);
 
         for (HistoricoDeputados.Entrada ent : entradas) {
             String slug = ent.id();
@@ -189,16 +170,9 @@ public final class Alema implements Fonte {
                     INICIO_LEG_20, FIM_LEG_20, situacao, null, NUMERO_LEGISLATURA, 2022,
                     "Deputado Estadual na 20ª Legislatura (2023–2027)", provMandato));
 
-            List<OrgaoOuFrente> orgaos = new ArrayList<>();
-            String papelMesa = cargoMesaPorNome.get(Texto.normalizarNome(ent.nome()));
-            if (papelMesa != null && provMesa != null) {
-                orgaos.add(new OrgaoOuFrente("orgao", "Mesa Diretora", null, papelMesa,
-                        INICIO_LEG_20, FIM_LEG_20, provMesa));
-            }
-
             var blocosNode = Json.SAIDA.createObjectNode();
             blocosNode.set("mandatos", Json.SAIDA.valueToTree(mandatos));
-            blocosNode.set("orgaos_e_frentes", Json.SAIDA.valueToTree(orgaos));
+            blocosNode.set("orgaos_e_frentes", Json.SAIDA.valueToTree(mesa.getOrDefault(slug, List.of())));
             blocosNode.set("despesas", Json.SAIDA.createArrayNode());
             blocosNode.set("proposicoes", Json.SAIDA.valueToTree(proposicoes.getOrDefault(slug, List.of())));
             blocosNode.set("fontes", Json.SAIDA.valueToTree(Registros.fontesDosBlocos(blocosNode)));
@@ -228,10 +202,10 @@ public final class Alema implements Fonte {
         if (html == null || html.isBlank()) {
             return List.of();
         }
-        List<DeputadoCard> lista = new ArrayList<>();
-        Set<String> vistos = new HashSet<>();
         Matcher tituloDosLicenciados = PATTERN_LICENCIADOS.matcher(html);
         int inicioDosLicenciados = tituloDosLicenciados.find() ? tituloDosLicenciados.start() : html.length();
+        List<DeputadoCard> lista = new ArrayList<>();
+        Set<String> vistos = new HashSet<>();
         Matcher m = PATTERN_CARD.matcher(html);
         while (m.find()) {
             String fotoUrl = m.group(1).trim();

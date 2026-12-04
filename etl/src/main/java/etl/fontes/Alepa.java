@@ -615,7 +615,7 @@ public final class Alepa implements Fonte {
                 }
 
                 resultado.computeIfAbsent(id, k -> new ArrayList<>())
-                        .add(new OrgaoOuFrente("comissao", titulo, null, papel, INICIO_LEG_60, null, prov));
+                        .add(new OrgaoOuFrente("comissao", titulo, null, papel, null, null, prov));
             }
 
             // Suplentes
@@ -624,7 +624,7 @@ public final class Alepa implements Fonte {
                 while (mSup.find()) {
                     String id = mSup.group(1);
                     resultado.computeIfAbsent(id, k -> new ArrayList<>())
-                            .add(new OrgaoOuFrente("comissao", titulo, null, "Suplente", INICIO_LEG_60, null, prov));
+                            .add(new OrgaoOuFrente("comissao", titulo, null, "Suplente", null, null, prov));
                 }
             }
         }

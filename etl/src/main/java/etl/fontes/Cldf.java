@@ -348,7 +348,7 @@ public final class Cldf implements Fonte {
                 String chave = normalizarChaveNome(nomeParlamentar);
 
                 mapa.computeIfAbsent(chave, k -> new ArrayList<>())
-                        .add(new OrgaoOuFrente("comissao", nomeComissao, siglaComissao, papel, INICIO_LEG_9, null, prov));
+                        .add(new OrgaoOuFrente("comissao", nomeComissao, siglaComissao, papel, null, null, prov));
             }
 
             Matcher mSup = pSuplente.matcher(trecho);
@@ -357,7 +357,7 @@ public final class Cldf implements Fonte {
                 String chave = normalizarChaveNome(nomeParlamentar);
 
                 mapa.computeIfAbsent(chave, k -> new ArrayList<>())
-                        .add(new OrgaoOuFrente("comissao", nomeComissao, siglaComissao, "Suplente", INICIO_LEG_9, null, prov));
+                        .add(new OrgaoOuFrente("comissao", nomeComissao, siglaComissao, "Suplente", null, null, prov));
             }
         }
 

@@ -879,7 +879,7 @@ public final class Alece implements Fonte {
                         papel = isSuplente ? "Suplente" : "Membro";
                     }
                     resultado.computeIfAbsent(slug, k -> new ArrayList<>())
-                            .add(new OrgaoOuFrente("comissao", nomeComissao, null, papel, INICIO_LEG_31, null, prov));
+                            .add(new OrgaoOuFrente("comissao", nomeComissao, null, papel, null, null, prov));
                 }
             }
         }

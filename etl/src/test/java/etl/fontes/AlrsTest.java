@@ -303,15 +303,16 @@ class AlrsTest {
         assertEquals("comissao", c1.tipo());
         assertEquals("Comissão de Agricultura, Pecuária, Pesca e Cooperativismo", c1.nome());
         assertEquals("Membro", c1.papel());
-        assertEquals(Alrs.INICIO_LEG_56, c1.inicio());
+        assertEquals(null, c1.inicio());
         assertEquals(null, c1.fim());
 
         OrgaoOuFrente c2 = comissoes.get(1);
         assertEquals("comissao", c2.tipo());
         assertEquals("Comissão Especial da Apicultura", c2.nome());
-        assertEquals("Membro", c2.papel());
-        assertEquals(Alrs.INICIO_LEG_56, c2.inicio());
-        assertEquals(Alrs.FIM_LEG_56, c2.fim());
+        // "SIM" é comissão encerrada, que pode ser de outra legislatura. A fonte não dá as datas.
+        assertEquals("Membro (comissão encerrada)", c2.papel());
+        assertEquals(null, c2.inicio());
+        assertEquals(null, c2.fim());
     }
 
     @Test

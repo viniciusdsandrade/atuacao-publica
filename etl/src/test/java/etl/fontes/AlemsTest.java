@@ -159,6 +159,12 @@ class AlemsTest {
         List<OrgaoOuFrente> orgaosRenato = mesa.get("RENATO CAMARA");
         assertNotNull(orgaosRenato);
         assertEquals("1º Vice-Presidente", orgaosRenato.get(0).papel());
+
+        OrgaoOuFrente outroBienio = Alems.parseMesaDiretora(html.replace("Fevereiro de 2023 a Janeiro de 2025", "Março de 2025 a fevereiro de 2028"), prov)
+                .get("GERSON CLARO").getFirst();
+        assertEquals(LocalDate.of(2025, 3, 1), outroBienio.inicio());
+        assertEquals(LocalDate.of(2028, 2, 29), outroBienio.fim());
+        assertNull(Alems.parseMesaDiretora(html.replace("Fevereiro de 2023 a Janeiro de 2025", ""), prov).get("GERSON CLARO").getFirst().inicio());
     }
 
     @Test

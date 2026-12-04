@@ -537,7 +537,7 @@ public final class Alepe implements Fonte {
             }
 
             resultado.computeIfAbsent(slugDeputado, k -> new ArrayList<>())
-                    .add(new OrgaoOuFrente("comissao", titulo, null, papel, INICIO_LEG_20, null, prov));
+                    .add(new OrgaoOuFrente("comissao", titulo, null, papel, null, null, prov));
         }
     }
 

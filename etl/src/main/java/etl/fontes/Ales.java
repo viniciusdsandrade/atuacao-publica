@@ -822,7 +822,7 @@ public final class Ales implements Fonte {
             String idPres = idPorNomeNorm.get(Texto.normalizarNome(nomePres));
             if (idPres != null) {
                 resultado.computeIfAbsent(idPres, k -> new ArrayList<>())
-                        .add(new OrgaoOuFrente("comissao", titulo, null, "Presidente", INICIO_LEG_20, null, prov));
+                        .add(new OrgaoOuFrente("comissao", titulo, null, "Presidente", null, null, prov));
             }
         }
 
@@ -833,7 +833,7 @@ public final class Ales implements Fonte {
             String idVice = idPorNomeNorm.get(Texto.normalizarNome(nomeVice));
             if (idVice != null) {
                 resultado.computeIfAbsent(idVice, k -> new ArrayList<>())
-                        .add(new OrgaoOuFrente("comissao", titulo, null, "Vice-Presidente", INICIO_LEG_20, null, prov));
+                        .add(new OrgaoOuFrente("comissao", titulo, null, "Vice-Presidente", null, null, prov));
             }
         }
 
@@ -848,7 +848,7 @@ public final class Ales implements Fonte {
                     String id = idPorNomeNorm.get(Texto.normalizarNome(nome));
                     if (id != null) {
                         resultado.computeIfAbsent(id, k -> new ArrayList<>())
-                                .add(new OrgaoOuFrente("comissao", titulo, null, "Membro Efetivo", INICIO_LEG_20, null, prov));
+                                .add(new OrgaoOuFrente("comissao", titulo, null, "Membro Efetivo", null, null, prov));
                     }
                 }
             }
@@ -865,7 +865,7 @@ public final class Ales implements Fonte {
                     String id = idPorNomeNorm.get(Texto.normalizarNome(nome));
                     if (id != null) {
                         resultado.computeIfAbsent(id, k -> new ArrayList<>())
-                                .add(new OrgaoOuFrente("comissao", titulo, null, "Membro Suplente", INICIO_LEG_20, null, prov));
+                                .add(new OrgaoOuFrente("comissao", titulo, null, "Membro Suplente", null, null, prov));
                     }
                 }
             }

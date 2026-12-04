@@ -320,8 +320,7 @@ public final class Alap implements Fonte {
             List<OrgaoOuFrente> orgaos = new ArrayList<>();
             String papelMesa = cargoMesaPorId.get(idStr);
             if (papelMesa != null && provMesa != null) {
-                orgaos.add(new OrgaoOuFrente("orgao", "Mesa Diretora", null, papelMesa,
-                        INICIO_LEG_9, FIM_LEG_9, provMesa));
+                orgaos.add(new OrgaoOuFrente("orgao", "Mesa Diretora", null, papelMesa, null, null, provMesa));
             }
 
             List<Despesa> despesas = ceap.porDeputado().getOrDefault(idStr, List.of());

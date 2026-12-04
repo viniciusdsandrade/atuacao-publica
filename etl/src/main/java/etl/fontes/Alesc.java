@@ -771,7 +771,7 @@ public final class Alesc implements Fonte {
             String slug = slugPorNomeNorm.get(Texto.normalizarNome(nome));
             if (slug != null) {
                 resultado.computeIfAbsent(slug, k -> new ArrayList<>())
-                        .add(new OrgaoOuFrente("comissao", nomeComissao, null, "Presidente", INICIO_LEG_20, null, prov));
+                        .add(new OrgaoOuFrente("comissao", nomeComissao, null, "Presidente", null, null, prov));
             }
         }
 
@@ -781,7 +781,7 @@ public final class Alesc implements Fonte {
             String slug = slugPorNomeNorm.get(Texto.normalizarNome(nome));
             if (slug != null) {
                 resultado.computeIfAbsent(slug, k -> new ArrayList<>())
-                        .add(new OrgaoOuFrente("comissao", nomeComissao, null, "Vice-Presidente", INICIO_LEG_20, null, prov));
+                        .add(new OrgaoOuFrente("comissao", nomeComissao, null, "Vice-Presidente", null, null, prov));
             }
         }
 
@@ -794,7 +794,7 @@ public final class Alesc implements Fonte {
                 String slug = slugPorNomeNorm.get(Texto.normalizarNome(nome));
                 if (slug != null) {
                     resultado.computeIfAbsent(slug, k -> new ArrayList<>())
-                            .add(new OrgaoOuFrente("comissao", nomeComissao, null, "Membro", INICIO_LEG_20, null, prov));
+                            .add(new OrgaoOuFrente("comissao", nomeComissao, null, "Membro", null, null, prov));
                 }
             }
         }

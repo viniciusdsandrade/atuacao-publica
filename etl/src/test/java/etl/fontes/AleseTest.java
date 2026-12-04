@@ -113,6 +113,27 @@ class AleseTest {
 
         assertEquals("1º Secretário", membros.get(2).cargo());
         assertEquals("Luciano Bispo", membros.get(2).nome());
+        assertNull(membros.get(2).inicio(), "sem o biênio na página, a Mesa sai sem data");
+    }
+
+    @Test
+    void mesaTemOPeriodoDoBienioDaColuna() {
+        // A página põe os dois biênios lado a lado, e o segundo pode vir sem nomes (ADR-0119).
+        String linha = """
+                <tr><td><div align="right"><div align="left">%1$s:</div></div></td><td><b>%2$s</b></td>
+                <td><div align="right"><div align="right"><div align="left">%1$s:</div></div></div></td><td><b>%3$s</b></td></tr>
+                """;
+        String html = "<table><tr><td><div align=\"left\">Legislatura:</div></td><td><b>20&ordf;</b></td></tr></table><table>"
+                + """
+                <tr><td><div align="left">1&ordm; Bi&ecirc;nio:</div></td><td><b>01/02/2023 à 31/01/2025</b></td>
+                <td><div align="left">2&ordm; Bi&ecirc;nio:</div></td><td><b>01/02/2025 à 31/01/2027</b></td></tr>
+                """
+                + linha.formatted("Presidente", "Ana Lima", "&nbsp;&nbsp;------ ")
+                + linha.formatted("Vice-Presidente", "Bruno Reis", "Ana Lima") + "</table>";
+
+        assertEquals(List.of("Presidente: Ana Lima, 2023-02-01 a 2025-01-31", "Vice-Presidente: Bruno Reis, 2023-02-01 a 2025-01-31",
+                "Vice-Presidente: Ana Lima, 2025-02-01 a 2027-01-31"), Alese.parseMesa(html).stream()
+                .map(m -> m.cargo() + ": " + m.nome() + ", " + m.inicio() + " a " + m.fim()).toList());
     }
 
     @Test

@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -30,6 +31,7 @@ import etl.Fonte;
 import etl.Guarda;
 import etl.Http;
 import etl.Json;
+import etl.Meta;
 import etl.Registros;
 import etl.Registros.LinkOficial;
 import etl.Registros.Mandato;
@@ -76,7 +78,7 @@ public final class Alese implements Fonte {
     public record LinkProducao(int tipoId, int autorId, String tipoNome, int contagem, String url) {
     }
 
-    public record MesaMembro(String cargo, String nome) {
+    public record MesaMembro(String cargo, String nome, LocalDate inicio, LocalDate fim) {
     }
 
     private static final Pattern PATTERN_CARD = Pattern.compile(
@@ -95,6 +97,8 @@ public final class Alese implements Fonte {
     private static final Pattern PATTERN_MESA = Pattern.compile(
             "<div[^>]*align=[\"']left[\"']>\\s*([^<:]+):\\s*</div>.*?</td>\\s*<td><b>([^<]+)</b>",
             Pattern.DOTALL | Pattern.CASE_INSENSITIVE);
+    private static final Pattern DATAS_DO_BIENIO = Pattern.compile("(\\d{2}/\\d{2}/\\d{4})\\D+(\\d{2}/\\d{2}/\\d{4})");
+    private static final Meta.Periodo SEM_DATA = new Meta.Periodo(null, null);
 
     @Override
     public String nome() {
@@ -547,9 +551,9 @@ public final class Alese implements Fonte {
         }
 
         List<MesaMembro> mesaMembros = carregarMesa(ctx);
-        Map<String, String> cargoMesaPorNome = new HashMap<>();
+        Map<String, List<MesaMembro>> mesaPorNome = new HashMap<>();
         for (MesaMembro mm : mesaMembros) {
-            cargoMesaPorNome.put(Texto.normalizarNome(mm.nome()), mm.cargo());
+            mesaPorNome.computeIfAbsent(Texto.normalizarNome(mm.nome()), k -> new ArrayList<>()).add(mm);
         }
 
         Coleta.Arquivo arqMesa = Coleta.metadados(ctx, nome(), "mesa_diretora.html");
@@ -602,10 +606,8 @@ public final class Alese implements Fonte {
                     "Deputado Estadual na 20ª Legislatura (2023–2027)", provMandato));
 
             List<OrgaoOuFrente> orgaos = new ArrayList<>();
-            String papelMesa = cargoMesaPorNome.get(Texto.normalizarNome(d.nome()));
-            if (papelMesa != null && provMesa != null) {
-                orgaos.add(new OrgaoOuFrente("orgao", "Mesa Diretora", null, papelMesa,
-                        INICIO_LEG_20, FIM_LEG_20, provMesa));
+            for (MesaMembro mm : mesaPorNome.getOrDefault(Texto.normalizarNome(d.nome()), List.of())) {
+                orgaos.add(new OrgaoOuFrente("orgao", "Mesa Diretora", null, mm.cargo(), mm.inicio(), mm.fim(), provMesa));
             }
             List<Proposicao> proposicoes = coletarDadosDaFicha(ctx, d, orgaos);
 
@@ -690,18 +692,32 @@ public final class Alese implements Fonte {
             return List.of();
         }
         List<MesaMembro> membros = new ArrayList<>();
+        List<Meta.Periodo> bienios = new ArrayList<>();
+        int coluna = 0;
         Matcher m = PATTERN_MESA.matcher(html);
         while (m.find()) {
             String cargoBruto = decodificarHtml(m.group(1).trim());
-            String nomeBruto = decodificarHtml(m.group(2).trim());
-            if (nomeBruto.isBlank() || nomeBruto.startsWith("---") ||
-                    cargoBruto.toLowerCase(Locale.ROOT).contains("biênio") ||
-                    cargoBruto.toLowerCase(Locale.ROOT).contains("legislatura")) {
+            String nomeBruto = Texto.semEntidades(m.group(2)).replace('\u00a0', ' ').strip();
+            if (cargoBruto.toLowerCase(Locale.ROOT).contains("legislatura")) {
                 continue;
             }
-            membros.add(new MesaMembro(cargoBruto, nomeBruto));
+            if (cargoBruto.toLowerCase(Locale.ROOT).contains("biênio")) {
+                Matcher datas = DATAS_DO_BIENIO.matcher(nomeBruto);
+                bienios.add(datas.find() ? new Meta.Periodo(diaBr(datas.group(1)), diaBr(datas.group(2))) : SEM_DATA);
+                continue;
+            }
+            // Cada linha traz o cargo no primeiro biênio e, ao lado, no segundo, que pode vir sem nome.
+            Meta.Periodo bienio = bienios.isEmpty() ? SEM_DATA : bienios.get(coluna++ % bienios.size());
+            if (nomeBruto.isBlank() || nomeBruto.startsWith("---")) {
+                continue;
+            }
+            membros.add(new MesaMembro(cargoBruto, nomeBruto, bienio.inicio(), bienio.fim()));
         }
         return membros;
+    }
+
+    private static LocalDate diaBr(String data) {
+        return LocalDate.parse(data, DateTimeFormatter.ofPattern("dd/MM/uuuu"));
     }
 
     public static String decodificarHtml(String s) {

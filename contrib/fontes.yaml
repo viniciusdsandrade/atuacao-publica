@@ -4189,13 +4189,13 @@
   ente: MA
   categoria: dados
   nivel_confianca: T0
-  url_base: https://www.al.ma.leg.br/sitealema/mesa-diretora/
-  formato: HTML
+  url_base: https://alemalegis.al.ma.leg.br/api/v1/public/
+  formato: JSON
   autenticacao: nenhuma
   licenca: null
-  limitacoes: "Composição oficial da Mesa Diretora da 20ª Legislatura (biênio 2025–2027)."
+  limitacoes: "Mesa Diretora de cada sessão legislativa da 20ª Legislatura, pela API pública do sistema legislativo (ADR-0119). A composição traz o nome parlamentar e o cargo. Recusa conexão de fora do Brasil (ADR-0034)."
   status: validado
-  validado_em: 2026-11-11
+  validado_em: 2026-12-03
 
 - id: alema-portal
   nome: Assembleia Legislativa do Estado do Maranhão, portal institucional e imagens

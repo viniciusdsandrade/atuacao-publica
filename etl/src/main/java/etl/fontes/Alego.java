@@ -588,7 +588,7 @@ public final class Alego implements Fonte {
         if (mPres.find()) {
             String idPres = mPres.group(1).trim();
             resultado.computeIfAbsent(idPres, k -> new ArrayList<>())
-                    .add(new OrgaoOuFrente(tipo, titulo, null, "Presidente", INICIO_LEG_20, null, prov));
+                    .add(new OrgaoOuFrente(tipo, titulo, null, "Presidente", null, null, prov));
             idsTitularesProcessados.add(idPres);
         }
 
@@ -597,7 +597,7 @@ public final class Alego implements Fonte {
         if (mVice.find()) {
             String idVice = mVice.group(1).trim();
             resultado.computeIfAbsent(idVice, k -> new ArrayList<>())
-                    .add(new OrgaoOuFrente(tipo, titulo, null, "Vice-Presidente", INICIO_LEG_20, null, prov));
+                    .add(new OrgaoOuFrente(tipo, titulo, null, "Vice-Presidente", null, null, prov));
             idsTitularesProcessados.add(idVice);
         }
 
@@ -607,7 +607,7 @@ public final class Alego implements Fonte {
             String idMembro = mMembroTit.group(1).trim();
             if (idsTitularesProcessados.add(idMembro)) {
                 resultado.computeIfAbsent(idMembro, k -> new ArrayList<>())
-                        .add(new OrgaoOuFrente(tipo, titulo, null, "Titular", INICIO_LEG_20, null, prov));
+                        .add(new OrgaoOuFrente(tipo, titulo, null, "Titular", null, null, prov));
             }
         }
 
@@ -618,7 +618,7 @@ public final class Alego implements Fonte {
             String idSupl = mMembroSupl.group(1).trim();
             if (idsSuplentesProcessados.add(idSupl)) {
                 resultado.computeIfAbsent(idSupl, k -> new ArrayList<>())
-                        .add(new OrgaoOuFrente(tipo, titulo, null, "Suplente", INICIO_LEG_20, null, prov));
+                        .add(new OrgaoOuFrente(tipo, titulo, null, "Suplente", null, null, prov));
             }
         }
 

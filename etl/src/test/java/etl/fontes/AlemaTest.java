@@ -114,6 +114,16 @@ class AlemaTest {
                 """;
         gravarCompactado(rawAlema, "deputados/iracema-vale.html", Alema.URL_PARLAMENTAR + "iracema-vale/", htmlDetalhe);
 
+        Files.createDirectories(rawAlema.resolve("mesa"));
+        gravarCompactado(rawAlema, "mesa/sessoes.json", AlemaProposicoes.API + "legislative-session/filter/legislature/20", """
+                [{"id": 18, "startDate": "2025-02-02", "endDate": "2025-12-22"}, {"id": 19, "startDate": "2026-02-02", "endDate": "2026-12-22"}]
+                """);
+        gravarCompactado(rawAlema, "mesa/sessao-19.json", AlemaProposicoes.API + "board-directors/filter/legislative-session/19", "[{\"id\": 7}]");
+        gravarCompactado(rawAlema, "mesa/composicao-7.json", AlemaProposicoes.API + "composition-board-directors/filter/board-directors/7", """
+                [{"parliamentaryName": "Iracema Vale", "positionBoardDescription": "Presidente"},
+                 {"parliamentaryName": "Nome Sem Perfil", "positionBoardDescription": "1º Secretário"}]
+                """);
+
         Alema alema = new Alema();
         alema.normalize(ctx);
 
@@ -148,6 +158,10 @@ class AlemaTest {
         assertEquals(1, orgaos.size());
         assertEquals("Mesa Diretora", orgaos.get(0).get("nome").stringValue());
         assertEquals("Presidente", orgaos.get(0).get("papel").stringValue());
+        assertEquals("2026-02-02", orgaos.get(0).get("inicio").stringValue());
+        assertEquals("2026-12-22", orgaos.get(0).get("fim").stringValue());
+        assertEquals(AlemaProposicoes.API + "composition-board-directors/filter/board-directors/7",
+                orgaos.get(0).get("url_origem").stringValue());
     }
 
     private static void gravarCompactado(Path dir, String arquivo, String url, String conteudo) throws IOException {

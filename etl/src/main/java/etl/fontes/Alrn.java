@@ -210,8 +210,7 @@ public final class Alrn implements Fonte {
             if (mm != null) {
                 Coleta.Arquivo arqMesa = Coleta.metadados(ctx, nome(), "mesa_diretora.html");
                 Prov provMesa = Prov.de(FONTE_MESA_DIRETORA, URL_MESA, arqMesa);
-                orgaos.add(new OrgaoOuFrente("orgao", "Mesa Diretora", null, formatarPapelMesa(mm.papel()),
-                        INICIO_LEG_63, FIM_LEG_63, provMesa));
+                orgaos.add(new OrgaoOuFrente("orgao", "Mesa Diretora", null, formatarPapelMesa(mm.papel()), null, null, provMesa));
             }
 
             var blocosNode = Json.SAIDA.createObjectNode();

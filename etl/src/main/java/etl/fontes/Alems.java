@@ -3,6 +3,9 @@ package etl.fontes;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -22,6 +25,7 @@ import etl.Contexto;
 import etl.Fonte;
 import etl.Guarda;
 import etl.Json;
+import etl.Meta;
 import etl.Registros;
 import etl.Registros.LinkOficial;
 import etl.Registros.Mandato;
@@ -79,6 +83,11 @@ public final class Alems implements Fonte {
             Pattern.CASE_INSENSITIVE);
 
 
+    private static final String MESES = "janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro";
+    /** "Fevereiro de 2023 a Janeiro de 2025", entre o título da Mesa e a tabela dela. */
+    private static final Pattern MESES_DA_MESA = Pattern.compile("(?iu)((?:" + MESES + ") de \\d{4}) a ((?:" + MESES + ") de \\d{4})");
+    private static final DateTimeFormatter MES_E_ANO = new DateTimeFormatterBuilder().parseCaseInsensitive()
+            .appendPattern("MMMM 'de' uuuu").toFormatter(Locale.of("pt", "BR"));
     public static final Pattern MESA_ROW_PATTERN = Pattern.compile(
             "<tr>\\s*<td>\\s*([^<]+?)\\s*</td>\\s*<td>\\s*([^<]+?)\\s*</td>\\s*</tr>",
             Pattern.CASE_INSENSITIVE);
@@ -328,6 +337,10 @@ public final class Alems implements Fonte {
             trechoMesa = trechoMesa.substring(0, idxTabelaFim);
         }
 
+        Matcher meses = MESES_DA_MESA.matcher(Texto.semEntidades(trechoMesa));
+        Meta.Periodo periodo = meses.find()
+                ? new Meta.Periodo(YearMonth.parse(meses.group(1), MES_E_ANO).atDay(1), YearMonth.parse(meses.group(2), MES_E_ANO).atEndOfMonth())
+                : new Meta.Periodo(null, null);
         Matcher mRow = MESA_ROW_PATTERN.matcher(trechoMesa);
         while (mRow.find()) {
             String celulaNome = limparTexto(Texto.semEntidades(mRow.group(1)));
@@ -346,8 +359,8 @@ public final class Alems implements Fonte {
                     "Mesa Diretora",
                     null,
                     cargoFormatado,
-                    LocalDate.of(2023, 2, 1),
-                    LocalDate.of(2025, 1, 31),
+                    periodo.inicio(),
+                    periodo.fim(),
                     provMesa);
 
             String chave = normalizarChaveNome(nomeParlamentar);

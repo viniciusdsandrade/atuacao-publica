@@ -459,10 +459,9 @@ public final class Alrs implements Fonte {
                 if (nome.isEmpty()) continue;
                 String tipoStr = c.path("tipoComissao").asText("").toLowerCase(Locale.ROOT);
                 String tipo = tipoStr.contains("frente") ? "frente" : (tipoStr.contains("orgao") ? "orgao" : "comissao");
-                String papel = "Membro";
-                LocalDate inicio = INICIO_LEG_56;
-                LocalDate fim = "SIM".equalsIgnoreCase(c.path("situacaoComissao").asText()) ? FIM_LEG_56 : null;
-                lista.add(new OrgaoOuFrente(tipo, nome, null, papel, inicio, fim, prov));
+                // A fonte diz se a comissão acabou, e não quando (ADR-0119).
+                String papel = "SIM".equalsIgnoreCase(c.path("situacaoComissao").asText()) ? "Membro (comissão encerrada)" : "Membro";
+                lista.add(new OrgaoOuFrente(tipo, nome, null, papel, null, null, prov));
             }
             return lista;
         } catch (Exception e) {
