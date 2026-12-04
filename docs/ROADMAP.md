@@ -962,7 +962,7 @@ Limitações:
 - `ETL_AGORA` não vale para o `fetch`. A resposta das fontes para 2027 foi conferida uma a uma (ADR-0105).
 - Em fevereiro, o ensaio supõe janeiro sem votação no Senado, como em janeiro de 2026.
 - As sete datas usam os dados de dezembro. O que as casas publicarem em janeiro não foi ensaiado.
-- Não investigado: as listagens de AL (33), CE (53), MA (43) e TO (25) têm mais deputados em exercício que as cadeiras (27, 46, 42 e 24).
+- As listagens de AL (33), CE (53), MA (43) e TO (25) tinham mais deputados em exercício que as cadeiras (27, 46, 42 e 24). A causa e a correção estão no ADR-0118.
 - A fonte não tem a Mesa de 2026 da ALPB, nem as da ALEAL depois de 2024.
 
 ## Dado de quem sai do cargo (ADR-0114)
@@ -1016,6 +1016,37 @@ No site, em 2026-12-03 (execução 47188634649, com a coleta da ALECE):
 
 Limitação: os nomes com erro de digitação na lista da ALECE seguem sem deputado (ADR-0116).
 
+## Exercício, condição e datas de órgão nas assembleias (ADR-0118 e ADR-0119)
+
+Investigação das quatro casas com mais deputados em exercício que cadeiras, deixadas em aberto pelo ensaio da virada, e dos defeitos vizinhos no mesmo bloco.
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| ALECE e ALEMA | O licenciado sai como "Fora de exercício (licença)" (ADR-0118) | concluída no código |
+| ALEAL e ALETO | Em exercício é quem também está na lista do portal. A lista só vale inteira, e o cache guarda só o id ou o nome (ADR-0118) | concluída no código |
+| ALESP | Cada mandato com o período da fonte. O encerrado sai como "Fim de mandato" (ADR-0118) | concluída no código |
+| Condição do mandato | Vazia quando a fonte não a diz. A ALECE lê a seção dos suplentes (ADR-0118) | concluída no código |
+| Mesa e comissões | Data só da fonte em todas as casas. Mesa da ALEMA pela API, da ALESE pelo biênio da coluna e da ALEMS pelo período da página. Comissão encerrada da ALRS com papel próprio (ADR-0119) | concluída no código |
+
+Verificação em 2026-12-04:
+
+- ETL com 591 testes verdes.
+- Ensaio de publicação com o código anterior e com o novo, sobre a mesma cópia de dados: 3.020 perfis antes e depois, sem nenhum a menos.
+- Em exercício: AL de 33 para 27, CE de 53 para 46, MA de 43 para 41 e TO de 25 para 24. O site do mesmo dia, com o código anterior, tinha os números de antes.
+- Quatro licenciados da ALECE e uma pessoa da ALEAL que deixou o exercício aparecem como eleitos em 2026. A licença ou a saída fica no mandato atual.
+- A condição "Titular" sem dado na fonte sai dos mandatos de 14 casas. A ALECE fica com 45 titulares e 8 suplentes.
+- Na ALESP, 116 mandatos passam a "Fim de mandato": 104 da legislatura anterior e 12 da atual.
+- Comissões sem data: 2.286 registros publicados nas nove casas do ADR-0119, e 833 na ALRS, 602 deles como "Membro (comissão encerrada)".
+- Mesa: 33 cargos da ALEMA, em quatro sessões, no lugar de 8 de uma lista fixa. A ALESE vai de 2023-02-01 a 2025-01-31, e não mais até 2027-01-31. ALAP e ALRN ficam sem data. A ALEMS e a ALMT não mudam: as páginas trazem o período.
+- As páginas dos portais de AL e TO responderam de fora do Brasil em 2026-12-04, com 27 e 24 deputados.
+
+Não validado:
+
+- A primeira coleta das listas dos portais no CI.
+- A Mesa e os licenciados da ALEMA no site: a ALEMA é coletada na semente local (ADR-0034).
+
+Limitações: as dos ADR-0118 e ADR-0119.
+
 ## Checklist da virada de legislatura de 2027
 
 Preparado em 2026-11-21 e ensaiado em 2026-12-03 (seção anterior). O código de transição já está pronto: o mandato da casa sai de exercício quando acaba ou quando os sucessores tomam posse (ADR-0071 e ADR-0073), e os eleitos em 2026 aparecem com posse prevista (ADR-0070 e ADR-0072).
@@ -1030,6 +1061,10 @@ Datas de posse: Presidente e vice em 2027-01-05; governadores e vices em 2027-01
 | ALERJ, proposições | Base `scpro2327.nsf` é da legislatura 2023-2027: a nova terá outro nome e outras visões | índice do processo legislativo em `alerjln1.alerj.rj.gov.br` |
 | ALERJ, verba de gabinete | `AlerjDespesas.LEGISLATURA = 2`. Quem sai segue acompanhado por um ano (ADR-0114) | `legislature_id` de cada mês, na lista do DOCIGP. `/legislatures` responde 404 (2026-12-03) |
 | ALMT | `legislatura/21` na URL da Mesa Diretora | página da Mesa Diretora |
+| ALEAL, lista do portal (ADR-0118) | A URL traz a legislatura: `processo-legislativo/20-a-legislatura` | página da legislatura nova no portal da ALEAL |
+| ALETO, lista do portal (ADR-0118) | A página não traz a legislatura. Depois de `FIM_LEG_10`, a coleta não confere a lista. Ao apontar a legislatura nova, conferir se a página já é a dela | `https://www.al.to.leg.br/perfil` |
+| ALEMA, Mesa Diretora (ADR-0119) | `Alema.NUMERO_LEGISLATURA` entra no endereço das sessões legislativas | `legislative-session/filter/legislature/21` na API pública |
+| ALESE, Mesa Diretora (ADR-0119) | Nenhuma no código: o período vem do título de cada coluna | página da Mesa Diretora |
 | ALAP, ALECE, ALEGO, ALEMA, ALEMS, ALEPA, ALEPE, ALES, ALESC, ALESE, ALRN, ALRS, CLDF | Constantes da legislatura | listagem de deputados de cada portal |
 | ALEMA, ALRN, ALMT (proposições) | Nenhuma: a pesquisa é por data ou ano; o autor se liga pelo nome do perfil | as mesmas APIs |
 | CLDF | O adaptador só aceita a lista da 9ª legislatura. A de outra conta como vazia, e a fonte fica parcial (ADR-0104) | `https://www.cl.df.gov.br/deputados` |
