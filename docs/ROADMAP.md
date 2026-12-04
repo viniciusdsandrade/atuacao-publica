@@ -1050,6 +1050,44 @@ No site, em 2026-12-04 (execução 47338242914, que coletou a ALEAL, com a semen
 
 Limitações: as dos ADR-0118 e ADR-0119.
 
+## Autor e páginas das matérias no SAPL (ADR-0120)
+
+Conferência das matérias das oito assembleias em SAPL e do piloto municipal, que leem a mesma API.
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Páginas | A coleta das assembleias segue `pagination.links.next` até a última página. Antes, parava na primeira | concluída no código |
+| Autor | O autor é o do tipo "Parlamentar" em `base/tipoautor/`, nas assembleias e no piloto municipal. Antes, era o primeiro do `object_id`, às vezes uma comissão | concluída no código |
+| Renovação | As páginas de cada ano renovam juntas. A lista com páginas de coletas diferentes renova inteira, como no piloto municipal | concluída no código |
+| 404 do SAPL | O 404 conta como falha, sem página vazia no cache. A página que ficou vazia é refeita | concluída no código |
+| Fontes do bloco | As proposições das assembleias citam as páginas da API, e não uma fonte por matéria | concluída no código |
+
+Verificação em 2026-12-04:
+
+- ETL com 596 testes verdes. Cada regra nova derruba algum teste quando é quebrada de propósito.
+- Ensaio sobre uma cópia local dos dados: publicação com o código anterior, e coleta das nove casas e publicação com o código novo.
+- Proposições nas oito assembleias: de 45.444 para 126.715. ALEAC de 2.817 para 5.614, ALEAL de 3.889 para 6.134, ALEAM de 7.762 para 25.533, ALEPI de 3.472 para 3.722, ALERO de 7.394 para 25.397, ALERR de 1.134 para 4.258, ALETO de 4.965 para 7.451 e ALPB de 14.011 para 48.606. No piloto municipal, de 86.671 para 90.343.
+- Deputados sem proposição: de 29 para 1. A ALERR tinha 14.
+- Em 308 dos 310 perfis, o total publicado é igual ao que a API informa na primeira página, menos as matérias que saem por dado pessoal na ementa. As duas exceções eram listas que mudaram na fonte entre a primeira página, de antes, e as novas. Com a regra da lista inteira, a coleta seguinte da ALEAL e da ALERR refez as 16 listas de várias páginas dessas casas, e os 310 perfis passaram a bater.
+- Nenhuma matéria repetida. O total do bloco é igual ao número de registros em todos os perfis.
+- A publicação tira 113 matérias com e-mail, telefone ou CPF na ementa nas nove casas. Antes, eram 81.
+- O maior perfil das assembleias vai de 88.811 para 70.169 bytes: o bloco cita até 98 páginas da API, e não até 400 matérias. Os arquivos de proposições das assembleias vão de 4,9 MB para 11,3 MB, compactados.
+- A coleta das assembleias levou de 32 s (ALEAL) a 13 min (ALPB). Na ALEAM, a API respondeu 503 a 14 pedidos e 404 a uma página que existe. Com a primeira versão do código, a página ficou vazia no cache. A coleta seguinte, com o código final, refez a página e trouxe a seguinte.
+
+No site, em 2026-12-04 (execução 47345340062, que coletou todas as fontes, com a semente local do mesmo dia):
+
+- A coleta das assembleias no CI levou de 40 s (ALEPI) a 9 min 46 s (ALPB), dentro do orçamento. A execução inteira levou 72 min, do disparo ao deploy.
+- Proposições nas oito assembleias: 126.602, a 0,1% do ensaio. A ALERR, da coleta local, é igual ao ensaio. Um só deputado segue sem proposição, na ALEAL, como no ensaio.
+- O bloco cita as páginas da API que a normalização leu, até 98 por perfil, cada uma com a data de captura.
+- No cache do CI, 246 listas das sete casas juntam a primeira página, de coletas antigas, às páginas de hoje. Os 41 perfis que diferem do ensaio, por até 22 matérias, têm lista assim ou a lista de 2026 coletada antes do dia, que espera o rodízio semanal. A ALERR tem 5 listas assim, que a próxima semente local renova.
+- No piloto municipal, os dois vereadores com autor trocado passam de 1 e 0 matérias para 844 e 1.172, como no ensaio.
+
+Não validado:
+
+- A renovação inteira, no CI, das 246 listas com páginas de coletas diferentes. Ela roda na execução de 2026-12-05, com 1.092 páginas. São 487 na ALPB, cujo orçamento é de 15 min.
+
+Limitações: as do ADR-0120.
+
 ## Checklist da virada de legislatura de 2027
 
 Preparado em 2026-11-21 e ensaiado em 2026-12-03 (seção anterior). O código de transição já está pronto: o mandato da casa sai de exercício quando acaba ou quando os sucessores tomam posse (ADR-0071 e ADR-0073), e os eleitos em 2026 aparecem com posse prevista (ADR-0070 e ADR-0072).
