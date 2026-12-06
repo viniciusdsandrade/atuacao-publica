@@ -583,7 +583,7 @@ Em 2026-11-28, os arquivos de dados abertos passaram ao portal novo da ALESP, co
 ### `alesp-plenario-votacoes`: votações nominais do plenário
 
 - URLs base:
-  - `https://legis-api-portal-prd.al.sp.gov.br/votacao/{ano}`: lista das votações nominais do ano, em JSON.
+  - `https://legis-api-portal-prd.al.sp.gov.br/votacao/{ano}`: lista das votações nominais do ano, em JSON. A fonte inclui votação em ano fechado: a de 2024-04-16 entrou na lista de 2024 depois de 2026-11-30. A lista de ano fechado renova uma vez por semana (ADR-0123).
   - `https://www.al.sp.gov.br/repositorio/ementario/votacoes/{arquivo}.pdf`: relatório do painel de cada votação, pelo campo `urlArquivoPrincipal` da lista.
   - `https://www.al.sp.gov.br/legis/docs/{ano}/{mês}/{dia}/{número}.pdf`: pasta do relatório da votação de 2026-12-01, do mesmo gerador. A coleta aceita o relatório de qualquer pasta do host (ADR-0122).
 - Campos da lista: `idSessao`, `tipoSessao`, `dataSessao`, `tituloSessao`, `descricao`, `idTipoProposicao` (a mesma tabela de `idNatureza`), `numeroProposicao`, `anoProposicao`, `ementaProposicao`, `resultadoVotacao` e `urlArquivoPrincipal`.
