@@ -1122,6 +1122,26 @@ Não validado:
 
 Limitações: as do ADR-0121.
 
+## Relatório de votação da ALESP em outra pasta (ADR-0122)
+
+A votação nominal do plenário da ALESP de 2026-12-01 aponta o relatório numa pasta nova, `/legis/docs/`. A coleta só pedia o relatório da pasta antiga e pulou este sem aviso. No site, o voto mais novo seguia de 2026-07-21, e o alerta de dado parado abriria issue em 2026-12-08.
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Pasta | A coleta e a normalização aceitam o relatório de qualquer pasta do host da ALESP | concluída no código |
+
+Verificação em 2026-12-06:
+
+- ETL com 598 testes verdes. O teste novo cobre o host e as duas pastas, e o teste da normalização usa a pasta nova. Cada regra derruba algum teste quando é quebrada de propósito.
+- O leitor lê o relatório real de 2026-12-01: 94 linhas, com a contagem igual aos totais impressos. O pé do relatório não traz resultado.
+- Nas listas de 2022 a 2026, só a votação de 2026-12-01 está fora da pasta antiga.
+
+Não validado:
+
+- A publicação da votação de 2026-12-01, na primeira execução depois do push.
+
+Limitações: as do ADR-0122.
+
 ## Checklist da virada de legislatura de 2027
 
 Preparado em 2026-11-21 e ensaiado em 2026-12-03 (seção anterior). O código de transição já está pronto: o mandato da casa sai de exercício quando acaba ou quando os sucessores tomam posse (ADR-0071 e ADR-0073), e os eleitos em 2026 aparecem com posse prevista (ADR-0070 e ADR-0072).
