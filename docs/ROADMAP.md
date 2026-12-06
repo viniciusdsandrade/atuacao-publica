@@ -1346,6 +1346,7 @@ Depois do alerta de coleta parcial (ADR-0107), três fontes seguiam parciais. Di
 - Caraguatatuba: `sistema.camaracaragua.sp.gov.br` não aceitou conexão de oito sondas do Globalping (seis no Brasil e duas nos EUA) nem da rede do mantenedor. O portal da Câmara embute o sistema por um proxy, que recebe HTTP 500 depois de 30 s. A última resposta foi em 2026-11-14, às 00:32 UTC.
 - Caraguatatuba: não foi achado aviso oficial sobre a queda nem outra fonte com as matérias. A fonte não entra na lista de conhecidas: ela pode voltar, e a issue fecha sozinha.
 - Caraguatatuba: o portal anuncia para 2026-12-03 a eleição da Mesa de 2027 e 2028. Ela viria pelo sistema parado. O portal tem a página `/vereadores/mesa-diretora`, não avaliada como fonte.
+- Caraguatatuba: reconferido em 2026-12-06. O sistema segue sem aceitar conexão da rede do mantenedor, em HTTPS e em HTTP. No site, o grupo `sagl` segue com 44 arquivos sem atualização desde 2026-11-13, e a issue #31 segue aberta.
 
 ### Formato novo do DOCIGP (ADR-0112)
 
