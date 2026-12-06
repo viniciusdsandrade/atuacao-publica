@@ -1142,6 +1142,25 @@ Não validado:
 
 Limitações: as do ADR-0122.
 
+## Lista de votações da ALESP de ano fechado (ADR-0123)
+
+As listas de votações de 2022 a 2025 estão no cache desde 2026-11-30 e não renovavam mais. Depois disso, a fonte incluiu na lista de 2024 a votação de 2024-04-16. Ela ficaria fora do site para sempre.
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Ano fechado | A lista de ano fechado renova uma vez por semana. A do ano corrente segue renovando todo dia | concluída no código |
+
+Verificação em 2026-12-06:
+
+- ETL com 599 testes verdes. O teste novo cobre o ano corrente, o ano fechado e o ano anterior até março. Ele cai quando a regra volta à de antes.
+- Contra a API, ano a ano, os votos publicados citam todos os relatórios de 2022. Em 2023 e 2025, falta só o da eleição da Mesa, de outro gerador (ADR-0102). Em 2024, citam 41 dos 42, e falta o de 2024-04-16. Em 2026, citam 12 dos 13, e falta o de 2026-12-01 (ADR-0122).
+
+Não validado:
+
+- A publicação da votação de 2024-04-16 na execução de 2026-12-08, quando as listas passam de uma semana no cache.
+
+Limitações: as do ADR-0123.
+
 ## Checklist da virada de legislatura de 2027
 
 Preparado em 2026-11-21 e ensaiado em 2026-12-03 (seção anterior). O código de transição já está pronto: o mandato da casa sai de exercício quando acaba ou quando os sucessores tomam posse (ADR-0071 e ADR-0073), e os eleitos em 2026 aparecem com posse prevista (ADR-0070 e ADR-0072).
