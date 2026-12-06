@@ -585,6 +585,7 @@ Em 2026-11-28, os arquivos de dados abertos passaram ao portal novo da ALESP, co
 - URLs base:
   - `https://legis-api-portal-prd.al.sp.gov.br/votacao/{ano}`: lista das votações nominais do ano, em JSON.
   - `https://www.al.sp.gov.br/repositorio/ementario/votacoes/{arquivo}.pdf`: relatório do painel de cada votação, pelo campo `urlArquivoPrincipal` da lista.
+  - `https://www.al.sp.gov.br/legis/docs/{ano}/{mês}/{dia}/{número}.pdf`: pasta do relatório da votação de 2026-12-01, do mesmo gerador. A coleta aceita o relatório de qualquer pasta do host (ADR-0122).
 - Campos da lista: `idSessao`, `tipoSessao`, `dataSessao`, `tituloSessao`, `descricao`, `idTipoProposicao` (a mesma tabela de `idNatureza`), `numeroProposicao`, `anoProposicao`, `ementaProposicao`, `resultadoVotacao` e `urlArquivoPrincipal`.
 - O relatório: 161 dos 163 desde 2022 saem do FortesReport (PDF 1.2), numa página, com o conteúdo sem compressão e em WinAnsi. A tabela tem duas colunas de deputados, com marca (L, G ou P), nome, partido e voto. O pé traz os totais e o resultado (ADR-0102).
 - Valores do voto: Sim, Não, Abstenção, Obstrução, Licenciado e "---" (sem voto registrado). A marca P é a do presidente da sessão.
