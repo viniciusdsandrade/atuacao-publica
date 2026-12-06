@@ -25,7 +25,18 @@ import etl.Registros.Voto;
 
 class AlespPlenarioTest {
 
-    private static final String URL = AlespPlenario.PASTA_PDF + "65ba6948.pdf";
+    /** Relatório na pasta nova, como o da votação de 2026-12-01 (ADR-0122). */
+    private static final String URL = "https://www.al.sp.gov.br/legis/docs/2026/12/2/310000026569.pdf";
+
+    @Test
+    void relatorioDoHostDaAlespEmQualquerPasta() {
+        assertTrue(AlespPlenario.relatorio("https://www.al.sp.gov.br/repositorio/ementario/votacoes/65ba6948.pdf"));
+        assertTrue(AlespPlenario.relatorio(URL));
+        assertEquals("plenario/relatorios/310000026569.json", AlespPlenario.arquivoDoRelatorio(URL));
+        assertFalse(AlespPlenario.relatorio("None"), "a API grava \"None\" quando não há arquivo");
+        assertFalse(AlespPlenario.relatorio(null));
+        assertFalse(AlespPlenario.relatorio("https://www.al.sp.gov.br.exemplo.com/votacao.pdf"));
+    }
 
     /** Texto posicionado, como o FortesReport grava. O texto vai em Latin-1: "Ã" é o byte \303. */
     private static String t(double x, double y, String texto) {

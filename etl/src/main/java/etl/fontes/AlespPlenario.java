@@ -36,8 +36,11 @@ import tools.jackson.databind.JsonNode;
 final class AlespPlenario {
 
     static final String FONTE = "alesp-plenario-votacoes";
-    /** Só os relatórios desta pasta são pedidos: o endereço vem da API. */
-    static final String PASTA_PDF = "https://www.al.sp.gov.br/repositorio/ementario/votacoes/";
+    /**
+     * Só os relatórios deste host são pedidos: o endereço vem da API. A pasta muda: a votação de 2026-12-01 saiu em
+     * {@code /legis/docs/}, e as anteriores em {@code /repositorio/ementario/votacoes/} (ADR-0122).
+     */
+    static final String HOST_PDF = "https://www.al.sp.gov.br/";
     static final String NAO_VOTOU = "Não votou";
     static final String PRESIDENTE = "Presidente";
     static final String LICENCIADO = "Licenciado";
@@ -108,12 +111,17 @@ final class AlespPlenario {
                 if (coleta.orcamentoExaurido()) {
                     return;
                 }
-                if (url != null && url.startsWith(PASTA_PDF)) {
+                if (relatorio(url)) {
                     // O relatório não muda depois de publicado.
                     coleta.obterDerivado(url, arquivoDoRelatorio(url), "application/pdf", Politica.SE_AUSENTE, AlespPlenario::derivar);
                 }
             }
         }
+    }
+
+    /** Endereço de relatório que a coleta pede e a normalização lê: do host da ALESP, em qualquer pasta. */
+    static boolean relatorio(String url) {
+        return url != null && url.startsWith(HOST_PDF);
     }
 
     static String arquivoDaLista(int ano) {
@@ -274,7 +282,7 @@ final class AlespPlenario {
             for (JsonNode v : Json.ler(Coleta.caminho(ctx, lista))) {
                 String url = Json.texto(v, "urlArquivoPrincipal");
                 String data = Json.texto(v, "dataSessao");
-                Coleta.Arquivo arq = url == null || !url.startsWith(PASTA_PDF) ? null : Coleta.metadados(ctx, "alesp", arquivoDoRelatorio(url));
+                Coleta.Arquivo arq = !relatorio(url) ? null : Coleta.metadados(ctx, "alesp", arquivoDoRelatorio(url));
                 if (arq == null || !Files.exists(Coleta.caminho(ctx, arq)) || data == null || data.length() < 10) {
                     continue;
                 }
