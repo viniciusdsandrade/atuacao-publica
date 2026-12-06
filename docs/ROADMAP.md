@@ -884,7 +884,7 @@ Feito em 2026-11-21. Primeira das assembleias com poucos blocos.
 | ALRN | Presença nas sessões deliberativas do plenário (ADR-0084): 242 sessões | concluída |
 | ALMT | Proposições pela pesquisa do portal (ADR-0085): 12.616 proposições, 11.181 autorias nos 24 deputados | concluída |
 | ALEPA | Proposições pelo painel DevExpress, com sessão por cookie no cliente HTTP (ADR-0087): 3.680 proposições, 3.178 autorias nos 41 deputados | concluída |
-| Situação das proposições | ALRN pela tramitação de cada processo; ALMT pelo último andamento (ADR-0088) | concluída na ALRN; na ALMT, a carga inicial se espalha pelas execuções |
+| Situação das proposições | ALRN pela tramitação de cada processo; ALMT pelo último andamento (ADR-0088) | concluída na ALRN; na ALMT, a carga inicial terminou em 2026-12-04, e a renovação segue o ADR-0121 |
 | Situação na ALERJ | Pela visão de tramitação, cem proposições por consulta (ADR-0092): 11.405 das 11.510 proposições com situação | concluída |
 | Decisão do Governo na ALEPA | Sanção, veto total ou veto parcial, pelos códigos do link de cada cartão (ADR-0092): 1.563 das 3.178 autorias | concluída; a situação da página de detalhe segue sem coleta |
 | Endereço que responde | O cliente HTTP prefere, nos hosts da ALERJ, o endereço que aceita conexão (ADR-0092): a coleta caiu de 10 min 53 s para 1 min 10 s | concluída |
@@ -1094,6 +1094,29 @@ Não validado:
 - A renovação inteira, no CI, das 246 listas com páginas de coletas diferentes. Ela roda na execução de 2026-12-05, com 1.092 páginas. São 487 na ALPB, cujo orçamento é de 15 min.
 
 Limitações: as do ADR-0120.
+
+## Ordem, ritmo e orçamento da tramitação da ALMT (ADR-0121)
+
+A carga inicial da tramitação da ALMT terminou em 2026-12-04, com 12.675 páginas. A renovação semanal pede cerca de 1.811 páginas por dia. Com a ordem fixa, o orçamento acabava antes das mesmas proposições. E, em 2026-12-03 e 2026-12-04, o portal respondia HTTP 429 acima de cerca de 2 pedidos por segundo.
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Ordem | Primeiro a tramitação sem cópia; depois a de cópia mais antiga | concluída no código |
+| Ritmo | Pedidos ao portal a pelo menos 600 ms um do outro, até 1,7 por segundo | concluída no código |
+| Orçamento | Passo da ALMT com 25 min de orçamento e 30 min de limite, no lugar de 15 e 20 | concluída no CI |
+
+Verificação em 2026-12-06:
+
+- ETL com 597 testes verdes. O teste novo cobre a ordem: vem primeiro a tramitação sem cópia, ou só com os metadados; depois, a de cópia mais antiga. Cada regra derruba o teste quando é quebrada de propósito.
+- Simulação da renovação, de 2026-12-05 a 2026-12-20, com as datas de captura do cursor publicado em 2026-12-04. Com a ordem fixa e 15 min, o alerta abriria issue em 2026-12-08. Com a ordem nova, não abre nem com 1.484 páginas por dia. Com 2.270 páginas por dia, a fila zera em 2026-12-09.
+- Nas execuções agendadas de 2026-12-05 e 2026-12-06, ainda com o código anterior, o portal respondeu sem 429 e sem falha. A coleta baixou 2.669 páginas em 13 min, a 3,4 por segundo, e 2.410 em 14 min, a 2,9 por segundo. As duas terminaram antes do orçamento, e a fila zerou: no cursor publicado em 2026-12-06, a cópia mais antiga da tramitação é de 2026-11-29. A 600 ms, as 2.410 páginas levariam cerca de 24 min.
+
+Não validado:
+
+- A primeira execução no CI com a ordem, o ritmo e o orçamento novos: páginas baixadas, tentativas com 429 e a data da cópia mais antiga.
+- O limite exato do portal, que muda com o dia. Os 600 ms vêm das medidas de 2026-12-03 e 2026-12-04, as mais baixas.
+
+Limitações: as do ADR-0121.
 
 ## Checklist da virada de legislatura de 2027
 
