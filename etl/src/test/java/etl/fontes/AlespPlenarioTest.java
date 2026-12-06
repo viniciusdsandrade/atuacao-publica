@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -36,6 +37,15 @@ class AlespPlenarioTest {
         assertFalse(AlespPlenario.relatorio("None"), "a API grava \"None\" quando não há arquivo");
         assertFalse(AlespPlenario.relatorio(null));
         assertFalse(AlespPlenario.relatorio("https://www.al.sp.gov.br.exemplo.com/votacao.pdf"));
+    }
+
+    @Test
+    void listaDeAnoFechadoRenovaPorSemana() {
+        LocalDate hoje = LocalDate.of(2026, 12, 7);
+        assertEquals(Coleta.Politica.SEMPRE, AlespPlenario.politicaDaLista(2026, hoje));
+        assertEquals(Coleta.Politica.SEMANAL, AlespPlenario.politicaDaLista(2024, hoje), "a fonte inclui votação antiga depois");
+        assertEquals(Coleta.Politica.SEMANAL, AlespPlenario.politicaDaLista(2025, hoje));
+        assertEquals(Coleta.Politica.SEMPRE, AlespPlenario.politicaDaLista(2025, LocalDate.of(2026, 3, 31)), "o ano anterior fica aberto até março");
     }
 
     /** Texto posicionado, como o FortesReport grava. O texto vai em Latin-1: "Ã" é o byte \303. */

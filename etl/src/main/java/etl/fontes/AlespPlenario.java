@@ -5,6 +5,7 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -102,7 +103,7 @@ final class AlespPlenario {
     static void fetch(Contexto ctx, Coleta coleta, int anoInicial) throws IOException, InterruptedException {
         for (int ano = anoInicial; ano <= ctx.hoje().getYear(); ano++) {
             Coleta.Arquivo lista = coleta.obterOpcional(Alesp.API + "/votacao/" + ano, arquivoDaLista(ano), "application/json",
-                    Politica.porAno(ano, ctx.hoje()));
+                    politicaDaLista(ano, ctx.hoje()));
             if (lista == null || !Files.exists(Coleta.caminho(ctx, lista))) {
                 continue;
             }
@@ -122,6 +123,14 @@ final class AlespPlenario {
     /** Endereço de relatório que a coleta pede e a normalização lê: do host da ALESP, em qualquer pasta. */
     static boolean relatorio(String url) {
         return url != null && url.startsWith(HOST_PDF);
+    }
+
+    /**
+     * A lista do ano aberto renova todo dia. A de ano fechado renova uma vez por semana: a fonte inclui votação antiga
+     * depois, como a de 2024-04-16, que entrou na lista de 2024 depois de 2026-11-30 (ADR-0123).
+     */
+    static Politica politicaDaLista(int ano, LocalDate hoje) {
+        return Politica.porAno(ano, hoje) == Politica.SEMPRE ? Politica.SEMPRE : Politica.SEMANAL;
     }
 
     static String arquivoDaLista(int ano) {
