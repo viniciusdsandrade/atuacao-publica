@@ -2,6 +2,7 @@ package etl.fontes;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -47,6 +48,11 @@ public final class Almt implements Fonte {
     public static final String URL_DEPUTADOS = "https://www.al.mt.gov.br/parlamento/deputados";
     public static final String URL_MESA_DIRETORA = "https://www.al.mt.gov.br/parlamento/legislatura/21/sessao-legislativa";
     public static final String UF = "MT";
+    /**
+     * Intervalo mínimo entre pedidos ao portal: até 1,7 por segundo. Em 2026-12-03 e 2026-12-04, o portal respondeu HTTP
+     * 429 com a coleta a 2,1 pedidos por segundo, e nenhum 429 a 2,0 (ADR-0121).
+     */
+    static final Duration INTERVALO = Duration.ofMillis(600);
 
     public static final LocalDate INICIO_LEG_20 = LocalDate.of(2023, 2, 1);
     public static final LocalDate FIM_LEG_20 = LocalDate.of(2027, 1, 31);
@@ -126,6 +132,7 @@ public final class Almt implements Fonte {
     @Override
     public void fetch(Contexto ctx, Coleta coleta) throws Exception {
         System.out.println("almt: coleta iniciada");
+        ctx.http().respeitar(java.net.URI.create(SITE).getHost(), INTERVALO);
         HistoricoDeputados.registrar(ctx, nome(), extrairDeputados(ctx), provDeputados(ctx), Almt::paraSnapshot);
         coleta.obter(URL_DEPUTADOS, "deputados.html", "text/html", Politica.SEMANAL);
 
