@@ -1,6 +1,7 @@
 package etl.fontes;
 
 import java.nio.file.Files;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -66,16 +67,43 @@ final class AlmtProposicoes {
                 }
             }
         }
-        // O último andamento sai da tramitação de cada proposição (ADR-0088). Do ano mais novo para o mais velho; cada
-        // arquivo renova uma vez por semana, no seu dia de rodízio, e a carga inicial se espalha pelas execuções.
+        // O último andamento sai da tramitação de cada proposição (ADR-0088). Cada arquivo renova uma vez por semana, no seu
+        // dia de rodízio. A tramitação sem cópia vem à frente, e depois a de cópia mais antiga (ADR-0121).
         List<String> ids = documentos(ctx);
         java.util.Collections.reverse(ids);
-        for (String id : ids) {
+        for (String id : ordemDaTramitacao(ctx, ids)) {
             if (coleta.orcamentoExaurido()) {
                 break;
             }
             coleta.obterOpcional(SITE + "/proposicao/" + id + "/tramitacoes", caminhoDaTramitacao(id), "text/html", Politica.SEMANAL);
         }
+    }
+
+    /** Tramitação em cache, com o instante da captura. */
+    private record Copia(String id, Instant capturadaEm) {
+    }
+
+    /**
+     * Ordem de renovação das tramitações: primeiro as sem cópia, na ordem recebida (da proposição mais nova para a mais
+     * velha); depois as em cache, da cópia mais antiga para a mais nova. Com a ordem fixa por proposição, o orçamento
+     * acabava sempre antes das mesmas, e a cópia delas envelhecia sem limite (ADR-0121).
+     */
+    static List<String> ordemDaTramitacao(Contexto ctx, List<String> ids) {
+        List<String> ordem = new ArrayList<>();
+        List<Copia> copias = new ArrayList<>();
+        for (String id : ids) {
+            Coleta.Arquivo arq = Coleta.metadados(ctx, "almt", caminhoDaTramitacao(id));
+            if (arq == null || !Files.exists(Coleta.caminho(ctx, arq))) {
+                ordem.add(id);
+            } else {
+                copias.add(new Copia(id, arq.capturadoEm()));
+            }
+        }
+        copias.sort(Comparator.comparing(Copia::capturadaEm));
+        for (Copia copia : copias) {
+            ordem.add(copia.id());
+        }
+        return ordem;
     }
 
     /** Ids dos documentos das listas em cache, do ano mais velho para o mais novo. */

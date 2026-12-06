@@ -2,9 +2,18 @@ package etl.fontes;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Instant;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import etl.Coleta;
+import etl.Contexto;
+import etl.Json;
 
 /** Pesquisa de proposições da ALMT (ADR-0085). Fixture minimizada da página de 2026-11-21. */
 class AlmtProposicoesTest {
@@ -62,5 +71,29 @@ class AlmtProposicoesTest {
 
         assertEquals("Lei n° 12.809/2025 D.O. Estado(n° 28940 - 27/02/2025)", AlmtProposicoes.ultimoAndamento(html));
         assertEquals(null, AlmtProposicoes.ultimoAndamento("<div>sem tramitação</div>"));
+    }
+
+    @Test
+    void tramitacaoSemCopiaVemPrimeiroEDepoisACopiaMaisAntiga(@TempDir Path tempDir) throws IOException {
+        Contexto ctx = new Contexto(tempDir, tempDir.resolve("data"), null, null, Instant.parse("2026-12-05T06:30:00Z"), null);
+        Path pasta = tempDir.resolve("data/raw/almt/tramitacoes");
+        Files.createDirectories(pasta);
+        gravarTramitacao(pasta, "40", Instant.parse("2026-12-01T07:00:00Z"));
+        gravarTramitacao(pasta, "20", Instant.parse("2026-11-27T07:19:03Z"));
+        gravarTramitacao(pasta, "10", Instant.parse("2026-11-30T07:00:00Z"));
+        gravarTramitacao(pasta, "30", Instant.parse("2026-11-28T07:00:00Z"));
+        // A cópia do 30 sumiu do cache e ficou só o .meta.json: conta como sem cópia.
+        Files.delete(pasta.resolve("30.html"));
+
+        // Da proposição mais nova para a mais velha. O 50 nunca foi coletado.
+        List<String> ordem = AlmtProposicoes.ordemDaTramitacao(ctx, List.of("50", "40", "30", "20", "10"));
+
+        assertEquals(List.of("50", "30", "20", "10", "40"), ordem);
+    }
+
+    private static void gravarTramitacao(Path pasta, String id, Instant capturadoEm) throws IOException {
+        Files.writeString(pasta.resolve(id + ".html"), "<div class=\"mb-1\">01/12/2026 - Comissão</div>");
+        Json.gravar(pasta.resolve(id + ".html.meta.json"), new Coleta.Arquivo("https://www.al.mt.gov.br/proposicao/" + id
+                + "/tramitacoes", "raw/almt/tramitacoes/" + id + ".html", "abc", 46, capturadoEm), true);
     }
 }
