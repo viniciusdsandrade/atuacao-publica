@@ -1089,11 +1089,15 @@ No site, em 2026-12-04 (execução 47345340062, que coletou todas as fontes, com
 - No cache do CI, 246 listas das sete casas juntam a primeira página, de coletas antigas, às páginas de hoje. Os 41 perfis que diferem do ensaio, por até 22 matérias, têm lista assim ou a lista de 2026 coletada antes do dia, que espera o rodízio semanal. A ALERR tem 5 listas assim, que a próxima semente local renova.
 - No piloto municipal, os dois vereadores com autor trocado passam de 1 e 0 matérias para 844 e 1.172, como no ensaio.
 
-Não validado:
+Conferido no CI em 2026-12-06, no site publicado às 07:30 UTC (execução 47617824984):
 
-- A renovação inteira, no CI, das 246 listas com páginas de coletas diferentes. Ela roda na execução de 2026-12-05, com 1.092 páginas. São 487 na ALPB, cujo orçamento é de 15 min.
+- A execução de 2026-12-05 (47488839508) renovou inteiras as listas com páginas de coletas diferentes. As páginas capturadas no dia somam 1.093 nas sete casas, 487 delas na ALPB, como previsto. A ALPB levou 13 min, dentro do orçamento. Nenhuma casa teve tentativa com falha.
+- Nenhuma lista das sete casas junta páginas de coletas a mais de 12 h uma da outra. Sobram as 5 listas da ALERR, que esperam a semente local. Seis listas de 2026, na ALEAM, na ALERO e na ALPB, juntam as duas coletas de 2026-12-04, a 7 h uma da outra, dentro da folga de 12 h. Elas renovam no rodízio.
+- Proposições nas oito assembleias: 126.699, a 0,01% do ensaio. ALEAC 5.609, ALEAL 6.135, ALEAM 25.555, ALEPI 3.717, ALERO 25.388, ALERR 4.258, ALETO 7.443 e ALPB 48.594. Um só deputado segue sem proposição, na ALEAL.
+- Nas 1.284 listas que os perfis das nove casas citam, 1.168 têm o total que a API informa hoje. Das 116 que diferem, 58 são de 2026, capturadas de 2026-11-29 a 2026-12-06. Elas renovam no rodízio da pasta, às quintas-feiras.
+- Nas 58 de ano fechado, a conferência item a item explica cada diferença. São 89 matérias fora por dado pessoal na ementa e matérias publicadas no ano da data de apresentação, e não no ano do número. Duas saíram da lista do autor na fonte depois da captura de 2026-11-12, e o ano fechado não renova. Na lista de 2022 de um vereador do piloto municipal, o perfil junta proposições da Câmara dos Deputados. Nenhuma matéria falta sem motivo.
 
-Limitações: as do ADR-0120.
+Limitações: as do ADR-0120. A matéria que sai da lista na fonte depois da captura de um ano fechado segue publicada.
 
 ## Ordem, ritmo e orçamento da tramitação da ALMT (ADR-0121)
 
