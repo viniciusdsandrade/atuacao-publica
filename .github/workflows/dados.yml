@@ -419,12 +419,13 @@ jobs:
       - name: fetch almt
         # Assembleia Legislativa do Estado de Mato Grosso: deputados, perfis, Mesa Diretora e proposições.
         # A pesquisa de proposições tem dez itens por página: a carga inicial tem cerca de 1.300 páginas (ADR-0085).
-        # Orçamento de 15 min: com as cargas iniciais de ALRN, ALMT e RS no mesmo dia, o job fica longe do limite de 180 min.
+        # Orçamento de 25 min: a tramitação de cerca de 12.700 proposições renova uma vez por semana, cerca de 1.800 páginas
+        # por dia. Com os pedidos a 600 ms, o passo baixa até 2.500 (ADR-0121).
         if: env.FONTE == 'todas' || env.FONTE == 'almt'
         continue-on-error: true
-        timeout-minutes: 20
+        timeout-minutes: 30
         env:
-          ETL_ORCAMENTO_MINUTOS: '15'
+          ETL_ORCAMENTO_MINUTOS: '25'
         run: java -Xmx2g -jar etl/target/etl.jar fetch almt
       - name: fetch alems
         # Assembleia Legislativa do Estado de Mato Grosso do Sul: 24 deputados estaduais, perfis e Mesa Diretora.
