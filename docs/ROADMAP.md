@@ -1136,9 +1136,11 @@ Verificação em 2026-12-06:
 - O leitor lê o relatório real de 2026-12-01: 94 linhas, com a contagem igual aos totais impressos. O pé do relatório não traz resultado.
 - Nas listas de 2022 a 2026, só a votação de 2026-12-01 está fora da pasta antiga.
 
-Não validado:
+Conferido no CI em 2026-12-07, na execução agendada 47765060035:
 
-- A publicação da votação de 2026-12-01, na primeira execução depois do push.
+- A normalização leu 162 votações nominais, uma a mais que em 2026-12-06. Os relatórios fora do formato seguem 2.
+- No site, a votação de 2026-12-01 (`plenario-310000026569`) está nos perfis de 90 deputados: 54 Obstrução, 31 Sim, 4 "Não votou" e o presidente. Os 4 licenciados do relatório ficam de fora (ADR-0102).
+- Em `_meta/frescor.json`, o bloco `alesp-plenario-votacoes` passou de 14.480 para 14.570 registros. O mais novo é de 2026-12-01, e o bloco não tem aviso.
 
 Limitações: as do ADR-0122.
 
