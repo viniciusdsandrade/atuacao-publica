@@ -70,7 +70,7 @@ A cópia válida segue no cache:
 - A data de captura original era a do início da execução. A devolvida é a da gravação do arquivo, minutos depois.
 - Três pacotes do cache do CI de 2026-12-04 ainda existem em 2026-12-10. Se o reparo não achar a cópia ao lado, eles são a segunda fonte, enquanto o GitHub os mantiver: os caches somam 10,6 GB, acima do limite de 10 GB.
 - A conferência depende de duas marcas do HTML do portal. Se o portal mudar a página, a página válida passa a "fora do formato": vale a cópia, a fonte fica parcial, e o alerta abre issue em dez dias.
-- A conferência só vale na ALMT. Nas outras fontes, uma página de desafio com HTTP 200 ainda entraria no cache.
+- A conferência do formato só vale na ALMT. Desde o ADR-0128, as outras fontes barram a página de desafio pelas marcas dela.
 - Varredura de 2026-12-10 nos cursores das 53 fontes, com 79.116 arquivos: só as duas pastas da ALMT têm mais de 90% das cópias capturadas desde 2026-12-01 com o mesmo tamanho, a até 3 bytes. A pasta seguinte tem 86%, em 90 cópias de conteúdo distinto. É um indício, e não uma prova, de que não há outro caso.
 - O alerta do dado publicado não viu a situação sumir: a contagem de proposições não mudou até 2026-12-09. O campo que esvazia sem mudar a contagem segue sem alerta.
 - A máquina do mantenedor tem cópia de 2026-11-21 das listas e de 12.616 tramitações. Ela não foi usada no reparo.

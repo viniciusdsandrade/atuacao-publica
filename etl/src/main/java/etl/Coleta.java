@@ -376,27 +376,25 @@ public final class Coleta {
         }
         try {
             Http.Baixado baixado;
-            if (derivacao == null && semDado == null && conferencia == null) {
-                baixado = ctx.http().baixar(pedido, destino, accept, cabecalhos, corpoJson);
-            } else {
-                Files.createDirectories(destino.getParent());
-                Path temporario = Files.createTempFile(ctx.raw(), "download-", ".tmp");
-                try {
-                    baixado = ctx.http().baixar(pedido, temporario, accept, cabecalhos, corpoJson);
-                    Path guardado = destino;
-                    if (derivacao != null) {
-                        derivacao.derivar(baixado.arquivo(), destino);
-                    } else {
-                        if (conferencia != null) {
-                            conferencia.conferir(baixado.arquivo());
-                        }
-                        guardado = trocarSemPerder(baixado.arquivo(), destino, emCache, semDado);
+            // O download vai para um arquivo temporário: a cópia anterior só sai quando a resposta passa nas conferências.
+            Files.createDirectories(destino.getParent());
+            Path temporario = Files.createTempFile(ctx.raw(), "download-", ".tmp");
+            try {
+                baixado = ctx.http().baixar(pedido, temporario, accept, cabecalhos, corpoJson);
+                Desafio.conferir(baixado.arquivo(), emCache == null ? null : caminho(ctx, emCache));
+                Path guardado = destino;
+                if (derivacao != null) {
+                    derivacao.derivar(baixado.arquivo(), destino);
+                } else {
+                    if (conferencia != null) {
+                        conferencia.conferir(baixado.arquivo());
                     }
-                    baixado = new Http.Baixado(guardado, baixado.sha256(), baixado.bytes());
-                } finally {
-                    Files.deleteIfExists(temporario);
-                    Files.deleteIfExists(temporario.resolveSibling(temporario.getFileName() + ".gz"));
+                    guardado = trocarSemPerder(baixado.arquivo(), destino, emCache, semDado);
                 }
+                baixado = new Http.Baixado(guardado, baixado.sha256(), baixado.bytes());
+            } finally {
+                Files.deleteIfExists(temporario);
+                Files.deleteIfExists(temporario.resolveSibling(temporario.getFileName() + ".gz"));
             }
             Arquivo arquivo = new Arquivo(url, ctx.relativo(baixado.arquivo()), baixado.sha256(), baixado.bytes(), ctx.agora());
             Json.gravar(meta, arquivo, true);

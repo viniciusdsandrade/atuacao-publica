@@ -172,6 +172,57 @@ class ColetaTest {
     }
 
     @Test
+    void paginaDeDesafioNaoTrocaACopiaEmFonteSemConferencia() throws Exception {
+        AtomicReference<String> resposta = new AtomicReference<>("<html><body><table><tr><td>PL 1/2026</td></tr></table></body></html>");
+        AtomicInteger pedidos = new AtomicInteger();
+        HttpServer servidor = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        servidor.createContext("/", troca -> {
+            pedidos.incrementAndGet();
+            byte[] corpo = resposta.get().getBytes(StandardCharsets.UTF_8);
+            troca.sendResponseHeaders(200, corpo.length);
+            troca.getResponseBody().write(corpo);
+            troca.close();
+        });
+        servidor.start();
+        try {
+            String base = "http://localhost:" + servidor.getAddress().getPort() + "/lista?pagina=";
+            Contexto ctx = new Contexto(tmp, tmp.resolve("data"), new Http("teste/0", 1), null, Instant.now(), null);
+            int paginas = Coleta.LIMITE_DE_FALHAS + 2;
+            Coleta antes = new Coleta(ctx, "teste", null);
+            for (int p = 1; p <= paginas; p++) {
+                antes.obter(base + p, "lista/" + p + ".html", "text/html", Politica.SEMPRE);
+            }
+            assertEquals(paginas, pedidos.get());
+            // O portal passa a responder 200 com a tela de espera do Cloudflare (ADR-0128).
+            resposta.set(DesafioTest.ESPERA);
+            Coleta depois = new Coleta(ctx, "teste", null);
+            for (int p = 1; p <= paginas; p++) {
+                Coleta.Arquivo a = depois.obter(base + p, "lista/" + p + ".html", "text/html", Politica.SEMPRE);
+                assertTrue(Texto.lerArquivo(Coleta.caminho(ctx, a)).contains("PL 1/2026"), "página " + p);
+            }
+            assertEquals(paginas + Coleta.LIMITE_DE_FALHAS, pedidos.get(), "depois de três desafios, o grupo para");
+            assertEquals(List.of("lista: " + paginas + " arquivo(s) sem atualização, com cópia anterior quando existe "
+                    + "(página de verificação de acesso no lugar da pedida)"), depois.reservasUsadas());
+            try (var arquivos = java.nio.file.Files.list(ctx.raw())) {
+                assertEquals(List.of("teste"), arquivos.map(p -> p.getFileName().toString()).toList(), "sem temporário sobrando");
+            }
+            // A página própria do portal, com o componente Turnstile que a cópia não tinha, como na ALMT (ADR-0124).
+            resposta.set(DesafioTest.VERIFICANDO);
+            Coleta portal = new Coleta(ctx, "teste", null);
+            Coleta.Arquivo a = portal.obter(base + "1", "lista/1.html", "text/html", Politica.SEMPRE);
+            assertTrue(Texto.lerArquivo(Coleta.caminho(ctx, a)).contains("PL 1/2026"));
+            assertTrue(portal.reservasUsadas().getFirst().contains("página de verificação de acesso"), portal.reservasUsadas().toString());
+            // Sem cópia, a tela de espera também falha: a fonte não guarda o desafio como dado.
+            resposta.set(DesafioTest.ESPERA);
+            Coleta nova = new Coleta(ctx, "outra", null);
+            assertNull(nova.obterOpcional(base + "1", "lista/1.html", "text/html", Politica.SEMPRE));
+            assertThrows(IOException.class, () -> nova.obter(base + "2", "lista/2.html", "text/html", Politica.SEMPRE));
+        } finally {
+            servidor.stop(0);
+        }
+    }
+
+    @Test
     void respostaSemDadoNaoTrocaACopiaQueTem() throws Exception {
         AtomicReference<String> resposta = new AtomicReference<>("gasto: 10");
         AtomicInteger pedidos = new AtomicInteger();
