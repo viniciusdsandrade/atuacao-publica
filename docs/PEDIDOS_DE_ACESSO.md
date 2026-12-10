@@ -46,7 +46,29 @@ Texto:
 > [nome do requerente]
 > [contato para a resposta]
 
+## Assembleia Legislativa de Mato Grosso: proposições e tramitação
+
+Por quê: desde 2026-12-05, a pesquisa de proposições e a tramitação do portal (`www.al.mt.gov.br/proposicao`) respondem com um desafio do Cloudflare Turnstile, e o projeto não contorna desafio (ADR-0124).
+A API da Casa (`api.al.mt.gov.br/api/v1/ssl/proposicao/`) responde 401: exige credencial.
+
+Canal: não validado. A busca na web de 2026-12-10 não achou a página atual do serviço de informação ao cidadão da Assembleia.
+
+Texto:
+
+> À Assembleia Legislativa do Estado de Mato Grosso.
+>
+> Com base na Lei nº 12.527/2011, peço, em formato aberto e legível por máquina (CSV, JSON ou XML), os dados das proposições apresentadas de 1º de janeiro de 2023 até a data da resposta:
+>
+> 1. proposições, com tipo, número, ano, data de apresentação, ementa, autores e endereço do texto;
+> 2. tramitação de cada proposição, com a data e a descrição de cada andamento.
+>
+> Peço também que a Assembleia avalie uma forma de acesso continuado a esses dados: uma credencial de leitura da API da Casa (`api.al.mt.gov.br`), ou o acesso de coletores identificados à pesquisa de proposições do portal, sem o desafio de verificação e com limite de requisições. O art. 8º, § 3º, III, da mesma lei pede o acesso automatizado por sistemas externos em formatos abertos, estruturados e legíveis por máquina.
+>
+> [nome do requerente]
+> [contato para a resposta]
+
 ## Depois da resposta
 
 - Dado recebido entra como fonte nova no catálogo (`contrib/fontes.yaml`), com o pedido e a data da resposta.
 - Se a Câmara liberar o `robots.txt`, a coleta do SISCAM ganha um ADR, como o ADR-0066 pede.
+- Se a ALMT der a credencial da API, a troca da pesquisa do portal pela API ganha um ADR.
