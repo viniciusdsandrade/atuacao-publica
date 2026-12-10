@@ -3,9 +3,14 @@ package etl.fontes;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -13,11 +18,13 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import etl.Coleta;
 import etl.Coleta.Politica;
 import etl.Contexto;
 import etl.Guarda;
+import etl.Json;
 import etl.Registros.Proposicao;
 import etl.Registros.Prov;
 import etl.Texto;
@@ -82,12 +89,81 @@ final class AlmtProposicoes {
         };
     }
 
+    /**
+     * Reparo do cache (ADR-0124). De 2026-12-05 a 2026-12-10, a coleta guardou a página do desafio, sem compactação, como
+     * cópia da página pedida. A cópia válida de antes, compactada, ficou ao lado, fora dos metadados. A página do desafio
+     * sai do cache. A cópia válida volta a valer, e a data de captura dela é a data de modificação do arquivo.
+     */
+    static void repararCache(Contexto ctx) throws IOException {
+        int retiradas = 0;
+        int devolvidas = 0;
+        for (String pasta : List.of("proposicoes", "tramitacoes")) {
+            Path diretorio = ctx.raw().resolve("almt").resolve(pasta);
+            if (!Files.isDirectory(diretorio)) {
+                continue;
+            }
+            List<Path> paginas;
+            try (Stream<Path> arquivos = Files.list(diretorio)) {
+                paginas = arquivos.filter(a -> a.getFileName().toString().endsWith(".html")).sorted().toList();
+            }
+            for (Path pagina : paginas) {
+                if (!Texto.lerArquivo(pagina, StandardCharsets.UTF_8).contains(DESAFIO)) {
+                    continue;
+                }
+                String nome = pagina.getFileName().toString();
+                Path meta = pagina.resolveSibling(nome + ".meta.json");
+                Coleta.Arquivo emUso = Files.exists(meta) ? Json.ler(meta, Coleta.Arquivo.class) : null;
+                if (emUso != null && Coleta.caminho(ctx, emUso).equals(pagina)) {
+                    Path anterior = pagina.resolveSibling(nome + ".gz");
+                    String documento = nome.substring(0, nome.length() - ".html".length());
+                    Coleta.Conferencia conferencia = pasta.equals("proposicoes") ? conferenciaDaLista()
+                            : conferenciaDaTramitacao(documento);
+                    Instant capturadaEm = Files.exists(anterior) && passa(anterior, conferencia)
+                            ? Files.getLastModifiedTime(anterior).toInstant().truncatedTo(ChronoUnit.SECONDS) : null;
+                    // Só vale a data de antes da página do desafio: a mais nova é a de uma cópia do arquivo, e não a da captura.
+                    if (capturadaEm != null && capturadaEm.isBefore(emUso.capturadoEm())) {
+                        byte[] bytes = Files.readAllBytes(anterior);
+                        Json.gravar(meta, new Coleta.Arquivo(emUso.url(), ctx.relativo(anterior), sha256(bytes), bytes.length,
+                                capturadaEm), true);
+                        devolvidas++;
+                    } else {
+                        Files.delete(meta);
+                    }
+                }
+                Files.delete(pagina);
+                retiradas++;
+            }
+        }
+        if (retiradas > 0) {
+            System.out.println("almt: reparo do cache (ADR-0124): " + retiradas + " página(s) do desafio retirada(s) e "
+                    + devolvidas + " cópia(s) válida(s) devolvida(s)");
+        }
+    }
+
+    private static boolean passa(Path copia, Coleta.Conferencia conferencia) {
+        try {
+            conferencia.conferir(copia);
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    private static String sha256(byte[] bytes) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     static void coletar(Contexto ctx, Coleta coleta) throws Exception {
         coletar(ctx, coleta, SITE);
     }
 
     /** O endereço do portal é parâmetro para o teste com servidor local. */
     static void coletar(Contexto ctx, Coleta coleta, String site) throws Exception {
+        repararCache(ctx);
         for (Tipo tipo : TIPOS) {
             for (int ano = ANO_INICIAL; ano <= ctx.hoje().getYear() && !coleta.orcamentoExaurido(); ano++) {
                 // Em ordem de número, a lista do ano aberto cresce no fim: as páginas renovam juntas, uma vez por semana.
