@@ -1249,7 +1249,7 @@ Conferido em 2026-12-10, na execução do `dados` disparada à mão às 18:30 UT
 - O alerta abriu a issue #33, de coleta parcial da ALMT.
 - O reparo saiu do código no mesmo dia, com 624 testes verdes.
 
-Pendente: fechar à mão a issue #32, de "menos registros".
+- A issue #32, de "menos registros", foi fechada à mão no mesmo dia, depois desta conferência.
 
 Limitações: as do ADR-0124.
 
