@@ -776,8 +776,9 @@ Feito em 2026-11-21. Primeiro governo estadual depois de São Paulo.
 | Pará | Decretos do Executivo | não feito: o SISLEIS do Pará termina no Decreto nº 2.323, de 2022-05-02 (ADR-0110) |
 | Rondônia | `executivoro`: decretos numerados pelo Consulegis, da Casa Civil, sem os de pessoal (ADR-0125): 3.302 decretos | adaptador concluído; a coleta pelo ETL contra o portal e a publicação não estão validadas; chega pela semente da coleta local |
 | Tocantins | `executivoto`: decretos numerados pelo Acervo Digital de Decretos, da Casa Civil, de 2023 em diante (ADR-0126): 670 decretos | adaptador concluído; a coleta pelo ETL contra o portal e a publicação não estão validadas; chega pela semente da coleta local |
-| Tocantins, decretos de 2022 | Dependem de o site ter a sucessão de 2022 no governo do Tocantins, com fonte de primeira parte, como em São Paulo e no Rio Grande do Sul (ADR-0097) | pendente |
-| Próximos estados | Os outros 11 governos sem nenhum bloco do Executivo: AL, AM, AP, CE, MA, MT, PA, PB, PI, RJ e RR | pendente |
+| Piauí | `executivopi`: decretos numerados pelo LEGIBUS, da Procuradoria-Geral do Estado, de 2023 em diante, sem os de pessoal (ADR-0127): 1.940 decretos | adaptador concluído; a coleta pelo ETL contra o portal e a publicação não estão validadas; coletada no CI |
+| Tocantins e Piauí, decretos de 2022 | Dependem de o site ter a sucessão de 2022 nos dois governos, com fonte de primeira parte, como em São Paulo e no Rio Grande do Sul (ADR-0097) | pendente |
+| Próximos estados | Os outros 10 governos sem nenhum bloco do Executivo: AL, AM, AP, CE, MA, MT, PA, PB, RJ e RR | pendente |
 
 Verificação em 2026-11-21:
 
@@ -881,6 +882,21 @@ Verificação em 2026-12-10 (ADR-0126, Tocantins):
 - Ensaio de `publish` sobre os dados locais de 2026-11-28: 3.021 perfis, com as mesmas 205 rejeições de antes, nenhuma do governo do Tocantins. Wanderlei Barbosa sai com os 670 decretos, e o bloco não sai como desatualizado. Mauro Carlesse sai sem decreto.
 - ETL com 615 testes, oito novos do adaptador. As 18 mutações feitas nas regras do adaptador falham nos testes. Site com 29 testes unitários e a checagem de tipos.
 - Não validado: a coleta pelo ETL contra o portal, a coleta local agendada e a publicação no site. `fetch fontes` não foi rodado.
+
+Verificação em 2026-12-10 (ADR-0127, Piauí):
+
+- A Procuradoria-Geral do Estado publica o LEGIBUS, com a pasta dos decretos do Diário Oficial. A sondagem de 2026-11-28 só tinha olhado o SAPL da Assembleia.
+- Listas de 2022 a 2026 baixadas fora do ETL, com as pesquisas do adaptador: 16 páginas, 3.830 registros. O total que cada pesquisa anuncia confere com a lista.
+- A pesquisa leva o token da página. Sem ele, a consulta responde 200, com um aviso. Oito sondas do Globalping, nos EUA, na Alemanha e no Brasil, receberam a página e a resposta da consulta, com o token lido no Brasil.
+- A série começa em 2023. Dos 1.267 registros de 2022, 482 entrariam pela ementa: 94 sairiam no perfil do governador eleito em 2018, até a data do prazo, e 388 não sairiam em perfil nenhum.
+- Ensaio da coleta: o ETL abriu a página de um servidor local, leu o token e fez as 11 pesquisas. O cache ficou com 0,3 MB, sem o token e sem as linhas dos decretos de pessoal. No dia seguinte, abriu a página e pesquisou só 2026. Com a data de 2027-01-05, pesquisou 2026 e 2027 e aceitou a lista vazia de 2027. Com a de 2027-04-02, só 2027.
+- São 1.940 decretos: 570, 556, 459 e 355 por ano. Uma leitura independente das mesmas páginas deu os mesmos 1.940, com os mesmos campos.
+- Ficam de fora 613 registros pela ementa, 3 com o nome fora do formato, 4 repetidos e 3 fora da ordem da série.
+- Uma triagem das sequências de palavras com maiúscula nas ementas que entram só achou nome de lugar, de órgão, de empresa com benefício fiscal e de homenageado em luto oficial. Nenhum é de servidor.
+- Ensaio da recusa: com o aviso no lugar da lista, a coleta faz uma abertura e uma pesquisa, a fonte fica `parcial`, o processo sai com 0 e o cache anterior fica. Com a página sem o formulário ou com a conexão recusada, o mesmo, sem pesquisa. Com HTTP 500, cada página de 2026 é tentada cinco vezes, e o resto igual. Com o servidor sem responder, a abertura da página desiste depois de 10 min, sem pesquisa, e o resto igual.
+- Ensaio de `publish` sobre os dados locais de 2026-11-28: 3.021 perfis, com 205 rejeições, como antes, nenhuma do governo do Piauí. Rafael Fonteles sai com os 1.940 decretos, e o bloco não sai como desatualizado.
+- ETL com 625 testes, dez novos do adaptador. As 41 mutações feitas nas regras do adaptador e na consulta com token do coletor falham nos testes. Site com 29 testes unitários e a checagem de tipos.
+- Não validado: a coleta pelo ETL contra o portal e a publicação no site. `fetch fontes` não foi rodado.
 
 Sondagem de 2026-11-28, para os próximos estados (uma requisição por portal, da rede do mantenedor; estrutura não validada):
 
