@@ -91,6 +91,13 @@ O cache bruto dessas casas tem CPF de fornecedor (verbas da ALMG) e telefone e e
 - O script de envio coleta dezessete fontes, o de restauração aceita o cache e o cursor dela, e o passo no CI só roda sem a semente.
 - A fonte não derruba o envio. A lista sem resposta, ou trocada pela página de recusa do portal, deixa a fonte parcial, e a coleta segue. Conferido em ensaio, com servidor local.
 
+## Atualização em 2026-12-10: decretos do Tocantins
+
+- O Acervo Digital de Decretos (`executivoto`, ADR-0126) responde de forma instável a redes de fora do país. Das quatro sondas na rede do runner, uma recebeu a página, uma recebeu a página de erro e duas receberam 404.
+- O script de envio coleta dezoito fontes, o de restauração aceita o cache e o cursor dela, e o passo no CI só roda sem a semente.
+- A fonte não derruba o envio. A página sem o formulário, a pesquisa sem resposta e a lista trocada pela página de erro deixam a fonte parcial, e a coleta segue. Conferido em ensaio, com servidor local.
+- Quando o servidor aceita a conexão e não responde, a fonte espera até dez minutos pela abertura da página, uma vez, e fica parcial.
+
 ## Alternativas consideradas
 
 - Release sem cifra: descartada. O repositório é público, e o cache tem CPF e contatos de gabinete.

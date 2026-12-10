@@ -12,7 +12,7 @@
 # e mostra o que faria.
 set -euo pipefail
 
-FONTES=(almg alrs ales alepe cldf alba alema alerr alap alese alego caraguatatuba executivomg executivope executivose executivorn executivoro)
+FONTES=(almg alrs ales alepe cldf alba alema alerr alap alese alego caraguatatuba executivomg executivope executivose executivorn executivoro executivoto)
 RELEASE=semente-coleta-local
 simular="${SEMENTE_SIMULAR:-}"
 
