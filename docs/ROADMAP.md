@@ -1181,7 +1181,7 @@ Verificação em 2026-12-10:
 - No cursor publicado, 9.944 das 10.162 tramitações e a primeira página das cinco listas de 2026 são a página do desafio. As proposições foram de 12.675 para 10.162, e as autorias, de 11.229 para 8.954. Das 8.954 autorias, 189 têm situação.
 - ETL com 603 testes verdes, quatro deles novos. Um deles roda a coleta da ALMT contra um servidor local que só responde com a página do desafio: seis pedidos, nenhuma página guardada e as duas pastas parciais. Cada uma das 12 regras novas derruba algum teste quando é quebrada de propósito.
 - As marcas da conferência estão nas 1.270 listas e nas 12.616 tramitações da cópia de 2026-11-21 da máquina do mantenedor. Nenhuma delas traz o Turnstile.
-- Ensaio do reparo numa cópia desse cache, com a página do desafio no lugar de 12.368 cópias. Antes, as listas dão 10.162 proposições, e 204 têm último andamento. Depois, 12.616 e 12.616. Os metadados devolvidos repetem os originais no endereço, no caminho, no sha256 e no tamanho.
+- Ensaio do reparo numa cópia desse cache, com a página do desafio no lugar de 12.368 cópias. Antes, o `normalize` dá 10.162 proposições e 8.954 autorias, os números do CI em 2026-12-09 e 2026-12-10, e 204 proposições têm último andamento. Depois, dá 12.616 proposições e 11.181 autorias, como no cache sem a página do desafio, e todas têm último andamento. A saída normalizada só muda na data de captura, em 56 campos. Os metadados devolvidos repetem os originais no endereço, no caminho, no sha256 e no tamanho.
 - Varredura dos cursores das 53 fontes, com 79.116 arquivos: só as duas pastas da ALMT têm quase todas as cópias novas com o mesmo tamanho.
 
 Não validado:
