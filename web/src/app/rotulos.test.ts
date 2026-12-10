@@ -170,6 +170,7 @@ test('título e nota dos atos e das despesas do Executivo dependem da esfera', (
   assert.match(notaDoBloco('atos_normativos', 'estadual', 'PR') ?? '', /Ficam de fora os decretos de pessoal/);
   assert.match(notaDoBloco('atos_normativos', 'estadual', 'SE') ?? '', /LegisOn/);
   assert.match(notaDoBloco('atos_normativos', 'estadual', 'RN') ?? '', /vale a da publicação/);
+  assert.match(notaDoBloco('atos_normativos', 'estadual', 'RO') ?? '', /Consulegis/);
   assert.match(notaDoBloco('atos_normativos', 'estadual', 'DF') ?? '', /vice-governadora em exercício/);
   assert.equal(unidadeDoBloco('despesas_executivo', 'estadual', 'BA'), 'lançamentos');
   assert.match(notaDoBloco('atos_normativos', 'estadual', 'ES') ?? '', /ainda não tem fonte validada/);

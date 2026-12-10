@@ -868,6 +868,32 @@ O acervo não aceita conexão de fora do país: em 2026-12-03, as sondas do Glob
 - A retificação entra na pasta como outro documento, com o número do decreto que corrige.
 - O site declara ISO-8859-1 e usa caracteres do Windows-1252. Não tem `robots.txt`.
 
+## Governo do Estado de Rondônia (Executivo Estadual)
+
+Poder Executivo do Estado de Rondônia (ADR-0125).
+Validação em 2026-12-10, com um cliente genérico, numa rede no Brasil. Um pedido com os cabeçalhos do ETL e outro nome recebeu 200, com a resposta compactada.
+Não validado: a coleta com o cliente do projeto.
+Fora do país, a resposta é instável: em 2026-12-10, a sonda do Globalping na AWS, nos EUA, recebeu 200; das cinco na Microsoft, nos EUA, duas receberam 200 e três tiveram a conexão encerrada; a da Hetzner, na Alemanha, não resolveu o nome. A fonte vem da semente da coleta local (ADR-0034).
+
+| id | Fonte | Nível | Formato | Autenticação | Status | Validado em |
+|---|---|---|---|---|---|---|
+| `ro-consulegis` | Consulegis, sistema de consulta à legislação da Casa Civil | T0 | HTML | nenhuma | validado com limitação | 2026-12-10 |
+
+### `ro-consulegis`: decretos numerados do Governador
+
+- Sistema: `https://ditel.casacivil.ro.gov.br/cotel/Livros/`, da Diretoria Técnica Legislativa da Casa Civil. A página "Decreto Numerado" (`decnum.aspx`) dá acesso por ano, de 1981 a 2026.
+- **O endereço da pasta, sem página, responde "Request Rejected"**, com status 200, a qualquer cliente. Foi a resposta à sondagem de 2026-11-28. As páginas respondem. O ETL pede só a lista de cada ano.
+- Lista de um ano: `listdecnum.aspx?ano={AAAA}`, por GET e sem sessão. A lista inteira vem numa página, de 1,8 MB a 2,3 MB, e mais da metade é o estado do formulário.
+- A página diz o total ("1149 resultado(s) encontrado(s)"). O ano sem decreto responde 200, com "Não foi encontrado nenhum registro".
+- Cada registro: o título com número e data ("Decreto n. 32330, de 26-11-2026"), o arquivo, a ementa e o código do documento.
+- Página do decreto: `detalhes.aspx?coddoc={código}`, com o tipo, a data, o número e o arquivo. Na página conferida, a publicação vem como "Sem Data de Publicação".
+- Em 2026-12-10: 5.516 registros de 2022 a 2026 (980, 981, 1.160, 1.246 e 1.149 por ano), até 2026-11-26. Da faixa de 26.804 a 32.330, faltam 30 números.
+- Onze decretos estão cadastrados duas vezes, com o mesmo número e a mesma data, e a ordem dos dois na lista varia. Três registros de 2025 são de teste, sem número.
+- A série mistura decretos gerais e de pessoal. A ementa do decreto de pessoal não traz o nome da pessoa.
+- O nome do arquivo varia ("D32330.pdf", "DEC29000 - COMPILADO.pdf", "D27684 REVOGADO.pdf"): cerca de 6% não seguem o padrão `D{número}.pdf`. O ETL não lê o arquivo. Serviu para conferir quem assina, numa amostra.
+- O portal avisa que a base de decretos numerados ainda está sendo completada.
+- O servidor não tem `robots.txt` (404).
+
 ## Governo do Estado da Bahia (Executivo Estadual)
 
 Poder Executivo do Estado da Bahia (ADR-0083).

@@ -1038,6 +1038,21 @@
   status: validado com limitação
   validado_em: 2026-12-03
 
+- id: ro-consulegis
+  nome: Consulegis, sistema de consulta à legislação do Estado de Rondônia, decretos numerados
+  orgao: Casa Civil do Governo do Estado de Rondônia
+  esfera: estadual
+  ente: RO
+  categoria: dados
+  nivel_confianca: T0
+  url_base: https://ditel.casacivil.ro.gov.br/cotel/Livros/
+  formato: HTML
+  autenticacao: nenhuma
+  licenca: null
+  limitacoes: "Resposta instável a conexões de fora do país. Data do título digitada à mão. O ETL deixa de fora os decretos de pessoal, pela ementa."
+  status: validado com limitação
+  validado_em: 2026-12-10
+
 - id: df-sinj
   nome: Sistema Integrado de Normas Jurídicas do Distrito Federal (SINJ-DF)
   orgao: Governo do Distrito Federal

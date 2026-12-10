@@ -34,6 +34,7 @@ const NOMES: Record<string, string> = {
   executivopr: 'Governo do Estado do Paraná (decretos)',
   executivose: 'Governo do Estado de Sergipe (decretos)',
   executivorn: 'Governo do Estado do Rio Grande do Norte (decretos)',
+  executivoro: 'Governo do Estado de Rondônia (decretos)',
   almg: 'Assembleia Legislativa do Estado de Minas Gerais (ALMG)',
   alep: 'Assembleia Legislativa do Estado do Paraná (ALEP)',
   alba: 'Assembleia Legislativa do Estado da Bahia (ALBA)',
