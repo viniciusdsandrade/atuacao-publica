@@ -1220,12 +1220,20 @@ Datas de posse: Presidente e vice em 2027-01-05; governadores e vices em 2027-01
 
 Conferido em 2026-12-04: nenhum dos oito SAPL tem ainda a legislatura de 2027 em `/api/parlamentares/legislatura/`. A última termina em 2026-12-31 na ALEPI e na ALERR, e em 2027-01-31 nas outras seis.
 
+Reconferido em 2026-12-10:
+
+- Os oito SAPL seguem sem a legislatura de 2027, com as mesmas datas de fim.
+- O `consulta_cand_2026_AP.csv` do TSE, gerado em 2026-12-10 às 11:31 UTC, segue com `#NULO` no resultado das 285 candidaturas a cargo proporcional do Amapá: 194 a deputado estadual e 91 a deputado federal.
+- `scripts/virada-conferir.sh` conta, no índice publicado, as colunas da tabela do ensaio. Mostra também a posse com data passada que segue prevista e o mandato vigente com fim já passado.
+- Na publicação de 2026-12-10, o script dá 26 governadores em exercício, sem o do RJ, 15 vices, 24 distritais, 1.034 estaduais em 26 UFs, 512 federais e 81 senadores. As posses previstas são 603: 7 em 2027-01-05, 32 em 2027-01-06, 25 em 2027-01-31 e 539 em 2027-02-01. Não há sobra de posse nem de mandato.
+- A tabela do ensaio usa os dados de 2026-12-03, de antes do ADR-0118. Nela, os estaduais em exercício eram 1.049 em 2027-01-01.
+
 O que falta:
 
-- Em 2027-01-05, 2027-01-06 e 2027-02-01: conferir no site Presidente, governadores, vices, CLDF, ALERR, Câmara e Senado.
+- Em 2027-01-05, 2027-01-06 e 2027-02-01: conferir no site Presidente, governadores, vices, CLDF, ALERR, Câmara e Senado. O `scripts/virada-conferir.sh` dá as contagens da publicação do dia.
 - Primeira semana de fevereiro de 2027: conferir, casa por casa, se a listagem já traz a legislatura nova, e atualizar o adaptador com a fonte validada.
 - Nos mesmos dias: conferir no site se os gastos e os votos do RS e as cotas do ES seguem nos perfis de quem saiu, e se a ALRS ficou parcial (ADR-0114).
-- O TSE não tem o resultado de 285 candidaturas do Amapá em 2026 (`#NULO`, conferido em 2026-12-03). Os eleitos para a Assembleia e para a Câmara pelo Amapá ficam sem posse prevista até o TSE publicar.
+- O TSE não tem o resultado de 285 candidaturas do Amapá em 2026 (`#NULO`, reconferido em 2026-12-10). Os eleitos para a Assembleia e para a Câmara pelo Amapá ficam sem posse prevista até o TSE publicar.
 
 ## Tempo do job de dados (2026-11-21)
 
