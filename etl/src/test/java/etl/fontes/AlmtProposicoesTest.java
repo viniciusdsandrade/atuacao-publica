@@ -2,8 +2,6 @@ package etl.fontes;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -15,10 +13,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
-import java.security.MessageDigest;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
@@ -32,7 +28,6 @@ import etl.Coleta;
 import etl.Contexto;
 import etl.Http;
 import etl.Json;
-import etl.Texto;
 
 /** Pesquisa de proposições da ALMT (ADR-0085). Fixture minimizada da página de 2026-11-21. */
 class AlmtProposicoesTest {
@@ -158,45 +153,6 @@ class AlmtProposicoesTest {
     }
 
     @Test
-    void reparoDevolveACopiaValidaQueFicouAoLadoDaPaginaDoDesafio(@TempDir Path tempDir) throws Exception {
-        Contexto ctx = new Contexto(tempDir, tempDir.resolve("data"), null, null, Instant.parse("2026-12-11T06:30:00Z"), null);
-        Path listas = Files.createDirectories(tempDir.resolve("data/raw/almt/proposicoes"));
-        Path pasta = Files.createDirectories(tempDir.resolve("data/raw/almt/tramitacoes"));
-        Instant valida = Instant.parse("2026-12-03T07:12:45Z");
-        Instant desafio = Instant.parse("2026-12-06T06:50:00Z");
-        gravarDesafio(listas, "PL-2026-1", AlmtProposicoes.url(AlmtProposicoes.SITE, PL, 2026, 1), desafio);
-        gravarCompactada(listas.resolve("PL-2026-1.html.gz"), FORMULARIO + HTML, valida);
-        // 154139: a cópia válida ficou ao lado. 20: só há a página do desafio. 30: a cópia ao lado não tem data de antes do
-        // desafio. 50: a cópia ao lado também é a página do desafio.
-        for (String id : List.of("154139", "20", "30", "50")) {
-            gravarDesafio(pasta, id, "https://www.al.mt.gov.br/proposicao/" + id + "/tramitacoes", desafio);
-        }
-        gravarCompactada(pasta.resolve("154139.html.gz"), TRAMITACAO, valida);
-        gravarCompactada(pasta.resolve("30.html.gz"), TRAMITACAO.replace("154139", "30"), desafio.plusSeconds(3600));
-        gravarCompactada(pasta.resolve("50.html.gz"), DESAFIO, valida);
-        gravarTramitacao(pasta, "40", valida);
-
-        // O reparo roda a cada coleta até sair do código: a segunda vez não muda nada.
-        AlmtProposicoes.repararCache(ctx);
-        AlmtProposicoes.repararCache(ctx);
-
-        Coleta.Arquivo devolvida = Coleta.metadados(ctx, "almt", "tramitacoes/154139.html");
-        assertEquals(new Coleta.Arquivo("https://www.al.mt.gov.br/proposicao/154139/tramitacoes", "raw/almt/tramitacoes/154139.html.gz",
-                HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(pasta.resolve("154139.html.gz")))),
-                Files.size(pasta.resolve("154139.html.gz")), valida), devolvida);
-        assertEquals("Aguardando Sanção Governamental", AlmtProposicoes.ultimoAndamento(Texto.lerArquivo(Coleta.caminho(ctx, devolvida))));
-        assertFalse(Files.exists(pasta.resolve("154139.html")));
-        assertEquals(List.of("154139", "154212"), AlmtProposicoes.documentos(ctx));
-        for (String id : List.of("20", "30", "50")) {
-            assertNull(Coleta.metadados(ctx, "almt", "tramitacoes/" + id + ".html"));
-            assertFalse(Files.exists(pasta.resolve(id + ".html")));
-        }
-        // A página válida sem compactação fica como está.
-        assertTrue(Files.exists(pasta.resolve("40.html")));
-        assertEquals(valida, Coleta.metadados(ctx, "almt", "tramitacoes/40.html").capturadoEm());
-    }
-
-    @Test
     void comODesafioAColetaPedeTresPaginasPorPastaEValeACopia(@TempDir Path tempDir) throws Exception {
         AtomicInteger pedidos = new AtomicInteger();
         HttpServer servidor = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
@@ -216,8 +172,8 @@ class AlmtProposicoesTest {
             Path listas = Files.createDirectories(tempDir.resolve("data/raw/almt/proposicoes"));
             Path pasta = Files.createDirectories(tempDir.resolve("data/raw/almt/tramitacoes"));
             Instant valida = Instant.parse("2026-12-02T07:12:45Z");
-            // A lista de 2026 em uso é a página do desafio, com a cópia válida ao lado: o reparo vem antes dos pedidos.
-            gravarDesafio(listas, "PL-2026-1", AlmtProposicoes.url(site, PL, 2026, 1), Instant.parse("2026-12-09T07:31:43Z"));
+            Json.gravar(listas.resolve("PL-2026-1.html.meta.json"), new Coleta.Arquivo(AlmtProposicoes.url(site, PL, 2026, 1),
+                    "raw/almt/proposicoes/PL-2026-1.html.gz", "abc", 1, valida), true);
             StringBuilder lista = new StringBuilder(FORMULARIO);
             List<String> ids = List.of("1", "2", "3", "4", "5");
             for (String id : ids) {
@@ -247,12 +203,6 @@ class AlmtProposicoesTest {
         } finally {
             servidor.stop(0);
         }
-    }
-
-    private static void gravarDesafio(Path pasta, String nome, String url, Instant capturadoEm) throws IOException {
-        Files.writeString(pasta.resolve(nome + ".html"), DESAFIO);
-        Json.gravar(pasta.resolve(nome + ".html.meta.json"), new Coleta.Arquivo(url, "raw/almt/" + pasta.getFileName() + "/" + nome + ".html",
-                "abc", 5224, capturadoEm), true);
     }
 
     private static void gravarCompactada(Path arquivo, String html, Instant modificadoEm) throws IOException {
