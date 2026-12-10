@@ -1726,7 +1726,10 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - Cada item: a ementa em `<h3 class="fs-16">`, a linha "{tipo} nº {n}/{ano} {autor} - Protocolo nº ...", o id do documento (`collapse-group-{id}`) e o PDF em `/storage/webdisco/`.
 - Tramitação em `/proposicao/{id}/tramitacoes`, uma página por proposição, coletada para o último andamento (ADR-0088). Cada página renova uma vez por semana. A coleta lê primeiro a tramitação sem cópia e depois a de cópia mais antiga (ADR-0121).
 - Detalhe em `/proposicao/cpdoc/{id}/visualizar`, não coletado.
-- Em 2026-12-03 e 2026-12-04, o portal respondeu HTTP 429 com a coleta a 2,1 pedidos por segundo, e nenhum 429 a 2,0. Em 2026-12-05 e 2026-12-06, nenhum 429 a cerca de 3 por segundo: o limite muda com o dia. A coleta espaça os pedidos em 600 ms (ADR-0121).
+- Em 2026-12-03 e 2026-12-04, o portal respondeu HTTP 429 com a coleta a 2,1 pedidos por segundo, e nenhum 429 a 2,0. A coleta espaça os pedidos em 600 ms (ADR-0121).
+- Desde 2026-12-05, a pesquisa e a tramitação respondem HTTP 302 para `/challenge`, a página de um desafio do Cloudflare Turnstile, com HTTP 200. Conferido em 2026-12-10. O projeto não contorna o desafio (ADR-0124).
+- A coleta só guarda a página pedida: a lista com o formulário `almt_form_proposicao_search_proposicao`, e a tramitação com o quadro `proposicao-tramitacoes-{id}`. Outra resposta é falha: vale a última cópia válida, com a data dela, e a fonte fica parcial (ADR-0124).
+- Com o desafio, a coleta pede até três páginas da pesquisa e três da tramitação por execução.
 - A API oficial (`api.al.mt.gov.br/api/v1/ssl/proposicao/`) responde 401: exige OAuth com credencial da Casa.
 - `robots.txt`, em 2026-12-03: `Disallow: /proposicao?`, que é a pesquisa (ADR-0113).
 
