@@ -11,7 +11,7 @@ on:
       fonte:
         description: Fonte a coletar. As demais seguem do cache de dados brutos.
         type: choice
-        options: [todas, camara, senado, tse, executivo, sapl, tcesp, cgu, agenda, contrib, alesp, executivosp, executivomg, executivogo, executivoes, executivors, executivoba, executivope, executivosc, executivoms, executivodf, executivoac, executivopr, executivose, executivorn, executivoro, executivoto, almg, alep, alba, alerj, alrs, alece, alesc, alego, ales, alepa, alepe, cldf, almt, alems, alpb, aleam, aleal, alero, alepi, alrn, aleto, alese, alema, aleac, alerr, alap, cmsp, caraguatatuba, paulinia]
+        options: [todas, camara, senado, tse, executivo, sapl, tcesp, cgu, agenda, contrib, alesp, executivosp, executivomg, executivogo, executivoes, executivors, executivoba, executivope, executivosc, executivoms, executivodf, executivoac, executivopr, executivose, executivorn, executivoro, executivoto, executivopi, almg, alep, alba, alerj, alrs, alece, alesc, alego, ales, alepa, alepe, cldf, almt, alems, alpb, aleam, aleal, alero, alepi, alrn, aleto, alese, alema, aleac, alerr, alap, cmsp, caraguatatuba, paulinia]
         default: todas
 
 permissions:
@@ -327,6 +327,15 @@ jobs:
         env:
           ETL_ORCAMENTO_MINUTOS: '5'
         run: java -Xmx2g -jar etl/target/etl.jar fetch executivoto
+      - name: fetch executivopi
+        # Poder Executivo do Estado do Piauí: decretos numerados no LEGIBUS, da Procuradoria-Geral do Estado (ADR-0127).
+        # A pesquisa leva o token da página pública: a abertura da página e uma pesquisa por página de 300 decretos.
+        if: env.FONTE == 'todas' || env.FONTE == 'executivopi'
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          ETL_ORCAMENTO_MINUTOS: '5'
+        run: java -Xmx2g -jar etl/target/etl.jar fetch executivopi
       - name: fetch almg
         # Assembleia Legislativa do Estado de Minas Gerais: deputados, comissões e verbas indenizatórias.
         if: (env.FONTE == 'todas' || env.FONTE == 'almg') && !contains(env.SEMENTE, ' almg ')
