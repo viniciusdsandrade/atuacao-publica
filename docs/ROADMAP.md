@@ -774,7 +774,8 @@ Feito em 2026-11-21. Primeiro governo estadual depois de São Paulo.
 | Sergipe | `executivose`: decretos numerados pelo LegisOn, sem os de pessoal (ADR-0109): 1.401 decretos | concluída; chega pela semente da coleta local |
 | Rio Grande do Norte | `executivorn`: decretos normativos pelo acervo do Gabinete Civil (ADR-0110): 4.744 decretos | concluída; chega pela semente da coleta local |
 | Pará e Tocantins | Decretos do Executivo | não feito: o SISLEIS do Pará termina no Decreto nº 2.323, de 2022-05-02, e a busca da Assembleia do Tocantins só tem leis (ADR-0110) |
-| Próximos estados | Os outros 13 governos sem nenhum bloco do Executivo: AL, AM, AP, CE, MA, MT, PA, PB, PI, RJ, RO, RR e TO. Nenhum portal da sondagem de 2026-11-28 segue sem avaliação | pendente |
+| Rondônia | `executivoro`: decretos numerados pelo Consulegis, da Casa Civil, sem os de pessoal (ADR-0125): 3.302 decretos | adaptador concluído; a coleta pelo ETL contra o portal e a publicação não estão validadas; chega pela semente da coleta local |
+| Próximos estados | Os outros 12 governos sem nenhum bloco do Executivo: AL, AM, AP, CE, MA, MT, PA, PB, PI, RJ, RR e TO | pendente |
 
 Verificação em 2026-11-21:
 
@@ -854,6 +855,17 @@ Conferência no site em 2026-12-03, na publicação das 08:16 UTC (execução 47
 - Sergipe e Rio Grande do Norte vieram da semente enviada às 06:24 UTC, e os passos deles no CI foram pulados.
 - Ratinho Junior sai com 5.522 decretos; Belivaldo Chagas, com 216, e Fábio Mitidieri, com 1.185; Fátima Bezerra, com 4.744. Nenhum bloco sai como desatualizado.
 - "Estado das coletas" mostra as três fontes como "Coleta concluída". São 53 fontes, quatro delas incompletas: ALERJ, ALRN, Caraguatatuba e a ALESP, no meio da primeira carga da presença.
+
+Verificação em 2026-12-10 (ADR-0125, Rondônia):
+
+- A sondagem de 2026-11-28 pediu o endereço da pasta do Consulegis, que responde "Request Rejected" a qualquer cliente. As páginas do sistema respondem 200, a três identificações de cliente.
+- Listas de 2022 a 2026 baixadas fora do ETL, com as consultas do adaptador: cinco páginas, 5.516 registros. O total que cada página anuncia confere com a lista.
+- Ensaio da coleta: o ETL leu as cinco páginas de um servidor local, com a resposta compactada, e o cache ficou com 0,4 MB. Na segunda coleta, pediu só a lista de 2026. Com a data de 2027-01-05, pediu as de 2026 e 2027 e aceitou a lista vazia de 2027.
+- São 3.302 decretos sem os de pessoal: 593, 543, 689, 781 e 696 por ano. Ficam de fora 2.200 de pessoal, 11 repetidos e 3 registros de teste.
+- Ensaio da recusa: com o servidor local respondendo "Request Rejected" a tudo, a coleta para no terceiro pedido, a fonte fica `parcial`, o processo sai com 0 e o cache anterior fica. Com o servidor sem responder, o mesmo, depois de 10 min.
+- Ensaio de `publish` sobre os dados locais de 2026-11-28: 3.021 perfis, sem rejeição do governo de Rondônia. Marcos Rocha sai com os 3.302 decretos, e o bloco não sai como desatualizado.
+- ETL com 607 testes, quatro novos do adaptador. As 13 mutações feitas nas regras do adaptador falham nos testes. Site com 29 testes unitários e a checagem de tipos.
+- Não validado: a coleta pelo ETL contra o portal, a coleta local agendada e a publicação no site. `fetch fontes` não foi rodado.
 
 Sondagem de 2026-11-28, para os próximos estados (uma requisição por portal, da rede do mantenedor; estrutura não validada):
 
