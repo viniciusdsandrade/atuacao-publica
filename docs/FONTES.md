@@ -894,6 +894,35 @@ Fora do país, a resposta é instável: em 2026-12-10, a sonda do Globalping na 
 - O portal avisa que a base de decretos numerados ainda está sendo completada.
 - O servidor não tem `robots.txt` (404).
 
+## Governo do Estado do Tocantins (Executivo Estadual)
+
+Poder Executivo do Estado do Tocantins (ADR-0126).
+Validação em 2026-12-10, com um cliente genérico, numa rede no Brasil.
+Não validado: a coleta com o cliente do projeto.
+Fora do país, a resposta é instável: em 2026-12-10, das sondas do Globalping, as duas no Brasil receberam a página; das quatro na Microsoft, nos EUA, uma recebeu a página, uma recebeu a página de erro do acervo e duas receberam 404; a da AWS, nos EUA, e a da Hetzner, na Alemanha, receberam 404. A fonte vem da semente da coleta local (ADR-0034).
+
+| id | Fonte | Nível | Formato | Autenticação | Status | Validado em |
+|---|---|---|---|---|---|---|
+| `to-acervo-decretos` | Acervo Digital de Decretos, da Casa Civil | T0 | HTML | nenhuma | validado com limitação | 2026-12-10 |
+
+### `to-acervo-decretos`: decretos numerados do Governador
+
+- Sistema: `https://servicos.casacivil.to.gov.br/decretos/`, o "Acervo Digital de Decretos". A página de legislação da Casa Civil (`https://www.to.gov.br/casacivil/legislacao/7dzeoihj9bgu`) leva a ele.
+- A página inicial mostra o último decreto, os dez mais recentes e a pesquisa, em duas abas: "Por Número" e "Por Conteúdo". A segunda tem o conteúdo, a data inicial e a data final.
+- **A pesquisa é um formulário com o estado na sessão.** A página dá o cookie de sessão e o estado do formulário (`javax.faces.ViewState`). A pesquisa vai por POST ao mesmo endereço, com o estado da página anterior. Cada resposta traz o estado da pesquisa seguinte.
+- Campos da pesquisa por período: `formulario:tabFiltro:dataInicial_input` e `formulario:tabFiltro:dataFinal_input` (dd/mm/aaaa), o botão "Buscar" da aba, `formulario:tabFiltro_activeIndex=1` e o estado. O nome do botão é gerado pela página (`formulario:tabFiltro:j_idt41` em 2026-12-10): o ETL lê o nome no formulário.
+- A lista do período vem inteira numa página, de 100 kB a 120 kB, em cerca de 5 s. A página diz o total ("182 decretos encontrados!"). O período sem decreto responde "Nem um decreto encontrado!".
+- **A pesquisa com o estado que não vale responde 200, com a página de erro do acervo** ("Página não encontrada!", "Erro 500"). A página sem pesquisa traz a lista vazia, sem o aviso do total.
+- Cada registro: o título com número e data ("Decreto Nº 7.282, de 02/12/2026"), o link e a ementa.
+- Página do decreto: `decreto/{número}`, com o número sem o ponto. Traz a edição do Diário Oficial, o arquivo e o texto, com a assinatura. O número que o acervo não tem responde 302.
+- O endereço `decretos/decretos` é a entrada da área de administração, com login. O ETL não o pede.
+- Em 2026-12-10: 672 registros de 2023 a 2026 (147, 160, 183 e 182 por ano), até 2026-12-02. Da faixa de 6.561 a 7.282, faltam 51 números: 15 de 2023, 2 de 2024 e 34 de 2026.
+- Um registro repete um decreto com o número errado: "Decreto Nº 6.229, de 21/08/2024" é o Decreto nº 6.829. A página dele traz "DECRETO Nº 6.829", com a mesma ementa e a mesma edição do Diário Oficial.
+- Os decretos numerados são normativos: crédito adicional, estrutura de órgão, regulamento, ponto facultativo, luto oficial. Na lista de 2023 a 2026, não há decreto de nomeação nem de exoneração. Um decreto de 2023 trata de uma pessoa: releva a penalidade de um oficial reformado.
+- A lista não diz quem assinou. A página do decreto diz. De 2025-09-11 a 2025-12-03, 34 dos 41 decretos trazem a assinatura do vice-governador, no exercício do cargo. Os outros sete, de abertura de crédito, com data de 2025-12-01, trazem a do governador.
+- A pesquisa por conteúdo acha o termo no texto do decreto. Serviu para achar os decretos que trazem "VICE-GOVERNADOR": 35 em 2022, 7 em 2023, nenhum em 2024, 22 em 2025 e 2 em 2026. Nem todo decreto assinado pelo vice traz o termo, e nem todo decreto com o termo foi assinado por ele.
+- Os servidores não têm `robots.txt`: `www.to.gov.br/robots.txt` responde 404, e `servicos.casacivil.to.gov.br/robots.txt` responde 200, com a página de erro do acervo.
+
 ## Governo do Estado da Bahia (Executivo Estadual)
 
 Poder Executivo do Estado da Bahia (ADR-0083).

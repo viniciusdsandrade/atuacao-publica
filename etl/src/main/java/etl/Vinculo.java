@@ -2697,7 +2697,7 @@ final class Vinculo {
             Map.entry("GO", "executivogo"), Map.entry("ES", "executivoes"), Map.entry("RS", "executivors"), Map.entry("BA", "executivoba"),
             Map.entry("PE", "executivope"), Map.entry("SC", "executivosc"), Map.entry("MS", "executivoms"), Map.entry("DF", "executivodf"),
             Map.entry("AC", "executivoac"), Map.entry("PR", "executivopr"), Map.entry("SE", "executivose"),
-            Map.entry("RN", "executivorn"), Map.entry("RO", "executivoro"));
+            Map.entry("RN", "executivorn"), Map.entry("RO", "executivoro"), Map.entry("TO", "executivoto"));
 
     /**
      * Despesas do Poder Executivo estadual (ADR-0014) no perfil do governador já empossado.

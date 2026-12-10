@@ -303,10 +303,19 @@ public final class Coleta {
     /** POST de formulário, como o postback de uma página ASP.NET. Os campos vão na ordem do mapa. */
     public Arquivo obterFormularioOpcional(String url, Map<String, String> campos, String caminho, String accept, Politica politica)
             throws IOException, InterruptedException {
+        return obterFormularioDerivado(url, campos, caminho, accept, politica, null);
+    }
+
+    /**
+     * Como obterFormularioOpcional, mas guarda o resultado da derivação, e não a resposta. A página que não é a pedida
+     * falha na derivação e não troca a cópia (ADR-0126): o formulário com estado responde 200 também à pesquisa que não fez.
+     */
+    public Arquivo obterFormularioDerivado(String url, Map<String, String> campos, String caminho, String accept, Politica politica,
+                                           Derivacao derivacao) throws IOException, InterruptedException {
         StringJoiner corpo = new StringJoiner("&");
         campos.forEach((nome, valor) -> corpo.add(java.net.URLEncoder.encode(nome, java.nio.charset.StandardCharsets.UTF_8) + "="
                 + java.net.URLEncoder.encode(valor == null ? "" : valor, java.nio.charset.StandardCharsets.UTF_8)));
-        return obter(url, caminho, accept, politica, true, null, null, null, false,
+        return obter(url, caminho, accept, politica, true, derivacao, null, null, false,
                 Map.of("Content-Type", "application/x-www-form-urlencoded"), corpo.toString());
     }
 

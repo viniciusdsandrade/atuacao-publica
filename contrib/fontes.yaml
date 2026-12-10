@@ -1053,6 +1053,21 @@
   status: validado com limitação
   validado_em: 2026-12-10
 
+- id: to-acervo-decretos
+  nome: Acervo Digital de Decretos do Estado do Tocantins, decretos numerados
+  orgao: Casa Civil do Governo do Estado do Tocantins
+  esfera: estadual
+  ente: TO
+  categoria: dados
+  nivel_confianca: T0
+  url_base: https://servicos.casacivil.to.gov.br/decretos/
+  formato: HTML
+  autenticacao: nenhuma
+  licenca: null
+  limitacoes: "Pesquisa por formulário, com o estado na sessão. Resposta instável a conexões de fora do país. O acervo não tem todos os números da série. Data digitada à mão. A lista não informa quem assinou. O ETL publica os decretos de 2023 em diante."
+  status: validado com limitação
+  validado_em: 2026-12-10
+
 - id: df-sinj
   nome: Sistema Integrado de Normas Jurídicas do Distrito Federal (SINJ-DF)
   orgao: Governo do Distrito Federal
