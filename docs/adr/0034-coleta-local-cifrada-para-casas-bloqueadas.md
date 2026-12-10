@@ -85,6 +85,12 @@ O cache bruto dessas casas tem CPF de fornecedor (verbas da ALMG) e telefone e e
 - O script de envio coleta dezesseis fontes, o de restauração aceita o cache e o cursor das duas, e os passos no CI só rodam sem a semente.
 - As duas não derrubam o envio: consulta sem resposta deixa a fonte parcial, e a coleta segue.
 
+## Atualização em 2026-12-10: decretos de Rondônia
+
+- O Consulegis (`executivoro`, ADR-0125) responde de forma instável a redes de fora do país. Das cinco sondas na rede do runner, três tiveram a conexão encerrada.
+- O script de envio coleta dezessete fontes, o de restauração aceita o cache e o cursor dela, e o passo no CI só roda sem a semente.
+- A fonte não derruba o envio. A lista sem resposta, ou trocada pela página de recusa do portal, deixa a fonte parcial, e a coleta segue. Conferido em ensaio, com servidor local.
+
 ## Alternativas consideradas
 
 - Release sem cifra: descartada. O repositório é público, e o cache tem CPF e contatos de gabinete.
