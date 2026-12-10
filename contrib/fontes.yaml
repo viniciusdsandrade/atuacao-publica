@@ -1068,6 +1068,21 @@
   status: validado com limitação
   validado_em: 2026-12-10
 
+- id: pi-legibus
+  nome: LEGIBUS, Legislação do Estado do Piauí, decretos numerados
+  orgao: Procuradoria-Geral do Estado do Piauí
+  esfera: estadual
+  ente: PI
+  categoria: dados
+  nivel_confianca: T0
+  url_base: https://www.pge.pi.gov.br/legislacao/
+  formato: HTML
+  autenticacao: nenhuma
+  licenca: null
+  limitacoes: "Pesquisa com o token que a página pública entrega. A base não tem todos os números da série. Número e data vêm do nome do arquivo, digitado à mão. A ementa dos decretos de pessoal traz o nome da pessoa: o ETL não guarda esses decretos. A lista não informa quem assinou. O ETL publica os decretos de 2023 em diante."
+  status: validado com limitação
+  validado_em: 2026-12-10
+
 - id: df-sinj
   nome: Sistema Integrado de Normas Jurídicas do Distrito Federal (SINJ-DF)
   orgao: Governo do Distrito Federal

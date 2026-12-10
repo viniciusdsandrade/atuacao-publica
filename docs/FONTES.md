@@ -923,6 +923,37 @@ Fora do país, a resposta é instável: em 2026-12-10, das sondas do Globalping,
 - A pesquisa por conteúdo acha o termo no texto do decreto. Serviu para achar os decretos que trazem "VICE-GOVERNADOR": 35 em 2022, 7 em 2023, nenhum em 2024, 22 em 2025 e 2 em 2026. Nem todo decreto assinado pelo vice traz o termo, e nem todo decreto com o termo foi assinado por ele.
 - Os servidores não têm `robots.txt`: `www.to.gov.br/robots.txt` responde 404, e `servicos.casacivil.to.gov.br/robots.txt` responde 200, com a página de erro do acervo.
 
+## Governo do Estado do Piauí (Executivo Estadual)
+
+Poder Executivo do Estado do Piauí (ADR-0127).
+Validação em 2026-12-10, com um cliente genérico, numa rede no Brasil.
+Não validado: a coleta com o cliente do projeto.
+De fora do país, a página e a consulta respondem: em 2026-12-10, as oito sondas do Globalping receberam 200 nas duas. Eram quatro na Microsoft e uma na AWS, nos EUA, uma na Hetzner, na Alemanha, e duas no Brasil. A fonte é coletada no CI.
+
+| id | Fonte | Nível | Formato | Autenticação | Status | Validado em |
+|---|---|---|---|---|---|---|
+| `pi-legibus` | LEGIBUS, a base de legislação da Procuradoria-Geral do Estado | T0 | HTML | nenhuma | validado com limitação | 2026-12-10 |
+
+### `pi-legibus`: decretos numerados do Governador
+
+- Página: `https://www.pge.pi.gov.br/legislacao/`, o "LEGIBUS — Legislação do Estado do Piauí". A página diz que é um projeto da Procuradoria-Geral do Estado com a Diretoria de Assuntos Jurídicos.
+- A página traz o formulário `alfresco-search-form`: a pasta (`folder`), o tipo de arquivo (`file_type`: `both`, `pdf` ou `doc`), o termo (`search_term`) e o tamanho da página (`page_size`: 30, 50, 100, 200 ou 300). Os campos ocultos são `page_id=3278`, `site=segov`, `submitted=1` e `_alfresco_search_nonce`, o token.
+- Pastas: Constituição do Estado, Decretos (Diários Oficiais), Decretos Legislativos, Legislação Compilada, Legislação da PGE-PI, Leis, Leis Complementares, Medidas Provisórias e Resoluções CGFR. A dos decretos é `27232893-1202-421c-91df-411efeea5dc3`. Ela não tem arquivo do Word.
+- **A pesquisa é um GET a `https://www.pge.pi.gov.br/wp-admin/admin-ajax.php`**, com `action=alfresco_search_results`, os campos do formulário e `page`. É o endereço que o script da página usa. A resposta é a tabela dos resultados, em HTML, e não vem compactada.
+- **A pesquisa só responde com o token.** A página entrega o token a qualquer visitante, sem cookie, e o token lido numa rede vale em outra. Sem ele, a resposta é 200, com o aviso "A checagem de segurança falhou. Por favor, atualize a página e tente novamente."
+- O termo é procurado no nome, no título e na descrição do arquivo. O termo `DE {ano}.pdf` devolve os decretos cujo nome termina no ano. O termo só com o ano acha também o decreto que cita o ano na ementa.
+- A resposta diz o total ("Resultados da Busca (Total de 481)"). A pesquisa sem resultado responde "Total de 0" e "Nenhum resultado encontrado...".
+- A lista vem em ordem crescente do nome do arquivo. A página cheia, de 300 linhas, tem cerca de 960 kB e chega em 3 s a 5 s.
+- Cada linha: o nome do arquivo ("024869 - Decreto 24.869, DE 02 DE DEZEMBRI DE 2026.pdf"), o identificador (`data-node-id`), a ementa (`data-description`) e os links para baixar e para ver o arquivo.
+- Arquivo do decreto: `https://www.pge.pi.gov.br/?alfresco_view={identificador}`. O do Decreto nº 24.869, o único conferido, é a página do Diário Oficial com o decreto, em PDF com texto, com a assinatura.
+- Em 2026-12-10: 2.563 registros de 2023 a 2026 (719, 733, 630 e 481 por ano), até 2026-12-02, e 1.267 de 2022.
+- A numeração é uma só. De 2023 a 2026, vai do nº 21.761 ao nº 24.869, e faltam 559 números.
+- O nome do arquivo é digitado à mão: o número vem com ou sem ponto, com ou sem "Nº", e o mês, com erro ("DEZEMBRI", "MIO"). Cinco nomes não trazem a data de forma legível.
+- Quatro decretos estão cadastrados duas vezes. Três registros destoam da ordem da série: o nº 20.396, com o ano de 2023, o registro do nº 23.010 de 2024-07-04 e o nº 23.281.
+- Cerca de um quarto da série são decretos de pessoal, e a ementa deles traz o nome da pessoa. O ETL não guarda essas linhas.
+- A lista não diz quem assinou. O arquivo do decreto diz.
+- O servidor não tem `robots.txt`: o pedido responde 404. A resposta da consulta traz o cabeçalho `X-Robots-Tag: noindex`.
+
 ## Governo do Estado da Bahia (Executivo Estadual)
 
 Poder Executivo do Estado da Bahia (ADR-0083).

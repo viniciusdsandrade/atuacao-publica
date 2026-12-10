@@ -345,6 +345,10 @@ const NOTAS_DO_GOVERNO_ESTADUAL: Record<string, Record<string, string>> = {
     atos_normativos:
       'Decretos numerados do Poder Executivo do Tocantins, de 2023 em diante, como registrados no Acervo Digital de Decretos, da Casa Civil, pela data do decreto. O acervo não tem todos os números da série, e a data é digitada na fonte: pode ter erro. A lista não informa quem assinou cada ato: de 11 de setembro a 3 de dezembro de 2025, 34 dos 41 decretos trazem a assinatura do vice-governador, no exercício do cargo, e todos saem no perfil do titular. Em 2023, ao menos seis decretos também.',
   },
+  PI: {
+    atos_normativos:
+      'Decretos numerados do Poder Executivo do Piauí, de 2023 em diante, como registrados no LEGIBUS, a base de legislação da Procuradoria-Geral do Estado, pela data do nome do arquivo. Ficam de fora os decretos de pessoal, como nomeação, designação, afastamento e convocação de militar da reserva: são cerca de um quarto da série. Eles são reconhecidos pelo texto da ementa, e a regra pode deixar de fora um decreto geral. A base não tem todos os números da série, e a data é digitada na fonte: pode ter erro. A lista não informa quem assinou cada ato.',
+  },
   DF: {
     atos_normativos:
       'Decretos do Governador do Distrito Federal, como registrados no Sistema Integrado de Normas Jurídicas do DF (SINJ-DF), pela data de assinatura. Ficam de fora os decretos do Gabinete de Intervenção Federal na segurança pública, de janeiro de 2023. A lista não informa quem assinou cada ato: de 9 de janeiro a 15 de março de 2023, 205 dos 206 decretos trazem a assinatura da vice-governadora em exercício, e todos saem no perfil do titular.',
@@ -746,6 +750,7 @@ export const ANCORAS_FONTES: Record<string, string> = {
   executivorn: 'doc-governo-do-estado-do-rio-grande-do-norte-executivo-estadual',
   executivoro: 'doc-governo-do-estado-de-rondonia-executivo-estadual',
   executivoto: 'doc-governo-do-estado-do-tocantins-executivo-estadual',
+  executivopi: 'doc-governo-do-estado-do-piaui-executivo-estadual',
   almg: 'doc-assembleia-legislativa-do-estado-de-minas-gerais-almg',
   alep: 'doc-assembleia-legislativa-do-estado-do-parana-alep',
   alba: 'doc-fontes-da-bahia-alba-governo-do-estado',

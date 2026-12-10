@@ -278,6 +278,15 @@ public final class Coleta {
     }
 
     /**
+     * Como obterDerivado, para a consulta que só responde com o token que a página pública entrega a cada visita
+     * (ADR-0127). O pedido vai ao endereço com o token. O meta guarda o endereço sem ele, que identifica a cópia.
+     */
+    public Arquivo obterDerivadoComToken(String url, String token, String caminho, String accept, Politica politica, Derivacao derivacao)
+            throws IOException, InterruptedException {
+        return obter(url, url + token, caminho, accept, politica, true, derivacao, null, null, false, Map.of(), null);
+    }
+
+    /**
      * Para dado complementar: se a fonte falhar e não houver cópia anterior, devolve null e a coleta fica parcial.
      * Depois de LIMITE_DE_FALHAS falhas no tipo de arquivo, nem tenta.
      */
@@ -332,6 +341,13 @@ public final class Coleta {
     private Arquivo obter(String url, String caminho, String accept, Politica politica, boolean opcional, Derivacao derivacao,
                           SemDado semDado, Conferencia conferencia, boolean propagarNaoEncontrado,
                           Map<String, String> cabecalhos, String corpoJson) throws IOException, InterruptedException {
+        return obter(url, url, caminho, accept, politica, opcional, derivacao, semDado, conferencia, propagarNaoEncontrado, cabecalhos, corpoJson);
+    }
+
+    /** O pedido é o endereço que vai ao servidor. Só difere da URL, que identifica a cópia, na consulta com token. */
+    private Arquivo obter(String url, String pedido, String caminho, String accept, Politica politica, boolean opcional,
+                          Derivacao derivacao, SemDado semDado, Conferencia conferencia, boolean propagarNaoEncontrado,
+                          Map<String, String> cabecalhos, String corpoJson) throws IOException, InterruptedException {
         Path destino = ctx.raw().resolve(fonte).resolve(caminho);
         Path meta = lateral(destino);
         Arquivo emCache = emCache(meta);
@@ -361,12 +377,12 @@ public final class Coleta {
         try {
             Http.Baixado baixado;
             if (derivacao == null && semDado == null && conferencia == null) {
-                baixado = ctx.http().baixar(url, destino, accept, cabecalhos, corpoJson);
+                baixado = ctx.http().baixar(pedido, destino, accept, cabecalhos, corpoJson);
             } else {
                 Files.createDirectories(destino.getParent());
                 Path temporario = Files.createTempFile(ctx.raw(), "download-", ".tmp");
                 try {
-                    baixado = ctx.http().baixar(url, temporario, accept, cabecalhos, corpoJson);
+                    baixado = ctx.http().baixar(pedido, temporario, accept, cabecalhos, corpoJson);
                     Path guardado = destino;
                     if (derivacao != null) {
                         derivacao.derivar(baixado.arquivo(), destino);
@@ -393,24 +409,31 @@ public final class Coleta {
             if (propagarNaoEncontrado && (emCache == null || emCache.bytes() == 0)) {
                 throw e;
             }
+            String motivo = semToken(e.getMessage(), url, pedido);
             if (falhas.merge(grupo, 1, Integer::sum) <= LIMITE_DE_FALHAS) {
-                System.err.println(fonte + ": falha em " + caminho + ": " + e.getMessage());
+                System.err.println(fonte + ": falha em " + caminho + ": " + motivo);
             }
             if (emCache == null && !opcional) {
                 throw e;
             }
-            return reserva(grupo, emCache, e.getMessage());
+            return reserva(grupo, emCache, motivo);
         } catch (PerdeuODado e) {
             return reserva(grupo, emCache, e.getMessage());
         } catch (IOException e) {
+            String motivo = semToken(e.getMessage(), url, pedido);
             if (falhas.merge(grupo, 1, Integer::sum) <= LIMITE_DE_FALHAS) {
-                System.err.println(fonte + ": falha em " + caminho + ": " + e.getMessage());
+                System.err.println(fonte + ": falha em " + caminho + ": " + motivo);
             }
             if (emCache == null && !opcional) {
                 throw e;
             }
-            return reserva(e instanceof ListagemSuspeita ? LISTAGEM : grupo, emCache, e.getMessage());
+            return reserva(e instanceof ListagemSuspeita ? LISTAGEM : grupo, emCache, motivo);
         }
+    }
+
+    /** O motivo da falha vai para o cursor, que é publicado: o endereço do pedido dá lugar ao da cópia, sem o token. */
+    private static String semToken(String motivo, String url, String pedido) {
+        return motivo == null || pedido.equals(url) ? motivo : motivo.replace(pedido, url);
     }
 
     /** Põe o download no lugar da cópia, compactado ou não como veio, se ele não perder o dado que a cópia tem. */
