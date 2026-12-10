@@ -773,12 +773,14 @@ Feito em 2026-11-21. Primeiro governo estadual depois de São Paulo.
 | Paraná | `executivopr`: decretos do Executivo pelo Sistema Estadual de Legislação, sem os de pessoal (ADR-0108): 5.522 decretos | concluída; coletada no runner em 2026-12-03 |
 | Sergipe | `executivose`: decretos numerados pelo LegisOn, sem os de pessoal (ADR-0109): 1.401 decretos | concluída; chega pela semente da coleta local |
 | Rio Grande do Norte | `executivorn`: decretos normativos pelo acervo do Gabinete Civil (ADR-0110): 4.744 decretos | concluída; chega pela semente da coleta local |
-| Pará | Decretos do Executivo | não feito: o SISLEIS do Pará termina no Decreto nº 2.323, de 2022-05-02 (ADR-0110) |
+| Pará | Decretos do Executivo | não feito: o SISLEIS do Pará termina no Decreto nº 2.323, de 2022-05-02 (ADR-0110); o Banco de Leis da Alepa lista os decretos de 2026 sem a data de cada um (levantamento de 2026-12-10) |
 | Rondônia | `executivoro`: decretos numerados pelo Consulegis, da Casa Civil, sem os de pessoal (ADR-0125): 3.302 decretos | adaptador concluído; a coleta pelo ETL contra o portal e a publicação não estão validadas; chega pela semente da coleta local |
 | Tocantins | `executivoto`: decretos numerados pelo Acervo Digital de Decretos, da Casa Civil, de 2023 em diante (ADR-0126): 670 decretos | adaptador concluído; a coleta pelo ETL contra o portal e a publicação não estão validadas; chega pela semente da coleta local |
 | Piauí | `executivopi`: decretos numerados pelo LEGIBUS, da Procuradoria-Geral do Estado, de 2023 em diante, sem os de pessoal (ADR-0127): 1.940 decretos | adaptador concluído; a coleta pelo ETL contra o portal e a publicação não estão validadas; coletada no CI |
 | Tocantins e Piauí, decretos de 2022 | Dependem de o site ter a sucessão de 2022 nos dois governos, com fonte de primeira parte, como em São Paulo e no Rio Grande do Sul (ADR-0097) | pendente |
-| Próximos estados | Os outros 10 governos sem nenhum bloco do Executivo: AL, AM, AP, CE, MA, MT, PA, PB, RJ e RR | pendente |
+| Alagoas | Decretos do Executivo | não feito: o sistema de legislação que o portal do Gabinete Civil abre responde 403, de um firewall de aplicação, e o projeto não contorna recusa (ADR-0113); o `robots.txt` do portal tem `Disallow: /` (levantamento de 2026-12-10) |
+| Roraima | Decretos do Executivo | não feito: a legislação do portal da transparência é uma lista de trechos do Diário Oficial, montada à mão, com poucos decretos numerados e com nome de servidor na descrição (levantamento de 2026-12-10) |
+| Amapá, Ceará, Maranhão, Paraíba e Rio de Janeiro | Decretos do Executivo | não feito: não foi achada lista de decretos com número, data e ementa; os decretos saem no Diário Oficial, em PDF (levantamento de 2026-12-10, não exaustivo) |
 
 Verificação em 2026-11-21:
 
@@ -897,6 +899,17 @@ Verificação em 2026-12-10 (ADR-0127, Piauí):
 - Ensaio de `publish` sobre os dados locais de 2026-11-28: 3.021 perfis, com 205 rejeições, como antes, nenhuma do governo do Piauí. Rafael Fonteles sai com os 1.940 decretos, e o bloco não sai como desatualizado.
 - ETL com 625 testes, dez novos do adaptador. As 41 mutações feitas nas regras do adaptador e na consulta com token do coletor falham nos testes. Site com 29 testes unitários e a checagem de tipos.
 - Não validado: a coleta pelo ETL contra o portal e a publicação no site. `fetch fontes` não foi rodado.
+
+Levantamento de 2026-12-10, para os dez governos sem bloco do Executivo (cliente genérico, numa rede no Brasil):
+
+- Piauí: o LEGIBUS, da Procuradoria-Geral do Estado, serviu (ADR-0127).
+- Pará: o Banco de Leis da Alepa (`bancodeleis.alepa.pa.gov.br`, sem `robots.txt`) lista 666 decretos estaduais de 2026, até o nº 5.838, com número, ano, ementa e arquivo. A API (`api/leis.php`) devolve no máximo 50 por chamada, sem paginação, e a lista em HTML tem 10 por página. Nenhuma das duas traz a data do decreto. O Pará trocou de governador em 2026: sem a data, o decreto não vai para o perfil certo.
+- Roraima: a API do portal da transparência (`api.transparencia.rr.gov.br/api/v1/portal/legislacao`, com `robots.txt` sem restrição) lista trechos do Diário Oficial por ano. Em 2026, são 171 itens: 20 são decretos numerados "-E", e os demais são edições com títulos como "DECRETOS" e "NOMEAÇÃO/EXONERAÇÃO". As descrições trazem nome de servidor e menção a CPF.
+- Alagoas: o `robots.txt` do portal do Gabinete Civil tem `Disallow: /`. A página de legislação do portal abre o sistema da Sefaz (`gcs2.sefaz.al.gov.br`), que responde 403 com a página "Web Application Firewall". O projeto não contorna a recusa e não pede o sistema com outra identificação (ADR-0113).
+- Amazonas e Mato Grosso: seguem como no ADR-0101. Não conferido de novo.
+- Amapá, Ceará, Maranhão e Paraíba: uma busca na web por estado só achou edições do Diário Oficial em PDF e decretos avulsos em sites de secretarias. No Ceará, a Controladoria tem uma página de decretos estaduais, não aberta. Na Paraíba, a Secretaria da Fazenda lista só decretos tributários. As Casas Civis do Maranhão e da Paraíba não responderam. A do Amapá só tem legislação institucional.
+- Rio de Janeiro: a base de decretos da Alerj termina em 2009 (sondagem de 2026-11-28). A página da Casa Civil não leva a uma base de decretos, e uma busca na web só achou decretos avulsos, em PDF, em sites de secretarias e no portal da transparência.
+- Não validado: se há, nesses estados, outra base de decretos fora das páginas olhadas.
 
 Sondagem de 2026-11-28, para os próximos estados (uma requisição por portal, da rede do mantenedor; estrutura não validada):
 
