@@ -1384,6 +1384,25 @@ Limitações:
 - A chave existe só no segredo do repositório. Se o segredo for apagado, o cache cifrado não abre mais, e a coleta para até alguém apagar os caches e recomeçar do zero.
 - Os caches em claro anteriores a 2026-12-03 seguem no repositório até o GitHub os remover, por desuso ou por espaço.
 
+## Fontes parciais em 2026-12-10
+
+Na publicação de 2026-12-10, quatro fontes saíram parciais. A ALMT saiu `ok`, com dado errado. Diagnóstico de cada uma:
+
+| Fonte | Causa | Encaminhamento |
+|---|---|---|
+| ALMT, proposições e tramitação | O portal responde com a página de um desafio, e a coleta a guardava sem falha | corrigido no código (ADR-0124); a fonte fica parcial enquanto o desafio durar |
+| ALBA, verbas, e ALRS, proposições | Um arquivo de cada, na coleta local de 2026-12-09: a máquina entrou em repouso no meio da coleta, e o download em curso terminou com `closed` | as duas saíram `ok` na coleta local de 2026-12-10 |
+| ALRN, presença | HTTP 500 em sessões antigas: defeito da fonte | segue em `scripts/coleta-parcial-conhecida.txt` |
+| Caraguatatuba, sistema legislativo | O servidor da Câmara não aceita conexão | issue #31 aberta, à espera da fonte |
+
+- ALBA e ALRS: a coleta local de 2026-12-09 começou às 04:40 UTC e terminou às 13:23 UTC, e os passos somam cerca de 80 min. O resto é repouso da máquina, a limitação que o ADR-0034 registra. Falharam `verbas/2026-78.html`, da ALBA, e `proposicoes/2149.html`, da ALRS. As cópias em uso eram de 2026-12-02, a data que o site mostrava.
+- ALBA e ALRS: na coleta local de 2026-12-10, das 12:13 às 12:40 UTC, os dois arquivos foram baixados. As duas fontes saíram `ok`, sem grupo parcial, e a semente foi enviada.
+- Caraguatatuba: reconferido em 2026-12-10. O sistema segue sem aceitar conexão da rede do mantenedor, em HTTPS e em HTTP. O grupo `sagl` segue com 44 arquivos sem atualização desde 2026-11-13.
+
+Não validado:
+
+- ALBA e ALRS como `ok` no site, na publicação de 2026-12-11.
+
 ## Fontes parciais em 2026-12-03
 
 Depois do alerta de coleta parcial (ADR-0107), três fontes seguiam parciais. Diagnóstico de cada uma:
