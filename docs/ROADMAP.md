@@ -884,7 +884,7 @@ Feito em 2026-11-21. Primeira das assembleias com poucos blocos.
 | ALRN | Presença nas sessões deliberativas do plenário (ADR-0084): 242 sessões | concluída |
 | ALMT | Proposições pela pesquisa do portal (ADR-0085): 12.616 proposições, 11.181 autorias nos 24 deputados | concluída |
 | ALEPA | Proposições pelo painel DevExpress, com sessão por cookie no cliente HTTP (ADR-0087): 3.680 proposições, 3.178 autorias nos 41 deputados | concluída |
-| Situação das proposições | ALRN pela tramitação de cada processo; ALMT pelo último andamento (ADR-0088) | concluída na ALRN; na ALMT, a carga inicial terminou em 2026-12-04, e a renovação segue o ADR-0121 |
+| Situação das proposições | ALRN pela tramitação de cada processo; ALMT pelo último andamento (ADR-0088) | concluída na ALRN; na ALMT, a carga inicial terminou em 2026-12-04, e a renovação está parada desde 2026-12-05 pelo desafio do portal (ADR-0124) |
 | Situação na ALERJ | Pela visão de tramitação, cem proposições por consulta (ADR-0092): 11.405 das 11.510 proposições com situação | concluída |
 | Decisão do Governo na ALEPA | Sanção, veto total ou veto parcial, pelos códigos do link de cada cartão (ADR-0092): 1.563 das 3.178 autorias | concluída; a situação da página de detalhe segue sem coleta |
 | Endereço que responde | O cliente HTTP prefere, nos hosts da ALERJ, o endereço que aceita conexão (ADR-0092): a coleta caiu de 10 min 53 s para 1 min 10 s | concluída |
@@ -1113,12 +1113,12 @@ Verificação em 2026-12-06:
 
 - ETL com 597 testes verdes. O teste novo cobre a ordem: vem primeiro a tramitação sem cópia, ou só com os metadados; depois, a de cópia mais antiga. Cada regra derruba o teste quando é quebrada de propósito.
 - Simulação da renovação, de 2026-12-05 a 2026-12-20, com as datas de captura do cursor publicado em 2026-12-04. Com a ordem fixa e 15 min, o alerta abriria issue em 2026-12-08. Com a ordem nova, não abre nem com 1.484 páginas por dia. Com 2.270 páginas por dia, a fila zera em 2026-12-09.
-- Nas execuções agendadas de 2026-12-05 e 2026-12-06, ainda com o código anterior, o portal respondeu sem 429 e sem falha. A coleta baixou 2.669 páginas em 13 min, a 3,4 por segundo, e 2.410 em 14 min, a 2,9 por segundo. As duas terminaram antes do orçamento, e a fila zerou: no cursor publicado em 2026-12-06, a cópia mais antiga da tramitação é de 2026-11-29. A 600 ms, as 2.410 páginas levariam cerca de 24 min.
+- Corrigido em 2026-12-10: nas execuções agendadas de 2026-12-05 e 2026-12-06, o portal não respondeu com a tramitação, e sim com a página de um desafio (ADR-0124). As 2.669 e as 2.410 páginas baixadas nesses dias não medem o portal, e a fila não zerou. A leitura de antes, de portal rápido e sem 429, estava errada.
 
 Não validado:
 
-- A primeira execução no CI com a ordem, o ritmo e o orçamento novos: páginas baixadas, tentativas com 429 e a data da cópia mais antiga.
-- O limite exato do portal, que muda com o dia. Os 600 ms vêm das medidas de 2026-12-03 e 2026-12-04, as mais baixas.
+- A primeira execução no CI com a ordem, o ritmo e o orçamento novos. A de 2026-12-07 baixou 2.265 arquivos em 23 min, sem falha, mas as tramitações eram a página do desafio. A validação espera o portal voltar a responder.
+- O limite exato do portal. Os 600 ms vêm das medidas de 2026-12-03 e 2026-12-04.
 
 Limitações: as do ADR-0121.
 
@@ -1160,6 +1160,34 @@ Não validado:
 - A publicação da votação de 2024-04-16 na execução de 2026-12-08, quando as listas passam de uma semana no cache.
 
 Limitações: as do ADR-0123.
+
+## Desafio do Cloudflare nas proposições da ALMT (ADR-0124)
+
+Desde 2026-12-05, a pesquisa de proposições e a tramitação do portal da ALMT respondem com a página de um desafio do Cloudflare Turnstile, com HTTP 200. A coleta guardou essa página como se fosse a pedida, sem falha. No site, a situação saiu de quase todas as proposições, e as proposições de 2026 saíram em 2026-12-09. A issue #32, de "menos registros", abriu nesse dia.
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Conferência | A coleta só guarda a lista com o formulário da pesquisa e a tramitação com o quadro da proposição. Outra resposta é falha, e vale a cópia anterior | concluída no código |
+| Reparo | No começo da coleta, a página do desafio sai do cache, e a cópia válida que ficou ao lado volta a valer | concluída no código; sai dele depois de conferida no CI |
+| Desafio | Sem contorno (ADR-0113). A coleta pede até seis páginas por execução, e a fonte fica parcial | concluída no código |
+| Pedido de acesso | Rascunho em `docs/PEDIDOS_DE_ACESSO.md` | com o mantenedor |
+
+Verificação em 2026-12-10:
+
+- No cursor publicado, 9.944 das 10.162 tramitações e a primeira página das cinco listas de 2026 são a página do desafio. As proposições foram de 12.675 para 10.162, e as autorias, de 11.229 para 8.954. Das 8.954 autorias, 189 têm situação.
+- ETL com 603 testes verdes, quatro deles novos. Um deles roda a coleta da ALMT contra um servidor local que só responde com a página do desafio: seis pedidos, nenhuma página guardada e as duas pastas parciais. Cada uma das 12 regras novas derruba algum teste quando é quebrada de propósito.
+- As marcas da conferência estão nas 1.270 listas e nas 12.616 tramitações da cópia de 2026-11-21 da máquina do mantenedor. Nenhuma delas traz o Turnstile.
+- Ensaio do reparo numa cópia desse cache, com a página do desafio no lugar de 12.368 cópias. Antes, as listas dão 10.162 proposições, e 204 têm último andamento. Depois, 12.616 e 12.616. Os metadados devolvidos repetem os originais no endereço, no caminho, no sha256 e no tamanho.
+- Varredura dos cursores das 53 fontes, com 79.116 arquivos: só as duas pastas da ALMT têm quase todas as cópias novas com o mesmo tamanho.
+
+Não validado:
+
+- O reparo no cache do CI, na execução seguinte ao push: páginas do desafio retiradas e cópias devolvidas.
+- A publicação seguinte: proposições de volta a 12.675, autorias a 11.229, e a situação nas autorias.
+- A fonte como parcial em "Estado das coletas", e a issue de coleta parcial.
+- A issue #32, que fecha à mão depois dessa publicação.
+
+Limitações: as do ADR-0124.
 
 ## Checklist da virada de legislatura de 2027
 
