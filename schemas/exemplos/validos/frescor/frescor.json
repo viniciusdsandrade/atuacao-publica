@@ -12,7 +12,14 @@
       "datas_impossiveis": 0,
       "sem_perfil_recente": null,
       "sem_perfil_antes": null,
-      "avisos": ["parado"]
+      "preenchidos": {
+        "fonte_id": 3027,
+        "data": 3027
+      },
+      "campos_esvaziados": [],
+      "avisos": [
+        "parado"
+      ]
     },
     {
       "fonte_id": "alrs-proposicoes",
@@ -25,7 +32,23 @@
       "datas_impossiveis": 0,
       "sem_perfil_recente": 12,
       "sem_perfil_antes": 15,
-      "avisos": []
+      "preenchidos": {
+        "fonte_id": 4540,
+        "data_apresentacao": 4540,
+        "situacao": 120
+      },
+      "campos_esvaziados": [
+        {
+          "campo": "situacao",
+          "registros_antes": 4530,
+          "preenchidos_antes": 4400,
+          "registros": 4540,
+          "preenchidos": 120
+        }
+      ],
+      "avisos": [
+        "campo_esvaziou"
+      ]
     }
   ]
 }

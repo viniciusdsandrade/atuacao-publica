@@ -9,7 +9,7 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["fonte_id", "bloco", "registros", "registros_antes", "ultima_data", "dias_sem_registro", "limite_dias", "datas_impossiveis", "sem_perfil_recente", "sem_perfil_antes", "avisos"],
+        "required": ["fonte_id", "bloco", "registros", "registros_antes", "ultima_data", "dias_sem_registro", "limite_dias", "datas_impossiveis", "sem_perfil_recente", "sem_perfil_antes", "preenchidos", "campos_esvaziados", "avisos"],
         "properties": {
           "fonte_id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
           "bloco": { "type": "string", "pattern": "^[a-z_]+$" },
@@ -39,7 +39,28 @@
             "description": "O mesmo percentual nos doze meses anteriores a esses.",
             "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 100 }, { "type": "null" }]
           },
-          "avisos": { "type": "array", "items": { "enum": ["parado", "datas_impossiveis", "nomes_sem_perfil", "encolheu"] } }
+          "preenchidos": {
+            "description": "Registros com cada campo preenchido (ADR-0129).",
+            "type": "object",
+            "additionalProperties": { "$ref": "comum.schema.json#/$defs/contagem" }
+          },
+          "campos_esvaziados": {
+            "description": "Campos preenchidos numa parcela dos registros menor que quatro quintos da parcela da publicação anterior.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["campo", "registros_antes", "preenchidos_antes", "registros", "preenchidos"],
+              "properties": {
+                "campo": { "type": "string", "minLength": 1 },
+                "registros_antes": { "$ref": "comum.schema.json#/$defs/contagem" },
+                "preenchidos_antes": { "$ref": "comum.schema.json#/$defs/contagem" },
+                "registros": { "$ref": "comum.schema.json#/$defs/contagem" },
+                "preenchidos": { "$ref": "comum.schema.json#/$defs/contagem" }
+              },
+              "additionalProperties": false
+            }
+          },
+          "avisos": { "type": "array", "items": { "enum": ["parado", "datas_impossiveis", "nomes_sem_perfil", "encolheu", "campo_esvaziou"] } }
         },
         "additionalProperties": false
       }

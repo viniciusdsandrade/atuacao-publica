@@ -28,6 +28,7 @@ final class Frescor {
     static final String DATAS = "datas_impossiveis";
     static final String NOMES = "nomes_sem_perfil";
     static final String ENCOLHEU = "encolheu";
+    static final String ESVAZIOU = "campo_esvaziou";
 
     /** Dias sem registro novo que nunca avisam. A despesa sai com até três meses de atraso na fonte. */
     private static final int PISO = 45;
@@ -45,16 +46,28 @@ final class Frescor {
     private static final int MINIMO_DE_NOMES = 30;
     private static final int PONTOS_A_MAIS = 25;
     private static final int MINIMO_PARA_ENCOLHER = 100;
+    /** Registros com o campo preenchido na publicação anterior, para o aviso de campo que esvaziou (ADR-0129). */
+    private static final int MINIMO_PARA_ESVAZIAR = 100;
 
     /** O que saiu de uma fonte num bloco. O bloco que sumiu fica com zero registro, só na publicação em que sumiu. */
     record Linha(String fonteId, String bloco, int registros, Integer registrosAntes, LocalDate ultimaData, Integer diasSemRegistro,
-                 Integer limiteDias, int datasImpossiveis, Integer semPerfilRecente, Integer semPerfilAntes, List<String> avisos) {
+                 Integer limiteDias, int datasImpossiveis, Integer semPerfilRecente, Integer semPerfilAntes,
+                 Map<String, Integer> preenchidos, List<Esvaziado> camposEsvaziados, List<String> avisos) {
+    }
+
+    /** Campo que passou a vir vazio em parte dos registros: preenchido em tantos registros antes e agora. */
+    record Esvaziado(String campo, int registrosAntes, int preenchidosAntes, int registros, int preenchidos) {
+    }
+
+    /** O que a publicação anterior gravou de uma fonte e bloco. */
+    record Anterior(int registros, Map<String, Integer> preenchidos) {
     }
 
     private static final class Contagem {
         private int registros;
         private int impossiveis;
         private final TreeSet<LocalDate> datas = new TreeSet<>();
+        private final Map<String, Integer> preenchidos = new TreeMap<>();
     }
 
     private final LocalDate hoje;
@@ -81,6 +94,11 @@ final class Frescor {
             }
             Contagem c = porChave.computeIfAbsent(chave(fonteId, bloco), k -> new Contagem());
             c.registros++;
+            for (var valor : r.properties()) {
+                if (preenchido(valor.getValue())) {
+                    c.preenchidos.merge(valor.getKey(), 1, Integer::sum);
+                }
+            }
             LocalDate data = data(Json.texto(r, campo));
             if (data != null && impossivel(bloco, data, r)) {
                 c.impossiveis++;
@@ -98,6 +116,16 @@ final class Frescor {
         }
     }
 
+    private static boolean preenchido(JsonNode valor) {
+        if (valor == null || valor.isNull()) {
+            return false;
+        }
+        if (valor.isString()) {
+            return !valor.asString().isBlank();
+        }
+        return !valor.isContainer() || !valor.isEmpty();
+    }
+
     /** Data muito depois da captura ou, na despesa, longe do mês de referência. */
     private static boolean impossivel(String bloco, LocalDate data, JsonNode registro) {
         // Evento e compromisso podem estar marcados para qualquer dia.
@@ -110,19 +138,20 @@ final class Frescor {
                 || despesa && Math.abs(data.getYear() - registro.path("ano").asInt()) > ANOS_DE_DIFERENCA;
     }
 
-    /** Linhas por fonte e bloco, com os avisos. O mapa traz os registros da publicação anterior, por fonte e bloco. */
-    List<Linha> linhas(List<Ligacao> ligacoes, Map<String, Integer> antes) {
+    /** Linhas por fonte e bloco, com os avisos. O mapa traz o que a publicação anterior gravou, por fonte e bloco. */
+    List<Linha> linhas(List<Ligacao> ligacoes, Map<String, Anterior> anteriores) {
         Map<String, Ligacao> porLigacao = new HashMap<>();
         ligacoes.forEach(l -> porLigacao.put(chave(l.fonteId(), l.bloco()), l));
-        antes.keySet().forEach(k -> porChave.computeIfAbsent(k, x -> new Contagem()));
+        anteriores.keySet().forEach(k -> porChave.computeIfAbsent(k, x -> new Contagem()));
         YearMonth mes = YearMonth.from(hoje);
         List<Linha> linhas = new ArrayList<>();
         for (var item : porChave.entrySet()) {
             Contagem c = item.getValue();
             String fonteId = item.getKey().substring(0, item.getKey().indexOf('|'));
             String bloco = item.getKey().substring(item.getKey().indexOf('|') + 1);
-            Integer registrosAntes = antes.get(item.getKey());
-            if (c.registros == 0 && registrosAntes == 0) {
+            Anterior anterior = anteriores.get(item.getKey());
+            Integer registrosAntes = anterior == null ? null : anterior.registros();
+            if (c.registros == 0 && registrosAntes != null && registrosAntes == 0) {
                 continue;
             }
             List<String> avisos = new ArrayList<>();
@@ -137,17 +166,40 @@ final class Frescor {
             }
             Ligacao ligacao = porLigacao.get(item.getKey());
             Integer recente = ligacao == null ? null : ligacao.semPerfil(mes.minusMonths(2), mes, MINIMO_DE_NOMES);
-            Integer anterior = ligacao == null ? null : ligacao.semPerfil(mes.minusMonths(14), mes.minusMonths(3), MINIMO_DE_NOMES);
-            if (recente != null && anterior != null && recente - anterior >= PONTOS_A_MAIS) {
+            Integer antes = ligacao == null ? null : ligacao.semPerfil(mes.minusMonths(14), mes.minusMonths(3), MINIMO_DE_NOMES);
+            if (recente != null && antes != null && recente - antes >= PONTOS_A_MAIS) {
                 avisos.add(NOMES);
             }
             if (registrosAntes != null && registrosAntes >= MINIMO_PARA_ENCOLHER && c.registros * 5L < registrosAntes * 4L) {
                 avisos.add(ENCOLHEU);
             }
-            linhas.add(new Linha(fonteId, bloco, c.registros, registrosAntes, ultima, dias, limite, c.impossiveis, recente, anterior,
-                    List.copyOf(avisos)));
+            List<Esvaziado> esvaziados = esvaziados(c, anterior);
+            if (!esvaziados.isEmpty()) {
+                avisos.add(ESVAZIOU);
+            }
+            linhas.add(new Linha(fonteId, bloco, c.registros, registrosAntes, ultima, dias, limite, c.impossiveis, recente, antes,
+                    Map.copyOf(c.preenchidos), esvaziados, List.copyOf(avisos)));
         }
         return linhas;
+    }
+
+    /**
+     * Campos preenchidos numa parcela dos registros menor que quatro quintos da parcela da publicação anterior. A ALMT perdeu
+     * a situação das proposições sem perder proposição, e nenhum aviso saiu (ADR-0124).
+     */
+    private static List<Esvaziado> esvaziados(Contagem c, Anterior anterior) {
+        List<Esvaziado> esvaziados = new ArrayList<>();
+        if (anterior == null || anterior.registros() == 0) {
+            return esvaziados;
+        }
+        for (var campo : new TreeMap<>(anterior.preenchidos()).entrySet()) {
+            int antes = campo.getValue();
+            int agora = c.preenchidos.getOrDefault(campo.getKey(), 0);
+            if (antes >= MINIMO_PARA_ESVAZIAR && agora * 5L * anterior.registros() < antes * 4L * c.registros) {
+                esvaziados.add(new Esvaziado(campo.getKey(), anterior.registros(), antes, c.registros, agora));
+            }
+        }
+        return esvaziados;
     }
 
     /** Dias sem registro novo que a fonte já passou nos últimos anos, com folga. */
@@ -164,15 +216,22 @@ final class Frescor {
         return (int) Math.max(bloco.equals("despesas") ? PISO_DESPESAS : PISO, maior + FOLGA);
     }
 
-    /** Registros por fonte e bloco na publicação anterior. Vazio na primeira publicação com o arquivo. */
-    static Map<String, Integer> registrosAnteriores(Path arquivo) {
-        Map<String, Integer> antes = new HashMap<>();
+    /**
+     * O que a publicação anterior gravou, por fonte e bloco. Vazio na primeira publicação com o arquivo. O arquivo de antes do
+     * ADR-0129 não tem os campos preenchidos: o aviso de campo que esvaziou começa na publicação seguinte.
+     */
+    static Map<String, Anterior> anteriores(Path arquivo) {
+        Map<String, Anterior> anteriores = new HashMap<>();
         if (Files.exists(arquivo)) {
             for (JsonNode b : Json.ler(arquivo).path("blocos")) {
-                antes.put(chave(Json.texto(b, "fonte_id"), Json.texto(b, "bloco")), b.path("registros").asInt());
+                Map<String, Integer> preenchidos = new TreeMap<>();
+                for (var campo : b.path("preenchidos").properties()) {
+                    preenchidos.put(campo.getKey(), campo.getValue().asInt());
+                }
+                anteriores.put(chave(Json.texto(b, "fonte_id"), Json.texto(b, "bloco")), new Anterior(b.path("registros").asInt(), preenchidos));
             }
         }
-        return antes;
+        return anteriores;
     }
 
     private static String chave(String fonteId, String bloco) {

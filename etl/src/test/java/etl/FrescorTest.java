@@ -41,6 +41,15 @@ class FrescorTest {
         return lista;
     }
 
+    /** Só os registros da publicação anterior, por fonte e bloco. */
+    private static Map<String, Frescor.Anterior> registrosAntes(Object... chaveEQuantidade) {
+        Map<String, Frescor.Anterior> antes = new java.util.HashMap<>();
+        for (int i = 0; i < chaveEQuantidade.length; i += 2) {
+            antes.put((String) chaveEQuantidade[i], new Frescor.Anterior((Integer) chaveEQuantidade[i + 1], Map.of()));
+        }
+        return antes;
+    }
+
     private static Frescor.Linha linha(String bloco, List<JsonNode> registros) {
         Frescor f = new Frescor(HOJE);
         f.contar(bloco, registros);
@@ -154,7 +163,7 @@ class FrescorTest {
     void blocoQueEncolheOuSomeAvisa() {
         Frescor f = new Frescor(HOJE);
         f.contar("votos", List.of(registro("data", "2026-12-01"), registro("data", "2026-12-02")));
-        List<Frescor.Linha> linhas = f.linhas(List.of(), Map.of("casa-x|votos", 2, "casa-y|eventos", 100, "casa-z|votos", 99, "casa-w|votos", 0));
+        List<Frescor.Linha> linhas = f.linhas(List.of(), registrosAntes("casa-x|votos", 2, "casa-y|eventos", 100, "casa-z|votos", 99, "casa-w|votos", 0));
 
         assertEquals(3, linhas.size(), "o que já estava em zero não volta");
         assertEquals(List.of(), linhas.get(0).avisos());
@@ -172,8 +181,8 @@ class FrescorTest {
             votos.add(registro("data", "2026-12-01"));
         }
         f.contar("votos", votos);
-        assertEquals(List.of(), f.linhas(List.of(), Map.of("casa-x|votos", 100)).getFirst().avisos());
-        assertEquals(List.of(Frescor.ENCOLHEU), f.linhas(List.of(), Map.of("casa-x|votos", 101)).getFirst().avisos());
+        assertEquals(List.of(), f.linhas(List.of(), registrosAntes("casa-x|votos", 100)).getFirst().avisos());
+        assertEquals(List.of(Frescor.ENCOLHEU), f.linhas(List.of(), registrosAntes("casa-x|votos", 101)).getFirst().avisos());
     }
 
     private static Ligacao ligacao(int antesLigados, int antesSem, int agoraLigados, int agoraSem) {
@@ -231,12 +240,71 @@ class FrescorTest {
     }
 
     @Test
-    void registrosAnterioresVemDaUltimaPublicacao(@TempDir Path pasta) {
+    void anterioresVemDaUltimaPublicacao(@TempDir Path pasta) {
         Path arquivo = pasta.resolve("frescor.json");
-        assertEquals(Map.of(), Frescor.registrosAnteriores(arquivo));
+        assertEquals(Map.of(), Frescor.anteriores(arquivo));
         Frescor f = new Frescor(HOJE);
-        f.contar("votos", List.of(registro("data", "2026-12-01")));
+        f.contar("votos", List.of(registro("data", "2026-12-01").put("situacao", "").putNull("tipo")));
         Json.gravar(arquivo, Json.SAIDA.createObjectNode().set("blocos", Json.arvore(f.linhas(List.of(), Map.of()))));
-        assertEquals(Map.of("casa-x|votos", 1), Frescor.registrosAnteriores(arquivo));
+        assertEquals(Map.of("casa-x|votos", new Frescor.Anterior(1, Map.of("fonte_id", 1, "capturado_em", 1, "data", 1))),
+                Frescor.anteriores(arquivo));
+        // O arquivo de antes do ADR-0129 não tem os campos preenchidos.
+        Json.gravar(arquivo, Json.SAIDA.createObjectNode().set("blocos", Json.SAIDA.createArrayNode()
+                .add(Json.SAIDA.createObjectNode().put("fonte_id", "casa-x").put("bloco", "votos").put("registros", 7))));
+        assertEquals(Map.of("casa-x|votos", new Frescor.Anterior(7, Map.of())), Frescor.anteriores(arquivo));
+    }
+
+    /** Proposições da fonte, com a situação preenchida nas primeiras. */
+    private static List<JsonNode> proposicoes(int total, int comSituacao) {
+        List<JsonNode> lista = new ArrayList<>();
+        for (int i = 0; i < total; i++) {
+            ObjectNode r = registro("data_apresentacao", "2026-12-01");
+            if (i < comSituacao) {
+                r.put("situacao", "Aguardando parecer");
+            } else if (i % 2 == 0) {
+                r.putNull("situacao");
+            } else {
+                r.put("situacao", " ");
+            }
+            r.set("temas", i < comSituacao ? Json.SAIDA.createArrayNode().add("saúde") : Json.SAIDA.createArrayNode());
+            lista.add(r);
+        }
+        return lista;
+    }
+
+    private static Frescor.Linha esvaziou(int total, int comSituacao, Frescor.Anterior anterior) {
+        Frescor f = new Frescor(HOJE);
+        f.contar("proposicoes", proposicoes(total, comSituacao));
+        return f.linhas(List.of(), Map.of("casa-x|proposicoes", anterior)).getFirst();
+    }
+
+    @Test
+    void campoQueEsvaziaSemOBlocoEncolherAvisa() {
+        // A ALMT: a situação sumiu das proposições, e a contagem não mudou (ADR-0124).
+        Frescor.Linha l = esvaziou(1000, 20, new Frescor.Anterior(1000, Map.of("situacao", 990, "temas", 990, "fonte_id", 1000)));
+        assertEquals(List.of(Frescor.ESVAZIOU), l.avisos());
+        assertEquals(List.of(new Frescor.Esvaziado("situacao", 1000, 990, 1000, 20), new Frescor.Esvaziado("temas", 1000, 990, 1000, 20)),
+                l.camposEsvaziados());
+        assertEquals(Map.of("situacao", 20, "temas", 20, "fonte_id", 1000, "capturado_em", 1000, "data_apresentacao", 1000), l.preenchidos());
+    }
+
+    @Test
+    void campoQueEsvaziaPelaParcelaEOuPouco() {
+        Frescor.Anterior antes = new Frescor.Anterior(1000, Map.of("situacao", 500));
+        assertEquals(List.of(), esvaziou(1000, 400, antes).avisos(), "quatro quintos da parcela de antes ainda não avisam");
+        assertEquals(List.of(Frescor.ESVAZIOU), esvaziou(1000, 399, antes).avisos());
+        // A parcela, e não a contagem: o bloco que dobrou com os novos registros sem a situação esvaziou.
+        assertEquals(List.of(Frescor.ESVAZIOU), esvaziou(2000, 799, antes).avisos());
+        assertEquals(List.of(), esvaziou(2000, 800, antes).avisos());
+        // O bloco que encolheu com a mesma parcela não esvaziou o campo.
+        assertEquals(List.of(Frescor.ENCOLHEU), esvaziou(500, 250, antes).avisos());
+        assertEquals(List.of(), esvaziou(1000, 0, new Frescor.Anterior(1000, Map.of("situacao", 99))).avisos(), "campo de poucos registros");
+        assertEquals(List.of(Frescor.ESVAZIOU), esvaziou(1000, 0, new Frescor.Anterior(1000, Map.of("situacao", 100))).avisos());
+        assertEquals(List.of(), esvaziou(1000, 0, new Frescor.Anterior(1000, Map.of())).avisos(), "publicação de antes do ADR-0129");
+        // O bloco que sumiu encolheu: os campos dele não esvaziaram.
+        Frescor.Linha sumiu = new Frescor(HOJE).linhas(List.of(), Map.of("casa-y|votos", new Frescor.Anterior(200, Map.of("situacao", 200))))
+                .getFirst();
+        assertEquals(List.of(Frescor.ENCOLHEU), sumiu.avisos());
+        assertEquals(List.of(), sumiu.camposEsvaziados());
     }
 }

@@ -267,11 +267,16 @@ public final class Publicador {
     /** Data mais nova, datas impossíveis e nomes sem perfil de cada fonte e bloco (ADR-0117). Avisa, e não bloqueia. */
     private void gravarFrescor() {
         Path arquivo = Meta.pasta(ctx).resolve("frescor.json");
-        List<Frescor.Linha> linhas = frescor.linhas(Ligacao.todas(ctx), Frescor.registrosAnteriores(arquivo));
+        List<Frescor.Linha> linhas = frescor.linhas(Ligacao.todas(ctx), Frescor.anteriores(arquivo));
         for (Frescor.Linha l : linhas) {
             if (!l.avisos().isEmpty()) {
+                StringBuilder campos = new StringBuilder();
+                for (Frescor.Esvaziado e : l.camposEsvaziados()) {
+                    campos.append(campos.isEmpty() ? "; campos esvaziados: " : ", ").append(e.campo()).append(" de ")
+                            .append(e.preenchidosAntes()).append(" para ").append(e.preenchidos());
+                }
                 System.err.println("publish: " + l.fonteId() + ", " + l.bloco() + ": " + String.join(", ", l.avisos()) + "; último registro de "
-                        + l.ultimaData() + ", limite de " + l.limiteDias() + " dias, " + l.datasImpossiveis() + " data(s) impossível(is)");
+                        + l.ultimaData() + ", limite de " + l.limiteDias() + " dias, " + l.datasImpossiveis() + " data(s) impossível(is)" + campos);
             }
         }
         gravarValidado("frescor", arquivo, Json.SAIDA.createObjectNode().put("gerado_em", ctx.agora().toString())

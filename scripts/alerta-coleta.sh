@@ -7,10 +7,12 @@
 #   ALERTA_PARCIAL_DIAS dias (padrão: 10, a semana do rodízio e mais três). A listagem suspeita avisa na hora. Os grupos
 #   de scripts/coleta-parcial-conhecida.txt ficam fora.
 # - Queda de perfis em exercício entre duas publicações (ADR-0107).
-# - Aviso do frescor do dado (ADR-0117): bloco parado, com datas impossíveis, com nomes que deixaram de casar ou que
-#   encolheu. O bloco parado da lista scripts/dado-parado-conhecido.txt fica fora enquanto a última data for a da lista.
+# - Aviso do frescor do dado (ADR-0117): bloco parado, com datas impossíveis, com nomes que deixaram de casar, que
+#   encolheu ou com campo que esvaziou (ADR-0129). O bloco parado da lista scripts/dado-parado-conhecido.txt fica fora
+#   enquanto a última data for a da lista.
 # Uma issue aberta por fonte e caso. As duas primeiras e o aviso do frescor fecham sozinhos quando o dado volta. A queda de
-# perfis e o bloco que encolheu só se veem na publicação em que aconteceram: a issue fica até alguém conferir.
+# perfis, o bloco que encolheu e o campo que esvaziou só se veem na publicação em que aconteceram: a issue fica até alguém
+# conferir.
 # Lê os cursores em data/publicado/_meta/{fonte}.json, ou na pasta indicada por ALERTA_META.
 # Precisa de gh autenticado (no CI, GH_TOKEN) e de jq.
 # Uso:
@@ -167,10 +169,11 @@ if [[ -f "$frescor" ]]; then
     | [ .blocos[] as $b | $b.avisos[] as $aviso
         | select($aviso != "parado"
             or (any($parados[]; .fonte == $b.fonte_id and .bloco == $b.bloco and .data == $b.ultima_data) | not))
-        | {fecha: ($aviso != "encolheu"),
+        | {fecha: ($aviso != "encolheu" and $aviso != "campo_esvaziou"),
            titulo: (if $aviso == "parado" then "dado parado: \($b.fonte_id) (\($b.bloco))"
              elif $aviso == "datas_impossiveis" then "datas impossíveis: \($b.fonte_id) (\($b.bloco))"
              elif $aviso == "nomes_sem_perfil" then "nomes sem perfil: \($b.fonte_id) (\($b.bloco))"
+             elif $aviso == "campo_esvaziou" then "campo esvaziou: \($b.fonte_id) (\($b.bloco)) na publicação de \($gerado)"
              else "menos registros: \($b.fonte_id) (\($b.bloco)) na publicação de \($gerado)" end),
            corpo: ((if $aviso == "parado" then
                "O último registro de `\($b.fonte_id)` no bloco `\($b.bloco)` é de \($b.ultima_data | dia), há \($b.dias_sem_registro) dias. "
@@ -183,10 +186,14 @@ if [[ -f "$frescor" ]]; then
              elif $aviso == "nomes_sem_perfil" then
                "De cada 100 nomes de `\($b.fonte_id)` no bloco `\($b.bloco)`, \($b.sem_perfil_recente) não têm perfil neste mês e nos dois anteriores. Nos doze meses antes desses, eram \($b.sem_perfil_antes).\n\n"
                + "Confira se a fonte mudou a forma de escrever o nome.\n"
+             elif $aviso == "campo_esvaziou" then
+               "Campos de `\($b.fonte_id)` no bloco `\($b.bloco)` que passaram a vir vazios em parte dos registros, entre duas publicações (ADR-0129):\n\n"
+               + ([$b.campos_esvaziados[] | "- `\(.campo)`: preenchido em \(.preenchidos_antes) de \(.registros_antes) registros; agora, em \(.preenchidos) de \(.registros)"] | join("\n"))
+               + "\n\nConfira se a fonte deixou de mandar o campo ou se a coleta guardou outra página no lugar da pedida.\n"
              else
                "O bloco `\($b.bloco)` de `\($b.fonte_id)` foi de \($b.registros_antes) para \($b.registros) registros entre duas publicações.\n\n"
                + "Confira a coleta e a leitura da fonte.\n" end)
-             + (if $aviso == "encolheu" then "Esta issue não fecha sozinha.\n" else "Esta issue fecha sozinha quando o aviso sair (ADR-0117).\n" end)
+             + (if $aviso == "encolheu" or $aviso == "campo_esvaziou" then "Esta issue não fecha sozinha.\n" else "Esta issue fecha sozinha quando o aviso sair (ADR-0117).\n" end)
              + (if $execucao == "" then "" else "\n" + $execucao + "\n" end))} ]' "$frescor")
 
   while IFS= read -r aviso; do

@@ -12,7 +12,13 @@
       "datas_impossiveis": 0,
       "sem_perfil_recente": null,
       "sem_perfil_antes": null,
-      "avisos": ["atrasado"]
+      "preenchidos": {
+        "fonte_id": 3027
+      },
+      "campos_esvaziados": [],
+      "avisos": [
+        "atrasado"
+      ]
     }
   ]
 }
