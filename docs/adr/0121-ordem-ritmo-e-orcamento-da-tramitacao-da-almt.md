@@ -65,3 +65,11 @@ Simulação com as datas de captura do cursor publicado em 2026-12-04 e a regra 
 - **Só aumentar o orçamento, com a ordem fixa**: descartada. Com o início lento de 2026-12-04, o alerta abre do mesmo jeito, em 2026-12-08.
 - **Manter os 250 ms**: descartada. Acima de 2 pedidos por segundo, o portal responde 429. Cada nova tentativa espera de 1 a 8 s, e três páginas com cinco 429 param o grupo.
 - **Espaçar os pedidos em 1 s**: descartada. Em 25 min, o passo baixaria no máximo 1.500 páginas, abaixo da média de 1.811 por dia.
+
+## Atualização em 2026-12-10
+
+- A leitura das execuções de 2026-12-05 e 2026-12-06 estava errada. O portal não ficou rápido: respondeu com a página de um desafio do Cloudflare no lugar da tramitação, e a coleta guardou essa página (ADR-0124).
+- No cursor publicado em 2026-12-10, restam 2.120 cópias de tramitação de 2026-12-05 e 1.718 de 2026-12-06. Todas são a página do desafio. O limite do portal não foi medido nesses dias, e nada mostra que ele muda com o dia.
+- A fila não zerou. As cópias de antes de 2026-12-05 deram lugar à página do desafio.
+- A primeira execução com a ordem, o ritmo e o orçamento novos, em 2026-12-07, baixou 2.265 arquivos em 23 min, sem falha. As 1.710 cópias de tramitação que restam dela são a página do desafio: ela não valida a decisão.
+- A ordem, o ritmo e o orçamento seguem no código. As medidas de 2026-12-03 e 2026-12-04 valem.
