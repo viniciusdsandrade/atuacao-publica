@@ -1157,9 +1157,11 @@ Verificação em 2026-12-06:
 - ETL com 599 testes verdes. O teste novo cobre o ano corrente, o ano fechado e o ano anterior até março. Ele cai quando a regra volta à de antes.
 - Contra a API, ano a ano, os votos publicados citam todos os relatórios de 2022. Em 2023 e 2025, falta só o da eleição da Mesa, de outro gerador (ADR-0102). Em 2024, citam 41 dos 42, e falta o de 2024-04-16. Em 2026, citam 12 dos 13, e falta o de 2026-12-01 (ADR-0122).
 
-Não validado:
+Conferido em 2026-12-10, sobre a execução agendada de 2026-12-08 (48002325749):
 
-- A publicação da votação de 2024-04-16 na execução de 2026-12-08, quando as listas passam de uma semana no cache.
+- A normalização leu 163 votações nominais, uma a mais que em 2026-12-07.
+- No site, a votação de 2024-04-16 (`plenario-77d8622a-fc78-4364-a45f-33d0b60eca68`, "REQ. MÉTODO DE VOTAÇÃO PL 1589/23") está nos perfis de 89 deputados: 53 Obstrução, 34 Sim, 1 "Não votou" e o presidente. A captura é de 2026-12-08T06:51:27Z.
+- Em `_meta/frescor.json`, na publicação de 2026-12-10, o bloco `alesp-plenario-votacoes` tem 14.660 registros e não tem aviso.
 
 Limitações: as do ADR-0123.
 
