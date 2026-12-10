@@ -773,9 +773,11 @@ Feito em 2026-11-21. Primeiro governo estadual depois de São Paulo.
 | Paraná | `executivopr`: decretos do Executivo pelo Sistema Estadual de Legislação, sem os de pessoal (ADR-0108): 5.522 decretos | concluída; coletada no runner em 2026-12-03 |
 | Sergipe | `executivose`: decretos numerados pelo LegisOn, sem os de pessoal (ADR-0109): 1.401 decretos | concluída; chega pela semente da coleta local |
 | Rio Grande do Norte | `executivorn`: decretos normativos pelo acervo do Gabinete Civil (ADR-0110): 4.744 decretos | concluída; chega pela semente da coleta local |
-| Pará e Tocantins | Decretos do Executivo | não feito: o SISLEIS do Pará termina no Decreto nº 2.323, de 2022-05-02, e a busca da Assembleia do Tocantins só tem leis (ADR-0110) |
+| Pará | Decretos do Executivo | não feito: o SISLEIS do Pará termina no Decreto nº 2.323, de 2022-05-02 (ADR-0110) |
 | Rondônia | `executivoro`: decretos numerados pelo Consulegis, da Casa Civil, sem os de pessoal (ADR-0125): 3.302 decretos | adaptador concluído; a coleta pelo ETL contra o portal e a publicação não estão validadas; chega pela semente da coleta local |
-| Próximos estados | Os outros 12 governos sem nenhum bloco do Executivo: AL, AM, AP, CE, MA, MT, PA, PB, PI, RJ, RR e TO | pendente |
+| Tocantins | `executivoto`: decretos numerados pelo Acervo Digital de Decretos, da Casa Civil, de 2023 em diante (ADR-0126): 670 decretos | adaptador concluído; a coleta pelo ETL contra o portal e a publicação não estão validadas; chega pela semente da coleta local |
+| Tocantins, decretos de 2022 | Dependem de o site ter a sucessão de 2022 no governo do Tocantins, com fonte de primeira parte, como em São Paulo e no Rio Grande do Sul (ADR-0097) | pendente |
+| Próximos estados | Os outros 11 governos sem nenhum bloco do Executivo: AL, AM, AP, CE, MA, MT, PA, PB, PI, RJ e RR | pendente |
 
 Verificação em 2026-11-21:
 
@@ -865,6 +867,19 @@ Verificação em 2026-12-10 (ADR-0125, Rondônia):
 - Ensaio da recusa: com o servidor local respondendo "Request Rejected" a tudo, a coleta para no terceiro pedido, a fonte fica `parcial`, o processo sai com 0 e o cache anterior fica. Com o servidor sem responder, o mesmo, depois de 10 min.
 - Ensaio de `publish` sobre os dados locais de 2026-11-28: 3.021 perfis, sem rejeição do governo de Rondônia. Marcos Rocha sai com os 3.302 decretos, e o bloco não sai como desatualizado.
 - ETL com 607 testes, quatro novos do adaptador. As 13 mutações feitas nas regras do adaptador falham nos testes. Site com 29 testes unitários e a checagem de tipos.
+- Não validado: a coleta pelo ETL contra o portal, a coleta local agendada e a publicação no site. `fetch fontes` não foi rodado.
+
+Verificação em 2026-12-10 (ADR-0126, Tocantins):
+
+- A página de legislação da Casa Civil leva ao Acervo Digital de Decretos. O ADR-0110 só tinha olhado a busca da Assembleia.
+- Listas de 2022 a 2026 baixadas fora do ETL, com as pesquisas do adaptador, numa sessão só: 821 registros. O total que cada página anuncia confere com a lista.
+- A série começa em 2023. Dos 149 decretos de 2022, 48 sairiam no perfil do governador eleito em 2018: os 35 primeiros trazem a assinatura do vice-governador, no exercício do cargo, e os três lidos depois deles, a dele como governador. Os outros 101 não sairiam em perfil nenhum.
+- Ensaio da coleta: o ETL abriu a página de um servidor local e fez as quatro pesquisas na mesma sessão, cada uma com o estado da resposta anterior. O cache ficou com 34 kB. Na segunda coleta, abriu a página e pesquisou só 2026. Com a data de 2027-01-05, pesquisou 2026 e 2027 e aceitou a lista vazia de 2027.
+- São 670 decretos: 146, 159, 183 e 182 por ano. Ficam de fora o registro que repete o Decreto nº 6.829 com o número 6.229 e o decreto sobre um oficial reformado.
+- Ensaio da recusa: com a página de erro do acervo no lugar da lista, a coleta faz uma abertura e uma pesquisa, a fonte fica `parcial`, o processo sai com 0 e o cache anterior fica. Com a conexão recusada, o mesmo, sem pesquisa. Com o servidor sem responder, o mesmo, depois de 10 min.
+- As 41 páginas dos decretos de 2025-09-11 a 2025-12-03 foram lidas: 34 trazem a assinatura do vice-governador, no exercício do cargo. A nota do bloco diz isso.
+- Ensaio de `publish` sobre os dados locais de 2026-11-28: 3.021 perfis, com as mesmas 205 rejeições de antes, nenhuma do governo do Tocantins. Wanderlei Barbosa sai com os 670 decretos, e o bloco não sai como desatualizado. Mauro Carlesse sai sem decreto.
+- ETL com 615 testes, oito novos do adaptador. As 18 mutações feitas nas regras do adaptador falham nos testes. Site com 29 testes unitários e a checagem de tipos.
 - Não validado: a coleta pelo ETL contra o portal, a coleta local agendada e a publicação no site. `fetch fontes` não foi rodado.
 
 Sondagem de 2026-11-28, para os próximos estados (uma requisição por portal, da rede do mantenedor; estrutura não validada):
