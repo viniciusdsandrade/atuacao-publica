@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Conferência da virada de legislatura (checklist em docs/ROADMAP.md): conta, no índice publicado, quem está em exercício
 # por cargo e as posses previstas. As colunas são as da tabela do ensaio de 2026-12-03, para comparar com a linha da data.
-# Mostra também o que não pode sobrar depois de uma posse: a posse com data passada que segue "prevista" e o mandato
-# vigente com fim já passado.
+# Mostra também o que não pode sobrar depois de uma posse: a posse que segue "prevista" e o mandato que segue vigente,
+# com data até o dia da publicação. No dia da posse, ela já não é prevista; no dia do fim, o mandato já não é vigente.
 # Uso:
 #   scripts/virada-conferir.sh                   lê data/publicado/index.json
 #   scripts/virada-conferir.sh ARQUIVO_OU_URL    lê o índice de um arquivo ou do endereço do site (.../dados/index.json)
@@ -40,5 +40,5 @@ jq -r '
     "posses previstas: \($previstas | length)",
     ($previstas | group_by(.situacao | data) | .[] | "  \(.[0].situacao | data): \(length)"),
     "posses com data até \($hoje) que seguem previstas: \([$previstas[] | select((.situacao | data) <= $hoje)] | length)",
-    "mandatos vigentes com fim antes de \($hoje): \([$vigentes[] | select((.situacao | [scan("[0-9]{4}-[0-9]{2}-[0-9]{2}")] | last) < $hoje)] | length)"
+    "mandatos vigentes com fim até \($hoje): \([$vigentes[] | select((.situacao | [scan("[0-9]{4}-[0-9]{2}-[0-9]{2}")] | last) <= $hoje)] | length)"
 ' <<< "$indice"

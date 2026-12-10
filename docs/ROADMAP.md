@@ -1224,7 +1224,7 @@ Reconferido em 2026-12-10:
 
 - Os oito SAPL seguem sem a legislatura de 2027, com as mesmas datas de fim.
 - O `consulta_cand_2026_AP.csv` do TSE, gerado em 2026-12-10 às 11:31 UTC, segue com `#NULO` no resultado das 285 candidaturas a cargo proporcional do Amapá: 194 a deputado estadual e 91 a deputado federal.
-- `scripts/virada-conferir.sh` conta, no índice publicado, as colunas da tabela do ensaio. Mostra também a posse com data passada que segue prevista e o mandato vigente com fim já passado.
+- `scripts/virada-conferir.sh` conta, no índice publicado, as colunas da tabela do ensaio. Mostra também a posse que segue prevista e o mandato que segue vigente com data até o dia da publicação: no dia da posse, ela já não é prevista, e no dia do fim, o mandato já não é vigente.
 - Na publicação de 2026-12-10, o script dá 26 governadores em exercício, sem o do RJ, 15 vices, 24 distritais, 1.034 estaduais em 26 UFs, 512 federais e 81 senadores. As posses previstas são 603: 7 em 2027-01-05, 32 em 2027-01-06, 25 em 2027-01-31 e 539 em 2027-02-01. Não há sobra de posse nem de mandato.
 - A tabela do ensaio usa os dados de 2026-12-03, de antes do ADR-0118. Nela, os estaduais em exercício eram 1.049 em 2027-01-01.
 
