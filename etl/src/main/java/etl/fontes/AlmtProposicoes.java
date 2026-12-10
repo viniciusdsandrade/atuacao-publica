@@ -1,5 +1,7 @@
 package etl.fontes;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -53,13 +55,46 @@ final class AlmtProposicoes {
     record Item(String documento, String ementa, String tipo, int numero, int ano, String autores, String pdf) {
     }
 
+    /** Formulário da pesquisa. Toda página de lista traz, também a de lista vazia. */
+    private static final String FORMULARIO = "name=\"almt_form_proposicao_search_proposicao\"";
+    /** Script do desafio do Cloudflare Turnstile. */
+    private static final String DESAFIO = "challenges.cloudflare.com/turnstile";
+
+    static Coleta.Conferencia conferenciaDaLista() {
+        return conferencia(FORMULARIO);
+    }
+
+    static Coleta.Conferencia conferenciaDaTramitacao(String documento) {
+        return conferencia("id=\"proposicao-tramitacoes-" + documento + "\"");
+    }
+
+    /**
+     * O portal responde 200 com a página de um desafio no lugar da pedida (ADR-0124). Só vale a resposta com a marca da
+     * página pedida: o formulário da pesquisa, na lista, e o quadro da proposição, na tramitação.
+     */
+    private static Coleta.Conferencia conferencia(String marca) {
+        return baixado -> {
+            String html = Texto.lerArquivo(baixado, StandardCharsets.UTF_8);
+            if (!html.contains(marca)) {
+                throw new IOException(html.contains(DESAFIO) ? "página de verificação de acesso no lugar da pedida"
+                        : "página fora do formato");
+            }
+        };
+    }
+
     static void coletar(Contexto ctx, Coleta coleta) throws Exception {
+        coletar(ctx, coleta, SITE);
+    }
+
+    /** O endereço do portal é parâmetro para o teste com servidor local. */
+    static void coletar(Contexto ctx, Coleta coleta, String site) throws Exception {
         for (Tipo tipo : TIPOS) {
             for (int ano = ANO_INICIAL; ano <= ctx.hoje().getYear() && !coleta.orcamentoExaurido(); ano++) {
                 // Em ordem de número, a lista do ano aberto cresce no fim: as páginas renovam juntas, uma vez por semana.
                 Politica politica = Politica.porAnoSemanalEmLista(ano, ctx.hoje());
                 for (int p = 1; p <= MAX_PAGINAS && !coleta.orcamentoExaurido(); p++) {
-                    Coleta.Arquivo arq = coleta.obterOpcional(url(tipo, ano, p), caminho(tipo, ano, p), "text/html", politica);
+                    Coleta.Arquivo arq = coleta.obterConferido(url(site, tipo, ano, p), caminho(tipo, ano, p), "text/html",
+                            politica, conferenciaDaLista());
                     if (arq == null || !Files.exists(Coleta.caminho(ctx, arq))
                             || itens(Texto.lerArquivo(Coleta.caminho(ctx, arq))).size() < POR_PAGINA) {
                         break;
@@ -75,7 +110,8 @@ final class AlmtProposicoes {
             if (coleta.orcamentoExaurido()) {
                 break;
             }
-            coleta.obterOpcional(SITE + "/proposicao/" + id + "/tramitacoes", caminhoDaTramitacao(id), "text/html", Politica.SEMANAL);
+            coleta.obterConferido(site + "/proposicao/" + id + "/tramitacoes", caminhoDaTramitacao(id), "text/html",
+                    Politica.SEMANAL, conferenciaDaTramitacao(id));
         }
     }
 
@@ -235,8 +271,8 @@ final class AlmtProposicoes {
         return lista;
     }
 
-    static String url(Tipo tipo, int ano, int pagina) {
-        return SITE + "/proposicao?almt_form_proposicao_search_proposicao%5BtipoPropositura%5D=" + tipo.codigo()
+    static String url(String site, Tipo tipo, int ano, int pagina) {
+        return site + "/proposicao?almt_form_proposicao_search_proposicao%5BtipoPropositura%5D=" + tipo.codigo()
                 + "&almt_form_proposicao_search_proposicao%5Bano%5D=" + ano + "&page=" + pagina;
     }
 

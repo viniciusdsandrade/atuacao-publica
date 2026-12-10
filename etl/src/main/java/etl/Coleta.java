@@ -212,7 +212,21 @@ public final class Coleta {
      */
     public Arquivo obterSemPerder(String url, String caminho, String accept, Politica politica, SemDado semDado)
             throws IOException, InterruptedException {
-        return obter(url, caminho, accept, politica, true, null, semDado, false, Map.of(), null);
+        return obter(url, caminho, accept, politica, true, null, semDado, null, false, Map.of(), null);
+    }
+
+    /** Confere se o arquivo baixado é o recurso pedido. Quando não é, lança IOException com o motivo. */
+    public interface Conferencia {
+        void conferir(Path baixado) throws IOException;
+    }
+
+    /**
+     * Como obterOpcional, para o servidor que responde 200 com outra página no lugar da pedida, como a de um desafio
+     * (ADR-0124). A resposta recusada não entra no cache: é falha, vale a cópia anterior, e a fonte fica parcial.
+     */
+    public Arquivo obterConferido(String url, String caminho, String accept, Politica politica, Conferencia conferencia)
+            throws IOException, InterruptedException {
+        return obter(url, caminho, accept, politica, true, null, null, conferencia, false, Map.of(), null);
     }
 
     /**
@@ -246,7 +260,7 @@ public final class Coleta {
             return emCache;
         }
         try {
-            return obter(url, caminho, accept, politica, true, null, semDado, true, cabecalhos, null);
+            return obter(url, caminho, accept, politica, true, null, semDado, null, true, cabecalhos, null);
         } catch (Http.NaoEncontrado e) {
             Files.createDirectories(destino.getParent());
             Files.write(destino, new byte[0]);
@@ -283,7 +297,7 @@ public final class Coleta {
      */
     public Arquivo obterPostOpcional(String url, String corpoJson, String caminho, String accept, Politica politica)
             throws IOException, InterruptedException {
-        return obter(url, caminho, accept, politica, true, null, null, false, Map.of(), corpoJson);
+        return obter(url, caminho, accept, politica, true, null, null, null, false, Map.of(), corpoJson);
     }
 
     /** POST de formulário, como o postback de uma página ASP.NET. Os campos vão na ordem do mapa. */
@@ -292,7 +306,7 @@ public final class Coleta {
         StringJoiner corpo = new StringJoiner("&");
         campos.forEach((nome, valor) -> corpo.add(java.net.URLEncoder.encode(nome, java.nio.charset.StandardCharsets.UTF_8) + "="
                 + java.net.URLEncoder.encode(valor == null ? "" : valor, java.nio.charset.StandardCharsets.UTF_8)));
-        return obter(url, caminho, accept, politica, true, null, null, false,
+        return obter(url, caminho, accept, politica, true, null, null, null, false,
                 Map.of("Content-Type", "application/x-www-form-urlencoded"), corpo.toString());
     }
 
@@ -303,12 +317,12 @@ public final class Coleta {
 
     private Arquivo obter(String url, String caminho, String accept, Politica politica, boolean opcional, Derivacao derivacao,
                           boolean propagarNaoEncontrado, Map<String, String> cabecalhos) throws IOException, InterruptedException {
-        return obter(url, caminho, accept, politica, opcional, derivacao, null, propagarNaoEncontrado, cabecalhos, null);
+        return obter(url, caminho, accept, politica, opcional, derivacao, null, null, propagarNaoEncontrado, cabecalhos, null);
     }
 
     private Arquivo obter(String url, String caminho, String accept, Politica politica, boolean opcional, Derivacao derivacao,
-                          SemDado semDado, boolean propagarNaoEncontrado, Map<String, String> cabecalhos, String corpoJson)
-            throws IOException, InterruptedException {
+                          SemDado semDado, Conferencia conferencia, boolean propagarNaoEncontrado,
+                          Map<String, String> cabecalhos, String corpoJson) throws IOException, InterruptedException {
         Path destino = ctx.raw().resolve(fonte).resolve(caminho);
         Path meta = lateral(destino);
         Arquivo emCache = emCache(meta);
@@ -337,7 +351,7 @@ public final class Coleta {
         }
         try {
             Http.Baixado baixado;
-            if (derivacao == null && semDado == null) {
+            if (derivacao == null && semDado == null && conferencia == null) {
                 baixado = ctx.http().baixar(url, destino, accept, cabecalhos, corpoJson);
             } else {
                 Files.createDirectories(destino.getParent());
@@ -348,6 +362,9 @@ public final class Coleta {
                     if (derivacao != null) {
                         derivacao.derivar(baixado.arquivo(), destino);
                     } else {
+                        if (conferencia != null) {
+                            conferencia.conferir(baixado.arquivo());
+                        }
                         guardado = trocarSemPerder(baixado.arquivo(), destino, emCache, semDado);
                     }
                     baixado = new Http.Baixado(guardado, baixado.sha256(), baixado.bytes());
@@ -390,7 +407,7 @@ public final class Coleta {
     /** Põe o download no lugar da cópia, compactado ou não como veio, se ele não perder o dado que a cópia tem. */
     private Path trocarSemPerder(Path baixado, Path destino, Arquivo emCache, SemDado semDado) throws IOException {
         Path copia = emCache == null ? null : caminho(ctx, emCache);
-        if (copia != null && Files.exists(copia) && semDado.testar(baixado) && !semDado.testar(copia)) {
+        if (semDado != null && copia != null && Files.exists(copia) && semDado.testar(baixado) && !semDado.testar(copia)) {
             throw new PerdeuODado();
         }
         Path alvo = baixado.toString().endsWith(".gz") ? destino.resolveSibling(destino.getFileName() + ".gz") : destino;

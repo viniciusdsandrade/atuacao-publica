@@ -262,6 +262,54 @@ class ColetaTest {
     }
 
     @Test
+    void paginaQueNaoEAPedidaNaoEntraNoCache() throws Exception {
+        AtomicReference<String> resposta = new AtomicReference<>("tramitação: 1");
+        AtomicInteger pedidos = new AtomicInteger();
+        HttpServer servidor = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        servidor.createContext("/", troca -> {
+            pedidos.incrementAndGet();
+            byte[] corpo = resposta.get().getBytes(StandardCharsets.UTF_8);
+            troca.sendResponseHeaders(200, corpo.length);
+            troca.getResponseBody().write(corpo);
+            troca.close();
+        });
+        servidor.start();
+        try {
+            String url = "http://localhost:" + servidor.getAddress().getPort() + "/";
+            Instant antes = Instant.parse("2026-12-04T07:00:00Z");
+            Contexto ctx = new Contexto(tmp, tmp.resolve("data"), new Http("teste/0", 1), null, antes, null);
+            assertEquals("tramitação: 1", Texto.lerArquivo(Coleta.caminho(ctx, obterTramitacao(new Coleta(ctx, "almt", null), url, 1))));
+            // O portal responde 200 com a página de um desafio no lugar da pedida (ADR-0124).
+            resposta.set("verificando acesso");
+            ctx = new Contexto(tmp, tmp.resolve("data"), new Http("teste/0", 1), null, antes.plus(Duration.ofDays(1)), null);
+            Coleta depois = new Coleta(ctx, "almt", null);
+            Coleta.Arquivo copia = obterTramitacao(depois, url, 1);
+            assertEquals("tramitação: 1", Texto.lerArquivo(Coleta.caminho(ctx, copia)));
+            assertEquals(antes, copia.capturadoEm());
+            for (int id = 2; id <= Coleta.LIMITE_DE_FALHAS + 2; id++) {
+                assertNull(obterTramitacao(depois, url, id), "sem cópia anterior, não há o que publicar");
+            }
+            assertEquals(1 + Coleta.LIMITE_DE_FALHAS, pedidos.get(), "depois de três recusas, o grupo não é mais pedido na execução");
+            try (java.util.stream.Stream<Path> guardados = java.nio.file.Files.walk(ctx.raw())) {
+                assertEquals(List.of("1.html", "1.html.meta.json"), guardados.filter(java.nio.file.Files::isRegularFile)
+                        .map(a -> a.getFileName().toString()).sorted().toList(), "a página recusada não fica no cache");
+            }
+            assertTrue(depois.reservasUsadas().getFirst().contains("página de verificação de acesso"), depois.reservasUsadas().toString());
+            assertEquals(antes, depois.parciais(List.of()).getFirst().desde());
+        } finally {
+            servidor.stop(0);
+        }
+    }
+
+    private static Coleta.Arquivo obterTramitacao(Coleta coleta, String url, int id) throws Exception {
+        return coleta.obterConferido(url + id, "tramitacoes/" + id + ".html", "text/html", Politica.SEMPRE, arquivo -> {
+            if (!Texto.lerArquivo(arquivo).contains("tramitação:")) {
+                throw new IOException("página de verificação de acesso no lugar da pedida");
+            }
+        });
+    }
+
+    @Test
     void grupoParcialTemADataDoDadoEmUso() throws Exception {
         Instant hoje = Instant.parse("2026-12-03T06:00:00Z");
         Contexto ctx = new Contexto(tmp, tmp.resolve("data"), new Http("teste/0", 1), null, hoje, null);
