@@ -81,7 +81,7 @@ A lista não diz quem assinou. A página de cada decreto diz. Conferido nas pág
 - O ano fechado não é coletado de novo. O decreto cadastrado depois do fim de março do ano seguinte fica fora até uma coleta sem cache.
 - O nome do botão e o dos campos são gerados pelo sistema do acervo. Se mudarem os campos, a pesquisa responde sem a lista, e a fonte fica parcial.
 - Quando o servidor aceita a conexão e não responde, a abertura da página espera até dez minutos. Conferido em ensaio.
-- Não validado: a coleta pelo ETL contra o portal. As páginas do ensaio foram baixadas fora do ETL, com as mesmas pesquisas, e servidas a ele por um servidor local.
+- Conferido em 2026-12-10, na execução do CI disparada à mão, ainda sem a fonte na semente: a página do formulário respondeu 404 ao CI, como a algumas sondas, e o bloco saiu vazio e desatualizado. Não validado: a coleta pelo ETL contra o portal, que fica com a coleta local agendada.
 - Não validado: a coleta local agendada e a publicação no site.
 
 ## Alternativas consideradas

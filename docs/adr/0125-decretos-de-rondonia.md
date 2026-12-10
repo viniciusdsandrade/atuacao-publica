@@ -75,7 +75,7 @@ Na mesma data, os SAPL das assembleias não serviram de fonte de decretos:
 - A lista não informa quem assinou cada ato. O decreto assinado por governador em exercício vai para o titular do período.
 - O ano fechado não é coletado de novo. O decreto cadastrado depois do fim de março do ano seguinte fica fora até uma coleta sem cache.
 - O link leva à página do decreto no Consulegis. O arquivo do decreto de 2024 conferido é a versão compilada, sem a assinatura.
-- Não validado: a coleta pelo ETL contra o portal. As páginas do ensaio foram baixadas fora do ETL, com as mesmas consultas, e servidas a ele por um servidor local.
+- Conferido em 2026-12-10, na execução do CI disparada à mão, ainda sem a fonte na semente: o ETL coletou o portal, com 5 arquivos, e o site publicou os 3.302 decretos. Não validado: a coleta local agendada.
 - A conferência do catálogo (`fetch fontes`) pede o endereço-base de cada fonte. O desta é o da pasta, e a resposta é a recusa.
 - Não validado: a coleta local agendada e a publicação no site.
 

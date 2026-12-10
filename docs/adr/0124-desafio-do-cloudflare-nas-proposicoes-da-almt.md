@@ -65,7 +65,7 @@ A cópia válida segue no cache:
 ## Limitações
 
 - Não validado: por que o portal passou a pedir o desafio, e se ele vale para qualquer rede e qualquer volume de pedidos. Ele veio depois dos 429 e da carga inicial, que o projeto fez.
-- Não validado: o reparo no cache do CI, que só o CI lê. A execução seguinte informa quantas páginas do desafio saíram e quantas cópias voltaram.
+- Conferido em 2026-12-10, na execução do CI disparada à mão depois do push: o reparo tirou 11.378 páginas do desafio e devolveu 11.378 cópias. O `normalize` deu 12.675 proposições e 11.229 autorias. O reparo saiu do código no mesmo dia (decisão 7).
 - Ensaio de 2026-12-10, numa cópia do cache da máquina do mantenedor, de 2026-11-21, com a página do desafio no lugar de 12.368 cópias. Antes do reparo, o `normalize` dá 10.162 proposições e 8.954 autorias, os números do CI em 2026-12-09 e 2026-12-10, e 204 proposições têm último andamento. Depois, dá 12.616 proposições e 11.181 autorias, como no cache sem a página do desafio, e todas têm último andamento. A saída normalizada só muda na data de captura. Os metadados devolvidos repetem os originais no endereço, no caminho, no sha256 e no tamanho.
 - A data de captura original era a do início da execução. A devolvida é a da gravação do arquivo, minutos depois.
 - Três pacotes do cache do CI de 2026-12-04 ainda existem em 2026-12-10. Se o reparo não achar a cópia ao lado, eles são a segunda fonte, enquanto o GitHub os mantiver: os caches somam 10,6 GB, acima do limite de 10 GB.

@@ -774,9 +774,9 @@ Feito em 2026-11-21. Primeiro governo estadual depois de São Paulo.
 | Sergipe | `executivose`: decretos numerados pelo LegisOn, sem os de pessoal (ADR-0109): 1.401 decretos | concluída; chega pela semente da coleta local |
 | Rio Grande do Norte | `executivorn`: decretos normativos pelo acervo do Gabinete Civil (ADR-0110): 4.744 decretos | concluída; chega pela semente da coleta local |
 | Pará | Decretos do Executivo | não feito: o SISLEIS do Pará termina no Decreto nº 2.323, de 2022-05-02 (ADR-0110); o Banco de Leis da Alepa lista os decretos de 2026 sem a data de cada um (levantamento de 2026-12-10) |
-| Rondônia | `executivoro`: decretos numerados pelo Consulegis, da Casa Civil, sem os de pessoal (ADR-0125): 3.302 decretos | adaptador concluído; a coleta pelo ETL contra o portal e a publicação não estão validadas; chega pela semente da coleta local |
-| Tocantins | `executivoto`: decretos numerados pelo Acervo Digital de Decretos, da Casa Civil, de 2023 em diante (ADR-0126): 670 decretos | adaptador concluído; a coleta pelo ETL contra o portal e a publicação não estão validadas; chega pela semente da coleta local |
-| Piauí | `executivopi`: decretos numerados pelo LEGIBUS, da Procuradoria-Geral do Estado, de 2023 em diante, sem os de pessoal (ADR-0127): 1.940 decretos | adaptador concluído; a coleta pelo ETL contra o portal e a publicação não estão validadas; coletada no CI |
+| Rondônia | `executivoro`: decretos numerados pelo Consulegis, da Casa Civil, sem os de pessoal (ADR-0125): 3.302 decretos | concluída; o CI coletou o portal em 2026-12-10, com 5 arquivos, e o site publicou os 3.302 decretos |
+| Tocantins | `executivoto`: decretos numerados pelo Acervo Digital de Decretos, da Casa Civil, de 2023 em diante (ADR-0126): 670 decretos | adaptador concluído; no CI, em 2026-12-10, a página do formulário respondeu 404, e o bloco saiu vazio e desatualizado; chega pela semente da coleta local, ainda não enviada com a fonte |
+| Piauí | `executivopi`: decretos numerados pelo LEGIBUS, da Procuradoria-Geral do Estado, de 2023 em diante, sem os de pessoal (ADR-0127): 1.940 decretos | concluída; o CI coletou o portal em 2026-12-10, com a página e 11 pesquisas, e o site publicou os 1.940 decretos |
 | Tocantins e Piauí, decretos de 2022 | Dependem de o site ter a sucessão de 2022 nos dois governos, com fonte de primeira parte, como em São Paulo e no Rio Grande do Sul (ADR-0097) | pendente |
 | Alagoas | Decretos do Executivo | não feito: o sistema de legislação que o portal do Gabinete Civil abre responde 403, de um firewall de aplicação, e o projeto não contorna recusa (ADR-0113); o `robots.txt` do portal tem `Disallow: /` (levantamento de 2026-12-10) |
 | Roraima | Decretos do Executivo | não feito: a legislação do portal da transparência é uma lista de trechos do Diário Oficial, montada à mão, com poucos decretos numerados e com nome de servidor na descrição (levantamento de 2026-12-10) |
@@ -870,7 +870,7 @@ Verificação em 2026-12-10 (ADR-0125, Rondônia):
 - Ensaio da recusa: com o servidor local respondendo "Request Rejected" a tudo, a coleta para no terceiro pedido, a fonte fica `parcial`, o processo sai com 0 e o cache anterior fica. Com o servidor sem responder, o mesmo, depois de 10 min.
 - Ensaio de `publish` sobre os dados locais de 2026-11-28: 3.021 perfis, sem rejeição do governo de Rondônia. Marcos Rocha sai com os 3.302 decretos, e o bloco não sai como desatualizado.
 - ETL com 607 testes, quatro novos do adaptador. As 13 mutações feitas nas regras do adaptador falham nos testes. Site com 29 testes unitários e a checagem de tipos.
-- Não validado: a coleta pelo ETL contra o portal, a coleta local agendada e a publicação no site. `fetch fontes` não foi rodado.
+- Não validado: a coleta pelo ETL contra o portal, a coleta local agendada e a publicação no site. `fetch fontes` não foi rodado. Na execução do CI disparada à mão em 2026-12-10, ainda sem a fonte na semente, o ETL baixou 5 arquivos, e o site publicou os 3.302 decretos.
 
 Verificação em 2026-12-10 (ADR-0126, Tocantins):
 
@@ -883,7 +883,7 @@ Verificação em 2026-12-10 (ADR-0126, Tocantins):
 - As 41 páginas dos decretos de 2025-09-11 a 2025-12-03 foram lidas: 34 trazem a assinatura do vice-governador, no exercício do cargo. A nota do bloco diz isso.
 - Ensaio de `publish` sobre os dados locais de 2026-11-28: 3.021 perfis, com as mesmas 205 rejeições de antes, nenhuma do governo do Tocantins. Wanderlei Barbosa sai com os 670 decretos, e o bloco não sai como desatualizado. Mauro Carlesse sai sem decreto.
 - ETL com 615 testes, oito novos do adaptador. As 18 mutações feitas nas regras do adaptador falham nos testes. Site com 29 testes unitários e a checagem de tipos.
-- Não validado: a coleta pelo ETL contra o portal, a coleta local agendada e a publicação no site. `fetch fontes` não foi rodado.
+- Não validado: a coleta pelo ETL contra o portal, a coleta local agendada e a publicação no site. `fetch fontes` não foi rodado. Na execução do CI disparada à mão em 2026-12-10, ainda sem a fonte na semente, a página do formulário respondeu 404, e a fonte saiu `parcial`, sem decreto.
 
 Verificação em 2026-12-10 (ADR-0127, Piauí):
 
@@ -898,7 +898,7 @@ Verificação em 2026-12-10 (ADR-0127, Piauí):
 - Ensaio da recusa: com o aviso no lugar da lista, a coleta faz uma abertura e uma pesquisa, a fonte fica `parcial`, o processo sai com 0 e o cache anterior fica. Com a página sem o formulário ou com a conexão recusada, o mesmo, sem pesquisa. Com HTTP 500, cada página de 2026 é tentada cinco vezes, e o resto igual. Com o servidor sem responder, a abertura da página desiste depois de 10 min, sem pesquisa, e o resto igual.
 - Ensaio de `publish` sobre os dados locais de 2026-11-28: 3.021 perfis, com 205 rejeições, como antes, nenhuma do governo do Piauí. Rafael Fonteles sai com os 1.940 decretos, e o bloco não sai como desatualizado.
 - ETL com 625 testes, dez novos do adaptador. As 41 mutações feitas nas regras do adaptador e na consulta com token do coletor falham nos testes. Site com 29 testes unitários e a checagem de tipos.
-- Não validado: a coleta pelo ETL contra o portal e a publicação no site. `fetch fontes` não foi rodado.
+- Não validado, na data: a coleta pelo ETL contra o portal e a publicação no site. `fetch fontes` não foi rodado. Conferido depois, na execução do CI disparada à mão em 2026-12-10: 11 arquivos baixados, 1.940 decretos normalizados e publicados, e a fonte `ok`.
 
 Levantamento de 2026-12-10, para os dez governos sem bloco do Executivo (cliente genérico, numa rede no Brasil):
 
@@ -1228,7 +1228,7 @@ Desde 2026-12-05, a pesquisa de proposições e a tramitação do portal da ALMT
 | Frente | Entrega | Estado |
 |---|---|---|
 | Conferência | A coleta só guarda a lista com o formulário da pesquisa e a tramitação com o quadro da proposição. Outra resposta é falha, e vale a cópia anterior | concluída no código |
-| Reparo | No começo da coleta, a página do desafio sai do cache, e a cópia válida que ficou ao lado volta a valer | concluída no código; sai dele depois de conferida no CI |
+| Reparo | No começo da coleta, a página do desafio sai do cache, e a cópia válida que ficou ao lado volta a valer | concluído: aplicado no CI em 2026-12-10 e retirado do código |
 | Desafio | Sem contorno (ADR-0113). A coleta pede até seis páginas por execução, e a fonte fica parcial | concluída no código |
 | Pedido de acesso | Rascunho em `docs/PEDIDOS_DE_ACESSO.md` | com o mantenedor |
 
@@ -1240,12 +1240,16 @@ Verificação em 2026-12-10:
 - Ensaio do reparo numa cópia desse cache, com a página do desafio no lugar de 12.368 cópias. Antes, o `normalize` dá 10.162 proposições e 8.954 autorias, os números do CI em 2026-12-09 e 2026-12-10, e 204 proposições têm último andamento. Depois, dá 12.616 proposições e 11.181 autorias, como no cache sem a página do desafio, e todas têm último andamento. A saída normalizada só muda na data de captura, em 56 campos. Os metadados devolvidos repetem os originais no endereço, no caminho, no sha256 e no tamanho.
 - Varredura dos cursores das 53 fontes, com 79.116 arquivos: só as duas pastas da ALMT têm quase todas as cópias novas com o mesmo tamanho.
 
-Não validado:
+Conferido em 2026-12-10, na execução do `dados` disparada à mão às 18:30 UTC:
 
-- O reparo no cache do CI, na execução seguinte ao push: páginas do desafio retiradas e cópias devolvidas.
-- A publicação seguinte: proposições de volta a 12.675, autorias a 11.229, e a situação nas autorias.
-- A fonte como parcial em "Estado das coletas", e a issue de coleta parcial.
-- A issue #32, que fecha à mão depois dessa publicação.
+- O reparo tirou 11.378 páginas do desafio e devolveu 11.378 cópias. O cache com as cópias foi guardado.
+- O portal seguiu com o desafio. A coleta parou nas três primeiras páginas de cada pasta, e a fonte saiu `parcial`: 253 listas e 12.098 tramitações sem atualização.
+- O `normalize` deu 12.675 proposições e 11.229 autorias, os números de antes do desafio.
+- Nos 24 perfis da ALMT publicados, as autorias somam 11.229, 2.275 delas de 2026, e as 480 proposições recentes têm situação.
+- O alerta abriu a issue #33, de coleta parcial da ALMT.
+- O reparo saiu do código no mesmo dia, com 624 testes verdes.
+
+Pendente: fechar à mão a issue #32, de "menos registros".
 
 Limitações: as do ADR-0124.
 
@@ -1463,9 +1467,7 @@ Na publicação de 2026-12-10, quatro fontes saíram parciais. A ALMT saiu `ok`,
 - ALBA e ALRS: na coleta local de 2026-12-10, das 12:13 às 12:40 UTC, os dois arquivos foram baixados. As duas fontes saíram `ok`, sem grupo parcial, e a semente foi enviada.
 - Caraguatatuba: reconferido em 2026-12-10. O sistema segue sem aceitar conexão da rede do mantenedor, em HTTPS e em HTTP. O grupo `sagl` segue com 44 arquivos sem atualização desde 2026-11-13.
 
-Não validado:
-
-- ALBA e ALRS como `ok` no site, na publicação de 2026-12-11.
+- ALBA e ALRS: `ok` no site, na publicação de 2026-12-10 da execução disparada à mão, com a semente de 12:30 UTC.
 
 ## Fontes parciais em 2026-12-03
 
