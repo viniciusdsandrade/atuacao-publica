@@ -775,7 +775,7 @@ Feito em 2026-11-21. Primeiro governo estadual depois de São Paulo.
 | Rio Grande do Norte | `executivorn`: decretos normativos pelo acervo do Gabinete Civil (ADR-0110): 4.744 decretos | concluída; chega pela semente da coleta local |
 | Pará | Decretos do Executivo | não feito: o SISLEIS do Pará termina no Decreto nº 2.323, de 2022-05-02 (ADR-0110); o Banco de Leis da Alepa lista os decretos de 2026 sem a data de cada um (levantamento de 2026-12-10) |
 | Rondônia | `executivoro`: decretos numerados pelo Consulegis, da Casa Civil, sem os de pessoal (ADR-0125): 3.302 decretos | concluída; o CI coletou o portal em 2026-12-10, com 5 arquivos, e o site publicou os 3.302 decretos |
-| Tocantins | `executivoto`: decretos numerados pelo Acervo Digital de Decretos, da Casa Civil, de 2023 em diante (ADR-0126): 670 decretos | adaptador concluído; no CI, em 2026-12-10, a página do formulário respondeu 404, e o bloco saiu vazio e desatualizado; chega pela semente da coleta local, ainda não enviada com a fonte |
+| Tocantins | `executivoto`: decretos numerados pelo Acervo Digital de Decretos, da Casa Civil, de 2023 em diante (ADR-0126): 670 decretos | adaptador concluído; no CI, em 2026-12-10, a página do formulário respondeu 404, e o bloco saiu vazio e desatualizado; chega pela semente da coleta local: a última foi enviada às 12:40 UTC de 2026-12-10, antes do push da fonte, e a coleta agendada segue a `main`, então a próxima já leva a fonte |
 | Piauí | `executivopi`: decretos numerados pelo LEGIBUS, da Procuradoria-Geral do Estado, de 2023 em diante, sem os de pessoal (ADR-0127): 1.940 decretos | concluída; o CI coletou o portal em 2026-12-10, com a página e 11 pesquisas, e o site publicou os 1.940 decretos |
 | Tocantins e Piauí, decretos de 2022 | Dependem de o site ter a sucessão de 2022 nos dois governos, com fonte de primeira parte, como em São Paulo e no Rio Grande do Sul (ADR-0097) | pendente |
 | Alagoas | Decretos do Executivo | não feito: o sistema de legislação que o portal do Gabinete Civil abre responde 403, de um firewall de aplicação, e o projeto não contorna recusa (ADR-0113); o `robots.txt` do portal tem `Disallow: /` (levantamento de 2026-12-10) |
@@ -1252,6 +1252,28 @@ Conferido em 2026-12-10, na execução do `dados` disparada à mão às 18:30 UT
 - A issue #32, de "menos registros", foi fechada à mão no mesmo dia, depois desta conferência.
 
 Limitações: as do ADR-0124.
+
+## Proteções depois do desafio da ALMT (ADR-0128 e ADR-0129)
+
+O desafio da ALMT passou cinco dias sem falha de coleta e sem aviso do dado publicado (ADR-0124). As duas proteções valem para todas as fontes.
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Página de desafio | A resposta com a marca própria de um desafio, ou com um componente de verificação que a cópia anterior não tinha, é falha. A cópia anterior só sai depois das conferências (ADR-0128) | concluída no código |
+| Campo que esvaziou | O publish conta os registros com cada campo preenchido e avisa quando a parcela cai abaixo de quatro quintos da publicação anterior. O alerta abre issue (ADR-0129) | concluída no código |
+
+Verificação em 2026-12-10:
+
+- Caches locais, de 2026-11-21 a 2026-12-10, com 96.893 arquivos de texto. Nenhum traz uma marca própria de desafio. O Turnstile está em 836 páginas válidas da ALESE, o reCAPTCHA em 238 da ALES, da ALECE, da ALEPA e da ALRN, e o script de detecção do Cloudflare em 1.126 da ALBA.
+- O detector, rodado sobre esses caches, não barrou nenhum arquivo: nem os 97.886 lidos sem cópia, nem os 28.759 comparados com a cópia anterior do mesmo arquivo.
+- Ensaio de `publish` sobre os dados locais de 2026-11-28, duas vezes. Na segunda, com a situação apagada em 10.980 proposições da ALMT, o único aviso novo foi o de `campo_esvaziou` da ALMT.
+- O alerta, em simulação, monta a issue "campo esvaziou", com o campo e as contagens.
+- ETL com 632 testes verdes. As 17 mutações do detector e as 11 mutações não equivalentes da regra do campo derrubam algum teste.
+
+Não validado:
+
+- O detector contra um desafio real de outro serviço. Os casos dos testes são sintéticos.
+- O aviso entre duas publicações reais seguidas. A primeira publicação depois do push grava a base, e a seguinte é a primeira a comparar.
 
 ## Checklist da virada de legislatura de 2027
 

@@ -72,7 +72,7 @@ A cópia válida segue no cache:
 - A conferência depende de duas marcas do HTML do portal. Se o portal mudar a página, a página válida passa a "fora do formato": vale a cópia, a fonte fica parcial, e o alerta abre issue em dez dias.
 - A conferência do formato só vale na ALMT. Desde o ADR-0128, as outras fontes barram a página de desafio pelas marcas dela.
 - Varredura de 2026-12-10 nos cursores das 53 fontes, com 79.116 arquivos: só as duas pastas da ALMT têm mais de 90% das cópias capturadas desde 2026-12-01 com o mesmo tamanho, a até 3 bytes. A pasta seguinte tem 86%, em 90 cópias de conteúdo distinto. É um indício, e não uma prova, de que não há outro caso.
-- O alerta do dado publicado não viu a situação sumir: a contagem de proposições não mudou até 2026-12-09. O campo que esvazia sem mudar a contagem segue sem alerta.
+- O alerta do dado publicado não viu a situação sumir: a contagem de proposições não mudou até 2026-12-09. Desde o ADR-0129, o campo que esvazia sem mudar a contagem avisa.
 - A máquina do mantenedor tem cópia de 2026-11-21 das listas e de 12.616 tramitações. Ela não foi usada no reparo.
 
 ## Alternativas consideradas
