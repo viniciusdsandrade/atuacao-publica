@@ -92,7 +92,11 @@ function resumoDasColetas(fontes: Execucao['fontes']): string {
   return `Das ${fontes.length} coletas, ${lista}.`;
 }
 
-/** Estado da última coleta de cada fonte, como o ETL registrou em `_meta/execucao.json`. */
+type Fonte = Execucao['fontes'][number];
+
+/** Estado da última coleta de cada fonte, como o ETL registrou em `_meta/execucao.json`.
+ *  As coletas com aviso vêm primeiro, em cartões; as concluídas vêm depois, numa lista compacta (ADR-0130).
+ *  Dentro de cada grupo, a ordem é a da execução do ETL. */
 @Component({
   selector: 'app-estado',
   imports: [RouterLink, Icone],
@@ -115,62 +119,89 @@ function resumoDasColetas(fontes: Execucao['fontes']): string {
           Última execução em {{ data(e.terminado_em) }}. {{ inteiro(e.publicados) }} perfis publicados.
           {{ resumo(e.fontes) }}
         </p>
-        <ul class="estado-lista">
-          @for (f of e.fontes; track f.fonte) {
-            <li class="painel estado-item">
-              <div>
-                <h2>
-                  <a class="estado-link" [routerLink]="['/fontes']" [fragment]="ancora(f.fonte)">{{ nome(f.fonte) }}</a>
-                </h2>
-                <p class="estado-id"><code>{{ f.fonte }}</code></p>
-              </div>
-              @switch (f.status) {
-                @case ('ok') {
-                  <span class="selo selo--concluida"><app-icone nome="verificado" [pequeno]="true" /> Coleta concluída</span>
-                }
-                @case ('parcial') {
-                  <span class="selo selo--aviso selo--incompleta">Coleta incompleta</span>
-                }
-                @case ('falha') {
-                  <span class="selo selo--aviso selo--falha"><app-icone nome="alerta" [pequeno]="true" /> Coleta com falha</span>
-                }
-                @case ('nao_executada') {
-                  <span class="selo selo--fora">Sem coleta</span>
-                }
-                @default {
-                  <span class="selo">{{ f.status }}</span>
-                }
-              }
-              <p>
-                @switch (f.status) {
-                  @case ('ok') {
-                    Última coleta em {{ data(f.ultima_coleta_ok) }}.
-                  }
-                  @case ('parcial') {
-                    Coleta incompleta em {{ data(f.ultima_coleta_ok) }}: parte dos dados
-                    @if (f.parcial_desde) {
-                      está sem atualização desde {{ data(f.parcial_desde) }}.
-                    } @else {
-                      vem de coleta anterior.
+        @let avisos = comAviso(e.fontes);
+        @let concluidas = soConcluidas(e.fontes);
+        @if (avisos.length) {
+          <section class="estado-grupo" aria-labelledby="titulo-avisos">
+            <h2 id="titulo-avisos">
+              <app-icone class="estado-icone-aviso" nome="alerta" />
+              Coletas com aviso <span class="estado-contagem numero">{{ inteiro(avisos.length) }}</span>
+            </h2>
+            <ul class="estado-lista estado-lista--avisos">
+              @for (f of avisos; track f.fonte) {
+                <li class="painel estado-item">
+                  <div>
+                    <h3>
+                      <a class="estado-link" [routerLink]="['/fontes']" [fragment]="ancora(f.fonte)">{{ nome(f.fonte) }}</a>
+                    </h3>
+                    <p class="estado-id"><code>{{ f.fonte }}</code></p>
+                  </div>
+                  @switch (f.status) {
+                    @case ('parcial') {
+                      <span class="selo selo--aviso selo--incompleta">Coleta incompleta</span>
+                    }
+                    @case ('falha') {
+                      <span class="selo selo--aviso selo--falha"><app-icone nome="alerta" [pequeno]="true" /> Coleta com falha</span>
+                    }
+                    @case ('nao_executada') {
+                      <span class="selo selo--fora">Sem coleta</span>
+                    }
+                    @default {
+                      <span class="selo">{{ f.status }}</span>
                     }
                   }
-                  @case ('falha') {
-                    A última coleta falhou. Última coleta válida em {{ data(f.ultima_coleta_ok) }}.
-                  }
-                  @case ('nao_executada') {
-                    Esta fonte ainda não foi coletada.
-                  }
-                  @default {
-                    Última coleta válida em {{ data(f.ultima_coleta_ok) }}.
-                  }
-                }
-                @if (f.mensagem) {
-                  <span class="estado-mensagem">{{ f.mensagem }}</span>
-                }
-              </p>
-            </li>
-          }
-        </ul>
+                  <p>
+                    @switch (f.status) {
+                      @case ('parcial') {
+                        Coleta incompleta em {{ data(f.ultima_coleta_ok) }}: parte dos dados
+                        @if (f.parcial_desde) {
+                          está sem atualização desde {{ data(f.parcial_desde) }}.
+                        } @else {
+                          vem de coleta anterior.
+                        }
+                      }
+                      @case ('falha') {
+                        A última coleta falhou. Última coleta válida em {{ data(f.ultima_coleta_ok) }}.
+                      }
+                      @case ('nao_executada') {
+                        Esta fonte ainda não foi coletada.
+                      }
+                      @default {
+                        Última coleta válida em {{ data(f.ultima_coleta_ok) }}.
+                      }
+                    }
+                    @if (f.mensagem) {
+                      <span class="estado-mensagem">{{ f.mensagem }}</span>
+                    }
+                  </p>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+        @if (concluidas.length) {
+          <section class="estado-grupo" aria-labelledby="titulo-concluidas">
+            <h2 id="titulo-concluidas">
+              <app-icone nome="verificado" />
+              Coletas concluídas <span class="estado-contagem numero">{{ inteiro(concluidas.length) }}</span>
+            </h2>
+            <ul class="estado-lista estado-lista--concluidas">
+              @for (f of concluidas; track f.fonte) {
+                <li class="estado-concluida">
+                  <h3>
+                    <a class="estado-link" [routerLink]="['/fontes']" [fragment]="ancora(f.fonte)">{{ nome(f.fonte) }}</a>
+                  </h3>
+                  <p>
+                    <code>{{ f.fonte }}</code> · última coleta em {{ data(f.ultima_coleta_ok) }}.
+                    @if (f.mensagem) {
+                      <span class="estado-mensagem">{{ f.mensagem }}</span>
+                    }
+                  </p>
+                </li>
+              }
+            </ul>
+          </section>
+        }
         <p class="nota-pagina">
           <app-icone nome="info" [pequeno]="true" />
           <span>
@@ -209,6 +240,14 @@ export class Estado {
   protected readonly data = data;
   protected readonly inteiro = inteiro;
   protected readonly resumo = resumoDasColetas;
+
+  protected comAviso(fontes: readonly Fonte[]): Fonte[] {
+    return fontes.filter((f) => f.status !== 'ok');
+  }
+
+  protected soConcluidas(fontes: readonly Fonte[]): Fonte[] {
+    return fontes.filter((f) => f.status === 'ok');
+  }
 
   protected nome(fonte: string): string {
     return NOMES[fonte] ?? fonte;

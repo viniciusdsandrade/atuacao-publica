@@ -40,12 +40,49 @@
   color: var(--texto-3);
 }
 
+/* Estado das coletas (ADR-0130): primeiro as coletas com aviso, em cartões; depois as concluídas, numa lista compacta. */
+.estado-grupo {
+  margin-top: 2rem;
+}
+
+.estado-grupo > h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.625rem;
+  padding-bottom: 0.625rem;
+  border-bottom: 1px solid var(--borda);
+}
+
+.estado-grupo > h2 .icone {
+  color: var(--destaque);
+}
+
+.estado-grupo > h2 .estado-icone-aviso .icone {
+  color: var(--aviso);
+}
+
+.estado-grupo + .nota-pagina {
+  margin-top: 1.5rem;
+}
+
+.estado-contagem {
+  color: var(--texto-3);
+  font-family: var(--fonte);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
 .estado-lista {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
-  margin: 1.25rem 0;
+  margin: 1rem 0 0;
   list-style: none;
+}
+
+.estado-lista--avisos {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
 }
 
 .estado-item {
@@ -56,9 +93,9 @@
   padding: 1rem 1.25rem;
 }
 
-.estado-item h2 {
+.estado-item h3,
+.estado-concluida h3 {
   font-size: 1.0625rem;
-  letter-spacing: 0;
   overflow-wrap: anywhere;
 }
 
@@ -76,7 +113,8 @@
   text-decoration: underline;
 }
 
-.estado-item p {
+.estado-item p,
+.estado-concluida p {
   grid-column: 1 / -1;
   margin: 0;
   color: var(--texto-2);
@@ -88,6 +126,42 @@
   grid-column: auto;
   margin-top: 0.15rem;
   color: var(--texto-3);
+  font-size: 0.8125rem;
+}
+
+/* Concluídas: índice de colunas, uma fonte por linha, separadas por filete. */
+.estado-lista--concluidas {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: 0 2rem;
+  margin-top: 0.25rem;
+}
+
+.estado-concluida {
+  display: grid;
+  align-content: start;
+  gap: 0.125rem;
+  padding: 0.625rem 0 0.75rem;
+  border-bottom: 1px solid var(--borda);
+}
+
+.estado-concluida h3 {
+  font-family: var(--fonte);
+  font-size: 0.9375rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.estado-concluida .estado-link {
+  min-height: 2rem;
+  color: var(--destaque);
+}
+
+.estado-concluida p {
+  color: var(--texto-3);
+  font-size: 0.875rem;
+}
+
+.estado-concluida code {
   font-size: 0.8125rem;
 }
 
