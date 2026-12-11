@@ -56,24 +56,28 @@
       <a routerLink="/metodologia">Metodologia</a> · <a routerLink="/politica-editorial">Política editorial</a>
     </p>
   </div>
-  @if (numeros(); as n) {
-    <dl class="heroi-numeros">
-      <div>
-        <dt>políticos no arquivo</dt>
-        <dd class="numero">{{ inteiro(n.total) }}</dd>
-      </div>
-      <div>
-        <dt>em exercício</dt>
-        <dd class="numero">{{ inteiro(n.emExercicio) }}</dd>
-      </div>
-      @if (n.fontes) {
+  <!-- No computador, a marca grande (ADR-0060) e os números do índice como legenda. No celular, só os números, em uma linha. -->
+  <div class="heroi-figura">
+    <div class="heroi-marca"><app-marca /></div>
+    @if (numeros(); as n) {
+      <dl class="heroi-numeros">
         <div>
-          <dt>fontes de dados</dt>
-          <dd class="numero">{{ inteiro(n.fontes) }}</dd>
+          <dt>políticos no arquivo</dt>
+          <dd class="numero">{{ inteiro(n.total) }}</dd>
         </div>
-      }
-    </dl>
-  }
+        <div>
+          <dt>em exercício</dt>
+          <dd class="numero">{{ inteiro(n.emExercicio) }}</dd>
+        </div>
+        @if (n.fontes) {
+          <div>
+            <dt>fontes de dados</dt>
+            <dd class="numero">{{ inteiro(n.fontes) }}</dd>
+          </div>
+        }
+      </dl>
+    }
+  </div>
 </section>
 
 @if (erro()) {
@@ -317,19 +321,23 @@
         </nav>
         <nav class="painel partida-bloco" aria-labelledby="titulo-cargos">
           <h3 id="titulo-cargos">Pelo cargo</h3>
-          @for (g of partida().esferas; track g.esfera) {
-            <p class="rotulo-secao" [id]="'esfera-' + g.esfera">{{ g.rotulo }}</p>
-            <ul class="portas" [attr.aria-labelledby]="'esfera-' + g.esfera">
-              @for (c of g.cargos; track c.cargo) {
-                <li>
-                  <a class="porta" [attr.href]="endereco({ cargo: c.cargo })" (click)="entrar($event, { cargo: c.cargo })">
-                    <span>{{ c.rotulo }}</span>
-                    <small class="numero">{{ inteiro(c.total) }}</small>
-                  </a>
-                </li>
-              }
-            </ul>
-          }
+          <div class="partida-esferas">
+            @for (g of partida().esferas; track g.esfera) {
+              <div class="partida-esfera">
+                <p class="rotulo-secao" [id]="'esfera-' + g.esfera">{{ g.rotulo }}</p>
+                <ul class="portas" [attr.aria-labelledby]="'esfera-' + g.esfera">
+                  @for (c of g.cargos; track c.cargo) {
+                    <li>
+                      <a class="porta" [attr.href]="endereco({ cargo: c.cargo })" (click)="entrar($event, { cargo: c.cargo })">
+                        <span>{{ c.rotulo }}</span>
+                        <small class="numero">{{ inteiro(c.total) }}</small>
+                      </a>
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
+          </div>
         </nav>
       </div>
       <p class="partida-resto">

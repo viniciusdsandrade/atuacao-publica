@@ -6,6 +6,7 @@ import { BehaviorSubject, catchError, map, of, startWith, switchMap } from 'rxjs
 
 import { Dados } from '../dados';
 import { Icone } from '../icone/icone';
+import { Marca } from '../marca';
 import { EntradaIndice, Indice } from '../modelo';
 import {
   NOMES_DAS_UFS,
@@ -114,7 +115,7 @@ function ordenar(valores: Iterable<string>, ordem: string[]): string[] {
 
 @Component({
   selector: 'app-lista',
-  imports: [RouterLink, Icone, NgTemplateOutlet],
+  imports: [RouterLink, Icone, Marca, NgTemplateOutlet],
   templateUrl: './lista.html',
 })
 export class Lista {

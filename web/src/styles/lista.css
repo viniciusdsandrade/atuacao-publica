@@ -1,51 +1,35 @@
 /* Página inicial: apresentação, busca, filtros e lista de políticos. */
 
+/* Apresentação sem caixa, sobre o papel (ADR-0130). O título em serifa e a busca logo abaixo.
+   No computador, a marca grande à direita, com os números do índice como legenda. */
 .heroi {
-  margin-bottom: 1.25rem;
-  padding: 1.5rem 1.25rem;
-  border: 1px solid var(--borda);
-  border-radius: var(--r-3);
-  background: linear-gradient(120deg, var(--destaque-suave) 0%, var(--superficie) 65%);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin: 0 0 1.75rem;
+  padding: 0.25rem 0 1.75rem;
+  border-bottom: 1px solid var(--borda);
 }
 
-/* No celular, os números do índice cabem numa linha: "2.116 políticos no arquivo · 1.422 em exercício". */
-.heroi-numeros {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1.25rem;
-  margin: 0.875rem 0 0;
-  color: var(--texto-2);
-  font-size: 0.9375rem;
-}
-
-.heroi-numeros > div {
-  display: flex;
-  flex-direction: row-reverse;
-  align-items: baseline;
-  gap: 0.3rem;
-}
-
-.heroi-numeros dd {
-  margin: 0;
-  color: var(--texto);
-  font-weight: 750;
-}
-
+/* Em duas linhas a partir de 64 rem: a busca fica na mesma altura de antes da serifa (ADR-0130). */
 .heroi h1 {
-  max-width: 28ch;
-  font-size: clamp(1.6rem, 1.2rem + 1.9vw, 2.5rem);
+  font-size: clamp(1.625rem, 1rem + 3vw, 2.75rem);
+  line-height: 1.1;
 }
 
 .heroi-lead {
-  max-width: 62ch;
+  max-width: 58ch;
   margin: 0.75rem 0 0;
   color: var(--texto-2);
-  font-size: 1rem;
 }
 
 .heroi-busca {
   max-width: 40rem;
-  margin: 1.125rem 0 0.625rem;
+  margin: 1.375rem 0 0.625rem;
+}
+
+.heroi-busca .busca .controle {
+  box-shadow: var(--sombra-1);
 }
 
 /* Retorno da busca: dica com o campo vazio; contagem e atalho para a lista enquanto se digita.
@@ -97,16 +81,44 @@
   font-size: 0.9375rem;
 }
 
-/* Ponto de partida (ADR-0056): sem busca e sem recorte, a página mostra portas de entrada, e não a lista.
-   Todas as portas têm o mesmo tamanho; a ordem é alfabética nos estados e institucional nos cargos.
-   Três colunas fecham os 27 estados em nove linhas inteiras; no celular estreito, duas. */
+/* A marca grande é decorativa e só entra no computador, onde sobra largura. */
+.heroi-marca {
+  display: none;
+}
+
+/* No celular, os números do índice cabem numa linha: "3.021 políticos no arquivo · 1.842 em exercício". */
+.heroi-numeros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0;
+  color: var(--texto-2);
+  font-size: 0.9375rem;
+}
+
+.heroi-numeros > div {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: baseline;
+  gap: 0.3rem;
+}
+
+.heroi-numeros dd {
+  margin: 0;
+  color: var(--texto);
+  font-weight: 750;
+}
+
+/* Ponto de partida (ADR-0056 e ADR-0130): sem busca e sem recorte, a página mostra portas de entrada, e não a lista.
+   As portas são um índice de livro: o nome em tinta, um pontilhado até a contagem, nenhuma moldura por item.
+   Todas têm o mesmo tamanho; a ordem é alfabética nos estados e institucional nos cargos. */
 .partida-topo {
-  margin-bottom: 0.875rem;
+  margin-bottom: 1rem;
 }
 
 .partida-topo p {
   max-width: 62ch;
-  margin: 0.25rem 0 0;
+  margin: 0.375rem 0 0;
   color: var(--texto-2);
 }
 
@@ -117,69 +129,90 @@
 }
 
 .partida-bloco {
-  padding: 1rem;
+  padding: 1rem 1rem 0.75rem;
 }
 
 .partida-bloco h3 {
-  margin-bottom: 0.75rem;
-}
-
-.partida-bloco .rotulo-secao {
-  margin: 0.875rem 0 0.375rem;
-}
-
-.partida-bloco h3 + .rotulo-secao {
-  margin-top: 0;
+  margin-bottom: 0.375rem;
 }
 
 .portas {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.375rem;
   list-style: none;
 }
 
+/* Estados em colunas de jornal: a leitura desce cada coluna, como num índice impresso. */
 .portas--estados {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: block;
+  columns: 2;
+  column-gap: 1.25rem;
+}
+
+.portas--estados li {
+  break-inside: avoid;
+}
+
+.partida-esferas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 2rem;
+}
+
+.partida-esfera .rotulo-secao {
+  margin: 0.75rem 0 0.125rem;
 }
 
 .porta {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  height: 100%;
+  align-items: baseline;
+  align-items: last baseline;
+  gap: 0.375rem;
   min-height: 2.75rem;
-  padding: 0.375rem 0.75rem;
-  border: 1px solid var(--borda);
-  border-radius: var(--r-2);
-  background: var(--superficie);
-  color: var(--texto);
+  margin-inline: -0.5rem;
+  padding: 0.75rem 0.5rem;
+  border-radius: var(--r-1);
+  color: var(--destaque);
   font-size: 0.9375rem;
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.3;
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
-  transition: background var(--transicao), border-color var(--transicao), color var(--transicao);
+  transition: background var(--transicao);
+}
+
+/* O pontilhado fica entre o nome e a contagem (ordem 1 de 2) e assenta na linha de base do texto. */
+.porta::after {
+  content: '';
+  order: 1;
+  flex: 1 1 0.75rem;
+  min-width: 0.75rem;
+  border-bottom: 2px dotted color-mix(in srgb, var(--borda-controle) 60%, transparent);
+  transform: translateY(-0.2em);
 }
 
 .porta small {
+  order: 2;
   flex: none;
   color: var(--texto-3);
   font-size: 0.8125rem;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .porta:hover,
 .porta:active {
-  border-color: var(--destaque);
   background: var(--destaque-suave);
-  color: var(--destaque);
+}
+
+.porta:hover span {
+  text-decoration: underline;
+  text-decoration-thickness: 0.07em;
+  text-underline-offset: 0.18em;
 }
 
 .porta:hover small,
 .porta:active small {
-  color: inherit;
+  color: var(--destaque);
 }
 
 .partida-resto {
@@ -204,6 +237,7 @@
 .partida-bloco--esqueleto {
   display: grid;
   gap: 0.75rem;
+  padding-bottom: 1.25rem;
 }
 
 .painel-busca {
@@ -285,9 +319,11 @@
   min-height: 2rem;
 }
 
+/* A contagem é leitura de dado: fica em sans, embora seja título. */
 .resultados-titulo {
   margin: 0;
   color: var(--texto-2);
+  font-family: var(--fonte);
   font-size: 1.0625rem;
   font-weight: 500;
   letter-spacing: 0;
@@ -305,6 +341,7 @@
   list-style: none;
 }
 
+/* Cartão: folha branca com filete e sombra leve, que sobe ao passar o mouse (sinal de clique, ADR-0130). */
 .cartao {
   display: flex;
   align-items: center;
@@ -322,7 +359,7 @@
 }
 
 .cartao:hover {
-  border-color: var(--destaque);
+  border-color: color-mix(in srgb, var(--destaque) 55%, var(--borda));
   box-shadow: var(--sombra-2);
 }
 
@@ -336,6 +373,7 @@
 .cartao:hover .cartao-nome {
   color: var(--destaque);
   text-decoration: underline;
+  text-decoration-thickness: 0.07em;
   text-underline-offset: 0.18em;
 }
 
@@ -346,8 +384,10 @@
   min-width: 0;
 }
 
+/* Nome de pessoa na serifa dos títulos, como no perfil. */
 .cartao-nome {
-  font-size: 1.0625rem;
+  font-family: var(--fonte-titulo);
+  font-size: 1.125rem;
   font-weight: 700;
   line-height: 1.25;
   overflow-wrap: anywhere;
@@ -396,48 +436,29 @@
   background: none;
 }
 
-@media (min-width: 30rem) {
+@media (min-width: 40rem) {
   .portas--estados {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    columns: 3;
+    column-gap: 2rem;
   }
 }
 
 @media (min-width: 48rem) {
   .heroi {
-    padding: 2rem 2.5rem;
+    padding-bottom: 2.25rem;
+  }
+
+  .heroi-lead {
+    margin-top: 0.875rem;
+    font-size: 1.0625rem;
   }
 
   .partida-bloco {
-    padding: 1.25rem 1.5rem;
+    padding: 1.25rem 1.5rem 1rem;
   }
 
-  .heroi-numeros {
-    display: grid;
+  .partida-esferas {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.75rem;
-    margin: 1.25rem 0 0;
-  }
-
-  .heroi-numeros > div {
-    display: block;
-    padding: 0.75rem 1.25rem;
-    border: 1px solid var(--borda);
-    border-radius: var(--r-2);
-    background: var(--superficie);
-  }
-
-  .heroi-numeros dt {
-    color: var(--texto-3);
-    font-size: 0.8125rem;
-    font-weight: 650;
-  }
-
-  .heroi-numeros dd {
-    margin: 0;
-    font-size: 1.75rem;
-    font-weight: 750;
-    letter-spacing: -0.01em;
-    line-height: 1.2;
   }
 
   .painel-busca {
@@ -460,34 +481,104 @@
 }
 
 @media (min-width: 64rem) {
-  .partida-grade {
-    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
-  }
-
   .heroi {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 15rem;
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem);
     align-items: center;
-    gap: 2.5rem;
+    gap: 3.5rem;
+    padding: 1.25rem 0 2.5rem;
   }
 
+  .heroi-busca .busca .controle {
+    min-height: 3.5rem;
+  }
+
+  .heroi-marca {
+    display: block;
+  }
+
+  /* A marca grande vem num tom mais baixo que a do cabeçalho: o título continua sendo o primeiro ponto de leitura. */
+  .heroi-marca .marca-logo {
+    width: 100%;
+    height: auto;
+    fill: color-mix(in srgb, var(--destaque) 78%, var(--fundo));
+  }
+
+  .heroi-marca .marca-logo path {
+    stroke: color-mix(in srgb, var(--destaque) 78%, var(--fundo));
+  }
+
+  /* Os números viram a legenda da marca: três colunas, número em serifa sobre o rótulo, filetes entre eles. */
   .heroi-numeros {
-    grid-template-columns: minmax(0, 1fr);
-    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    margin-top: 1.5rem;
+    padding-top: 0.875rem;
+    border-top: 1px solid var(--borda);
+  }
+
+  .heroi-numeros > div {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    gap: 0.125rem;
+    padding: 0 0.875rem;
+  }
+
+  .heroi-numeros > div:first-child {
+    padding-left: 0;
+  }
+
+  .heroi-numeros > div + div {
+    border-left: 1px solid var(--borda);
+  }
+
+  .heroi-numeros dt {
+    color: var(--texto-3);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .heroi-numeros dd {
+    font-family: var(--fonte-titulo);
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  .portas--estados {
+    columns: 4;
+  }
+}
+
+/* Com mouse, a linha do índice pode ser mais baixa: o alvo continua acima de 32 px (ADR-0012). */
+@media (min-width: 64rem) and (pointer: fine) {
+  .porta {
+    min-height: 2.25rem;
+    padding-block: 0.5rem;
   }
 }
 
 @media (forced-colors: active) {
-  .cartao,
-  .porta {
+  .cartao {
     border: 1px solid CanvasText;
   }
 
+  .cartao:hover,
   .porta:hover {
-    border-color: Highlight;
+    outline: 2px solid Highlight;
   }
 
-  .cartao:hover {
-    border-color: Highlight;
+  .porta::after {
+    border-bottom-color: CanvasText;
+  }
+
+  .heroi-marca .marca-logo {
+    fill: CanvasText;
+  }
+
+  .heroi-marca .marca-logo path {
+    stroke: CanvasText;
   }
 }
