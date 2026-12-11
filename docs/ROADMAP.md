@@ -774,8 +774,8 @@ Feito em 2026-11-21. Primeiro governo estadual depois de São Paulo.
 | Sergipe | `executivose`: decretos numerados pelo LegisOn, sem os de pessoal (ADR-0109): 1.401 decretos | concluída; chega pela semente da coleta local |
 | Rio Grande do Norte | `executivorn`: decretos normativos pelo acervo do Gabinete Civil (ADR-0110): 4.744 decretos | concluída; chega pela semente da coleta local |
 | Pará | Decretos do Executivo | não feito: o SISLEIS do Pará termina no Decreto nº 2.323, de 2022-05-02 (ADR-0110); o Banco de Leis da Alepa lista os decretos de 2026 sem a data de cada um (levantamento de 2026-12-10) |
-| Rondônia | `executivoro`: decretos numerados pelo Consulegis, da Casa Civil, sem os de pessoal (ADR-0125): 3.302 decretos | concluída; o CI coletou o portal em 2026-12-10, com 5 arquivos, e o site publicou os 3.302 decretos |
-| Tocantins | `executivoto`: decretos numerados pelo Acervo Digital de Decretos, da Casa Civil, de 2023 em diante (ADR-0126): 670 decretos | adaptador concluído; no CI, em 2026-12-10, a página do formulário respondeu 404, e o bloco saiu vazio e desatualizado; chega pela semente da coleta local: a última foi enviada às 12:40 UTC de 2026-12-10, antes do push da fonte, e a coleta agendada segue a `main`, então a próxima já leva a fonte |
+| Rondônia | `executivoro`: decretos numerados pelo Consulegis, da Casa Civil, sem os de pessoal (ADR-0125): 3.302 decretos | concluída; o CI coletou o portal em 2026-12-10, com 5 arquivos, e o site publicou os 3.302 decretos; desde 2026-12-11, chega pela semente da coleta local |
+| Tocantins | `executivoto`: decretos numerados pelo Acervo Digital de Decretos, da Casa Civil, de 2023 em diante (ADR-0126): 670 decretos | `ok`: chega pela semente da coleta local; em 2026-12-11, a semente baixou 4 arquivos, o CI pulou a coleta própria, e o site publicou os 670 decretos, sem o bloco desatualizado |
 | Piauí | `executivopi`: decretos numerados pelo LEGIBUS, da Procuradoria-Geral do Estado, de 2023 em diante, sem os de pessoal (ADR-0127): 1.940 decretos | concluída; o CI coletou o portal em 2026-12-10, com a página e 11 pesquisas, e o site publicou os 1.940 decretos |
 | Tocantins e Piauí, decretos de 2022 | Dependem de o site ter a sucessão de 2022 nos dois governos, com fonte de primeira parte, como em São Paulo e no Rio Grande do Sul (ADR-0097) | pendente |
 | Alagoas | Decretos do Executivo | não feito: o sistema de legislação que o portal do Gabinete Civil abre responde 403, de um firewall de aplicação, e o projeto não contorna recusa (ADR-0113); o `robots.txt` do portal tem `Disallow: /` (levantamento de 2026-12-10) |
@@ -871,6 +871,7 @@ Verificação em 2026-12-10 (ADR-0125, Rondônia):
 - Ensaio de `publish` sobre os dados locais de 2026-11-28: 3.021 perfis, sem rejeição do governo de Rondônia. Marcos Rocha sai com os 3.302 decretos, e o bloco não sai como desatualizado.
 - ETL com 607 testes, quatro novos do adaptador. As 13 mutações feitas nas regras do adaptador falham nos testes. Site com 29 testes unitários e a checagem de tipos.
 - Não validado: a coleta pelo ETL contra o portal, a coleta local agendada e a publicação no site. `fetch fontes` não foi rodado. Na execução do CI disparada à mão em 2026-12-10, ainda sem a fonte na semente, o ETL baixou 5 arquivos, e o site publicou os 3.302 decretos.
+- Conferido em 2026-12-11: a coleta agendada do CI restaurou a fonte da semente e pulou a coleta própria. A fonte saiu `ok`, com os 3.302 decretos.
 
 Verificação em 2026-12-10 (ADR-0126, Tocantins):
 
@@ -884,6 +885,7 @@ Verificação em 2026-12-10 (ADR-0126, Tocantins):
 - Ensaio de `publish` sobre os dados locais de 2026-11-28: 3.021 perfis, com as mesmas 205 rejeições de antes, nenhuma do governo do Tocantins. Wanderlei Barbosa sai com os 670 decretos, e o bloco não sai como desatualizado. Mauro Carlesse sai sem decreto.
 - ETL com 615 testes, oito novos do adaptador. As 18 mutações feitas nas regras do adaptador falham nos testes. Site com 29 testes unitários e a checagem de tipos.
 - Não validado: a coleta pelo ETL contra o portal, a coleta local agendada e a publicação no site. `fetch fontes` não foi rodado. Na execução do CI disparada à mão em 2026-12-10, ainda sem a fonte na semente, a página do formulário respondeu 404, e a fonte saiu `parcial`, sem decreto.
+- Conferido em 2026-12-11: a coleta local agendada baixou 4 arquivos e enviou a semente às 05:02 UTC. A coleta agendada do CI restaurou a fonte da semente e pulou a coleta própria. A fonte saiu `ok`, e o site publicou os 670 decretos, sem o bloco desatualizado.
 
 Verificação em 2026-12-10 (ADR-0127, Piauí):
 
@@ -1273,7 +1275,7 @@ Verificação em 2026-12-10:
 Não validado:
 
 - O detector contra um desafio real de outro serviço. Os casos dos testes são sintéticos.
-- O aviso entre duas publicações reais seguidas. A primeira publicação depois do push grava a base, e a seguinte é a primeira a comparar.
+- O aviso entre duas publicações reais seguidas. A primeira publicação depois do push, em 2026-12-11, gravou a base: 97 blocos com a contagem dos campos e nenhum campo esvaziado. A seguinte é a primeira a comparar.
 
 ## Checklist da virada de legislatura de 2027
 
