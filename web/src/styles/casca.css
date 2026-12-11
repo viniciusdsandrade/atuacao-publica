@@ -1,8 +1,10 @@
-/* Casca do site: cabeçalho, conteúdo e rodapé. */
+/* Casca do site: cabeçalho, conteúdo e rodapé.
+   Cabeçalho de jornal (ADR-0130): o papel da página, um filete de tinta no alto e o nome em serifa. */
 
 .topo {
-  background: var(--superficie);
+  border-top: 4px solid var(--destaque);
   border-bottom: 1px solid var(--borda);
+  background: var(--fundo);
 }
 
 /* Abaixo de 64 rem: marca e botão "Menu" numa linha, e o painel abre embaixo.
@@ -24,9 +26,10 @@
   min-height: 2.75rem;
   margin-right: auto;
   color: var(--texto);
-  font-size: 1.1875rem;
-  font-weight: 750;
-  letter-spacing: -0.012em;
+  font-family: var(--fonte-titulo);
+  font-size: 1.3125rem;
+  font-weight: 700;
+  letter-spacing: -0.005em;
   text-decoration: none;
 }
 
@@ -58,7 +61,7 @@
   padding: 0 0.85rem;
   border: 1px solid var(--borda-controle);
   border-radius: var(--r-pilula);
-  background: var(--superficie);
+  background: transparent;
   color: var(--texto);
   font: inherit;
   font-weight: 600;
@@ -232,12 +235,18 @@ main {
   outline: none;
 }
 
+/* Rodapé em faixa de tinta, nos dois temas: fecha a página como a última folha de um caderno.
+   As cores de texto, link e foco são as próprias da faixa (contraste conferido no ADR-0130). */
 .rodape {
-  margin-top: 1rem;
-  border-top: 1px solid var(--borda);
-  background: var(--superficie);
-  color: var(--texto-2);
+  --foco: var(--sobre-tinta-destaque);
+  margin-top: 2.5rem;
+  background: var(--tinta);
+  color: var(--sobre-tinta-2);
   font-size: 0.9375rem;
+}
+
+.rodape a {
+  color: var(--sobre-tinta-destaque);
 }
 
 .rodape-interno {
@@ -245,25 +254,37 @@ main {
   gap: 1.75rem;
   max-width: var(--largura);
   margin: 0 auto;
-  padding: 2rem 1rem 1rem;
+  padding: 2.5rem 1rem 1.25rem;
 }
 
 .rodape-marca {
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
-  margin-bottom: 0.5rem;
-  color: var(--texto);
+  gap: 0.65rem;
+  margin-bottom: 0.625rem;
+  color: var(--sobre-tinta);
+  font-family: var(--fonte-titulo);
+  font-size: 1.25rem;
   font-weight: 700;
 }
 
 .rodape-marca .marca-logo {
-  width: 2.0625rem;
-  height: 1.375rem;
+  width: 2.625rem;
+  height: 1.75rem;
+  fill: var(--sobre-tinta-destaque);
 }
 
-.rodape-titulo {
+.rodape-marca .marca-logo path {
+  stroke: var(--sobre-tinta-destaque);
+}
+
+.rodape-interno p {
+  max-width: 34rem;
+}
+
+.rodape .rodape-titulo {
   margin-bottom: 0.5rem;
+  color: var(--sobre-tinta-2);
 }
 
 .rodape ul {
@@ -276,23 +297,25 @@ main {
   display: inline-flex;
   align-items: center;
   min-height: 2rem;
-  color: var(--texto-2);
+  color: var(--sobre-tinta);
 }
 
 .rodape ul a:hover {
-  color: var(--destaque);
+  color: var(--sobre-tinta-destaque);
 }
 
+/* O filete acompanha a largura do texto do rodapé, e não a da faixa. */
 .rodape-licencas {
-  max-width: var(--largura);
+  width: min(100% - 2rem, var(--largura) - 2rem);
   margin: 0 auto;
-  padding: 1rem 1rem 2rem;
-  border-top: 1px solid var(--borda);
-  color: var(--texto-3);
+  padding: 1rem 0 2rem;
+  border-top: 1px solid color-mix(in srgb, var(--sobre-tinta) 16%, transparent);
+  color: var(--sobre-tinta-2);
   font-size: 0.875rem;
 }
 
 /* Em 320 px, marca e botão "Menu" cabem na mesma linha. */
+/* Em 320 px, marca e botão "Menu" cabem numa linha só com o nome em 17 px (ADR-0060 e ADR-0130). */
 @media (max-width: 24rem) {
   .marca {
     gap: 0.5rem;
@@ -307,9 +330,12 @@ main {
 
 @media (min-width: 48rem) {
   .topo-interno,
-  .rodape-interno,
-  .rodape-licencas {
+  .rodape-interno {
     padding-inline: 1.5rem;
+  }
+
+  .rodape-licencas {
+    width: min(100% - 3rem, var(--largura) - 3rem);
   }
 
   main {

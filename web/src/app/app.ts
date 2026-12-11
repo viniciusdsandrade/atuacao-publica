@@ -29,9 +29,9 @@ function deslocamentoDoTopo(): number {
   return Number.isFinite(valor) ? valor : 0;
 }
 
-/** A barra do navegador acompanha o tema escolhido. No automático, cada meta volta à cor do seu esquema. */
+/** A barra do navegador acompanha o tema escolhido, na cor do cabeçalho. No automático, cada meta volta à cor do seu esquema. */
 function atualizarCorDoNavegador(tema: Tema): void {
-  const cor = getComputedStyle(document.documentElement).getPropertyValue('--superficie').trim();
+  const cor = getComputedStyle(document.documentElement).getPropertyValue('--fundo').trim();
   for (const meta of Array.from(document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'))) {
     const original = (meta.dataset['original'] ??= meta.content);
     meta.content = tema === 'sistema' || !cor ? original : cor;

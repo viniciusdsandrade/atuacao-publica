@@ -424,7 +424,8 @@ a.selo {
   min-height: 2rem;
 }
 
-/* Avatar com iniciais: o site não embute foto de terceiros (política de privacidade do visitante). */
+/* Avatar com iniciais: o site não embute foto de terceiros (política de privacidade do visitante).
+   As iniciais são um monograma na serifa dos nomes (ADR-0130). */
 .avatar {
   display: grid;
   place-items: center;
@@ -434,15 +435,16 @@ a.selo {
   border-radius: 50%;
   background: var(--destaque-suave);
   color: var(--destaque);
-  font-size: 0.95rem;
-  font-weight: 750;
+  font-family: var(--fonte-titulo);
+  font-size: 1rem;
+  font-weight: 700;
   letter-spacing: 0.02em;
 }
 
 .avatar--grande {
-  width: 4.5rem;
-  height: 4.5rem;
-  font-size: 1.5rem;
+  width: 4.75rem;
+  height: 4.75rem;
+  font-size: 1.625rem;
 }
 
 .avatar--pequeno {
@@ -490,13 +492,14 @@ a.selo {
   box-shadow: var(--sombra-1);
 }
 
-/* Rótulo de seção: maiúsculas pequenas, uma regra para o site todo. */
+/* Rótulo de seção: maiúsculas pequenas, uma regra para o site todo. Fica em sans também quando é título. */
 .rotulo-secao {
   margin: 0 0 0.375rem;
   color: var(--texto-3);
+  font-family: var(--fonte);
   font-size: 0.8125rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   line-height: 1.4;
   text-transform: uppercase;
 }
