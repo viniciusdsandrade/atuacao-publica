@@ -371,6 +371,49 @@ Limitações:
 - Não validado: teste com pessoas, favicon no Safari e aparelho real.
 - O site segue sem ícone em PNG para a tela inicial do celular e sem imagem de prévia de link.
 
+## Identidade visual (ADR-0130)
+
+Concluída em 2026-12-11, sem mudar dado, rota nem parâmetro de URL.
+O site deixa a aparência de painel administrativo e assume a direção "papel e tinta" do ADR-0035.
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Paleta | Papel quente no tema claro, folhas brancas, filetes quentes; faixa de tinta no rodapé dos dois temas; tema escuro sem mudança | concluída |
+| Tipografia | Serifa do sistema (Charter, Sitka ou Cambria) em títulos, nome do site, nomes de pessoa e números em destaque; corpo e interface na fonte do sistema; nenhum arquivo de fonte | concluída |
+| Casca | Filete de tinta no alto, cabeçalho sobre o papel e `theme-color` do papel; rodapé em faixa de tinta | concluída |
+| Página inicial | Apresentação sem caixa; marca grande com os números do índice como legenda, no computador; portas de entrada como índice de livro, com pontilhado e colunas de jornal | concluída |
+| Perfil | Cabeçalho sem caixa; sumário na margem, com pontilhado e contagem à direita; números de despesa e de emendas entre filetes; anos de despesa numa lista só | concluída |
+| Estado das coletas | "Coletas com aviso" primeiro, em cartões; "Coletas concluídas" depois, em lista compacta | concluída |
+| Acabamento | Separador de milhar em "Mais recentes"; liderança em linha corrida; selos na largura toda no celular; "R$" menor nos números em destaque; nome do site em 17 px em 320 px | concluída |
+
+Medidas no Chromium, tema claro, com os dados de 2026-11-28 nas duas versões (detalhes no ADR-0130):
+
+| Medida | Antes | Depois |
+|---|---|---|
+| Altura do estado das coletas em 1366 px | 7.241 px | 2.770 px |
+| Altura do estado das coletas em 390 px | 9.636 px | 6.390 px |
+| Topo do campo de busca em 1366 px | 331 px | 330 px |
+| Topo do campo de busca em 390 px | 382 px | 333 px |
+| Primeiro bloco do perfil de referência em 390 px | 913 px | 849 px |
+| Topo da contagem na lista de SP em 1366 px | 956 px | 975 px |
+| CSS (bruto / transferido) | 51,88 kB / 8,74 kB | 56,93 kB / 9,53 kB |
+
+Verificação de 2026-12-11, na cópia de trabalho:
+
+- Build de produção sem aviso. Testes unitários: 29 de 29.
+- E2E com axe: 109 testes passaram e 1 foi pulado (o de teclado no celular emulado). O E2E não mudou.
+- Com os dados reais de 2026-11-28, no Chromium: axe-core (WCAG 2.0, 2.1 e 2.2, A e AA) sem achados em 11 rotas, em 390 e 1366 px, nos dois temas.
+- Em 320 px, 13 rotas sem transbordo lateral, sem erro de console e sem requisição a terceiros.
+- Com cores forçadas, no Chromium: marca, pontilhado e filetes na cor de texto do sistema.
+- Contraste de todos os pares de tokens conferido por script, nos dois temas (tabela no ADR-0130).
+
+Limitações:
+
+- A serifa depende do sistema. Só a Charter foi vista na tela.
+- Não validado: Sitka, Cambria, a serifa padrão de outros sistemas, Firefox, Safari, leitor de tela real e teste com pessoas.
+- Na lista de SP em 1366 px, a contagem desceu 19 px.
+- O cabeçalho ganhou 4 px, do filete de tinta: 65 px em todas as larguras.
+
 ## Revisão dos municípios e quarto município (ADR-0065 e ADR-0066)
 
 Feito, aceito e publicado em 2026-11-15.
