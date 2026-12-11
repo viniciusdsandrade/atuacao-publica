@@ -24,6 +24,7 @@ import {
   iniciais,
   inteiro,
   moeda,
+  moedaEmPartes,
   valorLongo,
   notaDoBloco,
   unidadeDoBloco,
@@ -187,6 +188,7 @@ export class Perfil {
   protected readonly partidoComNome = partidoComNome;
   protected readonly data = data;
   protected readonly moeda = moeda;
+  protected readonly moedaEmPartes = moedaEmPartes;
   protected readonly valorLongo = valorLongo;
   protected readonly semRegistro = SEM_REGISTRO;
 

@@ -448,6 +448,17 @@ export function moeda(valor: number | null | undefined): string {
 }
 
 /**
+ * Valor em reais separado em símbolo e número, para os números em destaque na serifa (ADR-0130).
+ * O símbolo vai em letra menor, na fonte do sistema: a Charter desenha o espaço inquebrável com o dobro da largura do espaço comum.
+ */
+export function moedaEmPartes(valor: number | null | undefined): { simbolo: string; numero: string } | null {
+  if (valor === null || valor === undefined) {
+    return null;
+  }
+  return { simbolo: 'R$', numero: reais.format(valor).replace(/R\$\s?/, '') };
+}
+
+/**
  * Valor em reais que não cabe no cartão de total com a letra padrão: de R$ 100 milhões para cima.
  * O cartão usa uma letra menor, e o número não quebra no meio.
  */

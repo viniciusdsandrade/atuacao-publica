@@ -9,22 +9,43 @@ app-proveniencia {
   margin-bottom: 0.75rem;
 }
 
+/* Cabeçalho aberto, sobre o papel, como a folha de rosto de um dossiê (ADR-0130).
+   Um filete o separa do corpo; as folhas brancas ficam para os blocos de dados. */
 .perfil-topo {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.875rem;
-  margin-bottom: 1.25rem;
-  padding: 1.25rem;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  padding: 0.25rem 0 1.25rem;
+  border-bottom: 1px solid var(--borda);
 }
 
+/* No celular, o avatar fica ao lado do nome e do cargo; selos e lideranças usam a largura toda. */
 .perfil-identidade {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.875rem;
+}
+
+.perfil-identidade > .avatar {
+  grid-row: 1 / span 2;
+  width: 3.25rem;
+  height: 3.25rem;
+  font-size: 1.1875rem;
 }
 
 .perfil-titulos {
-  min-width: 0;
+  display: contents;
+}
+
+.perfil-titulos > h1,
+.perfil-cargo {
+  grid-column: 2;
+}
+
+.perfil-selos,
+.perfil-liderancas {
+  grid-column: 1 / -1;
 }
 
 .perfil-titulos h1 {
@@ -33,7 +54,7 @@ app-proveniencia {
 }
 
 .perfil-cargo {
-  margin: 0.25rem 0 0.625rem;
+  margin: 0.375rem 0 0.75rem;
   color: var(--texto-2);
   font-size: 1.0625rem;
 }
@@ -53,6 +74,8 @@ app-proveniencia {
 }
 
 .perfil-liderancas a {
+  display: inline-block;
+  padding-block: 0.35rem;
   text-decoration: none;
 }
 
@@ -431,18 +454,20 @@ html:has(.perfil-nav) {
 }
 
 /* Despesas: resumo e anos. As barras comparam só os anos do mesmo perfil. */
+/* Números do bloco em linha, entre filetes, sem caixa (ADR-0130).
+   O filete da esquerda de cada número sai pelo recorte quando ele abre a linha: a margem de -1 px o empurra para fora. */
 .estatisticas {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: 0.75rem;
-  margin: 0.5rem 0 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  margin: 0.75rem 0 1.25rem;
+  overflow: hidden;
+  border-block: 1px solid var(--borda);
 }
 
 .estatistica {
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--borda);
-  border-radius: var(--r-2);
-  background: var(--superficie-2);
+  margin-left: -1px;
+  padding: 0.75rem 1.25rem 0.875rem;
+  border-left: 1px solid var(--borda);
 }
 
 .estatistica dt {
@@ -452,29 +477,59 @@ html:has(.perfil-nav) {
 }
 
 .estatistica dd {
-  margin: 0.125rem 0 0;
-  font-size: 1.375rem;
-  font-weight: 750;
-  letter-spacing: -0.01em;
+  margin: 0.25rem 0 0;
+  font-family: var(--fonte-titulo);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
   overflow-wrap: anywhere;
 }
 
-/* De R$ 100 milhões para cima o número não cabe no cartão com a letra padrão e quebrava no meio. */
-.estatistica dd.numero--longo {
-  font-size: 1.125rem;
-  line-height: 1.6;
+.valor-simbolo {
+  margin-right: 0.0625em;
+  color: var(--texto-2);
+  font-family: var(--fonte);
+  font-size: 0.625em;
+  font-weight: 650;
 }
 
+/* De R$ 100 milhões para cima o número não cabe na coluna com a letra padrão e quebrava no meio. */
+.estatistica dd.numero--longo {
+  font-size: 1.25rem;
+  line-height: 1.45;
+}
+
+/* Anos de despesa: uma lista só, com filetes entre os anos, em vez de uma caixa por ano. */
 .anos-despesa {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.5rem;
-}
-
-.ano-despesa {
   border: 1px solid var(--borda);
   border-radius: var(--r-2);
   background: var(--superficie);
+}
+
+.ano-despesa + .ano-despesa {
+  border-top: 1px solid var(--borda);
+}
+
+.ano-despesa > summary {
+  transition: background var(--transicao);
+}
+
+.ano-despesa > summary:hover {
+  background: var(--superficie-2);
+}
+
+.ano-despesa:first-child > summary {
+  border-radius: var(--r-2) var(--r-2) 0 0;
+}
+
+.ano-despesa:last-child:not([open]) > summary {
+  border-radius: 0 0 var(--r-2) var(--r-2);
+}
+
+.ano-despesa:only-child:not([open]) > summary {
+  border-radius: var(--r-2);
 }
 
 .ano-despesa > summary {
@@ -501,7 +556,9 @@ html:has(.perfil-nav) {
 
 .ano-despesa-ano {
   grid-area: ano;
-  font-weight: 750;
+  font-family: var(--fonte-titulo);
+  font-size: 1.0625rem;
+  font-weight: 700;
 }
 
 .ano-despesa-barra {
@@ -535,6 +592,10 @@ html:has(.perfil-nav) {
 
 .ano-despesa .tabela-rolagem {
   border: 0;
+  border-radius: 0;
+}
+
+.ano-despesa:last-child .tabela-rolagem {
   border-radius: 0 0 var(--r-2) var(--r-2);
 }
 
@@ -576,7 +637,24 @@ html:has(.perfil-nav) {
 
 @media (min-width: 48rem) {
   .perfil-topo {
-    padding: 1.5rem;
+    padding-bottom: 1.5rem;
+  }
+
+  .perfil-identidade {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.25rem;
+  }
+
+  .perfil-titulos {
+    display: block;
+    min-width: 0;
+  }
+
+  .perfil-identidade > .avatar {
+    width: 4.75rem;
+    height: 4.75rem;
+    font-size: 1.625rem;
   }
 
   .bloco {
@@ -595,27 +673,28 @@ html:has(.perfil-nav) {
     gap: 2rem;
   }
 
+  /* Sumário do computador: índice na margem, sem caixa, com pontilhado até a contagem, como na página inicial. */
   .perfil-nav {
     top: 1rem;
     max-height: calc(100vh - 2rem);
     margin: 0;
-    padding: 0.75rem;
+    padding: 0.25rem 0.375rem 0.5rem;
     overflow-y: auto;
-    border: 1px solid var(--borda);
-    border-radius: var(--r-3);
-    background: var(--superficie);
+    border: 0;
+    background: transparent;
     backdrop-filter: none;
   }
 
   .perfil-nav-titulo {
     display: block;
-    margin: 0.25rem 0.5rem 0.5rem;
+    margin: 0.5rem 0.5rem 0.375rem;
   }
 
   .perfil-nav ul {
     flex-direction: column;
-    gap: 0.125rem;
-    padding: 0.375rem;
+    gap: 0;
+    margin: 0;
+    padding: 0;
     overflow: visible;
     mask-image: none;
   }
@@ -625,26 +704,57 @@ html:has(.perfil-nav) {
   }
 
   .perfil-nav a {
-    justify-content: space-between;
+    display: flex;
+    align-items: baseline;
+    align-items: last baseline;
+    gap: 0.375rem;
     min-height: 2.25rem;
-    padding: 0.35rem 0.6rem;
+    padding: 0.4rem 0.5rem 0.4rem 0.75rem;
     border: 0;
-    border-radius: var(--r-2);
+    border-radius: 0 var(--r-1) var(--r-1) 0;
     background: transparent;
+    color: var(--texto-2);
     white-space: normal;
+  }
+
+  .perfil-nav a::after {
+    content: '';
+    order: 1;
+    flex: 1 1 0.75rem;
+    min-width: 0.75rem;
+    border-bottom: 2px dotted color-mix(in srgb, var(--borda-controle) 50%, transparent);
+    transform: translateY(-0.2em);
+  }
+
+  .perfil-nav-total {
+    order: 2;
+    flex: none;
+  }
+
+  .perfil-nav a:hover {
+    background: var(--superficie-2);
   }
 
   .perfil-nav a[aria-current='location'] {
     background: var(--destaque-suave);
     box-shadow: inset 3px 0 0 var(--destaque);
+    color: var(--destaque);
+  }
+
+  .perfil-nav a[aria-current='location']::after {
+    border-bottom-color: color-mix(in srgb, var(--destaque) 45%, transparent);
   }
 }
 
 @media (forced-colors: active) {
   .estatistica,
-  .ano-despesa,
+  .anos-despesa,
   .perfil-nav a {
     border: 1px solid CanvasText;
+  }
+
+  .perfil-nav a::after {
+    border-bottom-color: CanvasText;
   }
 
   .ano-despesa-preenchimento {
@@ -656,6 +766,7 @@ html:has(.perfil-nav) {
   }
 
   .perfil-nav ul {
+    gap: 0.25rem;
     mask-image: none;
   }
 
