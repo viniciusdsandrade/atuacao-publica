@@ -407,6 +407,14 @@ Verificação de 2026-12-11, na cópia de trabalho:
 - Com cores forçadas, no Chromium: marca, pontilhado e filetes na cor de texto do sistema.
 - Contraste de todos os pares de tokens conferido por script, nos dois temas (tabela no ADR-0130).
 
+Publicação de 2026-12-11:
+
+- CI do commit `6d615a7`: segredos e privacidade, build e testes do ETL, build do site, testes unitários e E2E com axe passaram.
+- Publicado pelo workflow `dados`, com a fonte `contrib` e as demais do cache. Coleta, publicação e deploy no GitHub Pages terminaram com sucesso.
+- No site publicado, no Chromium: o CSS servido é o do build conferido, com o papel, a serifa e a marca grande.
+- No site publicado, no Chromium: axe-core (WCAG 2.0, 2.1 e 2.2, A e AA) sem achados em 13 rotas, em 390 e 1366 px, nos dois temas.
+- No site publicado, em 320, 390 e 1366 px: sem transbordo lateral, sem erro de console e nenhuma requisição a terceiros.
+
 Limitações:
 
 - A serifa depende do sistema. Só a Charter foi vista na tela.
