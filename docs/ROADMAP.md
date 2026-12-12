@@ -1326,7 +1326,27 @@ Verificação em 2026-12-10:
 Não validado:
 
 - O detector contra um desafio real de outro serviço. Os casos dos testes são sintéticos.
-- O aviso entre duas publicações reais seguidas. A primeira publicação depois do push, em 2026-12-11, gravou a base: 97 blocos com a contagem dos campos e nenhum campo esvaziado. A seguinte é a primeira a comparar.
+
+Conferido em 2026-12-12: a publicação de 2026-12-11 gravou a base, com 97 blocos, e a de 2026-12-12 comparou com ela. Nenhum campo esvaziou.
+
+## Lista vazia da ALEP (ADR-0131)
+
+Em 2026-12-11, a API da ALEP respondeu com sucesso e a lista de 2026 vazia. A coleta trocou a cópia boa por ela, e o site perdeu 4.665 autorias de 2026. A issue #34, de dado parado, acusou.
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| ALEP e CLDF | A lista vazia não troca a cópia com dado, e a cópia vazia é pedida de novo a cada execução | concluída no código |
+| ALEPA, ALESE, ALAP e ALBA | A página de formulário sem nenhum item não troca a cópia com dado | concluída no código |
+| ALEPA | A cadeia de páginas para na cópia de outra coleta | concluída no código |
+
+Verificação em 2026-12-12:
+
+- ETL com 634 testes verdes, dois deles novos.
+- Ensaio com a API real, a partir do estado do CI, com a cópia vazia de 2026-12-11: a coleta pediu a lista de novo e guardou 4.009 proposições de 2026. A normalização deu 25.390 autorias em 54 deputados.
+
+Não validado: a regra contra uma resposta vazia real da CLDF, da ALEPA, da ALESE, da ALAP e da ALBA.
+
+Limitações: as do ADR-0131.
 
 ## Checklist da virada de legislatura de 2027
 
