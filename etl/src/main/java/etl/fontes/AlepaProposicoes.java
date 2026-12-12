@@ -1,6 +1,8 @@
 package etl.fontes;
 
+import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -92,10 +94,10 @@ final class AlepaProposicoes {
     }
 
     private static void cadeia(Contexto ctx, Coleta coleta, Tipo tipo, int ano) throws Exception {
-        Coleta.Arquivo arq = coleta.obterFormularioOpcional(PAINEL, Map.of("DXCallbackName", "cbpProposicoes",
+        Coleta.Arquivo arq = coleta.obterFormularioSemPerder(PAINEL, Map.of("DXCallbackName", "cbpProposicoes",
                 "__DXCallbackArgument", "c0:", "model[IdTipoProposicao]", String.valueOf(tipo.codigo()), "model[Ano]", String.valueOf(ano)),
-                caminho(tipo, ano, 1), "text/html", Politica.SEMPRE);
-        if (arq == null || !Files.exists(Coleta.caminho(ctx, arq))) {
+                caminho(tipo, ano, 1), "text/html", Politica.SEMPRE, AlepaProposicoes::semCartoes);
+        if (!destaSessao(ctx, arq)) {
             return;
         }
         String html = Texto.lerArquivo(Coleta.caminho(ctx, arq));
@@ -109,12 +111,22 @@ final class AlepaProposicoes {
             campos.put("DXCallbackName", "cardViewProposicoes");
             campos.put("__DXCallbackArgument", argumentoDaPagina(p));
             campos.put("cardViewProposicoes", estado);
-            arq = coleta.obterFormularioOpcional(CARTOES, campos, caminho(tipo, ano, p), "text/html", Politica.SEMPRE);
-            if (arq == null || !Files.exists(Coleta.caminho(ctx, arq))) {
+            arq = coleta.obterFormularioSemPerder(CARTOES, campos, caminho(tipo, ano, p), "text/html", Politica.SEMPRE,
+                    AlepaProposicoes::semCartoes);
+            if (!destaSessao(ctx, arq)) {
                 return;
             }
             html = Texto.lerArquivo(Coleta.caminho(ctx, arq));
         }
+    }
+
+    /** A página baixada agora. Na cópia de outra coleta, o estado é de uma sessão que já acabou, e a cadeia para nela. */
+    private static boolean destaSessao(Contexto ctx, Coleta.Arquivo arq) {
+        return arq != null && arq.capturadoEm().equals(ctx.agora());
+    }
+
+    private static boolean semCartoes(Path arquivo) throws IOException {
+        return cartoes(Texto.lerArquivo(arquivo)).isEmpty();
     }
 
     static Map<String, List<Proposicao>> porDeputado(Contexto ctx, AutoriaPorNome autoria) {

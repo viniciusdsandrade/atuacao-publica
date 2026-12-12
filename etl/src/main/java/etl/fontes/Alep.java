@@ -122,8 +122,8 @@ public final class Alep implements Fonte {
 
         // Proposições: a API só aceita o filtro no corpo (POST). Um ano por consulta, sem limite prático de registros.
         for (int ano = PRIMEIRO_ANO_PROPOSICOES; ano <= ctx.hoje().getYear(); ano++) {
-            coleta.obterPostOpcional(API_PROPOSICOES, "{\"ano\":" + ano + ",\"numeroMaximoRegistro\":50000}",
-                    "proposicoes/" + ano + ".json", "application/json", Politica.porAnoSemanal(ano, ctx.hoje()));
+            coleta.obterPostSemPerder(API_PROPOSICOES, "{\"ano\":" + ano + ",\"numeroMaximoRegistro\":50000}",
+                    "proposicoes/" + ano + ".json", "application/json", Politica.porAnoSemanal(ano, ctx.hoje()), Coleta.semItens("lista"));
         }
 
         // Votações nominais: as sessões de cada mês, o arquivo de dados abertos de cada sessão e o ZIP com um XLSX por

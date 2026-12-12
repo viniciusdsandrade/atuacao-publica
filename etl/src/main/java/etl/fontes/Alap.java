@@ -166,8 +166,9 @@ public final class Alap implements Fonte {
         List<YearMonth> mesesColeta = new ArrayList<>();
         for (int ano = INICIO_CEAP.getYear(); ano <= ate.getYear(); ano++) {
             Politica pol = Politica.porAnoSemanal(ano, ctx.hoje());
-            Coleta.Arquivo arqMeses = coleta.obterFormularioOpcional(URL_CEAP_MESES,
-                    Map.of("ano_verbaB", String.valueOf(ano)), "ceap/meses/" + ano + ".html", HTML, pol);
+            Coleta.Arquivo arqMeses = coleta.obterFormularioSemPerder(URL_CEAP_MESES,
+                    Map.of("ano_verbaB", String.valueOf(ano)), "ceap/meses/" + ano + ".html", HTML, pol,
+                    arquivo -> parseMesesCeap(lerHtmlPortal(arquivo)).isEmpty());
             if (arqMeses == null || arqMeses.bytes() == 0 || !Files.exists(Coleta.caminho(ctx, arqMeses))) {
                 continue;
             }
@@ -188,8 +189,9 @@ public final class Alap implements Fonte {
             Map<String, String> campos = new LinkedHashMap<>();
             campos.put("ano_verbaB", String.valueOf(ym.getYear()));
             campos.put("mes_verbaB", String.format("%02d", ym.getMonthValue()));
-            Coleta.Arquivo arqGabs = coleta.obterFormularioOpcional(URL_CEAP_GABINETES, campos,
-                    "ceap/gabinetes/" + ym + ".html", HTML, pol);
+            Coleta.Arquivo arqGabs = coleta.obterFormularioSemPerder(URL_CEAP_GABINETES, campos,
+                    "ceap/gabinetes/" + ym + ".html", HTML, pol,
+                    arquivo -> parseGabinetesCeap(lerHtmlPortal(arquivo)).isEmpty());
             if (arqGabs == null || arqGabs.bytes() == 0 || !Files.exists(Coleta.caminho(ctx, arqGabs))) {
                 continue;
             }
@@ -212,8 +214,9 @@ public final class Alap implements Fonte {
                         campos.put("ano_verbaB", String.valueOf(t.ym().getYear()));
                         campos.put("mes_verbaB", String.format("%02d", t.ym().getMonthValue()));
                         campos.put("idgabineteB", t.gab().id());
-                        Coleta.Arquivo arqBusca = coleta.obterFormularioOpcional(URL_CEAP_BUSCAR, campos,
-                                "ceap/buscar/" + t.ym() + "/" + t.gab().id() + ".html", HTML, t.pol());
+                        Coleta.Arquivo arqBusca = coleta.obterFormularioSemPerder(URL_CEAP_BUSCAR, campos,
+                                "ceap/buscar/" + t.ym() + "/" + t.gab().id() + ".html", HTML, t.pol(),
+                                arquivo -> parseSubelementosCeap(lerHtmlPortal(arquivo)).isEmpty());
                         if (arqBusca == null || arqBusca.bytes() == 0 || !Files.exists(Coleta.caminho(ctx, arqBusca))) {
                             return null;
                         }

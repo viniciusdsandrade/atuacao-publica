@@ -1,0 +1,42 @@
+# ADR-0131: Lista vazia não troca a cópia nas consultas por POST
+
+- **Status**: Aceita
+- **Data**: 2026-12-12
+
+## Contexto
+
+Em 2026-12-11, às 06:55 UTC, a API de proposições da ALEP respondeu 200, com `"sucesso": true` e a lista de 2026 vazia.
+A coleta guardou a resposta no lugar da cópia com o ano inteiro. O site perdeu as proposições de 2026 da ALEP: de 24.829 autorias para 20.164.
+
+- O arquivo em cache tem 132 bytes. O hash é igual ao da resposta da API para um ano sem proposição nenhuma.
+- Em 2026-12-12, a mesma consulta devolveu 4.009 proposições de 2026.
+- A fonte saiu `ok`. A queda foi de 18,8%, e o aviso de "encolheu" começa em 20% (ADR-0117). Quem acusou foi o aviso de dado parado, pela data do último registro.
+- A lista do ano aberto renova uma vez por semana. A cópia vazia ficaria no ar até o dia de rodízio seguinte. Se o ano fechasse com ela, ficaria para sempre.
+
+O ADR-0114 já tinha a regra de não trocar a cópia com dado pela resposta sem dado. Ela só valia onde o adaptador a pedia. As consultas por POST, da ALEP, da CLDF, da ALEPA, da ALESE, da ALAP e da ALBA, guardavam o que viesse.
+
+## Decisão
+
+1. Toda consulta por POST passa a dizer o que é uma resposta sem dado. Com cópia que tem dado, vale a cópia, com a data dela, e a fonte fica parcial (ADR-0114).
+2. Na API em JSON (ALEP e CLDF), o corpo que não é JSON também conta como sem dado.
+3. Na API em JSON, a cópia sem dado não vale pela política: ela é pedida de novo a cada execução, até a lista aparecer. Vale também para o ano fechado.
+4. Sem cópia anterior, a resposta vazia é aceita. É o caso do ano novo, em janeiro.
+5. Nos formulários (ALEPA, ALESE, ALAP e ALBA), quem decide é o próprio leitor da página: sem nenhum item lido, a página está sem dado. A primeira página das mesmas listas, quando vem por GET, segue a mesma regra.
+6. Na ALEPA, a cadeia de páginas para quando a página em uso é uma cópia de outra coleta. O estado dela é de uma sessão que já acabou.
+7. O formulário do Tocantins fica como está. A página errada já falha na leitura (ADR-0126).
+
+## Consequências
+
+- A lista vazia intermitente deixa de apagar dado, e a ALEP se recupera na primeira coleta depois da correção.
+- A ALEP e a CLDF pedem todo dia a lista do ano novo, até a primeira proposição.
+
+## Limitações
+
+- A lista cortada, com parte dos itens, passa. O aviso de "encolheu" só a vê a partir de 20% dos registros da fonte.
+- As consultas por GET que o adaptador não protege seguem como antes.
+- A lista que a fonte esvazia de propósito fica na cópia anterior, com a fonte parcial, até alguém conferir.
+
+## Alternativas consideradas
+
+- **Aplicar a toda resposta em JSON**: descartada por ora. Há listas que ficam vazias por direito, como a sessão sem votação, e cada uma pede a própria regra.
+- **Baixar o limite do aviso de "encolheu"**: descartada. O aviso vem depois da publicação, e não evita a perda.

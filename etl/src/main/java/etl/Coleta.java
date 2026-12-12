@@ -198,6 +198,17 @@ public final class Coleta {
         boolean testar(Path arquivo) throws IOException;
     }
 
+    /** API que responde 200 com a lista vazia, ou com um corpo que nem é JSON (ADR-0131). */
+    public static SemDado semItens(String lista) {
+        return arquivo -> {
+            try {
+                return Json.ler(arquivo).path(lista).isEmpty();
+            } catch (RuntimeException e) {
+                return true;
+            }
+        };
+    }
+
     private static final class PerdeuODado extends IOException {
 
         PerdeuODado() {
@@ -301,30 +312,41 @@ public final class Coleta {
     }
 
     /**
-     * Como obterOpcional, para API que só aceita o filtro num corpo JSON (POST). O caminho no cache distingue cada consulta,
-     * e o meta guarda a URL, que é a proveniência.
+     * Como obterSemPerder, para API que só aceita o filtro num corpo JSON (POST). O caminho no cache distingue cada consulta,
+     * e o meta guarda a URL, que é a proveniência. A cópia sem dado não vale pela política: é pedida de novo a cada
+     * execução, até a lista aparecer (ADR-0131).
      */
-    public Arquivo obterPostOpcional(String url, String corpoJson, String caminho, String accept, Politica politica)
+    public Arquivo obterPostSemPerder(String url, String corpoJson, String caminho, String accept, Politica politica, SemDado semDado)
             throws IOException, InterruptedException {
-        return obter(url, caminho, accept, politica, true, null, null, null, false, Map.of(), corpoJson);
-    }
-
-    /** POST de formulário, como o postback de uma página ASP.NET. Os campos vão na ordem do mapa. */
-    public Arquivo obterFormularioOpcional(String url, Map<String, String> campos, String caminho, String accept, Politica politica)
-            throws IOException, InterruptedException {
-        return obterFormularioDerivado(url, campos, caminho, accept, politica, null);
+        Arquivo copia = emCache(lateral(ctx.raw().resolve(fonte).resolve(caminho)));
+        boolean copiaSemDado = copia != null && semDado.testar(caminho(ctx, copia));
+        return obter(url, caminho, accept, copiaSemDado ? Politica.SEMPRE : politica, true, null, semDado, null, false, Map.of(), corpoJson);
     }
 
     /**
-     * Como obterFormularioOpcional, mas guarda o resultado da derivação, e não a resposta. A página que não é a pedida
+     * POST de formulário, como o postback de uma página ASP.NET. Os campos vão na ordem do mapa. A resposta sem dado não
+     * troca a cópia que tem dado, como em obterSemPerder (ADR-0131).
+     */
+    public Arquivo obterFormularioSemPerder(String url, Map<String, String> campos, String caminho, String accept, Politica politica,
+                                            SemDado semDado) throws IOException, InterruptedException {
+        return obterFormulario(url, campos, caminho, accept, politica, null, semDado);
+    }
+
+    /**
+     * Como obterFormularioSemPerder, mas guarda o resultado da derivação, e não a resposta. A página que não é a pedida
      * falha na derivação e não troca a cópia (ADR-0126): o formulário com estado responde 200 também à pesquisa que não fez.
      */
     public Arquivo obterFormularioDerivado(String url, Map<String, String> campos, String caminho, String accept, Politica politica,
                                            Derivacao derivacao) throws IOException, InterruptedException {
+        return obterFormulario(url, campos, caminho, accept, politica, derivacao, null);
+    }
+
+    private Arquivo obterFormulario(String url, Map<String, String> campos, String caminho, String accept, Politica politica,
+                                    Derivacao derivacao, SemDado semDado) throws IOException, InterruptedException {
         StringJoiner corpo = new StringJoiner("&");
         campos.forEach((nome, valor) -> corpo.add(java.net.URLEncoder.encode(nome, java.nio.charset.StandardCharsets.UTF_8) + "="
                 + java.net.URLEncoder.encode(valor == null ? "" : valor, java.nio.charset.StandardCharsets.UTF_8)));
-        return obter(url, caminho, accept, politica, true, derivacao, null, null, false,
+        return obter(url, caminho, accept, politica, true, derivacao, semDado, null, false,
                 Map.of("Content-Type", "application/x-www-form-urlencoded"), corpo.toString());
     }
 

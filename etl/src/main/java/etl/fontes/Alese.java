@@ -134,7 +134,8 @@ public final class Alese implements Fonte {
 
         // 1. Lista de deputados e Mesa Diretora
         Coleta.Arquivo arqDeputados = coleta.obter(URL_DEPUTADOS, "deputados.html", HTML, Politica.SEMANAL);
-        coleta.obterFormularioOpcional(URL_MESA, Map.of("cmbNumeroLegislatura", "20"), "mesa_diretora.html", HTML, Politica.SEMANAL);
+        coleta.obterFormularioSemPerder(URL_MESA, Map.of("cmbNumeroLegislatura", "20"), "mesa_diretora.html", HTML, Politica.SEMANAL,
+                arquivo -> parseMesa(Texto.lerArquivo(arquivo)).isEmpty());
 
         Prov provDep = provDeputados(ctx);
         List<DeputadoCard> ativos = arqDeputados != null && Files.exists(Coleta.caminho(ctx, arqDeputados))
@@ -203,7 +204,7 @@ public final class Alese implements Fonte {
         String pasta = "producao/" + link.autorId() + "_t" + link.tipoId();
         String caminho1 = pasta + "/p001.html";
         if (link.contagem() <= 10) {
-            coleta.obterOpcional(link.url(), caminho1, HTML, Politica.SEMANAL_EM_LISTA);
+            coleta.obterSemPerder(link.url(), caminho1, HTML, Politica.SEMANAL_EM_LISTA, Alese::semProposicoes);
             return;
         }
 
@@ -220,10 +221,14 @@ public final class Alese implements Fonte {
         }
     }
 
+    private static boolean semProposicoes(Path arquivo) throws IOException {
+        return parseProposicoesHtml(Texto.lerArquivo(arquivo), null).isEmpty();
+    }
+
     private Coleta.Arquivo obterPaginaInicialProducao(Contexto ctx, Coleta coleta, String url, String caminho)
             throws IOException, InterruptedException {
         if (coleta.emCacheValido(url, caminho, Politica.SEMANAL_EM_LISTA) || coleta.orcamentoExaurido()) {
-            return coleta.obterFormularioOpcional(url, Map.of(), caminho, HTML, Politica.SEMANAL_EM_LISTA);
+            return coleta.obterFormularioSemPerder(url, Map.of(), caminho, HTML, Politica.SEMANAL_EM_LISTA, Alese::semProposicoes);
         }
         Http.Resposta resp = ctx.http().get(url, HTML);
         if (!resp.ok()) {
@@ -236,20 +241,20 @@ public final class Alese implements Fonte {
             coleta.falhaParcial("producao", "sem formulário em " + url);
             return null;
         }
-        return coleta.obterFormularioOpcional(url, campos, caminho, HTML, Politica.SEMANAL_EM_LISTA);
+        return coleta.obterFormularioSemPerder(url, campos, caminho, HTML, Politica.SEMANAL_EM_LISTA, Alese::semProposicoes);
     }
 
     private Coleta.Arquivo obterProximaPaginaProducao(Contexto ctx, Coleta coleta, String url, String caminho,
             String htmlAnterior) throws IOException, InterruptedException {
         if (coleta.emCacheValido(url, caminho, Politica.SEMANAL_EM_LISTA) || coleta.orcamentoExaurido()) {
-            return coleta.obterFormularioOpcional(url, Map.of(), caminho, HTML, Politica.SEMANAL_EM_LISTA);
+            return coleta.obterFormularioSemPerder(url, Map.of(), caminho, HTML, Politica.SEMANAL_EM_LISTA, Alese::semProposicoes);
         }
         Map<String, String> campos = camposFormulario(htmlAnterior, "ctl00$ContentPlaceHolder1$lbNext");
         if (campos == null) {
             coleta.falhaParcial("producao", "sem viewstate na paginação de " + url);
             return null;
         }
-        return coleta.obterFormularioOpcional(url, campos, caminho, HTML, Politica.SEMANAL_EM_LISTA);
+        return coleta.obterFormularioSemPerder(url, campos, caminho, HTML, Politica.SEMANAL_EM_LISTA, Alese::semProposicoes);
     }
 
     private List<Proposicao> coletarDadosDaFicha(Contexto ctx, DeputadoCard dep, List<OrgaoOuFrente> orgaos) {

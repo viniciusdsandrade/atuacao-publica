@@ -302,6 +302,82 @@ class ColetaTest {
         }
     }
 
+    @Test
+    void listaVaziaDaApiNaoTrocaACopiaENaoSeguraASemana() throws Exception {
+        AtomicReference<String> resposta = new AtomicReference<>("{\"lista\":[{\"codigo\":1}]}");
+        AtomicInteger pedidos = new AtomicInteger();
+        HttpServer servidor = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        servidor.createContext("/", troca -> {
+            pedidos.incrementAndGet();
+            byte[] corpo = resposta.get().getBytes(StandardCharsets.UTF_8);
+            troca.sendResponseHeaders(200, corpo.length);
+            troca.getResponseBody().write(corpo);
+            troca.close();
+        });
+        servidor.start();
+        try {
+            String url = "http://localhost:" + servidor.getAddress().getPort() + "/filtrar";
+            Contexto ctx = new Contexto(tmp, tmp.resolve("data"), new Http("teste/0", 1), null, Instant.now(), null);
+            obterAno(new Coleta(ctx, "alep", null), url, 2026, Politica.SEMPRE);
+            // A API responde 200, com sucesso e a lista vazia, ou com uma página que não é JSON (ADR-0131).
+            for (String semDado : List.of("{\"sucesso\":true,\"lista\":[]}", "<html>erro</html>")) {
+                resposta.set(semDado);
+                Coleta vazia = new Coleta(ctx, "alep", null);
+                Coleta.Arquivo copia = obterAno(vazia, url, 2026, Politica.SEMPRE);
+                assertEquals(1, Json.ler(Coleta.caminho(ctx, copia)).path("lista").size());
+                assertEquals(1, vazia.reservasUsadas().size(), "a fonte fica parcial");
+            }
+            // Com dado, a cópia de ano fechado não é pedida de novo.
+            pedidos.set(0);
+            obterAno(new Coleta(ctx, "alep", null), url, 2026, Politica.SE_AUSENTE);
+            assertEquals(0, pedidos.get());
+            // Sem cópia, a lista vazia vale, como em janeiro. Ela é pedida de novo na execução seguinte, em qualquer política.
+            resposta.set("{\"sucesso\":true,\"lista\":[]}");
+            Coleta janeiro = new Coleta(ctx, "alep", null);
+            obterAno(janeiro, url, 2027, Politica.SE_AUSENTE);
+            assertTrue(janeiro.reservasUsadas().isEmpty());
+            resposta.set("{\"lista\":[{\"codigo\":2}]}");
+            Coleta.Arquivo nova = obterAno(new Coleta(ctx, "alep", null), url, 2027, Politica.SE_AUSENTE);
+            assertEquals(2, Json.ler(Coleta.caminho(ctx, nova)).path("lista").get(0).path("codigo").asInt());
+            assertEquals(2, pedidos.get());
+        } finally {
+            servidor.stop(0);
+        }
+    }
+
+    @Test
+    void formularioSemDadoNaoTrocaACopiaQueTem() throws Exception {
+        AtomicReference<String> resposta = new AtomicReference<>("cartão: 1");
+        HttpServer servidor = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        servidor.createContext("/", troca -> {
+            byte[] corpo = resposta.get().getBytes(StandardCharsets.UTF_8);
+            troca.sendResponseHeaders(200, corpo.length);
+            troca.getResponseBody().write(corpo);
+            troca.close();
+        });
+        servidor.start();
+        try {
+            String url = "http://localhost:" + servidor.getAddress().getPort() + "/";
+            Contexto ctx = new Contexto(tmp, tmp.resolve("data"), new Http("teste/0", 1), null, Instant.now(), null);
+            Coleta.SemDado semCartao = arquivo -> !Texto.lerArquivo(arquivo).contains("cartão:");
+            new Coleta(ctx, "alepa", null).obterFormularioSemPerder(url, java.util.Map.of("ano", "2026"), "p/1.html", "text/html",
+                    Politica.SEMPRE, semCartao);
+            resposta.set("nenhum registro");
+            Coleta vazia = new Coleta(ctx, "alepa", null);
+            Coleta.Arquivo copia = vazia.obterFormularioSemPerder(url, java.util.Map.of("ano", "2026"), "p/1.html", "text/html",
+                    Politica.SEMPRE, semCartao);
+            assertEquals("cartão: 1", Texto.lerArquivo(Coleta.caminho(ctx, copia)));
+            assertEquals(1, vazia.reservasUsadas().size());
+        } finally {
+            servidor.stop(0);
+        }
+    }
+
+    private static Coleta.Arquivo obterAno(Coleta coleta, String url, int ano, Politica politica) throws Exception {
+        return coleta.obterPostSemPerder(url, "{\"ano\":" + ano + "}", "proposicoes/" + ano + ".json", "application/json", politica,
+                Coleta.semItens("lista"));
+    }
+
     private static Coleta.Arquivo obterPerfil(Coleta coleta, String url) throws Exception {
         return coleta.obterOuVazioSemPerder(url, "perfis/1.html", "text/html", Politica.SEMPRE,
                 arquivo -> !Texto.lerArquivo(arquivo).contains("perfil:"));

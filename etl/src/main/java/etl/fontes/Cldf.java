@@ -130,15 +130,15 @@ public final class Cldf implements Fonte {
         // o número de páginas sai do total da primeira. A ordem por id mantém as páginas estáveis entre coletas.
         for (int ano = PRIMEIRO_ANO_PROPOSICOES; ano <= ctx.hoje().getYear(); ano++) {
             Politica politica = Politica.porAnoSemanal(ano, ctx.hoje());
-            Coleta.Arquivo primeira = coleta.obterPostOpcional(urlDaPagina(0), corpoDoAno(ano), caminhoDaPagina(ano, 0),
-                    "application/json", politica);
+            Coleta.Arquivo primeira = coleta.obterPostSemPerder(urlDaPagina(0), corpoDoAno(ano), caminhoDaPagina(ano, 0),
+                    "application/json", politica, Coleta.semItens("content"));
             if (primeira == null || !Files.exists(Coleta.caminho(ctx, primeira))) {
                 continue;
             }
             int paginas = paginas(Json.ler(Coleta.caminho(ctx, primeira)).path("totalElements").asInt(0));
             for (int pagina = 1; pagina < paginas; pagina++) {
-                coleta.obterPostOpcional(urlDaPagina(pagina), corpoDoAno(ano), caminhoDaPagina(ano, pagina),
-                        "application/json", politica);
+                coleta.obterPostSemPerder(urlDaPagina(pagina), corpoDoAno(ano), caminhoDaPagina(ano, pagina),
+                        "application/json", politica, Coleta.semItens("content"));
             }
         }
     }

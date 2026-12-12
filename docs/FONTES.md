@@ -1197,6 +1197,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - `autor` é texto, com vários autores separados por vírgula ("DEPUTADO FULANO, DEPUTADA BELTRANA"). O vínculo usa o nome parlamentar sem o cargo, sem acento e pontuação, e com "DR" e "DRA" por extenso. Casa com o nome do perfil ou com o slug.
 - Dois autores usam nome diferente do perfil e do slug ("ARILSON CHIORATO" e "BAZANA"). Uma tabela no adaptador liga cada um ao único deputado da lista da ALEP com esse nome.
 - Na validação, 24.238 autorias de 2023 a 2026 nos 54 deputados em exercício. Autores que não são deputados em exercício (Poder Executivo, comissões, ex-deputados) ficam fora.
+- Em 2026-12-11, a API respondeu 200, com `"sucesso": true` e a lista de 2026 vazia. No dia seguinte, a mesma consulta trouxe 4.009 proposições. A lista vazia não troca a cópia com dado (ADR-0131).
 - O HTTPS do host tem certificado autoassinado, e a URL documentada é HTTP. Respondeu a provas nos EUA (Azure e AWS) e no Brasil.
 
 ### `alep-votacoes`: votações nominais

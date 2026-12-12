@@ -1,5 +1,6 @@
 package etl.fontes;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -223,9 +224,9 @@ public final class Alba implements Fonte {
         int paginas = 1;
         for (int pagina = 1; pagina <= paginas; pagina++) {
             Coleta.Arquivo arq = pagina == 1
-                    ? coleta.obterOpcional(url, arquivoDaListaDePresenca(ano, pagina), "text/html", politica)
-                    : coleta.obterFormularioOpcional(url, camposDaProximaPagina(anterior, ano), arquivoDaListaDePresenca(ano, pagina),
-                            "text/html", politica);
+                    ? coleta.obterSemPerder(url, arquivoDaListaDePresenca(ano, pagina), "text/html", politica, Alba::semPresencas)
+                    : coleta.obterFormularioSemPerder(url, camposDaProximaPagina(anterior, ano), arquivoDaListaDePresenca(ano, pagina),
+                            "text/html", politica, Alba::semPresencas);
             if (arq == null || !Files.exists(Coleta.caminho(ctx, arq))) {
                 break;
             }
@@ -279,6 +280,10 @@ public final class Alba implements Fonte {
             ids.add(m.group(1));
         }
         return new ArrayList<>(ids);
+    }
+
+    private static boolean semPresencas(Path arquivo) throws IOException {
+        return presencasDaLista(Texto.lerArquivo(arquivo)).isEmpty();
     }
 
     private static String arquivoDaListaDePresenca(int ano, int pagina) {
