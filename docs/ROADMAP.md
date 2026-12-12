@@ -415,10 +415,16 @@ Publicação de 2026-12-11:
 - No site publicado, no Chromium: axe-core (WCAG 2.0, 2.1 e 2.2, A e AA) sem achados em 13 rotas, em 390 e 1366 px, nos dois temas.
 - No site publicado, em 320, 390 e 1366 px: sem transbordo lateral, sem erro de console e nenhuma requisição a terceiros.
 
+Conferência de 2026-12-12 no Firefox e no WebKit, o motor do Safari, pelo Playwright:
+
+- E2E com axe, no build local: 163 de 165 testes passaram e 1 foi pulado (o de teclado no celular emulado). O que falhou é o do primeiro Tab no WebKit: como no Safari, o Tab só para em link com a preferência do sistema ligada. Com Option+Tab, o foco chega ao link de pular, e o Enter leva ao conteúdo.
+- No site publicado, nove rotas em 320, 390 e 1366 px, nos dois motores: sem transbordo lateral, sem erro de console e sem requisição a terceiros. O axe-core não achou nada, em 390 px no tema escuro e em 1366 px no claro.
+- Os testes do repositório seguem só no Chromium.
+
 Limitações:
 
 - A serifa depende do sistema. Só a Charter foi vista na tela.
-- Não validado: Sitka, Cambria, a serifa padrão de outros sistemas, Firefox, Safari, leitor de tela real e teste com pessoas.
+- Não validado: Sitka, Cambria, a serifa padrão de outros sistemas, leitor de tela real, aparelho real e teste com pessoas.
 - Na lista de SP em 1366 px, a contagem desceu 19 px.
 - O cabeçalho ganhou 4 px, do filete de tinta: 65 px em todas as larguras.
 
@@ -1335,7 +1341,7 @@ Em 2026-12-11, a API da ALEP respondeu com sucesso e a lista de 2026 vazia. A co
 
 | Frente | Entrega | Estado |
 |---|---|---|
-| ALEP e CLDF | A lista vazia não troca a cópia com dado, e a cópia vazia é pedida de novo a cada execução | concluída no código |
+| ALEP e CLDF | A lista vazia não troca a cópia com dado, e a cópia vazia é pedida de novo a cada execução | concluída; a ALEP, no CI |
 | ALEPA, ALESE, ALAP e ALBA | A página de formulário sem nenhum item não troca a cópia com dado | concluída no código |
 | ALEPA | A cadeia de páginas para na cópia de outra coleta | concluída no código |
 
@@ -1343,6 +1349,11 @@ Verificação em 2026-12-12:
 
 - ETL com 634 testes verdes, dois deles novos.
 - Ensaio com a API real, a partir do estado do CI, com a cópia vazia de 2026-12-11: a coleta pediu a lista de novo e guardou 4.009 proposições de 2026. A normalização deu 25.390 autorias em 54 deputados.
+
+Publicação de 2026-12-12, execução 49027162390, disparada à mão com a fonte `alep`:
+
+- A coleta pediu de novo a lista de 2026, fora do dia de rodízio. A normalização deu 25.316 autorias em 54 deputados. A diferença para o ensaio vem dos anos fechados, que no CI são a cópia de 2026-11-07.
+- No site, o bloco passou de 20.164 para 25.316 registros, com o mais novo de 2026-12-11. O aviso de dado parado saiu, e a issue #34 fechou sozinha.
 
 Não validado: a regra contra uma resposta vazia real da CLDF, da ALEPA, da ALESE, da ALAP e da ALBA.
 
@@ -1382,6 +1393,11 @@ Reconferido em 2026-12-10:
 - `scripts/virada-conferir.sh` conta, no índice publicado, as colunas da tabela do ensaio. Mostra também a posse que segue prevista e o mandato que segue vigente com data até o dia da publicação: no dia da posse, ela já não é prevista, e no dia do fim, o mandato já não é vigente.
 - Na publicação de 2026-12-10, o script dá 26 governadores em exercício, sem o do RJ, 15 vices, 24 distritais, 1.034 estaduais em 26 UFs, 512 federais e 81 senadores. As posses previstas são 603: 7 em 2027-01-05, 32 em 2027-01-06, 25 em 2027-01-31 e 539 em 2027-02-01. Não há sobra de posse nem de mandato.
 - A tabela do ensaio usa os dados de 2026-12-03, de antes do ADR-0118. Nela, os estaduais em exercício eram 1.049 em 2027-01-01.
+
+Reconferido em 2026-12-12:
+
+- A ALEAL publicou a 21ª legislatura no SAPL: id 36, de 2027-02-01 a 2031-01-31. Ela ainda não tem nenhum mandato, e a página `processo-legislativo/21-a-legislatura` do portal responde 404. O adaptador muda quando os mandatos aparecerem.
+- Os outros sete SAPL seguem sem a legislatura de 2027, com as mesmas datas de fim.
 
 O que falta:
 
@@ -1563,6 +1579,11 @@ Na publicação de 2026-12-10, quatro fontes saíram parciais. A ALMT saiu `ok`,
 - Caraguatatuba: reconferido em 2026-12-10. O sistema segue sem aceitar conexão da rede do mantenedor, em HTTPS e em HTTP. O grupo `sagl` segue com 44 arquivos sem atualização desde 2026-11-13.
 
 - ALBA e ALRS: `ok` no site, na publicação de 2026-12-10 da execução disparada à mão, com a semente de 12:30 UTC.
+
+Reconferido em 2026-12-12:
+
+- Caraguatatuba: o sistema legislativo voltou a responder. A coleta local das 16:03 UTC baixou 46 arquivos, sem falha. No site, a fonte está `ok`, e as proposições foram de 3.859 para 3.917 registros, com o mais novo de 2026-12-09. A issue #31 fechou sozinha.
+- ALMT: o desafio segue. Com o User-Agent do projeto, a página da tramitação redireciona para `/challenge`, e a lista de deputados responde. No CI, na execução agendada, o portal nem completou a conexão. A issue #33 segue aberta, e o caminho é o pedido de acesso (ADR-0124).
 
 ## Fontes parciais em 2026-12-03
 
