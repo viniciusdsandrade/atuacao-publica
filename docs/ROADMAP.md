@@ -419,6 +419,7 @@ Conferência de 2026-12-12 no Firefox e no WebKit, o motor do Safari, pelo Playw
 
 - E2E com axe, no build local: 163 de 165 testes passaram e 1 foi pulado (o de teclado no celular emulado). O que falhou é o do primeiro Tab no WebKit: como no Safari, o Tab só para em link com a preferência do sistema ligada. Com Option+Tab, o foco chega ao link de pular, e o Enter leva ao conteúdo.
 - No site publicado, nove rotas em 320, 390 e 1366 px, nos dois motores: sem transbordo lateral, sem erro de console e sem requisição a terceiros. O axe-core não achou nada, em 390 px no tema escuro e em 1366 px no claro.
+- Árvore de acessibilidade da página inicial, de um perfil e do estado das coletas, no WebKit: idioma, título da página, um só título de nível 1, níveis sem salto e busca com rótulo. Ela não substitui o teste com leitor de tela.
 - Os testes do repositório seguem só no Chromium.
 
 Limitações:
@@ -1583,7 +1584,7 @@ Na publicação de 2026-12-10, quatro fontes saíram parciais. A ALMT saiu `ok`,
 Reconferido em 2026-12-12:
 
 - Caraguatatuba: o sistema legislativo voltou a responder. A coleta local das 16:03 UTC baixou 46 arquivos, sem falha. No site, a fonte está `ok`, e as proposições foram de 3.859 para 3.917 registros, com o mais novo de 2026-12-09. A issue #31 fechou sozinha.
-- ALMT: o desafio segue. Com o User-Agent do projeto, a página da tramitação redireciona para `/challenge`, e a lista de deputados responde. No CI, na execução agendada, o portal nem completou a conexão. A issue #33 segue aberta, e o caminho é o pedido de acesso (ADR-0124).
+- ALMT: o desafio segue. Com o User-Agent do projeto, a página da tramitação redireciona para `/challenge`, e a lista de deputados responde. No CI, na execução agendada, o portal nem completou a conexão. A issue #33 segue aberta, e o caminho é o pedido de acesso (ADR-0124). O canal foi achado: o formulário do SIC da Assembleia, que exige conta no portal. O envio fica com o mantenedor (`docs/PEDIDOS_DE_ACESSO.md`).
 
 ## Fontes parciais em 2026-12-03
 

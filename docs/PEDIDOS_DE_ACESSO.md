@@ -51,7 +51,7 @@ Texto:
 Por quê: desde 2026-12-05, a pesquisa de proposições e a tramitação do portal (`www.al.mt.gov.br/proposicao`) respondem com um desafio do Cloudflare Turnstile, e o projeto não contorna desafio (ADR-0124).
 A API da Casa (`api.al.mt.gov.br/api/v1/ssl/proposicao/`) responde 401: exige credencial.
 
-Canal: não validado. A busca na web de 2026-12-10 não achou a página atual do serviço de informação ao cidadão da Assembleia.
+Canal: o formulário de pedido de informação do SIC da Assembleia, em `https://www.al.mt.gov.br/transparencia/pedido-informacao/`, que a página de transparência do portal indica. Ele exige entrar com uma conta do portal: sem ela, redireciona para `/login`. A Ouvidoria-Geral, em `https://www.al.mt.gov.br/institucional/ouvidoria-geral`, publica telefone e e-mail de atendimento e serve de reserva. Conferido em 2026-12-12. O formulário por dentro e o envio não foram validados.
 
 Texto:
 
