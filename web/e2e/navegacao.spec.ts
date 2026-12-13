@@ -212,10 +212,11 @@ test.describe('dados abertos e documentos', () => {
 });
 
 test.describe('teclado', () => {
-  test('o primeiro Tab chega ao link de pular para o conteúdo, e Enter leva ao conteúdo principal', async ({ page, isMobile }) => {
+  test('o primeiro Tab chega ao link de pular para o conteúdo, e Enter leva ao conteúdo principal', async ({ page, isMobile, browserName }) => {
     test.skip(isMobile, 'Teclado físico não se aplica ao celular emulado.');
     await page.goto('/');
-    await page.keyboard.press('Tab');
+    // No Safari, o Tab só para em link com a preferência do sistema ligada. Option+Tab para sempre.
+    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
     const pular = page.locator('a[href="#conteudo"]').first();
     await expect(pular).toBeFocused();
     await page.keyboard.press('Enter');

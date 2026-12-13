@@ -39,6 +39,12 @@ A primeira execução achou dois defeitos reais. Ambos foram corrigidos na orige
 - Só Chromium. Firefox e WebKit ficam de fora.
 - A varredura cobre o estado inicial de cada página, não todos os estados interativos.
 
+## Atualização em 2026-12-13: outros motores sob demanda
+
+- `E2E_MOTORES=todos` acrescenta à suíte o Firefox, o WebKit e o iPhone 13 emulado. Instale com `npx playwright install firefox webkit`.
+- O CI segue só no Chromium. Os outros motores rodam na conferência de mudança visual ou de navegação.
+- No WebKit, o teste do primeiro Tab usa Option+Tab: no Safari, o Tab só para em link com a preferência do sistema ligada.
+
 ## Alternativas consideradas
 
 - Rodar os testes contra o `data/publicado` real: descartado. O CI de código não tem os dados, e o resultado mudaria a cada coleta.

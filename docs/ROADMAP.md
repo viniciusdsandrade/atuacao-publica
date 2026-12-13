@@ -422,6 +422,12 @@ Conferência de 2026-12-12 no Firefox e no WebKit, o motor do Safari, pelo Playw
 - Árvore de acessibilidade da página inicial, de um perfil e do estado das coletas, no WebKit: idioma, título da página, um só título de nível 1, níveis sem salto e busca com rótulo. Ela não substitui o teste com leitor de tela.
 - Os testes do repositório seguem só no Chromium.
 
+Atualização em 2026-12-13:
+
+- O teste do primeiro Tab usa Option+Tab no WebKit, como o Safari. Com isso, a suíte passa no Firefox, no WebKit e no iPhone 13 emulado: 164 de 165 testes, e 1 pulado (o de teclado no celular).
+- `E2E_MOTORES=todos npx playwright test` acrescenta os projetos `firefox`, `webkit` e `iphone`. O CI segue só no Chromium (ADR-0028).
+- axe-core em 320 px, com os dados sintéticos, no Firefox e no WebKit: sem achados nas 15 varreduras de cada tema, nos dois motores (60 testes).
+
 Limitações:
 
 - A serifa depende do sistema. Só a Charter foi vista na tela.
