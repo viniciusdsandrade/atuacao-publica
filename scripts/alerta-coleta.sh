@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Abre uma issue, com o rótulo "coleta", em quatro casos:
+# Abre uma issue, com o rótulo "coleta", em cinco casos:
 # - Fonte sem coleta válida há mais de ALERTA_DIAS dias (padrão: 3). Vale para a fonte que falha e para a casa da coleta
 #   local (ADR-0034) cuja semente envelheceu: nela o cursor diz "ok", mas com a data da última coleta feita na máquina
 #   do mantenedor.
@@ -7,12 +7,13 @@
 #   ALERTA_PARCIAL_DIAS dias (padrão: 10, a semana do rodízio e mais três). A listagem suspeita avisa na hora. Os grupos
 #   de scripts/coleta-parcial-conhecida.txt ficam fora.
 # - Queda de perfis em exercício entre duas publicações (ADR-0107).
+# - Legislatura nova com mandatos numa fonte cujo adaptador fixa a legislatura no código (ADR-0132).
 # - Aviso do frescor do dado (ADR-0117): bloco parado, com datas impossíveis, com nomes que deixaram de casar, que
 #   encolheu ou com campo que esvaziou (ADR-0129). O bloco parado da lista scripts/dado-parado-conhecido.txt fica fora
 #   enquanto a última data for a da lista.
-# Uma issue aberta por fonte e caso. As duas primeiras e o aviso do frescor fecham sozinhos quando o dado volta. A queda de
-# perfis, o bloco que encolheu e o campo que esvaziou só se veem na publicação em que aconteceram: a issue fica até alguém
-# conferir.
+# Uma issue aberta por fonte e caso. As duas primeiras, a legislatura nova e o aviso do frescor fecham sozinhos quando o
+# dado volta ou o adaptador o cobre. A queda de perfis, o bloco que encolheu e o campo que esvaziou só se veem na
+# publicação em que aconteceram: a issue fica até alguém conferir.
 # Lê os cursores em data/publicado/_meta/{fonte}.json, ou na pasta indicada por ALERTA_META.
 # Precisa de gh autenticado (no CI, GH_TOKEN) e de jq.
 # Uso:
@@ -101,6 +102,28 @@ for cursor in "$pasta"/*.json; do
     for numero in $numeros; do
       executar repetir gh issue close "$numero" --comment "A coleta voltou: status $status, coleta válida em $ok."
       echo "alerta-coleta: $fonte voltou; issue #$numero fechada"
+    done
+  fi
+
+  # Legislatura nova com mandatos na fonte (ADR-0132). Sem mandatos, ela só fica registrada no cursor.
+  titulo="legislatura nova com mandatos: $fonte"
+  numeros=$(jq -r --arg t "$titulo" '.[] | select(.title == $t) | .number' <<< "$abertas")
+  mandatos=$(jq -r '.legislatura_nova.mandatos // 0' "$cursor")
+  if [[ "$mandatos" -gt 0 && -z "$numeros" ]]; then
+    corpo=$(jq -r --arg execucao "$execucao" '
+      .legislatura_nova as $l
+      | "A fonte `\(.fonte)` publicou a \($l.numero)ª legislatura (id \($l.id), de \($l.inicio) a \($l.fim // "data não informada")), "
+      + "com \($l.mandatos) mandato(s).\n\n"
+      + "O adaptador segue na legislatura fixada no código (ADR-0071). Aponte a legislatura nova a partir da posse, "
+      + "com a fonte conferida, como no checklist da virada em `docs/ROADMAP.md`.\n"
+      + "Esta issue fecha sozinha quando o adaptador cobrir a legislatura nova.\n"
+      + (if $execucao == "" then "" else "\n" + $execucao + "\n" end)' "$cursor")
+    abrir "$titulo" "$corpo"
+    echo "alerta-coleta: $fonte com legislatura nova; issue aberta"
+  elif [[ -n "$numeros" && $(jq '.legislatura_nova == null' "$cursor") == true ]]; then
+    for numero in $numeros; do
+      executar repetir gh issue close "$numero" --comment "O adaptador cobre a legislatura nova: a fonte não publica outra depois dela."
+      echo "alerta-coleta: $fonte cobre a legislatura nova; issue #$numero fechada"
     done
   fi
 

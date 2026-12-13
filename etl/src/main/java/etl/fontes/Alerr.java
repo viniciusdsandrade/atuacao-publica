@@ -73,6 +73,7 @@ public final class Alerr implements Fonte {
     @Override
     public void fetch(Contexto ctx, Coleta coleta) throws Exception {
         System.out.println("alerr: coleta iniciada");
+        SaplLegislatura.conferir(ctx, coleta, API, FIM_LEG_9);
 
         // 1. Mandatos da 9ª Legislatura (id 9 no SAPL)
         String urlMandatos = API + "/parlamentares/mandato/?legislatura=" + ID_LEGISLATURA_9 + "&page_size=" + PAGINA + "&format=json";

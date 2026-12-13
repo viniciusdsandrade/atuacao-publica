@@ -80,6 +80,7 @@ public final class Aleto implements Fonte {
     @Override
     public void fetch(Contexto ctx, Coleta coleta) throws Exception {
         System.out.println("aleto: coleta iniciada");
+        SaplLegislatura.conferir(ctx, coleta, API, FIM_LEG_10);
 
         // 1. Mandatos da 10ª Legislatura (id 11)
         String urlMandatos = API + "/parlamentares/mandato/?legislatura=" + ID_LEGISLATURA_10 + "&page_size=" + PAGINA + "&format=json";

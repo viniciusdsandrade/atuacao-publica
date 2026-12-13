@@ -74,6 +74,7 @@ public final class Alero implements Fonte {
     @Override
     public void fetch(Contexto ctx, Coleta coleta) throws Exception {
         System.out.println("alero: coleta iniciada");
+        SaplLegislatura.conferir(ctx, coleta, API, FIM_LEG_11);
 
         // 1. Mandatos da 11ª Legislatura (id 11)
         String urlMandatos = API + "/parlamentares/mandato/?legislatura=" + ID_LEGISLATURA_11 + "&page_size=" + PAGINA + "&format=json";

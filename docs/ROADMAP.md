@@ -1369,7 +1369,7 @@ Datas de posse: Presidente e vice em 2027-01-05; governadores e vices em 2027-01
 
 | Casa | O que muda no adaptador | Onde a legislatura nova deve aparecer (não validado) |
 |---|---|---|
-| ALEAC, ALEAL, ALEAM, ALEPI, ALERO, ALERR, ALETO, ALPB (SAPL) | Constantes `INICIO_LEG`/`FIM_LEG` e o id da legislatura no SAPL (`LEGISLATURA_*`, que não é o número ordinal em ALEAC, ALEAL e ALETO). A composição da Mesa filtra pelo texto da legislatura ("10ª", "20ª" ou os anos de 2023 a 2026) e muda junto | `/api/parlamentares/legislatura/` de cada SAPL |
+| ALEAC, ALEAL, ALEAM, ALEPI, ALERO, ALERR, ALETO, ALPB (SAPL) | Constantes `INICIO_LEG`/`FIM_LEG` e o id da legislatura no SAPL (`LEGISLATURA_*`, que não é o número ordinal em ALEAC, ALEAL e ALETO). A composição da Mesa filtra pelo texto da legislatura ("10ª", "20ª" ou os anos de 2023 a 2026) e muda junto. O `FIM_LEG` também marca a legislatura nova no aviso do ADR-0132 | `/api/parlamentares/legislatura/` de cada SAPL (validado em 2026-12-13, ADR-0132) |
 | ALBA, ALEP, ALERJ, ALESP, ALMG | Constantes da legislatura nova, ao lado das duas que já existem | listagem de deputados de cada portal |
 | ALERJ, proposições | Base `scpro2327.nsf` é da legislatura 2023-2027: a nova terá outro nome e outras visões | índice do processo legislativo em `alerjln1.alerj.rj.gov.br` |
 | ALERJ, verba de gabinete | `AlerjDespesas.LEGISLATURA = 2`. Quem sai segue acompanhado por um ano (ADR-0114) | `legislature_id` de cada mês, na lista do DOCIGP. `/legislatures` responde 404 (2026-12-03) |
@@ -1400,10 +1400,17 @@ Reconferido em 2026-12-12:
 - A ALEAL publicou a 21ª legislatura no SAPL: id 36, de 2027-02-01 a 2031-01-31. Ela ainda não tem nenhum mandato, e a página `processo-legislativo/21-a-legislatura` do portal responde 404. O adaptador muda quando os mandatos aparecerem.
 - Os outros sete SAPL seguem sem a legislatura de 2027, com as mesmas datas de fim.
 
+Aviso automático nos SAPL (ADR-0132), em 2026-12-13:
+
+- A consulta `/api/parlamentares/legislatura/` respondeu nas oito casas em SAPL. O lugar da tabela está validado para elas.
+- A coleta das oito grava no cursor a legislatura publicada depois da coberta e os mandatos dela. O `alerta-coleta.sh` abre a issue "legislatura nova com mandatos: {fonte}" quando eles aparecem, e a fecha quando o adaptador cobre a legislatura nova.
+- Conferido ao vivo: a ALEAL sai com a 21ª, id 36, de 2027-02-01 a 2031-01-31 e 0 mandatos. A ALPB sai sem legislatura nova.
+- Nas casas fora do SAPL, a conferência segue manual, pela tabela acima.
+
 O que falta:
 
 - Em 2027-01-05, 2027-01-06 e 2027-02-01: conferir no site Presidente, governadores, vices, CLDF, ALERR, Câmara e Senado. O `scripts/virada-conferir.sh` dá as contagens da publicação do dia.
-- Primeira semana de fevereiro de 2027: conferir, casa por casa, se a listagem já traz a legislatura nova, e atualizar o adaptador com a fonte validada.
+- Primeira semana de fevereiro de 2027: conferir, casa por casa, se a listagem já traz a legislatura nova, e atualizar o adaptador com a fonte validada. Nas casas em SAPL, a issue do ADR-0132 avisa antes.
 - Nos mesmos dias: conferir no site se os gastos e os votos do RS e as cotas do ES seguem nos perfis de quem saiu, e se a ALRS ficou parcial (ADR-0114).
 - O TSE não tem o resultado de 285 candidaturas do Amapá em 2026 (`#NULO`, reconferido em 2026-12-10). Os eleitos para a Assembleia e para a Câmara pelo Amapá ficam sem posse prevista até o TSE publicar.
 

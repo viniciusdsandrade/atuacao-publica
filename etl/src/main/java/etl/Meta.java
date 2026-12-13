@@ -20,8 +20,16 @@ public final class Meta {
     public record Parcial(String grupo, int arquivos, Instant desde, String erro) {
     }
 
+    /**
+     * Legislatura que a fonte publicou depois da coberta pelo adaptador (ADR-0132). Mandatos nulos quando a consulta deles
+     * falhou.
+     */
+    public record LegislaturaNova(int numero, int id, LocalDate inicio, LocalDate fim, Integer mandatos) {
+    }
+
     public record Cursor(String fonte, String status, Instant ultimaExecucao, Instant ultimaColetaOk, Periodo periodo,
-                         Map<String, Integer> contagens, List<Coleta.Arquivo> arquivos, List<String> erros, List<Parcial> parciais) {
+                         Map<String, Integer> contagens, List<Coleta.Arquivo> arquivos, List<String> erros, List<Parcial> parciais,
+                         LegislaturaNova legislaturaNova) {
 
         public Cursor {
             // O cursor gravado antes do ADR-0107 não tem o campo.
@@ -29,7 +37,7 @@ public final class Meta {
         }
 
         public static Cursor vazio(String fonte) {
-            return new Cursor(fonte, "nao_executada", null, null, null, Map.of(), List.of(), List.of(), List.of());
+            return new Cursor(fonte, "nao_executada", null, null, null, Map.of(), List.of(), List.of(), List.of(), null);
         }
 
         /** Data do dado mais antigo sem atualização. Nula quando a última coleta não foi parcial. */

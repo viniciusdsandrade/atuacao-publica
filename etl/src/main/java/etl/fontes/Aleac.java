@@ -75,6 +75,7 @@ public final class Aleac implements Fonte {
     @Override
     public void fetch(Contexto ctx, Coleta coleta) throws Exception {
         System.out.println("aleac: coleta iniciada");
+        SaplLegislatura.conferir(ctx, coleta, API, FIM_LEG_16);
 
         // 1. Mandatos da 16ª Legislatura (id 17 no SAPL)
         String urlMandatos = API + "/parlamentares/mandato/?legislatura=" + ID_LEGISLATURA_16 + "&page_size=" + PAGINA + "&format=json";

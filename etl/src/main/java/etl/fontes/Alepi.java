@@ -74,6 +74,7 @@ public final class Alepi implements Fonte {
     @Override
     public void fetch(Contexto ctx, Coleta coleta) throws Exception {
         System.out.println("alepi: coleta iniciada");
+        SaplLegislatura.conferir(ctx, coleta, API, FIM_LEG_20);
 
         // 1. Mandatos da 20ª Legislatura (id 20)
         String urlMandatos = API + "/parlamentares/mandato/?legislatura=" + ID_LEGISLATURA_20 + "&page_size=" + PAGINA + "&format=json";

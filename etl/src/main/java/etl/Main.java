@@ -218,7 +218,8 @@ public final class Main {
                 coletou ? periodo(coleta, anterior) : anterior.periodo(),
                 coletou ? coleta.contagens() : anterior.contagens(),
                 coletou ? coleta.arquivos() : anterior.arquivos(), erros,
-                coletou ? coleta.parciais(anterior.parciais()) : anterior.parciais());
+                coletou ? coleta.parciais(anterior.parciais()) : anterior.parciais(),
+                coletou ? coleta.legislaturaNova() : anterior.legislaturaNova());
     }
 
     static int normalize(Contexto ctx, List<Fonte> fontes) {

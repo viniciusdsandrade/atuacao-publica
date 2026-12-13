@@ -1,0 +1,12 @@
+{
+  "fonte": "aleal",
+  "status": "ok",
+  "ultima_execucao": "2026-12-13T06:40:00Z",
+  "ultima_coleta_ok": "2026-12-13T06:40:00Z",
+  "periodo": null,
+  "contagens": {},
+  "arquivos": [],
+  "erros": [],
+  "parciais": [],
+  "legislatura_nova": { "numero": 21, "id": 36, "inicio": "2027-02-01", "fim": "2031-01-31", "mandatos": 0 }
+}

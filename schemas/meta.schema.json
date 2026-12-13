@@ -57,6 +57,24 @@
         },
         "additionalProperties": false
       }
+    },
+    "legislatura_nova": {
+      "description": "Legislatura que a fonte publicou depois da coberta pelo adaptador (ADR-0132). Mandatos nulos quando a consulta deles falhou.",
+      "anyOf": [
+        {
+          "type": "object",
+          "required": ["numero", "id", "inicio", "fim", "mandatos"],
+          "properties": {
+            "numero": { "type": "integer", "minimum": 1 },
+            "id": { "type": "integer", "minimum": 1 },
+            "inicio": { "$ref": "comum.schema.json#/$defs/data" },
+            "fim": { "anyOf": [{ "$ref": "comum.schema.json#/$defs/data" }, { "type": "null" }] },
+            "mandatos": { "anyOf": [{ "$ref": "comum.schema.json#/$defs/contagem" }, { "type": "null" }] }
+          },
+          "additionalProperties": false
+        },
+        { "type": "null" }
+      ]
     }
   },
   "additionalProperties": false

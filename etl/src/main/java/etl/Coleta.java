@@ -71,6 +71,7 @@ public final class Coleta {
     private final List<Arquivo> arquivos = Collections.synchronizedList(new ArrayList<>());
     private final Map<String, Integer> contagens = Collections.synchronizedMap(new TreeMap<>());
     private volatile Meta.Periodo periodo;
+    private volatile Meta.LegislaturaNova legislaturaNova;
     static final int LIMITE_DE_FALHAS = 3;
     static final int DIAS_DO_RODIZIO = 7;
     private final Map<String, Integer> falhas = new ConcurrentHashMap<>();
@@ -691,6 +692,15 @@ public final class Coleta {
 
     public Meta.Periodo periodo() {
         return periodo;
+    }
+
+    /** Legislatura publicada pela fonte depois da coberta pelo adaptador, gravada no cursor (ADR-0132). */
+    public void legislaturaNova(Meta.LegislaturaNova nova) {
+        this.legislaturaNova = nova;
+    }
+
+    public Meta.LegislaturaNova legislaturaNova() {
+        return legislaturaNova;
     }
 
     public List<Arquivo> arquivos() {

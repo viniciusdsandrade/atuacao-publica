@@ -461,7 +461,7 @@ class ColetaTest {
         assertEquals(List.of(new Meta.Parcial("reunioes", 1, primeira, erro),
                 new Meta.Parcial("sagl", 2, Instant.parse("2026-11-19T06:00:00Z"), erro),
                 new Meta.Parcial("votos", 1, hoje, erro)), parciais);
-        Meta.Cursor cursor = new Meta.Cursor("teste", "parcial", hoje, hoje, null, null, null, List.of(), parciais);
+        Meta.Cursor cursor = new Meta.Cursor("teste", "parcial", hoje, hoje, null, null, null, List.of(), parciais, null);
         assertEquals(Instant.parse("2026-11-19T06:00:00Z"), cursor.parcialDesde());
     }
 

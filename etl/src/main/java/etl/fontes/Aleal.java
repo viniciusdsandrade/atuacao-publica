@@ -81,6 +81,7 @@ public final class Aleal implements Fonte {
     @Override
     public void fetch(Contexto ctx, Coleta coleta) throws Exception {
         System.out.println("aleal: coleta iniciada");
+        SaplLegislatura.conferir(ctx, coleta, API, FIM_LEG_20);
 
         // 1. Mandatos da 20ª Legislatura (id 35)
         String urlMandatos = API + "/parlamentares/mandato/?legislatura=" + ID_LEGISLATURA_20 + "&page_size=" + PAGINA + "&format=json";
