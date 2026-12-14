@@ -53,21 +53,21 @@ class CguTest {
     }
 
     @Test
-    void emendaIndividualDesde2022AgrupaPeloCodigoDoAutorComONomeComoAFonteEscreve() {
+    void emendaIndividualDesde2019AgrupaPeloCodigoDoAutorComONomeComoAFonteEscreve() {
         String csv = CABECALHO_EMENDAS
                 + emenda("202640010001", "2026", "Emenda Individual - Transferências com Finalidade Definida", "4001", "FULANA EXEMPLO", "Atenção básica", "1.234.567,89")
                 + emenda("202540010002", "2025", "Emenda Individual - Transferências Especiais", "4001", "FULANA EXEMPLO", "Sem informação", "500,00")
                 + emenda("202640010003", "2026", "Emenda Individual - Transferências Especiais", "4001",
                         "PESSOA EXEMPLO (EX-PARLAMENTAR FULANA EXEMPLO, NOS TERMOS DO ART. 78 DA LDO)", "Atenção básica", "10,00")
                 + emenda("202650000001", "2026", "Emenda de Bancada", "5000", "BANCADA DE EXEMPLO", "Atenção básica", "9.999,00")
-                + emenda("202140010009", "2021", "Emenda Individual - Transferências com Finalidade Definida", "4001", "FULANA EXEMPLO", "Atenção básica", "1,00")
+                + emenda("201840010009", "2018", "Emenda Individual - Transferências com Finalidade Definida", "4001", "FULANA EXEMPLO", "Atenção básica", "1,00")
                 + emenda("202440020001", "2024", "Emenda Individual - Transferências com Finalidade Definida", "4002", "BELTRANO EXEMPLO", "Atenção básica", "2,00");
         Prov prov = new Prov(Cgu.FONTE_ID, Cgu.EMENDAS_URL, Instant.parse("2026-11-06T00:00:00Z"));
 
         List<Cgu.AutorDeEmendas> autores = Cgu.emendasPorAutor(
                 new java.io.ByteArrayInputStream(csv.getBytes(java.nio.charset.StandardCharsets.ISO_8859_1)), prov);
 
-        assertEquals(List.of("4001", "4002"), autores.stream().map(Cgu.AutorDeEmendas::codigo).toList(), "bancada e 2021 ficam fora");
+        assertEquals(List.of("4001", "4002"), autores.stream().map(Cgu.AutorDeEmendas::codigo).toList(), "bancada e 2018 ficam fora");
         Cgu.AutorDeEmendas fulana = autores.getFirst();
         assertEquals(List.of("FULANA EXEMPLO", "PESSOA EXEMPLO (EX-PARLAMENTAR FULANA EXEMPLO, NOS TERMOS DO ART. 78 DA LDO)"), fulana.nomes());
         assertEquals(List.of("202640010001", "202640010003", "202540010002"), fulana.emendas().stream().map(Cgu.Emenda::codigo).toList());

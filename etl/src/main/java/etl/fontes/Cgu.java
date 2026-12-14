@@ -53,8 +53,8 @@ public final class Cgu implements Fonte {
     static final String EMENDAS_URL = PORTAL + "/emendas-parlamentares/UNICO";
     static final String EMENDAS_CAMINHO = "emendas/EmendasParlamentares.zip";
     static final String EMENDAS_CSV = "EmendasParlamentares.csv";
-    /** Primeiro orçamento coberto: a cobertura começa em 2022-01-01 (ADR-0009). */
-    static final int PRIMEIRO_ANO_DE_EMENDA = 2022;
+    /** Primeiro orçamento coberto: o de 2019, início da cobertura federal (ADR-0135). */
+    static final int PRIMEIRO_ANO_DE_EMENDA = 2019;
     /** Só a emenda individual tem um parlamentar como autor. Bancada, comissão e relator ficam fora (ADR-0030). */
     static final String TIPO_INDIVIDUAL = "Emenda Individual";
 
@@ -88,7 +88,8 @@ public final class Cgu implements Fonte {
         TreeSet<YearMonth> meses = new TreeSet<>();
         for (JsonNode regra : Json.lerYaml(ctx.contrib().resolve("mandatos.yaml"))) {
             if ("presidente".equals(Json.texto(regra, "cargo"))) {
-                meses.addAll(TceSp.meses(LocalDate.parse(Json.texto(regra, "inicio")), LocalDate.parse(Json.texto(regra, "fim")), ctx.hoje()));
+                meses.addAll(TceSp.meses(LocalDate.parse(Json.texto(regra, "inicio")), LocalDate.parse(Json.texto(regra, "fim")), ctx.hoje(),
+                        Camara.INICIO_DA_COBERTURA_FEDERAL));
             }
         }
         return new ArrayList<>(meses);

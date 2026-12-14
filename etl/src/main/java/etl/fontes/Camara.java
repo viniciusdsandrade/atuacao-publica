@@ -48,10 +48,14 @@ import tools.jackson.databind.JsonNode;
 /** Câmara dos Deputados: API v2, arquivos anuais e cota parlamentar (docs/FONTES.md). */
 public final class Camara implements Fonte {
 
-    /** Primeira legislatura coberta, a mesma para Câmara e Senado (ADR-0006). A cobertura só cresce a partir dela. */
-    /** Primeira legislatura coberta: a 56ª, pela parte a partir do início da cobertura (ADR-0009). */
+    /** Primeira legislatura coberta, a mesma para Câmara e Senado (ADR-0006): a 56ª, inteira desde o ADR-0135. */
     public static final int PRIMEIRA_LEGISLATURA = 56;
-    /** Início da cobertura temporal, no federal e no piloto (ADR-0009). Anos anteriores entram quando o mantenedor pedir. */
+    /**
+     * Início da cobertura federal: a 56ª legislatura inteira, a partir de 2019-02-01, e o mandato presidencial de 2019
+     * (ADR-0135). A cobertura só cresce.
+     */
+    public static final LocalDate INICIO_DA_COBERTURA_FEDERAL = LocalDate.of(2019, 1, 1);
+    /** Início da cobertura nos municípios e na agenda da Presidência (ADR-0009 e ADR-0135). */
     public static final LocalDate INICIO_DA_COBERTURA = LocalDate.of(2022, 1, 1);
     private static final int CADEIRAS = 513;
 
@@ -71,10 +75,10 @@ public final class Camara implements Fonte {
 
     /** Legislaturas cobertas, da primeira (ADR-0006) até a vigente. */
     record Cobertura(List<Legislatura> legislaturas) {
-        /** Início da cobertura: o da primeira legislatura, nunca antes de INICIO_DA_COBERTURA. */
+        /** Início da cobertura: o da primeira legislatura, nunca antes de INICIO_DA_COBERTURA_FEDERAL. */
         LocalDate inicio() {
             LocalDate primeira = legislaturas.getFirst().inicio();
-            return primeira.isBefore(INICIO_DA_COBERTURA) ? INICIO_DA_COBERTURA : primeira;
+            return primeira.isBefore(INICIO_DA_COBERTURA_FEDERAL) ? INICIO_DA_COBERTURA_FEDERAL : primeira;
         }
 
         Legislatura atual() {
@@ -362,7 +366,7 @@ public final class Camara implements Fonte {
                         leg.fim(), situacao, primeiro(condicao(historico, leg), Json.texto(status, "condicaoEleitoral")),
                         leg.id(), null, null, provHistorico));
             }
-            if (!todos.isEmpty() && !exerceuDesde(todos, INICIO_DA_COBERTURA)) {
+            if (!todos.isEmpty() && !exerceuDesde(todos, INICIO_DA_COBERTURA_FEDERAL)) {
                 // Membro da primeira legislatura coberta que saiu antes do início da cobertura (ADR-0009).
                 acumulados.remove(id);
                 foraDaCobertura++;
@@ -379,7 +383,7 @@ public final class Camara implements Fonte {
             System.out.println("camara: " + semArquivo + " deputado(s) sem detalhe ou histórico coletado, fora desta publicação");
         }
         if (foraDaCobertura > 0) {
-            System.out.println("camara: " + foraDaCobertura + " deputado(s) sem exercício desde " + INICIO_DA_COBERTURA + ", fora da cobertura");
+            System.out.println("camara: " + foraDaCobertura + " deputado(s) sem exercício desde " + INICIO_DA_COBERTURA_FEDERAL + ", fora da cobertura");
         }
 
         votos(ctx, cobertura, acumulados, exercicio, fontes);

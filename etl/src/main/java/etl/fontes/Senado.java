@@ -149,7 +149,7 @@ public final class Senado implements Fonte {
 
     /**
      * Início da cobertura: o da primeira legislatura coberta, lido dos mandatos da lista daquela legislatura,
-     * nunca antes de Camara.INICIO_DA_COBERTURA (ADR-0009).
+     * nunca antes de Camara.INICIO_DA_COBERTURA_FEDERAL (ADR-0135).
      */
     static LocalDate inicioDaCobertura(List<JsonNode> porLegislatura) {
         for (JsonNode p : porLegislatura) {
@@ -159,7 +159,7 @@ public final class Senado implements Fonte {
                     Integer numero = Json.inteiro(l, "NumeroLegislatura");
                     if (numero != null && numero == Camara.PRIMEIRA_LEGISLATURA && Json.texto(l, "DataInicio") != null) {
                         LocalDate inicio = LocalDate.parse(Json.texto(l, "DataInicio"));
-                        return inicio.isBefore(Camara.INICIO_DA_COBERTURA) ? Camara.INICIO_DA_COBERTURA : inicio;
+                        return inicio.isBefore(Camara.INICIO_DA_COBERTURA_FEDERAL) ? Camara.INICIO_DA_COBERTURA_FEDERAL : inicio;
                     }
                 }
             }

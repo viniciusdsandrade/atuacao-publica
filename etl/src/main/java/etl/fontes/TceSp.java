@@ -70,9 +70,14 @@ public final class TceSp implements Fonte {
 
     /** Meses do mandato já iniciados, nunca antes do início da cobertura (ADR-0009). */
     static List<YearMonth> meses(LocalDate inicio, LocalDate fim, LocalDate hoje) {
+        return meses(inicio, fim, hoje, Camara.INICIO_DA_COBERTURA);
+    }
+
+    /** Meses do mandato até hoje, a partir do início da cobertura dado: o municipal ou o federal (ADR-0135). */
+    static List<YearMonth> meses(LocalDate inicio, LocalDate fim, LocalDate hoje, LocalDate inicioDaCobertura) {
         List<YearMonth> lista = new ArrayList<>();
-        if (inicio.isBefore(Camara.INICIO_DA_COBERTURA)) {
-            inicio = Camara.INICIO_DA_COBERTURA;
+        if (inicio.isBefore(inicioDaCobertura)) {
+            inicio = inicioDaCobertura;
         }
         if (hoje.isBefore(inicio) || !fim.isAfter(inicio)) {
             return lista;

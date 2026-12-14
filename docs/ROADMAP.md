@@ -182,6 +182,21 @@ Alvo fixado em 2026-11-02: nível federal e município piloto, de 2022-01-01 a 2
 
 Sem fonte publicada, fora do alvo: agenda do prefeito, presença em evento no Senado, verba de gabinete da câmara municipal.
 
+### Cobertura federal desde 2019 (ADR-0135, 2026-12-14)
+
+A esfera federal passa a começar em 2019: a 56ª legislatura inteira e o mandato presidencial de 2019 a 2023 desde o início. Municípios, assembleias, governos estaduais e a agenda da Presidência seguem em 2022.
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Câmara | 2019 a 2021: arquivos anuais, cota e detalhe por deputado; 34 deputados que saíram antes de 2022 | concluída no código; ensaio local com 930 deputados |
+| Senado | 2019 a 2021; 12 senadores que saíram antes de 2022 | concluída no código; ensaio local com 158 senadores |
+| Presidência | Atos, cartão de pagamento e viagens desde 2019 | concluída no código; 2.172 atos de 2019 a 2021 |
+| Emendas | Orçamentos de 2019 em diante | concluída no código; 51.640 emendas |
+| Agenda da Presidência | 2019 a 2021 | não feito: sem fonte (a página arquivada de 2019 responde 302) |
+| Site | Texto da página inicial e da metodologia | concluída |
+
+Não validado: a primeira carga no CI. Ela passa do orçamento de 40 minutos da Câmara e deve levar algumas execuções.
+
 ## Interface do site (ADR-0012)
 
 Concluída em 2026-11-02. A interface foi refeita sem mudar dado, rota nem fonte.

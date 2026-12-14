@@ -5,7 +5,7 @@ As fontes estão descritas em `docs/FONTES.md`.
 
 ## Regras gerais
 
-- **Cobertura temporal.** Começa em 2022-01-01 (ADR-0009, que revisa o ADR-0006): a 56ª legislatura entra pela parte a partir dessa data, e os mandatos executivos em curso nela entram com os atos a partir dela. Só entra quem exerceu mandato a partir dessa data. A cobertura só cresce: quem sai do cargo continua no arquivo. Histórico anterior a 2022 fica fora. No piloto municipal, a 18ª legislatura da câmara (2021 a 2024) entra pela parte a partir de 2022-01-01, e o mandato de prefeito de 2021 a 2025 entra com as despesas a partir dessa data.
+- **Cobertura temporal.** Na esfera federal, começa em 2019 (ADR-0135, que amplia o ADR-0009): a 56ª legislatura da Câmara e do Senado entra inteira, desde 2019-02-01, e o mandato presidencial de 2019 a 2023 entra com atos, cartão de pagamento e viagens desde 2019. As emendas individuais entram dos orçamentos de 2019 em diante. A agenda da Presidência segue desde 2022-01-01. Nas assembleias, nos governos estaduais e nos municípios, começa em 2022-01-01 (ADR-0009, que revisa o ADR-0006). Só entra quem exerceu mandato a partir do início da cobertura da casa. A cobertura só cresce: quem sai do cargo continua no arquivo. Histórico anterior a 2022 fica fora. No piloto municipal, a 18ª legislatura da câmara (2021 a 2024) entra pela parte a partir de 2022-01-01, e o mandato de prefeito de 2021 a 2025 entra com as despesas a partir dessa data.
 - **Transição.** As datas de posse vêm dos dados: `contrib/mandatos.yaml` para presidente e governador e, por UF, para deputado estadual (ADR-0070), e a legislatura da Câmara para deputado federal e senador. A troca de mandatos não exige mudança de código. As 27 UFs têm regra de deputado estadual ou distrital para a eleição de 2026, com o texto da constituição estadual, da Lei Orgânica do DF ou do regimento interno da assembleia quando a constituição não fixa o dia (AM e MG): posse em 2027-02-01, no Rio Grande do Sul em 2027-01-31, em Roraima em 2027-01-05 e no Distrito Federal em 2027-01-06.
 - **Situação.** Cada perfil diz se a pessoa está em exercício. A situação mostrada é a do papel principal:
   - deputado e senador: a situação informada pela casa legislativa. A publicação uniformiza a grafia: `Exercício`, `em exercício` e `Em exercício` saem como `Em exercício`, e o texto da fonte sai com a inicial maiúscula e sem espaço repetido. A situação de cada mandato, no bloco de mandatos, fica como a fonte escreve;
@@ -178,7 +178,7 @@ Não é presença. É a contagem de votos registrados em votações nominais.
 ## Proposições
 
 - **Câmara.** Arquivos `proposicoesAutores` dos anos da legislatura, filtrados pelo deputado. Tipo, número, ano, ementa, situação e link vêm de `proposicoes`. Temas vêm de `proposicoesTemas`. O campo `ordem_assinatura` e o campo `proponente` vêm da fonte.
-- **Senado.** `/processo?codigoParlamentarAutor={codigo}`, filtrado por apresentação a partir do início da cobertura (2022-01-01). A listagem não traz temas: o campo fica `null`.
+- **Senado.** `/processo?codigoParlamentarAutor={codigo}`, filtrado por apresentação a partir do início da cobertura (2019-02-01, início da 56ª legislatura). A listagem não traz temas: o campo fica `null`.
 - **ALECE.** Listagens HTML paginadas da 31ª legislatura (2023–2026). Tipos: projeto de lei (PL), indicação (PI), decreto legislativo (PDL), lei complementar (PLC), emenda constitucional (PEC) e resolução (PR). O autor vem pelo nome: o parlamentar ou, sem deputado com ele, o completo da página oficial, se a primeira e a última palavra forem as mesmas e só uma pessoa servir (ADR-0116). A data de entrada que cai em outro ano que não o do número, antes da legislatura ou depois da captura não é publicada. Sequência de 11 dígitos na ementa (CPF) é removida.
 - **ALESC.** Portal e-Legis paginado por iniciativa parlamentar. Cobre a 20ª legislatura, a partir de 2023-02-01. O que é anterior fica fora. Autoria e proponente vêm da listagem; o slug da iniciativa no portal pode ser o apelido ou o título parlamentar.
 - **ALBA.** API pública do NoPaper, por ano, de 2022 em diante. Entram todos os tipos com autor ou coautor deputado em exercício. O autor vem pelo nome civil, ligado ao nome civil do perfil, sem a marca "(INATIVO)" que a fonte põe no fim do nome. O primeiro autor é o proponente. Sequência de 11 dígitos na ementa (CPF) é removida.
@@ -191,7 +191,7 @@ Não é presença. É a contagem de votos registrados em votações nominais.
 ## Emendas parlamentares (ADR-0030)
 
 - Fonte: `EmendasParlamentares.csv`, no ZIP único `download-de-dados/emendas-parlamentares/UNICO` do Portal da Transparência. Sem chave.
-- Entram as emendas individuais de deputados federais e senadores, dos orçamentos a partir de 2022: transferência com finalidade definida e transferência especial.
+- Entram as emendas individuais de deputados federais e senadores, dos orçamentos a partir de 2019: transferência com finalidade definida e transferência especial.
 - Emendas de bancada, de comissão e de relator ficam fora. A fonte não as atribui a um parlamentar.
 - Valores como a fonte publica, por emenda: empenhado, liquidado, pago e restos a pagar inscritos, cancelados e pagos. O perfil soma cada campo por ano do orçamento. Um campo nunca é somado a outro.
 - Localidade de aplicação como na fonte: município com UF, estado com "(UF)", "Nacional" ou "MÚLTIPLO".
@@ -221,7 +221,7 @@ Não é presença. É a contagem de votos registrados em votações nominais.
 ## Órgãos e frentes
 
 - **Câmara.** `orgaosDeputados-L{legislatura}` de cada legislatura coberta (cargo, início e fim) e `/deputados/{id}/frentes` filtrado pelas legislaturas cobertas. O cargo que vem igual no arquivo de duas legislaturas (mesmo órgão, cargo, início e fim) entra uma vez (ADR-0068).
-- **Senado.** `/senador/{codigo}/comissoes`, com participação ativa em algum momento desde o início da cobertura (2022-01-01).
+- **Senado.** `/senador/{codigo}/comissoes`, com participação ativa em algum momento desde o início da cobertura (2019-02-01).
 - **ALMT.** Composição da Mesa Diretora por sessão legislativa da 20ª Legislatura (2023 a 2026), com cargos institucionais (Presidente, Vice-Presidentes e Secretários) e o período de cada sessão escrito na página. Sem ele, o cargo sai sem data (ADR-0119).
 - **ALEMS.** Composição da Mesa Diretora da 12ª Legislatura (2023–2027), com cargos institucionais (Presidente, Vice-Presidentes e Secretários) e o período que a página escreve. Sem ele, o cargo sai sem data (ADR-0119).
 - **ALEMA (ADR-0119).** Mesa Diretora de cada sessão legislativa da 20ª Legislatura, pela API pública do sistema legislativo, com o período da sessão. Quem ficou no mesmo cargo em duas sessões sai em duas linhas.
