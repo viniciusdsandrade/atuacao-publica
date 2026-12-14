@@ -1558,6 +1558,26 @@ Conferido no CI em 2026-12-04:
 
 Limitações: as do ADR-0117.
 
+## Conferência por amostra com a fonte (ADR-0136)
+
+As conferências anteriores olham o próprio dado. Esta pede de novo à fonte oficial registros já publicados e compara.
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| ETL | Comando `conferir`: proposições e votos da Câmara, proposições do Senado e matérias das casas em SAPL, oito amostras por tipo | concluída no código |
+| Publicação | `_meta/conferencia.json`, validado pelo schema `conferencia`, e a tabela no resumo da execução | concluída no código |
+| Alerta | Issue "divergência com a fonte: {tipo}", que não fecha sozinha | concluída no código |
+
+Verificação em 2026-12-14:
+
+- Ensaio local sobre o site publicado na máquina: 24 de 24 amostras iguais à fonte, 6 por tipo.
+- O primeiro ensaio deu 15 divergências falsas: a resposta compactada ia para outro arquivo, e a leitura achava os campos vazios. Corrigido antes do commit.
+- `scripts/alerta-coleta.sh` ensaiado com um `gh` de teste e um relatório com uma divergência: abre a issue com o registro, o campo e os dois valores.
+
+Não validado: a primeira execução no CI.
+
+Limitações: as do ADR-0136.
+
 ## Cache cifrado e padrões de privacidade no CI (ADR-0061 e ADR-0069)
 
 O workflow já cifrava o cache quando há o segredo `CACHE_CHAVE`, e o CI já lia o segredo `PRIVACY_PATTERNS`. Nenhum dos dois estava cadastrado.

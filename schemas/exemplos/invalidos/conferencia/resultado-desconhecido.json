@@ -1,0 +1,9 @@
+{
+  "gerado_em": "2026-12-14T07:20:00Z",
+  "amostras_por_tipo": 1,
+  "resumo": [],
+  "amostras": [
+    { "tipo": "camara-proposicao", "politico_id": "cam-900001", "id_registro": "1",
+      "url_origem": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/1", "resultado": "talvez", "divergencias": [], "erro": null }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Conferência por amostra contra a fonte oficial (_meta/conferencia.json)",
+  "description": "Registros publicados sorteados e comparados com o registro oficial pedido de novo pela URL de origem (ADR-0136).",
+  "type": "object",
+  "required": ["gerado_em", "amostras_por_tipo", "resumo", "amostras"],
+  "properties": {
+    "gerado_em": { "$ref": "comum.schema.json#/$defs/instante" },
+    "amostras_por_tipo": { "type": "integer", "minimum": 0 },
+    "resumo": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["tipo", "conferidas", "conferem", "divergem", "indisponiveis"],
+        "properties": {
+          "tipo": { "type": "string", "pattern": "^[a-z-]+$" },
+          "conferidas": { "$ref": "comum.schema.json#/$defs/contagem" },
+          "conferem": { "$ref": "comum.schema.json#/$defs/contagem" },
+          "divergem": { "$ref": "comum.schema.json#/$defs/contagem" },
+          "indisponiveis": { "$ref": "comum.schema.json#/$defs/contagem" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "amostras": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["tipo", "politico_id", "id_registro", "url_origem", "resultado", "divergencias", "erro"],
+        "properties": {
+          "tipo": { "type": "string", "pattern": "^[a-z-]+$" },
+          "politico_id": { "type": "string" },
+          "id_registro": { "type": ["string", "null"] },
+          "url_origem": { "$ref": "comum.schema.json#/$defs/url" },
+          "resultado": { "enum": ["confere", "diverge", "indisponivel"] },
+          "divergencias": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["campo", "publicado", "fonte"],
+              "properties": {
+                "campo": { "type": "string" },
+                "publicado": { "type": ["string", "null"] },
+                "fonte": { "type": ["string", "null"] }
+              },
+              "additionalProperties": false
+            }
+          },
+          "erro": { "type": ["string", "null"] }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

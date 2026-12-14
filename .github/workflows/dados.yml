@@ -604,6 +604,12 @@ jobs:
         env:
           ETL_PERMITIR_REMOCAO: ${{ vars.ETL_PERMITIR_REMOCAO }}
         run: java -Xmx4g -jar etl/target/etl.jar publish
+      - name: conferência por amostra com a fonte (ADR-0136)
+        # Sorteia registros publicados e pede de novo o registro oficial. Grava _meta/conferencia.json, que o alerta lê.
+        # Não segura o site: a falha do passo não derruba o job.
+        continue-on-error: true
+        timeout-minutes: 10
+        run: java -jar etl/target/etl.jar conferir
       - name: relatório da execução
         run: |
           {
@@ -613,6 +619,12 @@ jobs:
             echo "| Fonte | Status | Última coleta válida |"
             echo "|---|---|---|"
             jq -r '.fontes[] | "| \(.fonte) | \(.status) | \(.ultima_coleta_ok // "-") |"' data/publicado/_meta/execucao.json
+            if [ -f data/publicado/_meta/conferencia.json ]; then
+              echo
+              echo "| Conferência por amostra | Conferidas | Iguais | Divergentes | Sem resposta |"
+              echo "|---|---|---|---|---|"
+              jq -r '.resumo[] | "| \(.tipo) | \(.conferidas) | \(.conferem) | \(.divergem) | \(.indisponiveis) |"' data/publicado/_meta/conferencia.json
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
       - name: alerta de fonte sem coleta válida ou parcial
         # A falha de uma fonte não derruba o job; sem este passo, ela só apareceria no resumo da execução.

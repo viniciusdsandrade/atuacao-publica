@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Abre uma issue, com o rótulo "coleta", em cinco casos:
+# Abre uma issue, com o rótulo "coleta", em seis casos:
 # - Fonte sem coleta válida há mais de ALERTA_DIAS dias (padrão: 3). Vale para a fonte que falha e para a casa da coleta
 #   local (ADR-0034) cuja semente envelheceu: nela o cursor diz "ok", mas com a data da última coleta feita na máquina
 #   do mantenedor.
@@ -11,6 +11,7 @@
 # - Aviso do frescor do dado (ADR-0117): bloco parado, com datas impossíveis, com nomes que deixaram de casar, que
 #   encolheu ou com campo que esvaziou (ADR-0129). O bloco parado da lista scripts/dado-parado-conhecido.txt fica fora
 #   enquanto a última data for a da lista.
+# - Divergência na conferência por amostra (ADR-0136): registro publicado diferente do registro oficial pedido de novo.
 # Uma issue aberta por fonte e caso. As duas primeiras, a legislatura nova e o aviso do frescor fecham sozinhos quando o
 # dado volta ou o adaptador o cobre. A queda de perfis, o bloco que encolheu e o campo que esvaziou só se veem na
 # publicação em que aconteceram: a issue fica até alguém conferir.
@@ -70,7 +71,7 @@ fi
 
 conferidos=0
 for cursor in "$pasta"/*.json; do
-  [[ "$(basename "$cursor")" =~ ^(execucao|frescor)\.json$ ]] && continue
+  [[ "$(basename "$cursor")" =~ ^(execucao|frescor|conferencia)\.json$ ]] && continue
   conferidos=$((conferidos + 1))
   fonte=$(jq -r '.fonte' "$cursor")
   status=$(jq -r '.status' "$cursor")
@@ -237,5 +238,25 @@ if [[ -f "$frescor" ]]; then
   done < <(jq -r --argjson avisos "$avisos" '.[]
     | select(.title | test("^(dado parado|datas impossíveis|nomes sem perfil): "))
     | .title as $t | select(any($avisos[]; .titulo == $t) | not) | "\(.number)\t\(.title)"' <<< "$abertas")
+fi
+
+# Conferência por amostra (ADR-0136): uma issue por tipo de registro com divergência. Não fecha sozinha: a amostra muda
+# a cada execução, e a ausência de divergência na amostra seguinte não prova que o defeito sumiu.
+conferencia="$pasta/conferencia.json"
+if [[ -f "$conferencia" ]]; then
+  while IFS= read -r tipo; do
+    titulo="divergência com a fonte: $tipo"
+    [[ $(jq --arg t "$titulo" 'any(.[]; .title == $t)' <<< "$abertas") != true ]] || continue
+    corpo=$(jq -r --arg tipo "$tipo" --arg execucao "$execucao" '
+      "Na conferência por amostra de \(.gerado_em), registros publicados de `\($tipo)` diferem do registro oficial pedido de novo pela URL de origem (ADR-0136).\n\n"
+      + ([.amostras[] | select(.tipo == $tipo and .resultado == "diverge")
+          | "- `\(.politico_id)`, registro `\(.id_registro)`, \(.url_origem):\n"
+            + ([.divergencias[] | "  - `\(.campo)`: publicado \(.publicado // "vazio" | tojson); na fonte, \(.fonte // "vazio" | tojson)"] | join("\n"))]
+         | join("\n"))
+      + "\n\nConfira se a fonte mudou o registro depois da captura ou se a leitura do adaptador erra. Esta issue não fecha sozinha.\n"
+      + (if $execucao == "" then "" else "\n" + $execucao + "\n" end)' "$conferencia")
+    abrir "$titulo" "$corpo"
+    echo "alerta-coleta: $titulo; issue aberta"
+  done < <(jq -r '.resumo[] | select(.divergem > 0) | .tipo' "$conferencia")
 fi
 echo "alerta-coleta: $conferidos fonte(s) conferida(s)"

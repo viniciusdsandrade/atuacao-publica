@@ -1,0 +1,14 @@
+{
+  "gerado_em": "2026-12-14T07:20:00Z",
+  "amostras_por_tipo": 2,
+  "resumo": [
+    { "tipo": "camara-proposicao", "conferidas": 2, "conferem": 1, "divergem": 1, "indisponiveis": 0 }
+  ],
+  "amostras": [
+    { "tipo": "camara-proposicao", "politico_id": "cam-900001", "id_registro": "2425876",
+      "url_origem": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/2425876", "resultado": "confere", "divergencias": [], "erro": null },
+    { "tipo": "camara-proposicao", "politico_id": "cam-900001", "id_registro": "2425877",
+      "url_origem": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/2425877", "resultado": "diverge",
+      "divergencias": [ { "campo": "ementa", "publicado": "Texto antigo.", "fonte": "Texto novo." } ], "erro": null }
+  ]
+}
