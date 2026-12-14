@@ -52,6 +52,10 @@ public final class Alero implements Fonte {
     public static final LocalDate FIM_LEG_11 = LocalDate.of(2027, 1, 31);
     public static final int ID_LEGISLATURA_11 = 11;
     public static final int NUMERO_LEGISLATURA = 11;
+    /** Legislatura do código. A seguinte vem da fonte, a partir do início dela (ADR-0134). */
+    static final SaplLegislatura.Coberta LEGISLATURA_DO_CODIGO =
+            SaplLegislatura.doCodigo(NUMERO_LEGISLATURA, ID_LEGISLATURA_11, INICIO_LEG_11, FIM_LEG_11,
+                    "Deputado Estadual na 11ª Legislatura (2023–2027)");
 
     private static final String JSON = "application/json";
     private static final int PAGINA = 100;
@@ -74,25 +78,31 @@ public final class Alero implements Fonte {
     @Override
     public void fetch(Contexto ctx, Coleta coleta) throws Exception {
         System.out.println("alero: coleta iniciada");
-        SaplLegislatura.conferir(ctx, coleta, API, FIM_LEG_11);
+        List<SaplLegislatura.Coberta> legislaturas = SaplLegislatura.cobrir(ctx, coleta, nome(), API, LEGISLATURA_DO_CODIGO);
 
-        // 1. Mandatos da 11ª Legislatura (id 11)
-        String urlMandatos = API + "/parlamentares/mandato/?legislatura=" + ID_LEGISLATURA_11 + "&page_size=" + PAGINA + "&format=json";
-        Coleta.Arquivo arqMandatos = coleta.obter(urlMandatos, "mandatos.json", JSON, Politica.SEMANAL);
-
+        // 1. Mandatos de cada legislatura coberta (ADR-0134)
+        // A da legislatura do código renova por semana. A da seguinte, todo dia: a casa registra os mandatos aos poucos.
         Set<Integer> parlamentarIds = new HashSet<>();
-        if (arqMandatos != null && Files.exists(Coleta.caminho(ctx, arqMandatos))) {
-            JsonNode mandatosNode = Json.ler(Coleta.caminho(ctx, arqMandatos));
-            for (JsonNode m : resultados(mandatosNode)) {
-                if (m.hasNonNull("parlamentar")) {
-                    parlamentarIds.add(m.get("parlamentar").asInt());
+        Coleta.Arquivo arqMandatos = null;
+        for (SaplLegislatura.Coberta leg : legislaturas) {
+            boolean doCodigo = leg == legislaturas.getFirst();
+            Coleta.Arquivo arq = coleta.obter(leg.urlMandatos(API) + "&page_size=" + PAGINA + "&format=json", leg.arquivoMandatos(),
+                    JSON, doCodigo ? Politica.SEMANAL : Politica.SEMPRE);
+            if (doCodigo) {
+                arqMandatos = arq;
+            }
+            if (arq != null && Files.exists(Coleta.caminho(ctx, arq))) {
+                for (JsonNode m : resultados(Json.ler(Coleta.caminho(ctx, arq)))) {
+                    if (m.hasNonNull("parlamentar")) {
+                        parlamentarIds.add(m.get("parlamentar").asInt());
+                    }
                 }
             }
         }
 
         // 2. Detalhes de cada parlamentar, filiações, autorias e proposições legislativas
         SaplMateria.fetchTipos(coleta, API);
-        List<Integer> anos = SaplMateria.anosLegislatura(INICIO_LEG_11, FIM_LEG_11, ctx.hoje());
+        List<Integer> anos = SaplLegislatura.anos(legislaturas, ctx.hoje());
 
         for (int pid : parlamentarIds) {
             String urlParl = API + "/parlamentares/parlamentar/" + pid + "/?format=json";
@@ -116,7 +126,7 @@ public final class Alero implements Fonte {
             for (JsonNode m : resultados(mesasNode)) {
                 String str = Json.texto(m, "__str__");
                 int idMesa = m.path("id").asInt();
-                if (idMesa > 0 && (str == null || str.contains("11ª") || str.contains("2023") || str.contains("2024") || str.contains("2025") || str.contains("2026") || str.contains("2027"))) {
+                if (idMesa > 0 && (str == null || (str.contains("11ª") || SaplLegislatura.mesaDaSeguinte(str, legislaturas)) || str.contains("2023") || str.contains("2024") || str.contains("2025") || str.contains("2026") || str.contains("2027"))) {
                     String urlComp = API + "/parlamentares/composicaomesa/?mesa_diretora=" + idMesa + "&page_size=" + PAGINA + "&format=json";
                     coleta.obterOuVazio(urlComp, "composicao_mesa/" + idMesa + ".json", JSON, Politica.SEMANAL);
                 }
@@ -135,7 +145,7 @@ public final class Alero implements Fonte {
             return;
         }
 
-        Prov provMandatos = Prov.de(FONTE_DEPUTADOS, API + "/parlamentares/mandato/?legislatura=" + ID_LEGISLATURA_11, arqMandatos);
+        List<SaplLegislatura.Coberta> legislaturas = SaplLegislatura.cobertas(ctx, nome(), LEGISLATURA_DO_CODIGO);
 
         Path pastaBlocos = ctx.normalizado().resolve("alero/blocos");
         try {
@@ -149,10 +159,23 @@ public final class Alero implements Fonte {
         Map<Integer, String> cargosMesaPorId = carregarCargosMesa(ctx);
         Map<Integer, List<OrgaoOuFrente>> orgaosPorParlamentar = carregarMesaDiretora(ctx, mesasPorId, cargosMesaPorId);
         Map<String, String[]> tiposMateria = SaplMateria.carregarTipos(ctx, nome());
-        List<Integer> anosLeg = SaplMateria.anosLegislatura(INICIO_LEG_11, FIM_LEG_11, ctx.hoje());
+        List<Integer> anosLeg = SaplLegislatura.anos(legislaturas, ctx.hoje());
 
-        JsonNode mandatosRoot = Json.ler(Coleta.caminho(ctx, arqMandatos));
-        List<MandatoInfo> mandatos = parseMandatos(mandatosRoot);
+        // Mandatos de cada legislatura coberta, com a legislatura e a proveniência de cada um (ADR-0134).
+        List<MandatoInfo> mandatos = new ArrayList<>();
+        Map<Integer, SaplLegislatura.Coberta> legislaturaDoMandato = new HashMap<>();
+        Map<SaplLegislatura.Coberta, Prov> provMandatos = new HashMap<>();
+        for (SaplLegislatura.Coberta leg : legislaturas) {
+            Coleta.Arquivo arq = leg == legislaturas.getFirst() ? arqMandatos : Coleta.metadados(ctx, nome(), leg.arquivoMandatos());
+            if (arq == null || !Files.exists(Coleta.caminho(ctx, arq))) {
+                continue;
+            }
+            provMandatos.put(leg, Prov.de(FONTE_DEPUTADOS, leg.urlMandatos(API), arq));
+            for (MandatoInfo m : parseMandatos(Json.ler(Coleta.caminho(ctx, arq)))) {
+                mandatos.add(m);
+                legislaturaDoMandato.put(m.id(), leg);
+            }
+        }
         LocalDate referencia = SaplMandato.referencia(ctx.hoje(), mandatos.stream().map(MandatoInfo::fim).toList());
 
         // Agrupa mandatos por parlamentar
@@ -221,12 +244,15 @@ public final class Alero implements Fonte {
 
             List<Mandato> mandatosFormatados = new ArrayList<>();
             for (MandatoInfo mi : listaMandatos) {
-                LocalDate ini = mi.inicio() != null ? mi.inicio() : INICIO_LEG_11;
-                LocalDate fim = mi.fim() != null ? mi.fim() : FIM_LEG_11;
+                SaplLegislatura.Coberta leg = legislaturaDoMandato.get(mi.id());
+                LocalDate ini = mi.inicio() != null ? mi.inicio() : leg.inicio();
+                LocalDate fim = mi.fim() != null ? mi.fim() : leg.fim();
                 String titularidade = mi.titular() ? "Titular" : "Suplente";
+                // Depois da virada, o mandato da legislatura anterior que já acabou não leva a situação de hoje.
+                String situacaoDoMandato = leg != legislaturas.getLast() && fim.isBefore(ctx.hoje()) ? "Encerrado" : situacao;
                 mandatosFormatados.add(new Mandato("deputado_estadual", "estadual", UF, UF,
-                        ini, fim, situacao, titularidade, NUMERO_LEGISLATURA, 2022,
-                        "Deputado Estadual na 11ª Legislatura (2023–2027)", provMandatos));
+                        ini, fim, situacaoDoMandato, titularidade, leg.numero(), leg.eleicao(),
+                        leg.descricao(), provMandatos.get(leg)));
             }
 
             List<OrgaoOuFrente> orgaos = orgaosPorParlamentar.getOrDefault(pid, List.of());

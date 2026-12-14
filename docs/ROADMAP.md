@@ -1413,10 +1413,17 @@ Aviso automático nos SAPL (ADR-0132), em 2026-12-13:
 - Conferido ao vivo: a ALEAL sai com a 21ª, id 36, de 2027-02-01 a 2031-01-31 e 0 mandatos. A ALPB sai sem legislatura nova.
 - Nas casas fora do SAPL, a conferência segue manual, pela tabela acima.
 
+Virada automática nos SAPL (ADR-0134), em 2026-12-13:
+
+- As oito casas em SAPL passam a cobrir sozinhas, no dia do início, a legislatura seguinte publicada pela fonte, com o id, o número e as datas dela.
+- Antes do início, a saída não muda: a normalização das oito casas com o cache local deu os mesmos 277 arquivos no código anterior e no novo.
+- Ensaio da ALEAL em 2027-02-02, com a 21ª e dois mandatos sintéticos: reeleito e estreante em exercício, com o mandato da 21ª e eleição de 2026; o mandato da 20ª do reeleito sai "Encerrado"; os outros 33 saem de exercício.
+- No dia da posse de cada uma, falta conferir no site os deputados em exercício. A issue do ADR-0132 avisa quando os mandatos aparecem.
+
 O que falta:
 
 - Em 2027-01-05, 2027-01-06 e 2027-02-01: conferir no site Presidente, governadores, vices, CLDF, ALERR, Câmara e Senado. O `scripts/virada-conferir.sh` dá as contagens da publicação do dia.
-- Primeira semana de fevereiro de 2027: conferir, casa por casa, se a listagem já traz a legislatura nova, e atualizar o adaptador com a fonte validada. Nas casas em SAPL, a issue do ADR-0132 avisa antes.
+- Primeira semana de fevereiro de 2027: conferir, casa por casa, se a listagem já traz a legislatura nova, e atualizar o adaptador com a fonte validada. Nas casas em SAPL, a virada é automática (ADR-0134), e falta só conferir o site.
 - Nos mesmos dias: conferir no site se os gastos e os votos do RS e as cotas do ES seguem nos perfis de quem saiu, e se a ALRS ficou parcial (ADR-0114).
 - O TSE não tem o resultado de 285 candidaturas do Amapá em 2026 (`#NULO`, reconferido em 2026-12-10). Os eleitos para a Assembleia e para a Câmara pelo Amapá ficam sem posse prevista até o TSE publicar.
 

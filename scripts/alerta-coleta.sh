@@ -114,8 +114,9 @@ for cursor in "$pasta"/*.json; do
       .legislatura_nova as $l
       | "A fonte `\(.fonte)` publicou a \($l.numero)ª legislatura (id \($l.id), de \($l.inicio) a \($l.fim // "data não informada")), "
       + "com \($l.mandatos) mandato(s).\n\n"
-      + "O adaptador segue na legislatura fixada no código (ADR-0071). Aponte a legislatura nova a partir da posse, "
-      + "com a fonte conferida, como no checklist da virada em `docs/ROADMAP.md`.\n"
+      + "Nas casas em SAPL, a coleta passa a cobri-la sozinha no dia do início dela (ADR-0134). Nesse dia, confira no site "
+      + "os deputados em exercício da casa e os mandatos novos. Nas demais casas, aponte a legislatura nova no adaptador, "
+      + "como no checklist da virada em `docs/ROADMAP.md`.\n"
       + "Esta issue fecha sozinha quando o adaptador cobrir a legislatura nova.\n"
       + (if $execucao == "" then "" else "\n" + $execucao + "\n" end)' "$cursor")
     abrir "$titulo" "$corpo"

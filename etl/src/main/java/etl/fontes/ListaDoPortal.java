@@ -38,6 +38,11 @@ final class ListaDoPortal {
         this.pagina = pagina;
     }
 
+    /** Sem lista que valha: segue a regra do SAPL. */
+    static ListaDoPortal nenhuma() {
+        return new ListaDoPortal(null, null, null);
+    }
+
     static void coletar(Coleta coleta, String url, Function<String, List<String>> chaves) throws IOException, InterruptedException {
         coleta.obterDerivado(url, ARQUIVO, "text/html", Politica.SEMANAL, recorte(chaves));
     }
