@@ -726,6 +726,7 @@ O portal responde ao runner do GitHub: a execução do `dados` de 2026-11-24 bai
 | id | Fonte | Nível | Formato | Autenticação | Status | Validado em |
 |---|---|---|---|---|---|---|
 | `alesc-legislacao` | Pesquisa da legislação estadual da ALESC | T0 | HTML | nenhuma | validado com limitação | 2026-11-23 |
+| `sc-despesa-dados-abertos` | Despesa do Portal da Transparência, arquivos mensais de dados abertos | T0 | CSV em ZIP | nenhuma | validado com limitação | 2026-12-14 |
 
 ### `alesc-legislacao`: decretos do Governador
 
@@ -736,6 +737,22 @@ O portal responde ao runner do GitHub: a execução do `dados` de 2026-11-24 bai
 - Em 2026-11-23: 531 decretos em 2022, 304 em 2023, 282 em 2024, 485 em 2025 e 397 em 2026. Cada página leva menos de 1 s.
 - O número recomeça a cada governo: 1.662 a 2.400 em 2022; 1 a 1.821 de 2023 a 2026. A base não traz todos os números da faixa.
 - Outros tipos na mesma pesquisa, não coletados: Decreto-Lei, Instrução Normativa, Medida Provisória e Resolução.
+
+### `sc-despesa-dados-abertos`: despesa do Executivo catarinense
+
+Validação em 2026-12-14, com o User-Agent do projeto, numa rede no Brasil (ADR-0137).
+Não validado: se o servidor de arquivos responde ao runner do GitHub, fora do país.
+
+- Um ZIP por mês: `https://arquivos.transparencia.sc.gov.br/transparenciasc/dados-abertos/despesa/{AAAA}/despesa_{AAAA}_{MM}.zip`. O de outubro de 2026 tem 7 MB e saiu em 2026-11-07.
+- Dentro, um CSV de cerca de 185 MB, em ISO-8859-1, separado por ponto e vírgula, com 60 colunas. O nome da entrada usa barra invertida.
+- Cada linha é uma combinação de classificações do mês: órgão, unidade gestora, função, ação, fonte, elemento e credor, com dotação, empenhado, liquidado e pago. O arquivo só traz o Poder Executivo.
+- Campos usados: `Ano`, `Nro Mês`, `Poder`, `Código Órgão`, `Órgão` e `Vl Pago Orçamentário`. O credor nunca é lido.
+- É o movimento do mês, não o acumulado: em outubro de 2026, R$ 3,95 bilhões pagos, em 46.694 linhas com pagamento.
+- Os textos vêm com espaços até a largura da coluna.
+- Nome do órgão: os arquivos de 2022 trazem o nome do momento. Os de 2023 em diante escrevem o histórico ("2009, 2010: Nome antigo; 2011, ...: Nome novo"), cortado em 150 caracteres. Em outubro de 2026, o nome atual de três órgãos sumiu no corte (códigos 16000, 26000 e 54000). O ETL usa o nome inteiro do mês mais próximo (ADR-0137).
+- Texto com ponto e vírgula vem entre aspas, como o nome de subação com histórico. Quase toda linha tem um: o leitor precisa respeitar as aspas.
+- Sem `robots.txt` no servidor de arquivos (404, em 2026-12-14).
+- O portal (`www.transparencia.sc.gov.br`) não respondeu em 60 s em 2026-12-14. O ETL não depende dele.
 
 ## Governo do Estado de Mato Grosso do Sul (Executivo Estadual)
 

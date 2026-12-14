@@ -1338,6 +1338,21 @@
   status: validado com limitação
   validado_em: 2026-11-21
 
+- id: sc-despesa-dados-abertos
+  nome: Portal da Transparência de Santa Catarina, despesa (arquivos mensais de dados abertos)
+  orgao: Secretaria de Estado da Fazenda de Santa Catarina
+  esfera: estadual
+  ente: SC
+  categoria: dados
+  nivel_confianca: T0
+  url_base: https://arquivos.transparencia.sc.gov.br/transparenciasc/dados-abertos/despesa/
+  formato: CSV em ZIP
+  autenticacao: nenhuma
+  licenca: null
+  limitacoes: "Um ZIP por mês, de cerca de 7 MB, com o Poder Executivo e o credor em cada linha. A coleta guarda só a soma do valor pago por mês e órgão. O nome do órgão vem cortado na largura da coluna: sem nome inteiro para o ano, o órgão sai pelo código."
+  status: validado com limitação
+  validado_em: 2026-12-14
+
 - id: sc-diario-oficial
   nome: Diário Oficial do Estado de Santa Catarina
   orgao: Imprensa oficial do estado (SC)
