@@ -661,6 +661,33 @@ jobs:
             data/publicado/index.json
           key: dados-${{ github.run_id }}-${{ github.run_attempt }}
 
+  poda-cache:
+    # Mantém os pacotes de dados mais novos e apaga os demais (ADR-0133). O limite do GitHub é de 10 GB por repositório,
+    # e cada pacote tem cerca de 1,2 GB. Os anteriores ao mais novo são a reserva quando o último vem com defeito.
+    name: poda do cache de dados
+    needs: etl
+    if: needs.etl.result == 'success'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      MANTER: 4
+    steps:
+      - name: apaga os pacotes além dos mais novos
+        run: |
+          set -euo pipefail
+          # Pacote cifrado (ADR-0061) e pacote aberto, o da falta da chave: cada um mantém os seus mais novos.
+          for padrao in '^dados-cifrado-' '^dados-[0-9]'; do
+            gh cache list --key dados- --sort created_at --order desc --limit 100 --json id,key,createdAt \
+              --jq "[.[] | select(.key | test(\"$padrao\"))] | .[$MANTER:][] | \"\(.id) \(.key) \(.createdAt)\"" \
+              | while read -r id chave criado; do
+                  echo "apaga $chave, de $criado"
+                  gh cache delete "$id"
+                done
+          done
+
   deploy:
     name: deploy no GitHub Pages
     needs: etl

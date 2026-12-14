@@ -1577,6 +1577,13 @@ Limitações:
 - A chave existe só no segredo do repositório. Se o segredo for apagado, o cache cifrado não abre mais, e a coleta para até alguém apagar os caches e recomeçar do zero.
 - Os caches em claro anteriores a 2026-12-03 seguem no repositório até o GitHub os remover, por desuso ou por espaço.
 
+### Poda do cache (ADR-0133, 2026-12-13)
+
+- Em 2026-12-13, os caches somavam 11,46 GB, acima do limite de 10 GB do GitHub: nove pacotes cifrados de cerca de 1,2 GB, sem nenhum apagado.
+- O job `poda-cache` roda depois da coleta com sucesso e mantém os 4 pacotes mais novos. Só ele escreve nos caches.
+- Simulado com a lista do dia: apagaria os cinco pacotes de 2026-12-08 a 2026-12-11 07:27 UTC e manteria os quatro seguintes.
+- Tempo do job: as execuções agendadas de 2026-12-12 e 2026-12-13 levaram 70 e 61 min, para um limite de 180.
+
 ## Fontes parciais em 2026-12-10
 
 Na publicação de 2026-12-10, quatro fontes saíram parciais. A ALMT saiu `ok`, com dado errado. Diagnóstico de cada uma:
