@@ -29,6 +29,15 @@ Conferência nos arquivos brutos oficiais de 2019 a 2026:
 - No Senado, 39 votações com `sequencialVotacao` nulo (cerca de 3.100 votos, sendo 31 votações com orientação do governo) recuperam a orientação de partido e de governo.
 - As issues #35 e #36 ficam esclarecidas: a da Câmara era defeito de leitura (`GOV.`); a do Senado combina perda de ligação por `sequencialVotacao` nulo com ausência real na fonte em 2019 e 2020.
 
+## Verificação
+
+- Testes unitários em `OrientacaoTest` (`Governo`, `GOV.`, valor vazio e outra bancada) e `SenadoTest` (ligação por sequencial, ligação 1:1 por data e placar Sim/Não quando nulo, e recusa em caso de empate no mesmo dia).
+- Ensaio local isolado (`ETL_DADOS`) com `normalize camara`, `normalize senado` e `publish` sobre os dados reais da máquina em 2026-12-20:
+  - Câmara (`camara-arquivos`, `votos`, 1.289.485 registros): `orientacao_governo` subiu de 579.213 (44,9%) para 1.066.374 (82,7%), um ganho de 487.161 votos;
+  - Senado (`senado-api`, `votos`, 94.255 registros): `orientacao_governo` subiu de 24.503 (26,0%) para 26.932 (28,6%, +2.429) e `orientacao_partido` subiu de 27.321 (29,0%) para 30.171 (32,0%, +2.850);
+  - `conferir` sobre a publicação do ensaio: 32 de 32 amostras iguais à fonte oficial.
+- Não validado: nova publicação no CI.
+
 ## Limitações
 
 - No Senado, duas votações sem `sequencialVotacao` no mesmo dia com o mesmo placar Sim/Não (2 casos em 2021) ficam sem orientação para não correr risco de trocar a votação.

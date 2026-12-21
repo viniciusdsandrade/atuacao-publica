@@ -188,14 +188,14 @@ A esfera federal passa a começar em 2019: a 56ª legislatura inteira e o mandat
 
 | Frente | Entrega | Estado |
 |---|---|---|
-| Câmara | 2019 a 2021: arquivos anuais, cota e detalhe por deputado; 34 deputados que saíram antes de 2022 | concluída no código; ensaio local com 930 deputados |
-| Senado | 2019 a 2021; 12 senadores que saíram antes de 2022 | concluída no código; ensaio local com 158 senadores |
-| Presidência | Atos, cartão de pagamento e viagens desde 2019 | concluída no código; 2.172 atos de 2019 a 2021 |
-| Emendas | Orçamentos de 2019 em diante | concluída no código; 51.640 emendas |
+| Câmara | 2019 a 2021: arquivos anuais, cota e detalhe por deputado; 34 deputados que saíram antes de 2022 | concluída no CI: 930 deputados normalizados; carga inicial concluída em 2026-12-16 (em 2026-12-20, 15 min sem falha) |
+| Senado | 2019 a 2021; 12 senadores que saíram antes de 2022 | concluída no CI: 158 senadores publicados em 2026-12-14 (159 normalizados em 2026-12-20, 2 min sem falha) |
+| Presidência | Atos, cartão de pagamento e viagens desde 2019 | concluída no CI: 2.931 atos de 2019 a 2022 e 83.991 registros de despesa publicados no mandato de 2019 a 2023 |
+| Emendas | Orçamentos de 2019 em diante | concluída no CI: 51.872 emendas individuais de 1.205 autores normalizadas; vínculo corrigido em 2026-12-20 (ADR-0140) |
 | Agenda da Presidência | 2019 a 2021 | não feito: sem fonte (a página arquivada de 2019 responde 302) |
 | Site | Texto da página inicial e da metodologia | concluída |
 
-Não validado: a primeira carga no CI. Ela passa do orçamento de 40 minutos da Câmara e deve levar algumas execuções.
+Conferido em 2026-12-20 sobre a publicação de 2026-12-14 (execução 49229119601, 3.081 perfis) e os logs de 2026-12-15 a 2026-12-20: os perfis novos de 2019 a 2021 (como `cam-74305`, `cam-204397` e `sen-751`) entraram no site com votos, despesas, proposições, discursos, órgãos e emendas. A conferência achou dois defeitos ligados a 2019, corrigidos em 2026-12-20: `orientacao_governo` (`GOV.` na Câmara e `sequencialVotacao` nulo no Senado, issues #35 e #36, ADR-0139) e emendas de 2019 ligadas a homônimos sem mandato federal no período (ADR-0140).
 
 ## Interface do site (ADR-0012)
 
@@ -841,12 +841,12 @@ Feito em 2026-11-21. Primeiro governo estadual depois de São Paulo.
 | Goiás | `executivogo`: decretos numerados e despesa mensal por órgão (ADR-0076) | concluída |
 | Espírito Santo | `executivoes`: agenda do governador no calendário público do governo (ADR-0077) | concluída |
 | Rio Grande do Sul | `executivors`: despesa paga por mês e órgão, somada na coleta (ADR-0082) | concluída |
-| Bahia | `executivoba`: despesa paga por mês e órgão, somada na coleta (ADR-0083) | concluída |
+| Bahia | `executivoba`: despesa paga por mês e órgão, somada na coleta (ADR-0083) | concluída; `dados.ba.gov.br` deixou de completar conexão do runner desde 2026-12-04 (issue #37), e a fonte passou à semente da coleta local em 2026-12-20 (ADR-0034) |
 | Despesa do ES | Despesa do Executivo capixaba | não feito: o CKAN publica a despesa por lançamento, com favorecido, em arquivos de até 1,5 GB por ano, sem agregado mensal; a busca filtrada do datastore não soma |
 | Pernambuco | `executivope`: decretos do Executivo pela legislação da Alepe (ADR-0089): 9.576 decretos | adaptador concluído; a Alepe recusa o runner, e a fonte passou à semente da coleta local em 2026-11-23 (ADR-0091); no site desde 2026-11-24 |
 | Decretos da BA | Legisla Bahia, com exceção de TLS só no passo da BA, autorizada pelo mantenedor em 2026-11-21 (ADR-0090) | concluída |
 | Santa Catarina | `executivosc`: decretos do Executivo pela pesquisa da legislação da ALESC (ADR-0093): 1.999 decretos | concluída; no site desde 2026-11-24 |
-| Despesa de SC | `executivosc`: valor pago por mês e órgão, somado na coleta, de 2022-01 em diante (ADR-0137) | concluída no código; ensaio local de 2026-12-14 com 59 meses e 1.079 somas; não validado no runner |
+| Despesa de SC | `executivosc`: valor pago por mês e órgão, somado na coleta, de 2022-01 em diante (ADR-0137) | concluída no CI: 1.715.099 lançamentos somados em Jorginho Mello e 635.245 em Comandante Moisés na publicação de 2026-12-14; em 2026-12-20, coleta sem falha no runner (0 min, 1.079 agregados) |
 | Mato Grosso do Sul | `executivoms`: decretos do Executivo pela base de legislação do Governo do Estado (ADR-0095): 1.512 decretos | concluída; a base responde ao runner desde 2026-11-29 |
 | Distrito Federal | `executivodf`: decretos do Governador pelo SINJ-DF (ADR-0099): 6.906 decretos | concluída; ficou fora do site de 2026-11-29 a 2026-12-02, com o certificado errado no SINJ-DF |
 | Acre | `executivoac`: decretos normativos pelo LEGIS (ADR-0101): 721 decretos, base parcial | concluída; o LEGIS responde ao runner desde 2026-11-29 |
@@ -1585,15 +1585,26 @@ As conferências anteriores olham o próprio dado. Esta pede de novo à fonte of
 | Publicação | `_meta/conferencia.json`, validado pelo schema `conferencia`, e a tabela no resumo da execução | concluída no código |
 | Alerta | Issue "divergência com a fonte: {tipo}", que não fecha sozinha | concluída no código |
 
-Verificação em 2026-12-14:
+Verificação em 2026-12-14 e 2026-12-20:
 
-- Ensaio local sobre o site publicado na máquina: 24 de 24 amostras iguais à fonte, 6 por tipo.
+- Ensaio local de 2026-12-14 sobre o site publicado na máquina: 24 de 24 amostras iguais à fonte, 6 por tipo.
 - O primeiro ensaio deu 15 divergências falsas: a resposta compactada ia para outro arquivo, e a leitura achava os campos vazios. Corrigido antes do commit.
 - `scripts/alerta-coleta.sh` ensaiado com um `gh` de teste e um relatório com uma divergência: abre a issue com o registro, o campo e os dois valores.
+- Primeira execução no CI em 2026-12-14 (execução 49229119601): `camara-proposicao` 8 de 8 iguais, `camara-voto` 8 de 8 iguais, `sapl-materia` 4 de 8 iguais e 4 indisponíveis (timeout em ALEAC e ALERO; HTTP 403 esperado na ALERR, que vem pela semente), `senado-proposicao` 0 de 8 por timeout geral de `legis.senado.leg.br` naquela execução. Nenhuma divergência.
+- Ensaio local de 2026-12-20 sobre a publicação isolada com os dados da máquina: 32 de 32 amostras iguais à fonte oficial (8 de cada um dos quatro tipos, incluindo `senado-proposicao`).
 
-Não validado: a primeira execução no CI.
+Não validado no CI: `senado-proposicao` numa execução em que `legis.senado.leg.br` responda ao runner.
 
 Limitações: as do ADR-0136.
+
+## Retotalização de Sergipe, alertas e correções de 2026-12-20 (ADR-0138, ADR-0139 e ADR-0140)
+
+- **TSE, Sergipe, eleição de 2026**: o arquivo `consulta_cand_2026_SE.csv` (gerado em 2026-12-20 às 19:30 UTC) traz retotalização em deputado estadual, mantendo 24 eleitos: `260002550765` (Fernandinho Franco, PL) passou de `ELEITO POR MÉDIA` para `SUPLENTE`, e `260002547426` (Linda Brasil, PSOL, já publicada como `alese-568`) passou de `NÃO ELEITO` para `ELEITO POR QP`. Como `tse-260002550765` só tinha o mandato futuro da eleição de 2026, a trava do ADR-0006 bloqueou seis execuções diárias do `dados` de 2026-12-15 a 2026-12-20. Em 2026-12-15, outros 13 perfis `tse-23...` (RR) também sumiram na fonte e voltaram em 2026-12-16. O perfil de Sergipe some com razão e exige liberação única em `ETL_PERMITIR_REMOCAO`, apagando a variável logo depois.
+- **Alerta de publicação bloqueada ou parada (ADR-0138)**: `Publicador` passa a gravar `data/publish-bloqueado.json` fora de `data/publicado` quando a trava do ADR-0006 dispara, e `scripts/alerta-coleta.sh` abre `publicação bloqueada` na primeira execução barrada e `publicação parada` após 3 dias sem nova publicação em `_meta/execucao.json`. Verificado em `PublicadorTest` e em seis cenários simulados do script.
+- **Orientação do governo (ADR-0139, issues #35 e #36)**: `Orientacao.doGoverno` passa a ler `GOV.` além de `Governo`, e `Senado.java` liga votações com `sequencialVotacao` nulo pela chave única `(data, Sim, Não)`. Ensaio local em pasta isolada sobre os dados reais da máquina: na Câmara, `orientacao_governo` subiu de 579.213 (44,9%) para 1.066.374 (82,7%) em 1.289.485 votos (+487.161); no Senado, `orientacao_governo` subiu de 24.503 (26,0%) para 26.932 (28,6%, +2.429) e `orientacao_partido` subiu de 27.321 para 30.171 (+2.850) em 94.255 votos. No Senado, março a setembro de 2020 seguem sem orientação na API oficial.
+- **Vínculo de emendas (ADR-0140)**: o código de autor da CGU só liga a um perfil federal que tenha mandato federal em ao menos um ano das emendas do código. Ensaio local: 47.753 emendas de 941 autores ligadas (264 autores e 3.887 emendas fora); corrigidas as três atribuições erradas de 2019 (`tse-240002539371` de 20 para 0, `cam-220612` de 40 para 22 só em 2024–2026, e `sen-6366` de 7 para 0), preservando códigos que cruzam 2019 e mandato coberto (como `cam-73579`, 44 emendas em 2019 e 2024–2026).
+- **Issues #37 (`executivoba`), #33 (`almt`) e `tcesp`**: `dados.ba.gov.br` falhou no runner de 2026-12-04 a 2026-12-20 mas responde HTTP 200 de rede no Brasil (`executivoba` passou à semente local, ADR-0034); na ALMT, a pesquisa de proposições segue redirecionando para `/challenge` (Cloudflare Turnstile, ADR-0124) inclusive de rede no Brasil, e a issue #33 permanece aberta aguardando o pedido de acesso; o `tcesp` oscilou com timeout em 2026-12-18 e 2026-12-20, mas respondeu ok em 15, 16 e 19/12.
+- **Pendências em produção**: publicar as correções na `main`, destravar o `publish` com `ETL_PERMITIR_REMOCAO=tse-260002550765` por uma execução (apagando a variável em seguida), enviar nova semente local com `executivoba` e fechar as issues #35 e #36 após conferência da publicação no ar.
 
 ## Cache cifrado e padrões de privacidade no CI (ADR-0061 e ADR-0069)
 

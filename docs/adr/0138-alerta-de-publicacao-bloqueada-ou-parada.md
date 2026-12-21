@@ -36,6 +36,12 @@ Quando a trava do ADR-0006 dispara, o `publish` não grava nada em `data/publica
 - Se a lista de perfis que sumiriam mudar entre duas execuções bloqueadas seguidas com a issue já aberta, o script não edita nem comenta a issue: a conferência segue pelo log da execução mais recente.
 - Enquanto o `publish` falha, o job `poda-cache` não roda (ADR-0133), e pacotes novos do cache se acumulam até a publicação voltar a passar. O aviso imediato encurta esse intervalo.
 
+## Verificação
+
+- `PublicadorTest`: gravação de `publish-bloqueado.json` com data da última publicação e limite de 50 perfis, e comportamento sem `execucao.json`.
+- `scripts/alerta-coleta.sh` ensaiado com `gh` de teste em seis cenários: abertura de `publicação bloqueada`, não duplicação, preservação da issue quando o passo `publish` é `skipped`, fechamento quando `PUBLISH_OUTCOME=success`, abertura de `publicação parada` após 3 dias sem bloqueio, e fechamento após nova publicação.
+- Não validado: execução real no workflow `dados` do CI.
+
 ## Alternativas consideradas
 
 - **Gravar o bloqueio em `data/publicado/_meta/`**: descartada. Essa pasta vai para o cache do Actions e para o site publicado; manter o arquivo fora preserva literalmente a regra de não tocar em `data/publicado` quando bloqueado.

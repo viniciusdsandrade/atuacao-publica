@@ -34,6 +34,15 @@ Outros 20 códigos aparecem só em 2019, sem mandato coberto no perfil em 2019, 
 - Os 25 códigos de autor que têm emendas em 2019 e em anos do mandato coberto (2020 a 2026) continuam ligados por inteiro.
 - Os 20 códigos que aparecem exclusivamente no orçamento de 2019 para parlamentares que só têm mandato coberto a partir de 2020 ou 2023 ficam fora do vínculo, por não haver mandato em 2019 na cobertura que confirme a pessoa.
 
+## Verificação
+
+- Testes unitários em `VinculoTest`: código exclusivo de 2019 não liga a deputado de 2023–2027 nem a eleito para 2027; código que tem emendas em 2019 e 2024 segue ligado ao deputado com mandato em 2024.
+- Ensaio local isolado (`ETL_DADOS`) sobre os dados reais da máquina em 2026-12-20:
+  - 47.753 emendas de 941 autores ligadas a perfis federais (264 autores e 3.887 emendas fora do vínculo, 0 ambíguos);
+  - `tse-240002539371` passou de 20 para 0 emendas; `cam-220612` passou de 40 para 22 (apenas 2024 a 2026); `sen-6366` passou de 7 para 0;
+  - `cam-73579` (mesmo código de autor em 2019 e 2024–2026) manteve todas as 44 emendas.
+- Não validado: nova publicação no CI.
+
 ## Limitações
 
 - Parlamentar que exerceu mandato na 55ª legislatura (até 2019-01-31) e voltou em legislatura posterior com outro código de autor na CGU (por exemplo, ao trocar de casa entre Câmara e Senado) fica sem as emendas do código exclusivo de 2019, enquanto a cobertura começar na 56ª legislatura.

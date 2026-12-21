@@ -117,7 +117,7 @@ Não é presença. É a contagem de votos registrados em votações nominais.
 
 - **Partido.** A orientação vale quando a sigla da bancada é a sigla do partido do parlamentar na data do voto. Também vale quando a bancada é uma federação (`Fdr PT-PCdoB-PV`) e o partido está no nome da federação. Comparação sem acento e sem diferença de maiúsculas. Rótulo truncado pela fonte (`Solidaried`) vale como prefixo de ao menos 6 letras. Apelidos fixos: `Progressistas` = `PP`, `PROGRES` = `PP`, `Podemos` = `PODE`, `Republica` = `REPUBLICANOS`, `União Brasil` = `UNIÃO`.
 - **Bloco.** Bloco parlamentar com nome truncado (`Bl UniPpPsd...`) não permite saber os partidos. Nesse caso a orientação do partido fica `null`.
-- **Governo.** Bancada `Governo`.
+- **Governo.** Bancada `Governo` ou `GOV.` (grafia usada pela Câmara de 2019 a 2022, ADR-0139). No Senado, quando `/votacao` traz `sequencialVotacao` nulo, a ligação com `/plenario/votacao/orientacaoBancada` usa data e placar Sim/Não apenas quando a correspondência é única nos dois lados; meses sem registro na API oficial (como março a setembro de 2020) seguem sem orientação.
 - O campo `orientacao_partido_bancada` guarda o rótulo da bancada usada.
 
 ## Despesas
@@ -195,7 +195,7 @@ Não é presença. É a contagem de votos registrados em votações nominais.
 - Emendas de bancada, de comissão e de relator ficam fora. A fonte não as atribui a um parlamentar.
 - Valores como a fonte publica, por emenda: empenhado, liquidado, pago e restos a pagar inscritos, cancelados e pagos. O perfil soma cada campo por ano do orçamento. Um campo nunca é somado a outro.
 - Localidade de aplicação como na fonte: município com UF, estado com "(UF)", "Nacional" ou "MÚLTIPLO".
-- Vínculo com o perfil: pelo código do autor na fonte. O código liga ao deputado ou senador cujo nome parlamentar é um dos nomes do autor na fonte, sem acento e sem pontuação. Sem perfil com esse nome, valem, nesta ordem, o nome de urna de uma candidatura do perfil, o nome civil que a Câmara ou o Senado publica e o nome sem título (ADR-0052).
+- Vínculo com o perfil: pelo código do autor na fonte. O código liga ao deputado ou senador cujo nome parlamentar é um dos nomes do autor na fonte, sem acento e sem pontuação, desde que o perfil tenha mandato federal em pelo menos um dos anos de orçamento das emendas do código (ADR-0140). Sem perfil com esse nome, valem, nesta ordem, o nome de urna de uma candidatura do perfil, o nome civil que a Câmara ou o Senado publica e o nome sem título (ADR-0052).
 - Código com mais de um perfil possível só entra se um único deles teve mandato federal em todos os anos de orçamento das emendas do código. Senão, fica fora.
 - Quando o nome do autor na linha difere do nome mais frequente do código, a emenda mostra o texto da fonte como "Autor na fonte". É o caso da emenda de ex-parlamentar indicada por outro.
 - Favorecidos e convênios não entram: o arquivo de favorecidos traz nome de pessoa física.
