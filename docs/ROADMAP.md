@@ -1511,7 +1511,7 @@ Verificação em 2026-12-01:
 
 - A execução de 2026-11-30 foi barrada pelo mesmo motivo: a semente ainda era a de 2026-11-29, e o cache do CI já tinha o histórico de 41.
 - A execução de 2026-12-01 restaurou a semente de 2026-11-30 e publicou 3.041 perfis. `alego-138` e `alego-831` saem no site como "Fora de exercício".
-- Os perfis da ALEGO trazem o bloco de votos: 82.400 votos nominais em 42 deputados.
+- Os perfis da ALEGO trazem o bloco de votos: 82.400 votos nominais em 42 deputados. O número contava duas vezes o voto repetido na fonte; o ADR-0142 corrige para 53.609.
 
 ## Alerta de coleta parcial (ADR-0107)
 
@@ -1604,7 +1604,37 @@ Limitações: as do ADR-0136.
 - **Orientação do governo (ADR-0139, issues #35 e #36)**: `Orientacao.doGoverno` passa a ler `GOV.` além de `Governo`, e `Senado.java` liga votações com `sequencialVotacao` nulo pela chave única `(data, Sim, Não)`. Ensaio local em pasta isolada sobre os dados reais da máquina: na Câmara, `orientacao_governo` subiu de 579.213 (44,9%) para 1.066.374 (82,7%) em 1.289.485 votos (+487.161); no Senado, `orientacao_governo` subiu de 24.503 (26,0%) para 26.932 (28,6%, +2.429) e `orientacao_partido` subiu de 27.321 para 30.171 (+2.850) em 94.255 votos. No Senado, março a setembro de 2020 seguem sem orientação na API oficial.
 - **Vínculo de emendas (ADR-0140)**: o código de autor da CGU só liga a um perfil federal que tenha mandato federal em ao menos um ano das emendas do código. Ensaio local: 47.753 emendas de 941 autores ligadas (264 autores e 3.887 emendas fora); corrigidas as três atribuições erradas de 2019 (`tse-240002539371` de 20 para 0, `cam-220612` de 40 para 22 só em 2024–2026, e `sen-6366` de 7 para 0), preservando códigos que cruzam 2019 e mandato coberto (como `cam-73579`, 44 emendas em 2019 e 2024–2026).
 - **Issues #37 (`executivoba`), #33 (`almt`) e `tcesp`**: `dados.ba.gov.br` falhou no runner de 2026-12-04 a 2026-12-20 mas responde HTTP 200 de rede no Brasil (`executivoba` passou à semente local, ADR-0034); na ALMT, a pesquisa de proposições segue redirecionando para `/challenge` (Cloudflare Turnstile, ADR-0124) inclusive de rede no Brasil, e a issue #33 permanece aberta aguardando o pedido de acesso; o `tcesp` oscilou com timeout em 2026-12-18 e 2026-12-20, mas respondeu ok em 15, 16 e 19/12.
-- **Pendências em produção**: publicar as correções na `main`, destravar o `publish` com `ETL_PERMITIR_REMOCAO=tse-260002550765` por uma execução (apagando a variável em seguida), enviar nova semente local com `executivoba` e fechar as issues #35 e #36 após conferência da publicação no ar.
+- **Publicação de 2026-12-21**: as correções entraram na `main`, e a execução 50826743628, disparada à mão, terminou às 15:12 UTC com 3.095 perfis e 341 rejeições, sem queda. O perfil `tse-260002550765` saiu, e a variável `ETL_PERMITIR_REMOCAO` foi apagada em seguida. As issues #35 e #36 foram fechadas depois da conferência no ar. A semente com `executivoba` foi enviada às 15:32 UTC.
+- **Conferência por amostra na mesma execução**: `sapl-materia` com 7 de 8 iguais e 1 indisponível. `camara-proposicao`, `camara-voto` e `senado-proposicao` saíram com 8 de 8 indisponíveis, porque o runner não conectou. Nenhuma divergência.
+- **Fontes que não atenderam o runner**: o TSE (HTTP 403) e o Senado (sem conexão) em 17, 18 e 21/12, e a Câmara em 18/12. Os blocos seguem com a cópia anterior. O `tcesp` está parcial desde 13/12, e o `executivoms`, desde 19/12.
+
+## Votações nominais e correções de 2026-12-21 (ADR-0141 a ADR-0144)
+
+O site só mostrava o voto pelo lado da pessoa. Agora cada votação nominal tem a sua página, e juntar os votos expôs três defeitos antigos.
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Decretos da Bahia | A última página de cada mês vem do paginador da fonte: de 3.057 para 4.012 decretos (ADR-0141) | concluída no código |
+| ALEGO | O voto que a fonte lista duas vezes conta uma: de 82.400 para 53.609 votos (ADR-0142) | concluída no código |
+| ALRS | O identificador não junta mais duas votações do mesmo projeto no mesmo dia: 36.068 votos em 941 votações (ADR-0142) | concluída no código |
+| Câmara | A votação leva o nome da matéria, e não o do primeiro objeto possível: 3.601 das 3.916 mudam (ADR-0144) | concluída no código |
+| ETL | Um arquivo por votação, uma lista por casa e ano e o índice das casas, cada um com schema (ADR-0143) | concluída no código |
+| Site | Páginas `/votacoes` e `/votacao/{casa}/{id}`, com o caminho a partir do voto no perfil | concluída no código |
+
+Verificação em 2026-12-21:
+
+- ETL com 681 testes e site com 36 unitários. Navegador: 138 testes no Chromium, no desktop e no celular emulado, e 207 no Firefox, no Safari e no iPhone emulados. Um pulado em cada grupo, nenhuma falha.
+- `publish` em pasta isolada, com os dados da coleta local: 17.903 votações de dez casas, 17.955 arquivos e 85 MB. O tempo foi de 4min03s para 4min12s, com a mesma memória.
+- Os 1.599.057 votos das votações são os mesmos dos perfis, um a um. Os arquivos de perfil não mudam, fora a data de geração.
+- Contra o arquivo oficial da Câmara, 3.915 das 3.916 votações têm todas as contagens iguais. A que falta é de janeiro de 2019, da legislatura anterior.
+- Numa prova independente, 491 votações da Câmara citam por extenso uma única matéria na descrição. O site citava a mesma em 134, e passa a citar em 447. As outras 44 têm explicação no ADR.
+
+Não validado:
+
+- A primeira publicação no CI com os arquivos novos: tamanho do pacote, tempo do `publish` e do deploy. No CI entram mais seis casas (ALEP, ALEAM, ALERO, ALPB, ALEPI e ALEAC).
+- Os 955 decretos que faltam da Bahia. Eles chegam pela coleta local (ADR-0034), na primeira que rodar com o código novo.
+
+Limitações: as dos quatro ADRs.
 
 ## Cache cifrado e padrões de privacidade no CI (ADR-0061 e ADR-0069)
 
