@@ -199,6 +199,34 @@ class VinculoTest {
     }
 
     @Test
+    void emendasExigemMandatoFederalEmAoMenosUmAnoDoCodigo(@TempDir Path tmp) throws IOException {
+        Fixture f = new Fixture(tmp);
+        // Deputado de 2023-2027 com o mesmo nome de um ex-deputado da 55ª legislatura (fora da cobertura).
+        f.pessoa("camara", "401", "Apelido Comum", "deputado_federal", "RJ", true, "2023-02-01", "2027-01-31");
+        f.camaraDetalhe("401", "FULANO DO RIO", "11111111111");
+        // Parlamentar da 55ª que voltou na 57ª com o mesmo código de autor na CGU (emendas em 2019 e em 2024).
+        f.pessoa("camara", "402", "Deputado Que Voltou", "deputado_federal", "DF", true, "2023-02-01", "2027-01-31");
+        f.camaraDetalhe("402", "CICLANO DO DF", "22222222222");
+        // Eleito em 2026 com posse prevista em 2027 e mesmo nome de urna de ex-deputado de 2019.
+        f.legislaturaCamara(57, "2023-02-01", "2027-01-31");
+        f.candidatura(2026, "990001", "DEPUTADO FEDERAL", "SC", "NOME DE FAMILIA", "AAA", true,
+                "FILHO NOME DE FAMILIA", "33333333333", "01/01/1998");
+
+        f.emenda("C1", List.of("Apelido Comum"), 2019, "2019C1");
+        f.emenda("C2", List.of("Apelido Comum"), 2024, "2024C2");
+        f.emendasDoAutor("C3", List.of("Deputado Que Voltou"), List.of(2019, 2024));
+        f.emenda("C4", List.of("NOME DE FAMILIA"), 2019, "2019C4");
+
+        List<Perfil> perfis = f.vincular();
+        assertEquals(List.of("2024C2"), codigosEmenda(porId(perfis, "camara", "401")),
+                "Código exclusivo de 2019 não entra em perfil sem mandato federal em 2019");
+        assertEquals(List.of("2019C3", "2024C3"), codigosEmenda(porId(perfis, "camara", "402")),
+                "Mesmo código com mandato em 2024 mantém as emendas de 2019 e 2024");
+        Perfil eleito2026 = perfis.stream().filter(p -> "tse-990001".equals(p.id)).findFirst().orElseThrow();
+        assertTrue(codigosEmenda(eleito2026).isEmpty(), "Eleito para 2027 não recebe emendas de 2019");
+    }
+
+    @Test
     void perfilSoDoTseCapitalizaNomeDeUrnaMantendoPreposicoes(@TempDir Path tmp) throws IOException {
         Fixture f = new Fixture(tmp);
         Files.writeString(f.raiz.resolve("contrib").resolve("mandatos.yaml"),
@@ -532,11 +560,33 @@ class VinculoTest {
         }
 
         void emenda(String autorCodigo, List<String> nomes, int ano, String codigoEmenda) {
+            emendasDoAutor(autorCodigo, nomes, List.of(ano), List.of(codigoEmenda));
+        }
+
+        void emendasDoAutor(String autorCodigo, List<String> nomes, List<Integer> anos) {
+            List<String> codigos = new ArrayList<>();
+            for (int ano : anos) {
+                codigos.add(ano + autorCodigo);
+            }
+            emendasDoAutor(autorCodigo, nomes, anos, codigos);
+        }
+
+        private void emendasDoAutor(String autorCodigo, List<String> nomes, List<Integer> anos, List<String> codigos) {
             Prov provCgu = new Prov("cgu-transparencia", "https://exemplo.invalid/emendas", CAPTURA);
-            Cgu.Emenda e = new Cgu.Emenda(ano, "Emenda Individual", codigoEmenda, "0001", null, "BR",
-                    "Saúde", "Atenção Básica", "Prog", "Acao", new BigDecimal("100.00"),
-                    BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, provCgu);
-            autoresEmendas.add(new Cgu.AutorDeEmendas(autorCodigo, nomes, List.of(e)));
+            List<Cgu.Emenda> lista = new ArrayList<>();
+            for (int i = 0; i < anos.size(); i++) {
+                lista.add(new Cgu.Emenda(anos.get(i), "Emenda Individual", codigos.get(i), "0001", null, "BR",
+                        "Saúde", "Atenção Básica", "Prog", "Acao", new BigDecimal("100.00"),
+                        BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, provCgu));
+            }
+            autoresEmendas.add(new Cgu.AutorDeEmendas(autorCodigo, nomes, lista));
+        }
+
+        void legislaturaCamara(int id, String inicio, String fim) throws IOException {
+            ObjectNode root = Json.SAIDA.createObjectNode();
+            ObjectNode leg = Json.SAIDA.createObjectNode().put("id", id).put("dataInicio", inicio).put("dataFim", fim);
+            root.set("dados", Json.SAIDA.createArrayNode().add(leg));
+            gravarJsonRaw("camara", "legislatura.json", "https://exemplo.invalid/camara/legislaturas/" + id, root);
         }
 
         List<Perfil> vincular() throws IOException {

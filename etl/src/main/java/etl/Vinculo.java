@@ -134,10 +134,11 @@ final class Vinculo {
     }
 
     /**
-     * Emendas individuais ao Orçamento da União (ADR-0030). O código do autor na fonte liga as emendas ao perfil federal
-     * cujo nome é um dos nomes do autor na fonte, sem acento e sem pontuação. Sem perfil com esse nome, valem o nome de
-     * urna, o nome civil oficial da casa e, como último recurso, a remoção de título. Homônimos só desambiguam quando
-     * apenas um perfil teve mandato federal cobrindo todos os anos das emendas do código.
+     * Emendas individuais ao Orçamento da União (ADR-0030, ADR-0052 e ADR-0140). O código do autor na fonte liga as
+     * emendas ao perfil federal cujo nome é um dos nomes do autor na fonte, sem acento e sem pontuação, desde que o
+     * perfil tenha mandato federal em pelo menos um ano das emendas do código. Sem perfil com esse nome, valem o nome
+     * de urna, o nome civil oficial da casa e, como último recurso, a remoção de título. Homônimos só desambiguam
+     * quando apenas um perfil teve mandato federal cobrindo todos os anos das emendas do código.
      */
     private static void emendas(Contexto ctx, List<Perfil> perfis) {
         Path arquivo = ctx.normalizado().resolve("cgu").resolve("emendas.json");
@@ -186,18 +187,19 @@ final class Vinculo {
         int semPerfil = 0;
         int foraDoVinculo = 0;
         for (JsonNode autor : Json.ler(arquivo)) {
-            Set<Perfil> possiveis = perfisDoAutor(autor, porNome, false);
+            Set<Integer> anos = anosDasEmendas(autor);
+            Set<Perfil> possiveis = perfisDoAutor(autor, porNome, false, anos);
             if (possiveis.isEmpty()) {
-                possiveis = perfisDoAutor(autor, porNomeDeUrna, false);
+                possiveis = perfisDoAutor(autor, porNomeDeUrna, false, anos);
             }
             if (possiveis.isEmpty()) {
-                possiveis = perfisDoAutor(autor, porNomeCivil, false);
+                possiveis = perfisDoAutor(autor, porNomeCivil, false, anos);
             }
             if (possiveis.isEmpty()) {
-                possiveis = perfisDoAutor(autor, porNomeSemTitulo, true);
+                possiveis = perfisDoAutor(autor, porNomeSemTitulo, true, anos);
             }
             if (possiveis.size() > 1) {
-                possiveis = desambiguarPorMandatoFederal(autor, possiveis);
+                possiveis = desambiguarPorMandatoFederal(anos, possiveis);
             }
             JsonNode lista = autor.path("emendas");
             if (possiveis.size() != 1) {
@@ -223,25 +225,33 @@ final class Vinculo {
                 + " sem perfil), com " + foraDoVinculo + " emenda(s)");
     }
 
-    private static Set<Perfil> perfisDoAutor(JsonNode autor, Map<String, Set<Perfil>> indice, boolean semTitulo) {
+    private static Set<Perfil> perfisDoAutor(JsonNode autor, Map<String, Set<Perfil>> indice, boolean semTitulo, Set<Integer> anos) {
         Set<Perfil> possiveis = new HashSet<>();
         for (JsonNode nome : autor.path("nomes")) {
             String base = semTitulo ? limparTitulo(nome.stringValue()) : nome.stringValue();
             String chave = semPontuacao(Texto.normalizarNome(base));
             if (chave != null && !chave.isBlank()) {
-                possiveis.addAll(indice.getOrDefault(chave, Set.of()));
+                for (Perfil p : indice.getOrDefault(chave, Set.of())) {
+                    if (anos.isEmpty() || mandatoFederalCobreAlgumAno(p, anos)) {
+                        possiveis.add(p);
+                    }
+                }
             }
         }
         return possiveis;
     }
 
-    private static Set<Perfil> desambiguarPorMandatoFederal(JsonNode autor, Set<Perfil> candidatos) {
+    private static Set<Integer> anosDasEmendas(JsonNode autor) {
         Set<Integer> anos = new HashSet<>();
         for (JsonNode emenda : autor.path("emendas")) {
             if (emenda.hasNonNull("ano")) {
                 anos.add(emenda.get("ano").asInt());
             }
         }
+        return anos;
+    }
+
+    private static Set<Perfil> desambiguarPorMandatoFederal(Set<Integer> anos, Set<Perfil> candidatos) {
         if (anos.isEmpty()) {
             return candidatos;
         }
@@ -254,31 +264,41 @@ final class Vinculo {
         return filtrados.size() == 1 ? filtrados : candidatos;
     }
 
-    private static boolean mandatoFederalCobreTodosOsAnos(Perfil p, Set<Integer> anos) {
-        List<JsonNode> mandatos = p.registros.getOrDefault("mandatos", List.of());
+    private static boolean mandatoFederalCobreAlgumAno(Perfil p, Set<Integer> anos) {
         for (int ano : anos) {
-            LocalDate inicioAno = LocalDate.of(ano, 1, 1);
-            LocalDate fimAno = LocalDate.of(ano, 12, 31);
-            boolean coberto = false;
-            for (JsonNode m : mandatos) {
-                String cargo = Json.texto(m, "cargo");
-                if (!"deputado_federal".equals(cargo) && !"senador".equals(cargo)) {
-                    continue;
-                }
-                String iniStr = Json.texto(m, "inicio");
-                LocalDate ini = iniStr != null ? LocalDate.parse(iniStr) : LocalDate.MIN;
-                String fimStr = Json.texto(m, "fim");
-                LocalDate fim = fimStr != null ? LocalDate.parse(fimStr) : LocalDate.MAX;
-                if (!ini.isAfter(fimAno) && !fim.isBefore(inicioAno)) {
-                    coberto = true;
-                    break;
-                }
+            if (mandatoFederalCobreAno(p, ano)) {
+                return true;
             }
-            if (!coberto) {
+        }
+        return false;
+    }
+
+    private static boolean mandatoFederalCobreTodosOsAnos(Perfil p, Set<Integer> anos) {
+        for (int ano : anos) {
+            if (!mandatoFederalCobreAno(p, ano)) {
                 return false;
             }
         }
         return true;
+    }
+
+    private static boolean mandatoFederalCobreAno(Perfil p, int ano) {
+        LocalDate inicioAno = LocalDate.of(ano, 1, 1);
+        LocalDate fimAno = LocalDate.of(ano, 12, 31);
+        for (JsonNode m : p.registros.getOrDefault("mandatos", List.of())) {
+            String cargo = Json.texto(m, "cargo");
+            if (!"deputado_federal".equals(cargo) && !"senador".equals(cargo)) {
+                continue;
+            }
+            String iniStr = Json.texto(m, "inicio");
+            LocalDate ini = iniStr != null ? LocalDate.parse(iniStr) : LocalDate.MIN;
+            String fimStr = Json.texto(m, "fim");
+            LocalDate fim = fimStr != null ? LocalDate.parse(fimStr) : LocalDate.MAX;
+            if (!ini.isAfter(fimAno) && !fim.isBefore(inicioAno)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Nomes de urna das candidaturas do perfil, normalizados e sem pontuação. */
