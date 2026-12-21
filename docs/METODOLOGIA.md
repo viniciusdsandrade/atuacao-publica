@@ -79,7 +79,8 @@ Não é presença. É a contagem de votos registrados em votações nominais.
 
 1. Universo: JSON anual de detalhes (`/api/transparencia/votacoes.json?todos=true&ano={ano}&tipo=detalhes`), um arquivo por ano da 20ª legislatura (2023–2026).
 2. Vínculo: nome do parlamentar na pauta, sem acento, sem pontuação, sem título e sem patente.
-3. Entram os blocos `votos` e `participacao_votacoes`.
+3. Desde 2025, a fonte lista cada voto duas vezes, com o nome em maiúsculas e com as iniciais maiúsculas. Vale um voto por pessoa em cada votação (ADR-0142).
+4. Entram os blocos `votos` e `participacao_votacoes`.
 
 ### ALEPA
 

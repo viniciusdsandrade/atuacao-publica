@@ -1381,7 +1381,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - Uma página HTML por deputado e ano, de cerca de 1 MB (58 KB comprimida). Cada voto é um JSON no atributo `data-item`, com as entidades HTML do atributo e os escapes do JSON (`\u00e3`).
 - Campos: `nomeDeputado`, `dataVotacao`, `tipoProjeto`, `numProposicao`, `anoProposicao`, `materia`, `voto` e `resultadoVotacao`.
 - A página só lista o voto dado: Sim ou Não. Não informa ausência nem abstenção. Por isso o perfil não tem bloco de participação.
-- A votação não tem id na fonte, e a hora vem sempre 00:00. O id junta proposição e data. A mesma proposição pode ter mais de uma votação no dia (o projeto e o requerimento de preferência, por exemplo): a segunda leva o sufixo `-2`. A matéria distingue uma da outra.
+- A votação não tem id na fonte, e a hora vem sempre 00:00. O id junta proposição, data e o resumo da matéria (8 dígitos do SHA-256). A mesma proposição pode ter mais de uma votação no dia, como a do projeto e a do requerimento de preferência, e é a matéria que distingue uma da outra. A mesma matéria votada de novo no dia leva o sufixo `-2` (ADR-0142).
 - A página de 2022 existe para quem já era deputado. Entram 2022 a 2026: 275 páginas para os 55 deputados.
 - Por quem saiu do cargo, o portal responde "Não foram encontradas ocorrências", com status 200. A resposta sem dado não troca a cópia que tem dado (ADR-0114).
 - Na validação, 33.204 votos nos 55 deputados: 30.909 Sim e 2.295 Não. Por ano: 4.856 (2022), 7.819 (2023), 7.697 (2024), 8.090 (2025) e 4.742 (2026). 4.556 votos são a segunda votação ou seguinte da mesma proposição no dia.
@@ -1587,10 +1587,11 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - Detalhes nominais por pauta com `parlamentar`, `data_sessao`, `nome_sessao`, `ementa_projeto`, `pauta_id`, `tipo_voto` e `partido_sigla`.
 - Casamento com deputados em exercício pelo nome normalizado (`chaveDoNome`), removendo títulos e patentes (Dr., Dra., Delegado, Coronel, Major, Professor, Pr.).
 - Alimenta os blocos `votos` e `participacao_votacoes` dos parlamentares da 20ª legislatura (2023–2026).
+- Desde 2025, cada voto vem em duas linhas iguais, uma com o nome em maiúsculas e outra com as iniciais maiúsculas. Em 2026-12-21, o arquivo de 2025 tinha 39.305 linhas para 19.962 votos. O ETL conta um voto por pessoa e votação (ADR-0142).
 - Em 2026-11-09 o DNS de `transparencia.al.go.leg.br` resolvia e a conexão TCP na porta 443 expirava sem completar, a partir do runner do GitHub Actions e de sondas no Brasil e no exterior (`HttpConnectTimeoutException`, tempo de conexão 0). Aumentar o timeout de conexão não obtém o JSON enquanto o SYN for descartado.
 - Os JSON anuais de votações ficaram inalcançáveis. No site em 2026-11-09, às 00:32 UTC, os perfis da ALEGO ficam sem bloco de votos. Não há total conferido na fonte.
 - Em 2026-11-28, da rede do mantenedor, os quatro arquivos anuais (2023 a 2026) responderam 200: o de 2026 tem 18 MB e veio em 17 s. A coleta local trouxe 82.400 votos nominais em 42 deputados, e 1.700 linhas de quem não tem perfil em exercício.
-- Os votos chegam ao site pela semente desde a publicação de 2026-12-01: 82.400 votos nominais em 42 deputados (ADR-0096).
+- Os votos chegam ao site pela semente desde a publicação de 2026-12-01: 82.400 votos nominais em 42 deputados (ADR-0096), com a repetição da fonte. Sem ela, são 53.609 votos em 2.334 votações, no ensaio de 2026-12-21.
 
 ### `go-transparencia` e `go-diario-oficial`: Executivo estadual
 

@@ -584,7 +584,8 @@ public final class Alesp implements Fonte {
             }
             String texto = Texto.vazioParaNulo(v.get("voto"));
             String proposicao = processo == null ? null : identificacao.get(processo);
-            ac.votos.add(new Voto(votacaoId, data, "Comissão Permanente",
+            String comissao = reunioes.get(reuniao).orgao();
+            ac.votos.add(new Voto(votacaoId, data, comissao != null ? comissao : "Comissão Permanente",
                     proposicao != null ? proposicao : "Documento " + (processo == null ? "s/n" : processo),
                     texto, votoPadrao(texto), null, null, null, null, prov));
             ac.fontes.computeIfAbsent("votos", k -> new ArrayList<>()).add(fonteUsada);

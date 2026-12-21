@@ -206,7 +206,8 @@ class AlespTest {
     @Test
     void votoDoPortalIdentificaAProposituraMesmoAnteriorA2022(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tempDir) throws Exception {
         etl.Contexto ctx = new etl.Contexto(tempDir, tempDir.resolve("data"), null, null, Instant.parse("2026-11-28T12:00:00Z"), null);
-        noCache(ctx, Alesp.arquivoDasReunioes(2026, 0), "{\"content\":[{\"idReuniao\":1100000038,\"dtReuniao\":\"2026-10-27T14:30\"}],\"last\":true}");
+        noCache(ctx, Alesp.arquivoDasReunioes(2026, 0), "{\"content\":[{\"idReuniao\":1100000038,\"dtReuniao\":\"2026-10-27T14:30\","
+                + "\"colegiadosRelacionados\":[{\"id\":12447,\"nome\":\"Comissão de Educação e Cultura\",\"sigla\":\"CEC\"}]}],\"last\":true}");
         noCache(ctx, Alesp.ARQ_VOTACOES, "<reunioesVotacao><reuniaoVotacao><idReuniao>1100000038</idReuniao><idProcesso>777</idProcesso>"
                 + "<idDeputado>300608</idDeputado><voto>Contrário ao projeto</voto></reuniaoVotacao></reunioesVotacao>");
         // O recorte do cache guarda a identificação do projeto antigo, sem a ementa.
@@ -221,6 +222,7 @@ class AlespTest {
         Alesp.votacoesDoPortal(ctx, acumulados);
 
         assertEquals("PL 45/2019", acumulados.get("300608").votos.getFirst().proposicao());
+        assertEquals("Comissão de Educação e Cultura", acumulados.get("300608").votos.getFirst().orgao());
         assertEquals("Contrário", acumulados.get("300608").votos.getFirst().voto());
     }
 

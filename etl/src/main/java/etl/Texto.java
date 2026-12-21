@@ -1,7 +1,11 @@
 package etl;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.text.Normalizer;
+import java.util.HexFormat;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -38,6 +42,17 @@ public final class Texto {
         }
         String semAcento = MARCAS.matcher(Normalizer.normalize(nome, Normalizer.Form.NFD)).replaceAll("");
         return ESPACOS.matcher(semAcento.toUpperCase(Locale.ROOT)).replaceAll(" ").strip();
+    }
+
+    /** Resumo curto e estável do texto (8 dígitos do SHA-256), para compor identificador que a fonte não dá. */
+    public static String resumo(String texto) {
+        String limpo = ESPACOS.matcher(texto).replaceAll(" ").strip();
+        try {
+            byte[] sha = MessageDigest.getInstance("SHA-256").digest(limpo.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(sha, 0, 4);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** Troca entidades HTML do texto oficial pelo caractere. O conteúdo não muda. */

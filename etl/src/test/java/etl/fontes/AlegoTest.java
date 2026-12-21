@@ -309,6 +309,15 @@ class AlegoTest {
                     "partido_sigla": "PDT"
                   },
                   {
+                    "parlamentar": "DR. GEORGE MORAIS ",
+                    "data_sessao": "2024-05-15",
+                    "nome_sessao": "15ª Sessão Ordinária",
+                    "ementa_projeto": "Dispõe sobre diretrizes orçamentárias.",
+                    "pauta_id": 12345,
+                    "tipo_voto": "SIM",
+                    "partido_sigla": "PDT"
+                  },
+                  {
                     "parlamentar": "George Morais",
                     "data_sessao": "2024-05-16",
                     "nome_sessao": "16ª Sessão Ordinária",
@@ -336,7 +345,7 @@ class AlegoTest {
 
         List<Voto> votos = resultado.votos().get("99");
         assertNotNull(votos);
-        assertEquals(2, votos.size());
+        assertEquals(2, votos.size(), "o voto que a fonte repete em maiúsculas conta uma vez");
         assertEquals("Sim", votos.get(0).voto());
         assertEquals("pauta-12345-2024-05-15", votos.get(0).votacaoId());
         assertEquals("2024-05-15", votos.get(0).data());

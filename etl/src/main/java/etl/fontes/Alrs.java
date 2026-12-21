@@ -319,9 +319,10 @@ public final class Alrs implements Fonte {
 
     /**
      * Votos de uma página anual do deputado. A página só lista o voto dado (Sim ou Não): não informa ausência, e por
-     * isso não há bloco de participação. A votação não tem id na fonte: o id junta proposição e data, com um sufixo
-     * quando a mesma proposição tem mais de uma votação no dia. Número de processo SEI na matéria ("000005461-01.00/21")
-     * tem a forma de CPF: a sequência sai, para a guarda do publish não descartar o voto.
+     * isso não há bloco de participação. A votação não tem id na fonte: o id junta proposição, data e o resumo da matéria,
+     * que separa o requerimento de preferência, a emenda e o texto votados no mesmo dia. A posição na página não serve:
+     * quem faltou a uma dessas votações tem as seguintes em outra posição (ADR-0142). Número de processo SEI na matéria
+     * ("000005461-01.00/21") tem a forma de CPF: a sequência sai, para a guarda do publish não descartar o voto.
      */
     static List<Voto> votosDaPagina(String html, Prov prov) {
         List<Voto> votos = new ArrayList<>();
@@ -340,10 +341,11 @@ public final class Alrs implements Fonte {
             if (tipo == null || numero == null || ano == null || data == null) {
                 continue;
             }
-            String id = tipo + "-" + numero + "-" + ano + "-" + data;
+            String materia = Json.texto(item, "materia");
+            String id = tipo + "-" + numero + "-" + ano + "-" + data + (materia == null ? "" : "-" + Texto.resumo(materia));
             int vez = vezes.merge(id, 1, Integer::sum);
             votos.add(new Voto(vez == 1 ? id : id + "-" + vez, data, "PLEN", tipo + " " + numero + "/" + ano,
-                    Guarda.semCpf(Json.texto(item, "materia")), Json.texto(item, "voto"), null, null, null, null, prov));
+                    Guarda.semCpf(materia), Json.texto(item, "voto"), null, null, null, null, prov));
         }
         return votos;
     }

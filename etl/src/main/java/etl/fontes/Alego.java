@@ -300,6 +300,8 @@ public final class Alego implements Fonte {
         Map<String, Map<Integer, Map<String, Integer>>> porTipo = new HashMap<>();
         Map<Integer, Coleta.Arquivo> arqPorAno = new HashMap<>();
         Ligacao ligacao = new Ligacao(FONTE_VOTACOES, "votos");
+        Map<String, String> lidos = new HashMap<>();
+        int conflitos = 0;
 
         for (int ano = PRIMEIRO_ANO_DESPESAS; ano <= ctx.hoje().getYear(); ano++) {
             Coleta.Arquivo arq = Coleta.metadados(ctx, "alego", arquivoDeVotacoes(ano));
@@ -319,6 +321,18 @@ public final class Alego implements Fonte {
                         continue;
                     }
                     String dataSessao = Json.texto(item, "data_sessao");
+                    int pautaId = item.path("pauta_id").asInt();
+                    String idVotacao = "pauta-" + pautaId + "-" + dataSessao;
+                    String votoTexto = formatarVoto(Json.texto(item, "tipo_voto"));
+                    // Desde 2025, a fonte lista o mesmo voto duas vezes, com o nome em maiúsculas e com as iniciais maiúsculas.
+                    // Vale um voto por pessoa em cada votação (ADR-0142).
+                    String anterior = lidos.putIfAbsent(idVotacao + "|" + chaveDoNome(parlamentar), votoTexto);
+                    if (anterior != null) {
+                        if (!anterior.equals(votoTexto)) {
+                            conflitos++;
+                        }
+                        continue;
+                    }
                     String id = ligacao.contar(dataSessao, idPorNome.get(chaveDoNome(parlamentar)));
                     if (id == null) {
                         continue;
@@ -331,11 +345,7 @@ public final class Alego implements Fonte {
                         anoVoto = LocalDate.parse(dataSessao).getYear();
                     } catch (Exception ignored) {
                     }
-                    int pautaId = item.path("pauta_id").asInt();
-                    String idVotacao = "pauta-" + pautaId + "-" + dataSessao;
                     String ementa = Guarda.semCpf(Json.texto(item, "ementa_projeto"));
-                    String votoBruto = Json.texto(item, "tipo_voto");
-                    String votoTexto = formatarVoto(votoBruto);
                     String partido = Json.texto(item, "partido_sigla");
 
                     votos.computeIfAbsent(id, k -> new ArrayList<>()).add(new Voto(
@@ -355,6 +365,10 @@ public final class Alego implements Fonte {
             } catch (Exception e) {
                 System.err.println("alego: erro ao ler votações de " + ano + ": " + e.getMessage());
             }
+        }
+
+        if (conflitos > 0) {
+            System.err.println("alego: " + conflitos + " voto(s) repetido(s) com valor diferente na fonte; vale o primeiro");
         }
 
         Map<String, List<Participacao>> participacao = new HashMap<>();

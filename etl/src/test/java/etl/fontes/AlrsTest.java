@@ -1,6 +1,7 @@
 package etl.fontes;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -50,17 +51,38 @@ class AlrsTest {
 
         assertEquals(2, votos.size());
         Voto primeiro = votos.get(0);
-        assertEquals("PL-319-2025-2025-12-16", primeiro.votacaoId());
+        assertTrue(primeiro.votacaoId().matches("PL-319-2025-2025-12-16-[0-9a-f]{8}"), primeiro.votacaoId());
         assertEquals("2025-12-16", primeiro.data());
         assertEquals("PL 319/2025", primeiro.proposicao());
         assertEquals("Sim", primeiro.voto());
         assertTrue(primeiro.descricao().startsWith("Altera o Anexo da lei 16.005"));
         Voto segundo = votos.get(1);
-        assertEquals("PL-319-2025-2025-12-16-2", segundo.votacaoId(), "segunda votação da proposição no dia");
+        assertTrue(segundo.votacaoId().matches("PL-319-2025-2025-12-16-[0-9a-f]{8}"), segundo.votacaoId());
+        assertNotEquals(primeiro.votacaoId(), segundo.votacaoId(), "texto e requerimento de preferência são votações diferentes");
         assertEquals("Não", segundo.voto());
         assertTrue(segundo.descricao().contains("preferência para a votação do texto"));
         assertEquals("https://transparencia.al.rs.gov.br/parlamentares/votos-plenario/pesquisa?solicitante=2144&ano=2025",
                 Alrs.urlVotos("2144", 2025));
+    }
+
+    @Test
+    void aMesmaVotacaoTemOMesmoIdNaPaginaDeQuemFaltouAAnterior() {
+        Prov prov = new Prov(Alrs.FONTE_VOTOS, Alrs.urlVotos("1", 2025), Instant.parse("2026-11-07T12:00:00Z"));
+        String requerimento = linhaDeVoto("Requer preferência para o texto do PL 10/2025.");
+        String texto = linhaDeVoto("Dispõe sobre o tema.");
+
+        List<Voto> presenteNasTres = Alrs.votosDaPagina(requerimento + texto + texto, prov);
+        List<Voto> faltouAoRequerimento = Alrs.votosDaPagina(texto, prov);
+
+        assertEquals(presenteNasTres.get(1).votacaoId(), faltouAoRequerimento.getFirst().votacaoId());
+        assertNotEquals(presenteNasTres.get(0).votacaoId(), faltouAoRequerimento.getFirst().votacaoId());
+        assertEquals(presenteNasTres.get(1).votacaoId() + "-2", presenteNasTres.get(2).votacaoId(), "a mesma matéria votada de novo no dia");
+    }
+
+    private static String linhaDeVoto(String materia) {
+        return "<tr data-item='{&quot;dataVotacao&quot;:&quot;16\\/12\\/2025 00:00&quot;,&quot;tipoProjeto&quot;:&quot;PL &quot;,"
+                + "&quot;numProposicao&quot;:10,&quot;anoProposicao&quot;:2025,&quot;materia&quot;:&quot;" + materia
+                + "&quot;,&quot;voto&quot;:&quot;Sim&quot;}'></tr>\n";
     }
 
     @Test
