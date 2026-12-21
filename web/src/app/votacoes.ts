@@ -1,0 +1,168 @@
+// Regras das votações nominais (ADR-0143). `casaDaFonte` e `arquivoDaVotacao` repetem etl/Votacoes.java:
+// o endereço da votação sai do próprio voto do perfil, sem consultar o índice.
+
+/** Casa da votação: o começo do fonte_id, até o hífen. */
+export function casaDaFonte(fonteId: string): string {
+  return fonteId.split('-', 1)[0];
+}
+
+/** Nome do arquivo da votação, sem maiúscula nem caractere que precise de escape em URL. */
+export function arquivoDaVotacao(id: string): string {
+  let nome = '';
+  for (let i = 0; i < id.length; i++) {
+    const c = id[i];
+    if (/[a-z0-9.-]/.test(c)) {
+      nome += c;
+    } else if (/[A-Z]/.test(c)) {
+      nome += '~' + c.toLowerCase();
+    } else {
+      nome += '~~' + c.charCodeAt(0).toString(16).padStart(4, '0');
+    }
+  }
+  return nome;
+}
+
+/** Votos, na ordem em que as páginas os mostram. O resto do que a fonte registra (ausência, licença, presidência) vai em "Outros registros". */
+const VOTOS = ['Sim', 'Favorável', 'Não', 'Contrário', 'Em separado', 'Abstenção', 'ABSTER', 'Em branco', 'Obstrução', 'Votou', 'votou', 'Secreto'];
+export const OUTROS_REGISTROS = 'Outros registros';
+export const VAZIO_NA_FONTE = '(vazio na fonte)';
+
+/** Nome por extenso das siglas de voto do Senado, como a fonte publica em `descricaoVotoParlamentar`. */
+const SIGLAS_DO_SENADO: Record<string, string> = {
+  AP: 'Atividade parlamentar',
+  LAP: 'Licença paternidade ou ao adotante',
+  LG: 'Licença à gestante',
+  LP: 'Licença particular',
+  LS: 'Licença saúde',
+  MIS: 'Missão da Casa no País ou no exterior',
+  NA: 'Dispositivo não citado',
+  NCom: 'Não compareceu',
+  'P-NRV': 'Presente, não registrou voto',
+  'P-OD': 'Presente, obstrução declarada',
+};
+
+/** Voto por extenso, quando a fonte usa sigla. As siglas só valem no Senado: "NA" em outra casa pode ser outra coisa. */
+export function votoPorExtenso(casa: string, voto: string): string | null {
+  return casa === 'senado' ? (SIGLAS_DO_SENADO[voto] ?? null) : null;
+}
+
+const ORGAOS: Record<string, string> = { PLEN: 'Plenário', SF: 'Plenário do Senado', CN: 'Congresso Nacional' };
+
+/** Órgão da votação: sigla conhecida por extenso; as outras, como na fonte. */
+export function rotuloDoOrgao(orgao: string | null): string | null {
+  return orgao === null ? null : (ORGAOS[orgao] ?? orgao);
+}
+
+/** Descrições de algumas casas passam de mil letras. */
+const TAMANHO_DO_RESUMO = 160;
+
+/**
+ * Como chamar a votação numa lista: a proposição ou, sem ela, o começo da descrição.
+ * A Assembleia de Goiás, por exemplo, publica o autor e o assunto, mas não o número da matéria.
+ */
+export function nomeDaVotacao(proposicao: string | null, descricao: string | null): string | null {
+  if (proposicao) {
+    return proposicao;
+  }
+  const texto = (descricao ?? '').replace(/\s+/g, ' ').trim();
+  if (texto.length <= TAMANHO_DO_RESUMO) {
+    return texto || null;
+  }
+  const corte = texto.lastIndexOf(' ', TAMANHO_DO_RESUMO);
+  return texto.slice(0, corte > 0 ? corte : TAMANHO_DO_RESUMO) + '…';
+}
+
+const SIGLA_POR_EXTENSO: Record<string, string> = {
+  'proposta de emenda à constituição': 'PEC',
+  'projeto de lei complementar': 'PLP',
+  'projeto de decreto legislativo': 'PDL',
+  'projeto de lei de conversão': 'PLV',
+  'projeto de lei': 'PL',
+  'projeto de resolução': 'PRC',
+  'medida provisória': 'MPV',
+};
+const MATERIA_POR_EXTENSO = new RegExp(
+  `(${Object.keys(SIGLA_POR_EXTENSO).join('|')})\\s+(?:n\\S{0,2}\\s*)?(\\d[\\d.]*)(?:-[a-z])?,?\\s*(?:de\\s+|/)(\\d{4})`,
+  'gi',
+);
+
+/**
+ * Matérias citadas por extenso na descrição, com a sigla: "Projeto de Lei nº 4.162, de 2019" vira "PL 4162/2019".
+ * Só para a busca: a Câmara vota a proposição apensada na matéria principal, e o número dela só aparece na descrição.
+ */
+export function materiasCitadas(descricao: string | null): string[] {
+  return [...(descricao ?? '').matchAll(MATERIA_POR_EXTENSO)].map(
+    ([, tipo, numero, ano]) => `${SIGLA_POR_EXTENSO[tipo.toLowerCase()]} ${Number(numero.replaceAll('.', ''))}/${ano}`,
+  );
+}
+
+export interface ContagemDeVoto {
+  voto: string;
+  total: number;
+}
+
+function posicao(voto: string): number {
+  const i = VOTOS.indexOf(voto);
+  return i === -1 ? VOTOS.length : i;
+}
+
+/** Contagem por voto numa ordem fixa, igual em todas as votações: os votos primeiro, depois os outros registros em ordem alfabética. */
+export function contagemDosVotos(porVoto: Record<string, number>): ContagemDeVoto[] {
+  return Object.entries(porVoto)
+    .map(([voto, total]) => ({ voto, total }))
+    .sort((a, b) => posicao(a.voto) - posicao(b.voto) || a.voto.localeCompare(b.voto, 'pt-BR'));
+}
+
+/** A mesma contagem em uma linha: os votos um a um e o resto somado. */
+export function resumoDosVotos(porVoto: Record<string, number>): ContagemDeVoto[] {
+  const contagem = contagemDosVotos(porVoto);
+  const votos = contagem.filter((c) => VOTOS.includes(c.voto));
+  const outros = contagem.filter((c) => !VOTOS.includes(c.voto)).reduce((soma, c) => soma + c.total, 0);
+  return outros > 0 ? [...votos, { voto: OUTROS_REGISTROS, total: outros }] : votos;
+}
+
+export interface LinhaDePartido {
+  partido: string;
+  /** Votos de cada coluna, na ordem de `colunas`. */
+  votos: number[];
+  outros: number;
+  total: number;
+}
+
+export interface TabelaPorPartido {
+  colunas: string[];
+  temOutros: boolean;
+  linhas: LinhaDePartido[];
+}
+
+/**
+ * Votos por partido na data, em ordem alfabética do partido. Vazia quando a fonte não informa o partido de ninguém.
+ * Quem está sem partido na fonte fica na última linha.
+ */
+export function votosPorPartido(votos: { partido: string | null; voto: string | null }[]): TabelaPorPartido {
+  if (!votos.some((v) => v.partido)) {
+    return { colunas: [], temOutros: false, linhas: [] };
+  }
+  const presentes = new Set(votos.map((v) => v.voto));
+  const colunas = VOTOS.filter((c) => presentes.has(c));
+  const linhas = new Map<string, LinhaDePartido>();
+  for (const v of votos) {
+    const partido = v.partido ?? '';
+    let linha = linhas.get(partido);
+    if (!linha) {
+      linha = { partido, votos: colunas.map(() => 0), outros: 0, total: 0 };
+      linhas.set(partido, linha);
+    }
+    const coluna = v.voto === null ? -1 : colunas.indexOf(v.voto);
+    if (coluna === -1) {
+      linha.outros++;
+    } else {
+      linha.votos[coluna]++;
+    }
+    linha.total++;
+  }
+  const ordenadas = [...linhas.values()].sort(
+    (a, b) => Number(a.partido === '') - Number(b.partido === '') || a.partido.localeCompare(b.partido, 'pt-BR'),
+  );
+  return { colunas, temOutros: ordenadas.some((l) => l.outros > 0), linhas: ordenadas };
+}

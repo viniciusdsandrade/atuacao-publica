@@ -177,6 +177,77 @@ test.describe('perfil', () => {
   });
 });
 
+test.describe('votações nominais (ADR-0143)', () => {
+  test('a lista começa pela primeira casa e pelo ano mais novo, e leva à votação e ao perfil', async ({ page }) => {
+    await page.goto('/#/votacoes');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Votações nominais');
+    const tabela = page.getByRole('table', { name: 'Câmara dos Deputados, 2026' });
+    await expect(tabela.getByRole('link', { name: 'PL 1/2026' })).toBeVisible();
+    await expect(page).toHaveURL(/#\/votacoes\?casa=camara&ano=2026$/);
+
+    await tabela.getByRole('link', { name: 'PL 1/2026' }).click();
+    await expect(page).toHaveURL(/#\/votacao\/camara\/9000001-10$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('PL 1/2026');
+    await expect(page).toHaveTitle(/^PL 1\/2026 · Câmara dos Deputados/);
+    await expect(page.getByRole('link', { name: /Ver na fonte/ })).toHaveAttribute('href', 'https://dadosabertos.camara.leg.br/api/v2/votacoes/9000001-10');
+
+    const partidos = page.getByRole('table', { name: 'Votos por partido na data da votação' });
+    await expect(partidos.getByRole('row').nth(1)).toContainText('MDB');
+    await expect(partidos.getByRole('row').nth(2)).toContainText('Não (Bloco PL)');
+
+    await page.getByRole('link', { name: 'Ana Exemplo' }).click();
+    await expect(page).toHaveURL(/#\/politico\/cam-900001$/);
+  });
+
+  test('o voto no perfil leva à votação inteira', async ({ page }) => {
+    await page.goto('/#/politico/cam-900001');
+    await page.locator('#bloco-votos').getByRole('link', { name: /todos os votos/ }).first().click();
+    await expect(page).toHaveURL(/#\/votacao\/camara\/9000001-10$/);
+    await expect(page.getByRole('table', { name: /3 votos, em ordem alfabética/ })).toBeVisible();
+  });
+
+  test('filtra os votos por nome e por voto', async ({ page }) => {
+    await page.goto('/#/votacao/camara/9000001-10');
+    const votos = page.getByRole('region', { name: 'Voto de cada pessoa, tabela rolável' });
+    await page.getByRole('radio', { name: /^Não/ }).check({ force: true });
+    await expect(votos.getByRole('link', { name: 'Ana Exemplo' })).toBeVisible();
+    await expect(votos.getByRole('link', { name: 'Bruno Exemplo' })).toHaveCount(0);
+
+    await page.getByLabel(/Filtrar por nome/).fill('bruno');
+    await expect(page.getByRole('heading', { name: 'Nenhum voto com esse filtro' })).toBeVisible();
+    await page.getByRole('button', { name: 'Limpar o filtro' }).last().click();
+    await expect(votos.getByRole('link', { name: 'Bruno Exemplo' })).toBeVisible();
+  });
+
+  test('troca de ano e de casa pelo endereço, com a busca mantida', async ({ page }) => {
+    await page.goto('/#/votacoes?casa=camara&ano=2026&q=exemplo');
+    await expect(page.getByRole('heading', { name: 'Nenhuma votação com esse filtro' })).toBeVisible();
+    await page.getByLabel('Filtrar nesta lista').fill('emenda');
+    await page.getByRole('navigation', { name: 'Anos com votações' }).getByRole('link', { name: /2025/ }).click();
+    await expect(page).toHaveURL(/ano=2025/);
+    await expect(page.getByRole('link', { name: 'PEC 3/2025' })).toBeVisible();
+    await expect(page.getByLabel('Filtrar nesta lista')).toHaveValue('emenda');
+
+    await page.getByRole('button', { name: 'Limpar o filtro' }).first().click();
+    await page.getByLabel('Casa legislativa').selectOption({ label: 'Assembleia Legislativa do Estado de São Paulo' });
+    await expect(page).toHaveURL(/casa=alesp/);
+    await expect(page.getByRole('link', { name: 'PL 2/2026' })).toBeVisible();
+  });
+
+  test('id com maiúscula chega ao arquivo certo, e a votação sem proposição usa a data', async ({ page }) => {
+    await page.goto('/#/votacao/camara/5QgL2');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Votação de 04/03/2026');
+    await expect(page.getByRole('link', { name: 'Bruno Exemplo' })).toBeVisible();
+  });
+
+  test('votação que não existe mostra a mensagem de erro', async ({ page }) => {
+    await page.goto('/#/votacao/camara/nao-existe');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Votação não encontrada');
+    await page.getByRole('link', { name: 'Ver as votações' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Votações nominais');
+  });
+});
+
 test.describe('lado a lado', () => {
   test('põe dois parlamentares da mesma casa lado a lado', async ({ page }) => {
     await page.goto('/#/comparar');
@@ -198,6 +269,7 @@ test.describe('dados abertos e documentos', () => {
     await page.goto('/#/dados-abertos');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Dados abertos');
     await expect(page.locator('a[href$="dados/dumps/politicos.csv"]').first()).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Baixar votacoes.json' })).toHaveAttribute('href', 'dados/votacoes/index.json');
   });
 
   test('a metodologia carrega o documento', async ({ page }) => {

@@ -41,6 +41,9 @@
           <li>
             <a routerLink="/" [class.ativo]="naSecaoPoliticos()" [attr.aria-current]="naLista() ? 'page' : null">Políticos</a>
           </li>
+          <li>
+            <a routerLink="/votacoes" [class.ativo]="naSecaoVotacoes()" [attr.aria-current]="caminho() === '/votacoes' ? 'page' : null">Votações</a>
+          </li>
           <li><a routerLink="/dados-abertos" routerLinkActive="ativo" ariaCurrentWhenActive="page">Dados abertos</a></li>
         </ul>
         <ul class="nav-grupo nav-grupo--sobre">
@@ -103,6 +106,7 @@
       <h2 class="rodape-titulo rotulo-secao">Site</h2>
       <ul>
         <li><a routerLink="/">Políticos</a></li>
+        <li><a routerLink="/votacoes">Votações</a></li>
         <li><a routerLink="/comparar">Lado a lado</a></li>
         <li><a routerLink="/estado">Estado das coletas</a></li>
         <li><a routerLink="/contribuir">Contribuir</a></li>

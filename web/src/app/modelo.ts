@@ -138,6 +138,62 @@ export interface Detalhe {
   registros: Registro[];
 }
 
+/** votacoes/index.json: casas com votação nominal publicada e os anos de cada uma (ADR-0143). */
+export interface IndiceDeVotacoes {
+  gerado_em: string;
+  total: number;
+  casas: CasaComVotacoes[];
+}
+
+export interface CasaComVotacoes {
+  casa: string;
+  nome: string;
+  esfera: string;
+  ente: string;
+  total: number;
+  anos: ArquivoAnual[];
+}
+
+export interface CabecalhoDeVotacao {
+  id: string;
+  data: string;
+  orgao: string | null;
+  proposicao: string | null;
+  descricao: string | null;
+  por_voto: Record<string, number>;
+  total: number;
+}
+
+/** votacoes/{casa}-{ano}.json.gz: as votações de uma casa em um ano, da mais nova para a mais antiga. */
+export interface ListaDeVotacoes {
+  casa: string;
+  ano: number;
+  gerado_em: string;
+  votacoes: CabecalhoDeVotacao[];
+}
+
+export interface VotoNaVotacao {
+  politico_id: string;
+  nome: string;
+  uf?: string;
+  partido: string | null;
+  voto: string | null;
+  texto?: string;
+  url_origem?: string;
+}
+
+/** votacoes/{casa}/{arquivo}.json.gz: uma votação com o voto de cada pessoa com perfil no site. */
+export interface Votacao extends CabecalhoDeVotacao {
+  casa: string;
+  orientacao_governo: string | null;
+  orientacoes: { partido: string; orientacao: string; bancada: string | null }[];
+  votos: VotoNaVotacao[];
+  fonte_id: string;
+  url_origem: string | null;
+  capturado_em: string;
+  gerado_em: string;
+}
+
 export interface Fonte {
   id: string;
   nome: string;

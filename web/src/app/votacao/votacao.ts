@@ -1,0 +1,162 @@
+import { Component, computed, effect, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { Title } from '@angular/platform-browser';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { BehaviorSubject, catchError, combineLatest, map, of, startWith, switchMap } from 'rxjs';
+
+import { Dados } from '../dados';
+import { Icone } from '../icone/icone';
+import { Votacao as VotacaoPublicada } from '../modelo';
+import { SEM_REGISTRO, chaveDeBusca, data, inteiro, nomeDoPartido, rotuloAcessivelPartido } from '../rotulos';
+import { VAZIO_NA_FONTE, contagemDosVotos, rotuloDoOrgao, votoPorExtenso, votosPorPartido } from '../votacoes';
+
+/** Quantos votos entram a cada "Mostrar mais". */
+const LOTE = 100;
+
+type Carga = { estado: 'carregando' } | { estado: 'erro' } | { estado: 'pronto'; votacao: VotacaoPublicada };
+
+/** Uma votação nominal com o voto de cada pessoa que tem perfil no site (ADR-0143). */
+@Component({
+  selector: 'app-votacao',
+  imports: [RouterLink, Icone],
+  templateUrl: './votacao.html',
+})
+export class Votacao {
+  private readonly dados = inject(Dados);
+  private readonly rota = inject(ActivatedRoute);
+  private readonly tituloDaAba = inject(Title);
+
+  private readonly tentar$ = new BehaviorSubject<void>(undefined);
+
+  protected readonly parametros = toSignal(this.rota.paramMap.pipe(map((p) => ({ casa: p.get('casa') ?? '', id: p.get('id') ?? '' }))), {
+    requireSync: true,
+  });
+
+  private readonly carga = toSignal(
+    combineLatest([this.rota.paramMap, this.tentar$]).pipe(
+      switchMap(([p]) =>
+        this.dados.votacao(p.get('casa') ?? '', p.get('id') ?? '').pipe(
+          map((votacao): Carga => ({ estado: 'pronto', votacao })),
+          startWith<Carga>({ estado: 'carregando' }),
+          catchError(() => of<Carga>({ estado: 'erro' })),
+        ),
+      ),
+    ),
+    { requireSync: true },
+  );
+
+  protected readonly votacao = computed(() => {
+    const c = this.carga();
+    return c.estado === 'pronto' ? c.votacao : null;
+  });
+  protected readonly erro = computed(() => this.carga().estado === 'erro');
+
+  /** O índice dá o nome da casa. Se não vier, a página funciona sem ele. */
+  private readonly indice = toSignal(this.dados.votacoes$.pipe(catchError(() => of(null))), { initialValue: null });
+  protected readonly nomeDaCasa = computed(() => this.indice()?.casas.find((c) => c.casa === this.parametros().casa)?.nome ?? null);
+
+  protected readonly titulo = computed(() => {
+    const v = this.votacao();
+    return v ? (v.proposicao ?? `Votação de ${data(v.data)}`) : 'Votação';
+  });
+  protected readonly orgao = computed(() => rotuloDoOrgao(this.votacao()?.orgao ?? null));
+
+  protected readonly contagem = computed(() =>
+    contagemDosVotos(this.votacao()?.por_voto ?? {}).map((c) => ({ ...c, extenso: votoPorExtenso(this.parametros().casa, c.voto) })),
+  );
+
+  protected readonly porPartido = computed(() => {
+    const v = this.votacao();
+    const tabela = votosPorPartido(v?.votos ?? []);
+    const orientacoes = new Map((v?.orientacoes ?? []).map((o) => [o.partido, o]));
+    return {
+      ...tabela,
+      linhas: tabela.linhas.map((l) => ({ ...l, nome: nomeDoPartido(l.partido), orientacao: orientacoes.get(l.partido) ?? null })),
+    };
+  });
+  protected readonly temOrientacao = computed(() => {
+    const v = this.votacao();
+    return !!v && (v.orientacoes.length > 0 || v.orientacao_governo !== null);
+  });
+
+  /** Colunas que só existem em algumas casas. */
+  protected readonly colunas = computed(() => {
+    const votos = this.votacao()?.votos ?? [];
+    return {
+      partido: votos.some((v) => v.partido),
+      uf: votos.some((v) => v.uf),
+      fonte: votos.some((v) => v.url_origem),
+    };
+  });
+
+  protected readonly filtro = signal('');
+  protected readonly votoEscolhido = signal('');
+  private readonly mostrar = signal(LOTE);
+  protected readonly anuncio = signal('');
+
+  private readonly linhas = computed(() =>
+    (this.votacao()?.votos ?? []).map((v) => ({
+      ...v,
+      valor: v.voto ?? VAZIO_NA_FONTE,
+      detalhe: v.texto ?? votoPorExtenso(this.parametros().casa, v.voto ?? ''),
+      chave: chaveDeBusca([v.nome, v.uf, v.partido, nomeDoPartido(v.partido)].join(' ')),
+    })),
+  );
+  /** Cada palavra do filtro precisa aparecer no nome, no partido ou na UF. */
+  protected readonly filtrados = computed(() => {
+    const voto = this.votoEscolhido();
+    const termos = chaveDeBusca(this.filtro()).split(/\s+/).filter(Boolean);
+    return this.linhas().filter((l) => (!voto || l.valor === voto) && termos.every((t) => l.chave.includes(t)));
+  });
+  protected readonly visiveis = computed(() => this.filtrados().slice(0, this.mostrar()));
+  protected readonly restantes = computed(() => this.filtrados().length - this.visiveis().length);
+  protected readonly filtrando = computed(() => this.filtro().trim() !== '' || this.votoEscolhido() !== '');
+
+  protected readonly lote = LOTE;
+  protected readonly esqueletos = [1, 2, 3, 4, 5, 6];
+  protected readonly semRegistro = SEM_REGISTRO;
+  protected readonly data = data;
+  protected readonly inteiro = inteiro;
+  protected readonly rotuloAcessivelPartido = rotuloAcessivelPartido;
+
+  constructor() {
+    effect(() => {
+      const casa = this.nomeDaCasa();
+      this.tituloDaAba.setTitle(`${this.titulo()}${casa ? ' · ' + casa : ''} · Atuação Pública`);
+    });
+
+    // Anuncia a contagem depois que a digitação para.
+    effect((limpar) => {
+      const total = this.filtrados().length;
+      const texto = !this.filtrando() ? '' : total === 1 ? '1 voto encontrado.' : `${inteiro(total)} votos encontrados.`;
+      const espera = setTimeout(() => this.anuncio.set(texto), 600);
+      limpar(() => clearTimeout(espera));
+    });
+  }
+
+  protected alterar(campo: 'filtro' | 'votoEscolhido', valor: string): void {
+    this[campo].set(valor);
+    this.mostrar.set(LOTE);
+  }
+
+  protected limparFiltros(): void {
+    this.alterar('filtro', '');
+    this.alterar('votoEscolhido', '');
+  }
+
+  protected mostrarMais(todos: boolean): void {
+    this.mostrar.update((atual) => (todos ? this.filtrados().length : atual + LOTE));
+  }
+
+  protected enderecoJson(v: VotacaoPublicada): string {
+    return this.dados.enderecoDaVotacao(v.casa, v.id);
+  }
+
+  protected valor(evento: Event): string {
+    return (evento.target as HTMLInputElement).value;
+  }
+
+  protected tentarDeNovo(): void {
+    this.tentar$.next();
+  }
+}

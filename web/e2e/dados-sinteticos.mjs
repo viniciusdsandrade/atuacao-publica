@@ -141,6 +141,35 @@ function entradaDoIndice(perfil) {
   };
 }
 
+/** Índice, listas e votações nominais (ADR-0143). A casa e o ano de cada votação saem dela mesma, como no ETL. */
+async function montarVotacoes(raizSchemas, dados) {
+  const plenario = await lerJson(raizSchemas, 'votacao/votacao.json');
+  const comissao = await lerJson(raizSchemas, 'votacao/comissao-sem-partido.json');
+  const lista = await lerJson(raizSchemas, 'votacoes/lista.json');
+  const indice = await lerJson(raizSchemas, 'votacoes_indice/indice.json');
+
+  // Id com maiúscula: o nome do arquivo é outro, e o site precisa chegar a ele só pelo id.
+  const semProposicao = { ...plenario, ...lista.votacoes[1], orientacao_governo: null, orientacoes: [], votos: plenario.votos.slice(0, 2).map((v) => ({ ...v, voto: 'Sim' })) };
+  delete semProposicao.caminho;
+  // Um ano anterior, para a troca de ano ter para onde ir.
+  const anterior = { ...plenario, id: '8000001-3', data: '2025-04-02', proposicao: 'PEC 3/2025', descricao: 'Rejeitada a emenda.' };
+
+  const casas = structuredClone(indice.casas);
+  casas[0].anos.push({ ano: 2025, caminho: 'votacoes/camara-2025.json.gz', total: 1 });
+  casas[0].total++;
+  dados.set('votacoes/index.json', { ...indice, total: indice.total + 1, casas });
+
+  const cabecalho = ({ id, data, orgao, proposicao, descricao, por_voto, total }, caminho) => ({ id, data, orgao, proposicao, descricao, por_voto, total, caminho });
+  const publicar = (caminho, documento) => dados.set(caminho, gzipSync(JSON.stringify(documento)));
+  publicar('votacoes/camara-2026.json.gz', lista);
+  publicar(lista.votacoes[0].caminho, plenario);
+  publicar(lista.votacoes[1].caminho, semProposicao);
+  publicar('votacoes/camara-2025.json.gz', { ...lista, ano: 2025, votacoes: [cabecalho(anterior, 'votacoes/camara/8000001-3.json.gz')] });
+  publicar('votacoes/camara/8000001-3.json.gz', anterior);
+  publicar('votacoes/alesp-2026.json.gz', { ...lista, casa: 'alesp', votacoes: [cabecalho(comissao, 'votacoes/alesp/comissao-900-901.json.gz')] });
+  publicar('votacoes/alesp/comissao-900-901.json.gz', comissao);
+}
+
 /**
  * Tudo o que o site lê em /dados, por caminho relativo. O valor é um objeto JSON, um texto ou um Buffer.
  * @param {string} raizWeb pasta web/ do repositório
@@ -173,6 +202,7 @@ export async function montarDados(raizWeb) {
   }
   dados.set('index.json', { gerado_em: GERADO_EM, total: perfis.length, politicos: perfis.map(entradaDoIndice), aliases: {} });
   dados.set('fontes.json', FONTES);
+  await montarVotacoes(raizSchemas, dados);
   dados.set('_meta/execucao.json', execucao);
 
   const csv = 'id,nome,cargo\ncam-900001,Ana Exemplo,deputado_federal\n';

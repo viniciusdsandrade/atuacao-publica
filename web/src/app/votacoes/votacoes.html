@@ -1,0 +1,165 @@
+<h1 class="titulo-pagina">Votações nominais</h1>
+<p class="lead">Como cada parlamentar votou, votação por votação, nas casas que publicam o voto de cada um.</p>
+
+@if (escolha(); as e) {
+  <div class="votacoes-escolha">
+    <div class="campo">
+      <label for="casa">Casa legislativa</label>
+      <div class="selecao">
+        <select id="casa" class="controle" (change)="trocarCasa(valor($event), e.ano.ano)">
+          @for (g of grupos(); track g.rotulo) {
+            <optgroup [label]="g.rotulo">
+              @for (c of g.casas; track c.casa) {
+                <option [value]="c.casa" [selected]="c.casa === e.casa.casa">{{ c.nome }}</option>
+              }
+            </optgroup>
+          }
+        </select>
+      </div>
+    </div>
+    @if (orgaos().length > 1) {
+      <div class="campo">
+        <label for="orgao">Órgão</label>
+        <div class="selecao">
+          <select id="orgao" class="controle" (change)="alterar('orgao', valor($event))">
+            <option value="" [selected]="!orgaoValido()">Todos</option>
+            @for (o of orgaos(); track o) {
+              <option [value]="o" [selected]="o === orgaoValido()">{{ o }}</option>
+            }
+          </select>
+        </div>
+      </div>
+    }
+  </div>
+
+  <nav class="anos anos--solto" aria-label="Anos com votações">
+    <p class="rotulo-secao">Ano</p>
+    <ul>
+      @for (a of e.casa.anos; track a.ano) {
+        <li>
+          <a
+            class="chip-link"
+            routerLink="/votacoes"
+            [queryParams]="consulta(e.casa.casa, a.ano)"
+            [attr.aria-current]="a.ano === e.ano.ano ? 'page' : null"
+          >
+            {{ a.ano }} <small class="numero">{{ inteiro(a.total) }}</small>
+          </a>
+        </li>
+      }
+    </ul>
+  </nav>
+}
+
+@if (erro()) {
+  <div class="caixa-vazia" role="alert">
+    <app-icone nome="alerta" />
+    <h2>Não foi possível carregar as votações</h2>
+    <p>O arquivo não respondeu. Confira a conexão e tente de novo.</p>
+    <button type="button" class="botao botao--primario" (click)="tentarDeNovo()">Tentar de novo</button>
+  </div>
+} @else if (lista(); as l) {
+  <div class="detalhe-ferramentas">
+    <div class="campo">
+      <label for="filtro">Filtrar nesta lista</label>
+      <div class="busca">
+        <app-icone class="icone-busca" nome="busca" />
+        <input
+          #campoFiltro
+          id="filtro"
+          class="controle"
+          type="search"
+          name="filtro"
+          placeholder="Proposição, assunto ou data"
+          autocomplete="off"
+          enterkeyhint="search"
+          [value]="filtro()"
+          (input)="alterar('filtro', valor($event))"
+        />
+        @if (filtro()) {
+          <button type="button" class="busca-limpar" aria-label="Limpar o filtro" (click)="alterar('filtro', ''); campoFiltro.focus()">
+            <app-icone nome="fechar" />
+          </button>
+        }
+      </div>
+    </div>
+    @if (filtrando()) {
+      <p class="detalhe-contagem">
+        <strong>{{ inteiro(filtradas().length) }}</strong> de {{ inteiro(l.votacoes.length) }} votações
+      </p>
+    }
+    <p class="sr-only" role="status">{{ anuncio() }}</p>
+  </div>
+
+  @if (filtradas().length === 0) {
+    <div class="caixa-vazia">
+      <app-icone nome="busca" />
+      <h2>Nenhuma votação com esse filtro</h2>
+      <p>Confira a grafia ou escolha outro ano. O filtro ignora acento e maiúscula.</p>
+      <button type="button" class="botao" (click)="limparFiltros()">Limpar o filtro</button>
+    </div>
+  } @else {
+    <div class="tabela-rolagem" role="region" tabindex="0" aria-label="Votações do ano, tabela rolável">
+      <table role="table" class="tabela-compacta">
+        <caption>{{ escolha()?.casa?.nome }}, {{ l.ano }}</caption>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">Data</th>
+            <th scope="col" role="columnheader">Votação</th>
+            @if (orgaos().length > 1) {
+              <th scope="col" role="columnheader">Órgão</th>
+            }
+            <th scope="col" role="columnheader">Votos no site</th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          @for (r of visiveis(); track r.v.id; let n = $index) {
+            <tr role="row">
+              <td role="cell" class="linha-inteira" data-label="Data"><span class="v">{{ data(r.v.data) }}</span></td>
+              <td role="cell" class="longo linha-inteira" data-label="Votação">
+                <span class="v">
+                  <a [routerLink]="['/votacao', l.casa, r.v.id]" [attr.aria-describedby]="r.descricao ? 'descricao-' + n : null">{{ r.titulo }}</a>
+                  @if (r.descricao) {
+                    <span class="descricao-do-registro votacoes-descricao" [id]="'descricao-' + n">{{ r.descricao }}</span>
+                  }
+                </span>
+              </td>
+              @if (orgaos().length > 1) {
+                <td role="cell" data-label="Órgão"><span class="v">{{ r.orgao }}</span></td>
+              }
+              <td role="cell" class="linha-inteira" data-label="Votos no site">
+                <span class="v votacoes-placar">
+                  @for (c of r.contagem; track c.voto) {
+                    <span>{{ c.voto }}: <strong class="numero">{{ inteiro(c.total) }}</strong></span>
+                  }
+                </span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (restantes() > 0) {
+      <div class="mais">
+        <p>Exibindo {{ inteiro(visiveis().length) }} de {{ inteiro(filtradas().length) }} votações.</p>
+        <div class="mais-acoes">
+          <button type="button" class="botao botao--pequeno" (click)="mostrarMais(false)">Mostrar mais {{ restantes() < lote ? restantes() : lote }}</button>
+          @if (restantes() > lote) {
+            <button type="button" class="botao botao--discreto botao--pequeno" (click)="mostrarMais(true)">Mostrar todas</button>
+          }
+        </div>
+      </div>
+    }
+  }
+  <p class="nota-bloco votacoes-nota">
+    As contagens somam só os votos de quem tem perfil no site e podem ser menores que o placar da casa.
+    <a routerLink="/metodologia" fragment="doc-pagina-de-cada-votacao">Como o site junta os votos</a>.
+  </p>
+} @else {
+  <p class="sr-only" role="status">Carregando as votações.</p>
+  <div class="painel detalhe-esqueleto" aria-hidden="true">
+    @for (n of esqueletos; track n) {
+      <span class="esqueleto esqueleto--texto"></span>
+    }
+  </div>
+}

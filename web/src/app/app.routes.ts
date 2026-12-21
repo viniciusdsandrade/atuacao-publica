@@ -14,6 +14,16 @@ export const routes: Routes = [
     title: 'Registros do ano · Atuação Pública',
   },
   {
+    path: 'votacoes',
+    loadComponent: () => import('./votacoes/votacoes').then((m) => m.Votacoes),
+    title: 'Votações · Atuação Pública',
+  },
+  {
+    path: 'votacao/:casa/:id',
+    loadComponent: () => import('./votacao/votacao').then((m) => m.Votacao),
+    title: 'Votação · Atuação Pública',
+  },
+  {
     path: 'comparar',
     loadComponent: () => import('./comparar/comparar').then((m) => m.Comparar),
     title: 'Lado a lado · Atuação Pública',

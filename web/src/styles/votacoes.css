@@ -1,0 +1,129 @@
+/* Votações nominais (ADR-0143): escolha da casa, lista do ano e uma votação com o voto de cada pessoa. */
+
+.votacoes-escolha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  margin: 1.25rem 0;
+}
+
+.votacoes-escolha .campo {
+  flex: 1 1 18rem;
+  max-width: 34rem;
+}
+
+/* A descrição de algumas casas passa de mil letras: a lista mostra o começo, e a página da votação, o texto inteiro. */
+.votacoes-descricao {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.votacoes-placar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 0.75rem;
+  min-width: 9rem;
+}
+
+.votacoes-placar span {
+  white-space: nowrap;
+}
+
+.votacoes-nota {
+  margin-top: 1rem;
+}
+
+/* A quebra de linha faz parte do texto da fonte ("AUTOR", "ASSUNTO"). */
+.votacao-descricao {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.votacao-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+}
+
+.votacao-meta a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 1.75rem;
+}
+
+.votacao-subtitulo {
+  margin: 2rem 0 0.5rem;
+}
+
+.votacao-extenso {
+  display: block;
+  font-weight: 400;
+}
+
+/* Com o nome por extenso, os rótulos têm alturas diferentes. Os números ficam na mesma linha. */
+.votacao-placar .estatistica {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.votacao-governo {
+  margin: 0 0 1rem;
+}
+
+/* No celular, um cartão com um rótulo por linha não se percorre em 500 votos: a primeira célula abre a linha
+   e as outras correm lado a lado. O zero só faz falta na grade, onde a coluna existe. */
+@container (max-width: 44rem) {
+  .tabela-compacta tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.125rem 1rem;
+    padding: 0.625rem 1rem;
+  }
+
+  .tabela-compacta td {
+    display: flex;
+    align-items: baseline;
+    gap: 0.35rem;
+    padding: 0;
+  }
+
+  .tabela-compacta td::before {
+    content: attr(data-label) ':';
+  }
+
+  .tabela-compacta td.linha-inteira,
+  .tabela-compacta td.linha-propria {
+    flex: 1 0 100%;
+  }
+
+  .tabela-compacta td.linha-inteira::before {
+    content: none;
+  }
+
+  .tabela-compacta td.zero {
+    display: none;
+  }
+}
+
+/* Tabela de votos do perfil: a matéria com a descrição, e o caminho para a votação inteira. */
+.tabela-rolagem td.voto-materia {
+  min-width: 12rem;
+}
+
+@container (max-width: 44rem) {
+  .tabela-rolagem td.voto-materia {
+    min-width: 0;
+  }
+}
+
+.voto-votacao {
+  display: block;
+  font-size: 0.875rem;
+}

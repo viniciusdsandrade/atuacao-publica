@@ -1,4 +1,5 @@
 import { Component, computed, input, linkedSignal, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import { Registro } from '../modelo';
 import {
@@ -14,10 +15,12 @@ import {
   rotuloTipoOrgao,
   SEM_REGISTRO,
 } from '../rotulos';
+import { casaDaFonte, nomeDaVotacao } from '../votacoes';
 
 /** Tabela de registros de um bloco. Usada no perfil (mais recentes) e no detalhe anual (todos). */
 @Component({
   selector: 'app-tabela',
+  imports: [RouterLink],
   templateUrl: './tabela.html',
 })
 export class Tabela {
@@ -90,6 +93,7 @@ export class Tabela {
   protected readonly rotuloTipoOrgao = rotuloTipoOrgao;
   protected readonly ePapelLideranca = ePapelLideranca;
   protected readonly semRegistro = SEM_REGISTRO;
+  protected readonly casaDaFonte = casaDaFonte;
 
   protected definirFiltroOrgao(filtro: string): void {
     this.filtroOrgao.set(filtro);
@@ -100,6 +104,11 @@ export class Tabela {
     const cargo = rotuloCargo(this.texto(r['cargo']));
     const local = rotuloLocal(this.textoOuNulo(r['esfera']), this.textoOuNulo(r['ente']), this.textoOuNulo(r['uf']));
     return local ? `${cargo} (${local})` : cargo;
+  }
+
+  /** Proposição do voto. Sem ela, o começo da descrição da votação. */
+  protected votacaoDoRegistro(r: Registro): string | null {
+    return nomeDaVotacao(this.textoOuNulo(r['proposicao']), this.textoOuNulo(r['descricao']));
   }
 
   protected textoOuNulo(valor: unknown): string | null {

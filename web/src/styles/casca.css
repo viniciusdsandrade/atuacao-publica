@@ -353,6 +353,12 @@ main {
     flex-wrap: nowrap;
   }
 
+  /* Quem cede espaço na linha é a busca, e não o nome do site. */
+  .marca {
+    flex: none;
+    white-space: nowrap;
+  }
+
   .botao-menu,
   .tema-painel,
   .busca-topo {
@@ -407,7 +413,7 @@ main {
   .busca-topo {
     display: block;
     flex: 0 1 13rem;
-    min-width: 10rem;
+    min-width: 7rem;
   }
 
   .busca-topo .busca .controle {

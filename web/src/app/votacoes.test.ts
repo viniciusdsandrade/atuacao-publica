@@ -1,0 +1,83 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  arquivoDaVotacao,
+  casaDaFonte,
+  contagemDosVotos,
+  materiasCitadas,
+  nomeDaVotacao,
+  resumoDosVotos,
+  rotuloDoOrgao,
+  votoPorExtenso,
+  votosPorPartido,
+} from './votacoes.ts';
+
+test('o nome do arquivo da votação é o mesmo que o ETL grava', () => {
+  // Os mesmos casos de etl/src/test/java/etl/VotacoesTest.java.
+  assert.equal(arquivoDaVotacao('2543010-17'), '2543010-17');
+  assert.equal(arquivoDaVotacao('5qgL2'), '5qg~l2');
+  assert.equal(arquivoDaVotacao('5QgL2'), '5~qg~l2');
+  assert.equal(arquivoDaVotacao('plenario-A_b='), 'plenario-~a~~005fb~~003d');
+  assert.equal(casaDaFonte('campinas-camara-sapl'), 'campinas');
+});
+
+test('sem proposição, a votação leva o começo da descrição', () => {
+  assert.equal(nomeDaVotacao('PL 1/2026', 'Aprovado.'), 'PL 1/2026');
+  assert.equal(nomeDaVotacao(null, 'AUTOR - GOVERNADORIA\nASSUNTO - EXEMPLO.'), 'AUTOR - GOVERNADORIA ASSUNTO - EXEMPLO.');
+  const longo = nomeDaVotacao(null, 'palavra '.repeat(40));
+  assert.ok(longo?.endsWith('palavra…') && longo.length <= 161, longo ?? '');
+  assert.equal(nomeDaVotacao(null, null), null);
+});
+
+test('a matéria escrita por extenso na descrição ganha a sigla, para a busca', () => {
+  assert.deepEqual(materiasCitadas('Aprovado o Projeto de Lei nº 4.162, de 2019, ressalvados os destaques.'), ['PL 4162/2019']);
+  assert.deepEqual(materiasCitadas('Mantido o texto do Projeto de Lei Complementar nº 146-A, de 2019.'), ['PLP 146/2019']);
+  assert.deepEqual(materiasCitadas('Aprovada a Proposta de Emenda à Constituição\u00a0n° 26, de 2022 , e o Projeto de Lei nº 1.280/2022.'), [
+    'PEC 26/2022',
+    'PL 1280/2022',
+  ]);
+  assert.deepEqual(materiasCitadas('Rejeitada a Emenda nº 176. Sim: 265; não: 184.'), []);
+  assert.deepEqual(materiasCitadas(null), []);
+});
+
+test('a contagem segue uma ordem fixa, e não a do mais votado', () => {
+  assert.deepEqual(
+    contagemDosVotos({ 'Artigo 17': 1, Abstenção: 3, 'Não votou': 90, Não: 312, Sim: 120 }).map((c) => c.voto),
+    ['Sim', 'Não', 'Abstenção', 'Artigo 17', 'Não votou'],
+  );
+  assert.deepEqual(resumoDosVotos({ 'Artigo 17': 1, 'Não votou': 90, Não: 312, Sim: 120 }), [
+    { voto: 'Sim', total: 120 },
+    { voto: 'Não', total: 312 },
+    { voto: 'Outros registros', total: 91 },
+  ]);
+});
+
+test('votos por partido em ordem alfabética, com quem está sem partido no fim', () => {
+  const tabela = votosPorPartido([
+    { partido: 'PT', voto: 'Sim' },
+    { partido: null, voto: 'Sim' },
+    { partido: 'AVANTE', voto: 'Não' },
+    { partido: 'PT', voto: null },
+    { partido: 'PT', voto: 'Artigo 17' },
+  ]);
+  assert.deepEqual(tabela.colunas, ['Sim', 'Não']);
+  assert.equal(tabela.temOutros, true);
+  assert.deepEqual(tabela.linhas, [
+    { partido: 'AVANTE', votos: [0, 1], outros: 0, total: 1 },
+    { partido: 'PT', votos: [1, 0], outros: 2, total: 3 },
+    { partido: '', votos: [1, 0], outros: 0, total: 1 },
+  ]);
+});
+
+test('sem partido na fonte não há tabela por partido', () => {
+  assert.deepEqual(votosPorPartido([{ partido: null, voto: 'Sim' }]).linhas, []);
+});
+
+test('sigla de voto por extenso só no Senado', () => {
+  assert.equal(votoPorExtenso('senado', 'P-NRV'), 'Presente, não registrou voto');
+  assert.equal(votoPorExtenso('senado', 'Sim'), null);
+  assert.equal(votoPorExtenso('camara', 'NA'), null);
+  assert.equal(rotuloDoOrgao('PLEN'), 'Plenário');
+  assert.equal(rotuloDoOrgao('CCJC'), 'CCJC');
+});

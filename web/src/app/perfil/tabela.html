@@ -46,7 +46,17 @@
           @for (r of visiveis(); track $index) {
             <tr role="row">
               <td role="cell" data-label="Data"><span class="v">{{ data(r['data']) }}</span></td>
-              <td role="cell" data-label="Proposição"><span class="v" [class.ausente]="ausente(r['proposicao'])">{{ texto(r['proposicao']) }}</span></td>
+              <td role="cell" class="voto-materia" data-label="Proposição">
+                @let nome = votacaoDoRegistro(r);
+                <span class="v">
+                  <span [class.ausente]="ausente(nome)">{{ texto(nome) }}</span>
+                  <!-- O mesmo texto votado várias vezes no dia só se distingue pela descrição. -->
+                  @if (r['proposicao'] && r['descricao']) {
+                    <span class="descricao-do-registro votacoes-descricao">{{ r['descricao'] }}</span>
+                  }
+                  <span class="voto-votacao"><a [routerLink]="['/votacao', casaDaFonte(r.fonte_id), r['votacao_id']]">todos os votos<span class="sr-only">: votação de {{ data(r['data']) }}, {{ texto(nome) }}</span></a></span>
+                </span>
+              </td>
               <td role="cell" data-label="Voto"><span class="v" [class.ausente]="ausente(r['voto'])">{{ r['voto'] ?? '(vazio na fonte)' }}</span></td>
               <td role="cell" data-label="Orientação do partido"><span class="v" [class.ausente]="ausente(r['orientacao_partido'])">{{ texto(r['orientacao_partido']) }}{{ r['orientacao_partido_bancada'] ? ' (' + r['orientacao_partido_bancada'] + ')' : '' }}</span></td>
               <td role="cell" data-label="Orientação do governo"><span class="v" [class.ausente]="ausente(r['orientacao_governo'])">{{ texto(r['orientacao_governo']) }}</span></td>

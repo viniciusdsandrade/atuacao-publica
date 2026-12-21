@@ -1,0 +1,236 @@
+<nav class="migalhas" aria-label="Você está em">
+  <ol>
+    <li><a routerLink="/votacoes">Votações</a></li>
+    @if (votacao(); as v) {
+      <li>
+        <a routerLink="/votacoes" [queryParams]="{ casa: v.casa, ano: v.data.slice(0, 4) }">{{ nomeDaCasa() ?? 'Mesma casa' }}, {{ v.data.slice(0, 4) }}</a>
+      </li>
+    }
+    <li aria-current="page">{{ titulo() }}</li>
+  </ol>
+</nav>
+
+@if (erro()) {
+  <div class="caixa-vazia" role="alert">
+    <app-icone nome="alerta" />
+    <h1>Votação não encontrada</h1>
+    <p>Não há votação publicada com este endereço, ou o arquivo não respondeu.</p>
+    <div class="mais-acoes">
+      <button type="button" class="botao botao--primario" (click)="tentarDeNovo()">Tentar de novo</button>
+      <a class="botao" routerLink="/votacoes" [queryParams]="{ casa: parametros().casa }">Ver as votações</a>
+    </div>
+  </div>
+} @else if (votacao(); as v) {
+  <p class="sobretitulo">{{ nomeDaCasa() ?? v.casa }}@if (orgao(); as o) { · {{ o }} }</p>
+  <h1 class="titulo-pagina">{{ titulo() }}</h1>
+  @if (v.descricao) {
+    <p class="lead votacao-descricao">{{ v.descricao }}</p>
+  }
+  <p class="meta-pagina votacao-meta">
+    <span>Votação nominal de {{ data(v.data) }}.</span>
+    @if (v.url_origem) {
+      <a [href]="v.url_origem" rel="noopener noreferrer" target="_blank">Ver na fonte <app-icone nome="externo" [pequeno]="true" /><span class="sr-only">(abre em nova aba)</span></a>
+    }
+    <span>Capturado em {{ data(v.capturado_em) }}.</span>
+    <a [href]="enderecoJson(v)" download>JSON da votação (compactado)</a>
+  </p>
+
+  <section aria-labelledby="titulo-placar">
+    <h2 id="titulo-placar" class="votacao-subtitulo">Votos publicados no site</h2>
+    <p class="nota-bloco">
+      A conta soma só quem tem perfil no site. O placar oficial é o da casa, na fonte.
+      <a routerLink="/metodologia" fragment="doc-pagina-de-cada-votacao">Como o site junta os votos</a>.
+    </p>
+    <dl class="estatisticas votacao-placar">
+      @for (c of contagem(); track c.voto) {
+        <div class="estatistica">
+          <dt>{{ c.voto }}@if (c.extenso) {<span class="votacao-extenso">{{ c.extenso }}</span>}</dt>
+          <dd class="numero">{{ inteiro(c.total) }}</dd>
+        </div>
+      }
+      <div class="estatistica">
+        <dt>Total</dt>
+        <dd class="numero">{{ inteiro(v.total) }}</dd>
+      </div>
+    </dl>
+    @if (temOrientacao()) {
+      <p class="votacao-governo">
+        Orientação do governo: <strong [class.ausente]="!v.orientacao_governo">{{ v.orientacao_governo ?? 'sem registro na fonte' }}</strong>
+      </p>
+    }
+  </section>
+
+  @if (porPartido().linhas.length) {
+    <section aria-labelledby="titulo-partidos">
+      <h2 id="titulo-partidos" class="votacao-subtitulo">Por partido na data da votação</h2>
+      <div class="tabela-rolagem" role="region" tabindex="0" aria-label="Votos por partido, tabela rolável">
+        <table role="table" class="tabela-compacta">
+          <caption class="sr-only">Votos por partido na data da votação</caption>
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">Partido</th>
+              @if (v.orientacoes.length) {
+                <th scope="col" role="columnheader">Orientação</th>
+              }
+              @for (c of porPartido().colunas; track c) {
+                <th scope="col" role="columnheader" class="numero">{{ c }}</th>
+              }
+              @if (porPartido().temOutros) {
+                <th scope="col" role="columnheader" class="numero">Outros registros</th>
+              }
+              <th scope="col" role="columnheader" class="numero">Total</th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            @for (l of porPartido().linhas; track l.partido) {
+              <tr role="row">
+                <td role="cell" class="linha-inteira" data-label="Partido">
+                  <span class="v" [attr.title]="l.nome">{{ l.partido || 'Sem registro na fonte' }}</span>
+                </td>
+                @if (v.orientacoes.length) {
+                  <td role="cell" class="linha-propria" data-label="Orientação">
+                    <span class="v" [class.ausente]="!l.orientacao">
+                      @if (l.orientacao; as o) {
+                        {{ o.orientacao }}
+                        @if (o.bancada && o.bancada.toUpperCase() !== l.partido.toUpperCase()) {
+                          ({{ o.bancada }})
+                        }
+                      } @else {
+                        {{ semRegistro }}
+                      }
+                    </span>
+                  </td>
+                }
+                @for (n of l.votos; track $index) {
+                  <td role="cell" class="numero" [class.zero]="n === 0" [attr.data-label]="porPartido().colunas[$index]"><span class="v">{{ inteiro(n) }}</span></td>
+                }
+                @if (porPartido().temOutros) {
+                  <td role="cell" class="numero" [class.zero]="l.outros === 0" data-label="Outros registros"><span class="v">{{ inteiro(l.outros) }}</span></td>
+                }
+                <td role="cell" class="numero" data-label="Total"><span class="v">{{ inteiro(l.total) }}</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+
+  <section aria-labelledby="titulo-votos">
+    <h2 id="titulo-votos" class="votacao-subtitulo">Voto de cada pessoa</h2>
+    <div class="detalhe-ferramentas">
+      <div class="campo">
+        <label for="filtro">Filtrar por nome{{ colunas().partido ? ', partido' : '' }}{{ colunas().uf ? ' ou UF' : '' }}</label>
+        <div class="busca">
+          <app-icone class="icone-busca" nome="busca" />
+          <input
+            #campoFiltro
+            id="filtro"
+            class="controle"
+            type="search"
+            name="filtro"
+            autocomplete="off"
+            enterkeyhint="search"
+            [value]="filtro()"
+            (input)="alterar('filtro', valor($event))"
+          />
+          @if (filtro()) {
+            <button type="button" class="busca-limpar" aria-label="Limpar o filtro" (click)="alterar('filtro', ''); campoFiltro.focus()">
+              <app-icone nome="fechar" />
+            </button>
+          }
+        </div>
+      </div>
+      @if (contagem().length > 1) {
+        <div class="segmentos" role="radiogroup" aria-labelledby="rotulo-voto">
+          <span id="rotulo-voto" class="campo-rotulo">Voto</span>
+          <div class="segmentos-lista">
+            <label class="segmento">
+              <input type="radio" name="voto" value="" [checked]="!votoEscolhido()" (change)="alterar('votoEscolhido', '')" />
+              <span>Todos <small>{{ inteiro(v.total) }}</small></span>
+            </label>
+            @for (c of contagem(); track c.voto) {
+              <label class="segmento">
+                <input type="radio" name="voto" [value]="c.voto" [checked]="votoEscolhido() === c.voto" (change)="alterar('votoEscolhido', c.voto)" />
+                <span>{{ c.voto }}@if (c.extenso) {<span class="sr-only"> ({{ c.extenso }})</span>} <small>{{ inteiro(c.total) }}</small></span>
+              </label>
+            }
+          </div>
+        </div>
+      }
+      <p class="sr-only" role="status">{{ anuncio() }}</p>
+    </div>
+
+    @if (filtrados().length === 0) {
+      <div class="caixa-vazia">
+        <app-icone nome="busca" />
+        <h3>Nenhum voto com esse filtro</h3>
+        <p>Confira a grafia. O filtro ignora acento e maiúscula. Quem não tem perfil no site não aparece aqui.</p>
+        <button type="button" class="botao" (click)="limparFiltros()">Limpar o filtro</button>
+      </div>
+    } @else {
+      <div class="tabela-rolagem" role="region" tabindex="0" aria-label="Voto de cada pessoa, tabela rolável">
+        <table role="table" class="tabela-compacta">
+          <caption>{{ inteiro(filtrados().length) }} {{ filtrados().length === 1 ? 'voto' : 'votos' }}, em ordem alfabética</caption>
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">Nome</th>
+              @if (colunas().partido) {
+                <th scope="col" role="columnheader">Partido na data</th>
+              }
+              @if (colunas().uf) {
+                <th scope="col" role="columnheader">UF</th>
+              }
+              <th scope="col" role="columnheader">Voto</th>
+              @if (colunas().fonte) {
+                <th scope="col" role="columnheader">Fonte</th>
+              }
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            @for (l of visiveis(); track l.politico_id) {
+              <tr role="row">
+                <td role="cell" class="linha-inteira" data-label="Nome"><span class="v"><a [routerLink]="['/politico', l.politico_id]">{{ l.nome }}</a></span></td>
+                @if (colunas().partido) {
+                  <td role="cell" data-label="Partido na data">
+                    <span class="v" [class.ausente]="!l.partido" [attr.title]="rotuloAcessivelPartido(l.partido)">{{ l.partido ?? semRegistro }}</span>
+                  </td>
+                }
+                @if (colunas().uf) {
+                  <td role="cell" data-label="UF"><span class="v">{{ l.uf }}</span></td>
+                }
+                <td role="cell" data-label="Voto">
+                  <span class="v" [class.ausente]="!l.voto">{{ l.valor }}@if (l.detalhe) {<span class="descricao-do-registro">{{ l.detalhe }}</span>}</span>
+                </td>
+                @if (colunas().fonte) {
+                  <td role="cell" data-label="Fonte">
+                    <span class="v"><a [href]="l.url_origem" rel="noopener noreferrer" target="_blank">ver na fonte<span class="sr-only">: voto de {{ l.nome }}</span></a></span>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (restantes() > 0) {
+        <div class="mais">
+          <p>Exibindo {{ inteiro(visiveis().length) }} de {{ inteiro(filtrados().length) }} votos.</p>
+          <div class="mais-acoes">
+            <button type="button" class="botao botao--pequeno" (click)="mostrarMais(false)">Mostrar mais {{ restantes() < lote ? restantes() : lote }}</button>
+            @if (restantes() > lote) {
+              <button type="button" class="botao botao--discreto botao--pequeno" (click)="mostrarMais(true)">Mostrar todos</button>
+            }
+          </div>
+        </div>
+      }
+    }
+  </section>
+} @else {
+  <h1 class="sr-only">Votação</h1>
+  <p class="sr-only" role="status">Carregando a votação.</p>
+  <div class="painel detalhe-esqueleto" aria-hidden="true">
+    @for (n of esqueletos; track n) {
+      <span class="esqueleto esqueleto--texto"></span>
+    }
+  </div>
+}

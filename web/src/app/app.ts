@@ -60,7 +60,7 @@ export class App {
   /** Última execução do ETL, para a data no rodapé. Sem o relatório, o rodapé fica sem a data. */
   protected readonly execucao = toSignal(inject(Dados).execucao$.pipe(catchError(() => of(null))), { initialValue: null });
 
-  private readonly caminho = toSignal(
+  protected readonly caminho = toSignal(
     this.router.events.pipe(
       filter((e): e is NavigationEnd => e instanceof NavigationEnd),
       map((e) => caminhoDe(e.urlAfterRedirects)),
@@ -77,6 +77,11 @@ export class App {
   protected naSecaoPoliticos(): boolean {
     const caminho = this.caminho();
     return this.naLista() || caminho.startsWith('/politico') || caminho === '/comparar';
+  }
+
+  /** O item "Votações" também vale para a página de uma votação. */
+  protected naSecaoVotacoes(): boolean {
+    return this.caminho().startsWith('/votac');
   }
 
   protected definirTema(tema: Tema): void {

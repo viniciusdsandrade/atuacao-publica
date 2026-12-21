@@ -2,7 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, catchError, defer, from, shareReplay, switchMap, tap } from 'rxjs';
 
-import { Detalhe, Execucao, Fonte, Indice, Perfil } from './modelo';
+import { Detalhe, Execucao, Fonte, Indice, IndiceDeVotacoes, ListaDeVotacoes, Perfil, Votacao } from './modelo';
+import { arquivoDaVotacao } from './votacoes';
 
 export interface ItemManifestDump {
   arquivo: string;
@@ -21,6 +22,33 @@ export interface ManifestDumps {
 
 /** Na página inicial, public/arranque.js pede o índice antes de o site iniciar e deixa o pedido aqui. */
 type JanelaComIndice = Window & { indiceAdiantado?: Promise<Indice> };
+
+/** Os últimos arquivos abertos ficam em memória: voltar a uma página já vista não baixa o arquivo de novo. */
+class Recentes<T> {
+  private readonly itens = new Map<string, Observable<T>>();
+
+  constructor(
+    private readonly limite: number,
+    private readonly pedir: (chave: string) => Observable<T>,
+  ) {}
+
+  obter(chave: string): Observable<T> {
+    let item$ = this.itens.get(chave);
+    if (item$) {
+      this.itens.delete(chave);
+    } else {
+      item$ = this.pedir(chave).pipe(shareReplay(1));
+      if (this.itens.size >= this.limite) {
+        const maisAntigo = this.itens.keys().next().value;
+        if (maisAntigo !== undefined) {
+          this.itens.delete(maisAntigo);
+        }
+      }
+    }
+    this.itens.set(chave, item$);
+    return item$;
+  }
+}
 
 /** Lê os JSON publicados pelo ETL. Tudo vem do próprio site: nenhuma chamada a terceiros. */
 @Injectable({ providedIn: 'root' })
@@ -52,24 +80,28 @@ export class Dados {
   readonly fontes$: Observable<Fonte[]> = this.http.get<Fonte[]>(this.base + 'fontes.json').pipe(shareReplay(1));
   readonly manifestDumps$: Observable<ManifestDumps> = this.http.get<ManifestDumps>(this.base + 'dumps/manifest.json').pipe(shareReplay(1));
 
-  /** Perfis já abertos ficam em memória (os 6 mais recentes): voltar de um detalhe não baixa o perfil de novo. */
-  private readonly perfis = new Map<string, Observable<Perfil>>();
+  readonly votacoes$: Observable<IndiceDeVotacoes> = this.http.get<IndiceDeVotacoes>(this.base + 'votacoes/index.json').pipe(shareReplay(1));
+
+  private readonly perfis = new Recentes<Perfil>(6, (id) => this.http.get<Perfil>(this.enderecoDoPerfil(id)));
+  private readonly listasDeVotacoes = new Recentes<ListaDeVotacoes>(4, (nome) => this.compactado(`votacoes/${nome}.json.gz`));
 
   perfil(id: string): Observable<Perfil> {
-    let perfil$ = this.perfis.get(id);
-    if (perfil$) {
-      this.perfis.delete(id);
-    } else {
-      perfil$ = this.http.get<Perfil>(this.base + 'politicos/' + encodeURIComponent(id) + '.json').pipe(shareReplay(1));
-      if (this.perfis.size >= 6) {
-        const maisAntigo = this.perfis.keys().next().value;
-        if (maisAntigo !== undefined) {
-          this.perfis.delete(maisAntigo);
-        }
-      }
-    }
-    this.perfis.set(id, perfil$);
-    return perfil$;
+    return this.perfis.obter(id);
+  }
+
+  /** Votações de uma casa em um ano, sem os votos. */
+  votacoesDoAno(casa: string, ano: number): Observable<ListaDeVotacoes> {
+    return this.listasDeVotacoes.obter(`${casa}-${ano}`);
+  }
+
+  /** Uma votação, com o voto de cada pessoa. */
+  votacao(casa: string, id: string): Observable<Votacao> {
+    return this.compactado(caminhoDaVotacao(casa, id));
+  }
+
+  /** Endereço do JSON publicado de uma votação, para quem quer os dados abertos. */
+  enderecoDaVotacao(casa: string, id: string): string {
+    return this.base + caminhoDaVotacao(casa, id);
   }
 
   /**
@@ -87,14 +119,22 @@ export class Dados {
 
   /** Detalhe anual vem compactado com gzip (politicos/{id}/{bloco}-{ano}.json.gz). */
   detalhe(caminho: string): Observable<Detalhe> {
+    return this.compactado(caminho);
+  }
+
+  private compactado<T>(caminho: string): Observable<T> {
     return this.http
       .get(this.base + caminho, { responseType: 'arraybuffer' })
-      .pipe(switchMap((bytes) => from(lerJson<Detalhe>(bytes))));
+      .pipe(switchMap((bytes) => from(lerJson<T>(bytes))));
   }
 
   documento(arquivo: string): Observable<string> {
     return this.http.get('docs/' + arquivo, { responseType: 'text' });
   }
+}
+
+function caminhoDaVotacao(casa: string, id: string): string {
+  return `votacoes/${encodeURIComponent(casa)}/${arquivoDaVotacao(id)}.json.gz`;
 }
 
 /** Descompacta com a API nativa do navegador. Se o servidor já entregou descompactado, lê direto. */
