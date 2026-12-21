@@ -114,6 +114,18 @@ Não é presença. É a contagem de votos registrados em votações nominais.
 - Na ALES, as votações nominais saem só em boletim PDF. O ETL não lê PDF.
 - Na ALEPA, a seção NÃO VOTARAM não separa ausência de presença sem voto. A página de votos não traz ementa nem orientação de bancada.
 
+## Página de cada votação
+
+A página de votações junta, por votação, os votos que já estão nos perfis (ADR-0143). Não há coleta separada.
+
+- **Quem entra.** Só quem tem perfil no site. Por isso a conta pode ser menor que o placar oficial, que é o da casa. Em 2022, a ALEPA e a ALRS só têm os votos de quem continuou na legislatura seguinte.
+- **Ordem.** Pessoas e partidos em ordem alfabética. O site não calcula percentual e não diz quem seguiu ou contrariou a orientação.
+- **Filtro.** Lê a data, o órgão, a proposição e a descrição. A matéria escrita por extenso na descrição também responde pela sigla: "Proposta de Emenda à Constituição nº 26, de 2026" aparece em `PEC 26/2026`.
+- **Partido.** É o partido na data da votação, como a fonte informa. A ALESC, a ALRS e as comissões da ALESP não informam, e ali não há tabela por partido.
+- **Outros registros.** Soma do que a fonte registra e não é voto: ausência, licença, missão, presidência da sessão. A lista de votos mostra cada um.
+- **Voto secreto.** A fonte diz quem votou e não como. A Câmara deixa o voto vazio, o Senado escreve `Votou`, e a ALEGO, `Secreto`.
+- **Placar na descrição.** Em algumas votações da Câmara, o placar escrito na descrição não é o dos votos do arquivo da própria Câmara. Na votação `2165194-100`, a descrição diz 71 a 224, e os votos somam 343 a 6. O site mostra os dois como vieram.
+
 ## Proposição de cada votação da Câmara
 
 A Câmara não diz qual proposição foi votada. Ela lista os objetos possíveis: requerimentos, pareceres e emendas da mesma matéria, às vezes centenas.

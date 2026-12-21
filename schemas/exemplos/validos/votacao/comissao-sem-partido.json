@@ -1,0 +1,19 @@
+{
+  "id": "comissao-900-901",
+  "data": "2026-06-10",
+  "orgao": "Comissão Exemplo",
+  "proposicao": "PL 2/2026",
+  "descricao": null,
+  "casa": "alesp",
+  "orientacao_governo": null,
+  "orientacoes": [],
+  "por_voto": { "Favorável": 1 },
+  "total": 1,
+  "votos": [
+    { "politico_id": "alesp-900007", "nome": "Gabriela Exemplo", "partido": null, "voto": "Favorável", "texto": "Favorável ao voto do relator", "url_origem": "https://www3.al.sp.gov.br/exemplo/900007" }
+  ],
+  "fonte_id": "alesp-comissoes-votacoes",
+  "url_origem": null,
+  "capturado_em": "2026-10-30T03:00:00Z",
+  "gerado_em": "2026-11-06T03:10:00Z"
+}

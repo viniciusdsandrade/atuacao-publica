@@ -1,0 +1,258 @@
+package etl;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
+
+/**
+ * Votações nominais pelo lado da votação (ADR-0143): junta os votos que os perfis publicam e grava um arquivo por votação,
+ * uma lista por casa e ano e o índice das casas. Nada é pedido à fonte, e cada voto é o mesmo registro do perfil.
+ */
+final class Votacoes {
+
+    /** O texto do voto em comissão da ALESP é de cada deputado ("Favorável ao voto do relator") e não descreve a votação. */
+    private static final Set<String> TEXTO_DE_CADA_VOTO = Set.of("alesp-comissoes-votacoes");
+    /** Casas em que a UF muda de pessoa para pessoa, com o cargo de quem vota nelas. */
+    private static final Map<String, String> CARGO_POR_CASA_FEDERAL = Map.of("camara", "deputado_federal", "senado", "senador");
+    private static final List<String> ORDEM_DAS_ESFERAS = List.of("federal", "estadual", "municipal");
+    static final String VAZIO_NA_FONTE = "(vazio na fonte)";
+
+    private record Pessoa(String id, String nome, String ordem) {
+    }
+
+    private record Voto(Pessoa pessoa, String uf, String partido, String voto, String texto, String url) {
+    }
+
+    private record Orientacao(String orientacao, String bancada) {
+    }
+
+    private static final class Votacao {
+        String id;
+        String fonteId;
+        /** Instante do primeiro voto: a Câmara e o SAPL datam cada voto. */
+        String inicio;
+        String orgao;
+        String proposicao;
+        String descricao;
+        String orientacaoGoverno;
+        String capturadoEm;
+        final Map<String, Orientacao> orientacoes = new TreeMap<>();
+        final List<Voto> votos = new ArrayList<>();
+    }
+
+    private final Contexto ctx;
+    /** Casa, depois id da votação. */
+    private final Map<String, Map<String, Votacao>> casas = new TreeMap<>();
+    /** Voto, partido, UF e endereço se repetem em mais de um milhão de registros: fica uma cópia de cada texto. */
+    private final Map<String, String> textos = new HashMap<>();
+
+    Votacoes(Contexto ctx) {
+        this.ctx = ctx;
+    }
+
+    /** Casa da votação: o começo do fonte_id, até o hífen. O site usa a mesma regra (votacoes.ts). */
+    static String casa(String fonteId) {
+        int hifen = fonteId.indexOf('-');
+        return hifen < 0 ? fonteId : fonteId.substring(0, hifen);
+    }
+
+    /**
+     * Nome do arquivo da votação, sem maiúscula nem caractere que precise de escape em URL: na ALESC há ids que só diferem na
+     * caixa, e há disco que não a distingue. O site usa a mesma regra (votacoes.ts).
+     */
+    static String arquivo(String id) {
+        StringBuilder nome = new StringBuilder();
+        for (char c : id.toCharArray()) {
+            if (c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '.' || c == '-') {
+                nome.append(c);
+            } else if (c >= 'A' && c <= 'Z') {
+                nome.append('~').append(Character.toLowerCase(c));
+            } else {
+                nome.append("~~").append(String.format("%04x", (int) c));
+            }
+        }
+        return nome.toString();
+    }
+
+    /** Guarda os votos de um perfil. Os do perfil que não for publicado ficam fora em {@link #gravar}. */
+    void ler(Publicador.Perfil perfil, List<JsonNode> mandatos, List<JsonNode> votos) {
+        Pessoa pessoa = new Pessoa(perfil.id, perfil.nome, Texto.normalizarNome(perfil.nome));
+        for (JsonNode v : votos) {
+            String fonteId = Json.texto(v, "fonte_id");
+            String casa = casa(fonteId);
+            Votacao votacao = casas.computeIfAbsent(casa, k -> new HashMap<>()).computeIfAbsent(Json.texto(v, "votacao_id"), id -> {
+                Votacao nova = new Votacao();
+                nova.id = id;
+                nova.fonteId = unico(fonteId);
+                return nova;
+            });
+            String data = Json.texto(v, "data");
+            String descricao = Json.texto(v, "descricao");
+            boolean textoDoVoto = TEXTO_DE_CADA_VOTO.contains(fonteId);
+            String capturadoEm = Json.texto(v, "capturado_em");
+            if (votacao.inicio == null || data.compareTo(votacao.inicio) < 0) {
+                votacao.inicio = data;
+            }
+            // Entre as cópias do mesmo cabeçalho, vale a mais nova: há fonte com uma página por pessoa, lida em dias diferentes.
+            if (votacao.capturadoEm == null || capturadoEm.compareTo(votacao.capturadoEm) > 0) {
+                votacao.capturadoEm = capturadoEm;
+                votacao.orgao = unico(Json.texto(v, "orgao"));
+                votacao.proposicao = unico(Json.texto(v, "proposicao"));
+                votacao.descricao = textoDoVoto ? null : unico(descricao);
+            }
+            String partido = unico(Json.texto(v, "partido_na_data"));
+            String orientacao = Json.texto(v, "orientacao_partido");
+            if (partido != null && orientacao != null) {
+                votacao.orientacoes.putIfAbsent(partido, new Orientacao(unico(orientacao), unico(Json.texto(v, "orientacao_partido_bancada"))));
+            }
+            if (votacao.orientacaoGoverno == null) {
+                votacao.orientacaoGoverno = unico(Json.texto(v, "orientacao_governo"));
+            }
+            String cargo = CARGO_POR_CASA_FEDERAL.get(casa);
+            votacao.votos.add(new Voto(pessoa, cargo == null ? null : unico(uf(mandatos, cargo, data, perfil.uf)), partido,
+                    unico(Json.texto(v, "voto")), textoDoVoto ? unico(descricao) : null, unico(Json.texto(v, "url_origem"))));
+        }
+    }
+
+    /** UF do mandato que cobre a data. Quem trocou de estado entre mandatos vota pelo da época. */
+    static String uf(List<JsonNode> mandatos, String cargo, String data, String ufDoPerfil) {
+        String dia = data.substring(0, 10);
+        for (JsonNode m : mandatos) {
+            String inicio = Json.texto(m, "inicio");
+            String fim = Json.texto(m, "fim");
+            if (cargo.equals(Json.texto(m, "cargo")) && (inicio == null || inicio.compareTo(dia) <= 0) && (fim == null || fim.compareTo(dia) >= 0)
+                    && Json.texto(m, "uf") != null) {
+                return Json.texto(m, "uf");
+            }
+        }
+        return ufDoPerfil;
+    }
+
+    private String unico(String texto) {
+        return texto == null ? null : textos.computeIfAbsent(texto, t -> t);
+    }
+
+    /** Grava as votações, as listas e o índice em {@code pasta}. Devolve o que o schema recusou. */
+    List<Meta.Rejeitado> gravar(Path pasta, Set<String> publicados, Catalogo catalogo) {
+        List<Meta.Rejeitado> rejeitados = new ArrayList<>();
+        List<ObjectNode> casasDoIndice = new ArrayList<>();
+        int total = 0;
+        for (var casa : casas.entrySet()) {
+            String fonteId = casa.getValue().values().iterator().next().fonteId;
+            Catalogo.Item fonte = catalogo.item(fonteId);
+            if (fonte == null) {
+                rejeitados.add(new Meta.Rejeitado("votacoes/" + casa.getKey(), "fonte " + fonteId + " fora de contrib/fontes.yaml"));
+                continue;
+            }
+            Map<Integer, List<Votacao>> porAno = new TreeMap<>(Comparator.reverseOrder());
+            for (Votacao v : casa.getValue().values()) {
+                v.votos.removeIf(voto -> !publicados.contains(voto.pessoa().id()));
+                if (!v.votos.isEmpty()) {
+                    v.votos.sort(Comparator.comparing((Voto voto) -> voto.pessoa().ordem()).thenComparing(voto -> voto.pessoa().id()));
+                    porAno.computeIfAbsent(Integer.valueOf(v.inicio.substring(0, 4)), k -> new ArrayList<>()).add(v);
+                }
+            }
+            ArrayNode anos = Json.SAIDA.createArrayNode();
+            int daCasa = 0;
+            for (var ano : porAno.entrySet()) {
+                ano.getValue().sort(Comparator.comparing((Votacao v) -> v.inicio).thenComparing(v -> v.id).reversed());
+                ObjectNode lista = Json.SAIDA.createObjectNode().put("casa", casa.getKey()).put("ano", ano.getKey())
+                        .put("gerado_em", ctx.agora().toString());
+                ArrayNode itens = lista.putArray("votacoes");
+                for (Votacao v : ano.getValue()) {
+                    String caminho = casa.getKey() + "/" + arquivo(v.id) + ".json.gz";
+                    ObjectNode porVoto = porVoto(v);
+                    if (gravarValidado("votacao", pasta, caminho, documento(casa.getKey(), v, porVoto), rejeitados)) {
+                        itens.add(cabecalho(v).put("total", v.votos.size()).put("caminho", "votacoes/" + caminho).set("por_voto", porVoto));
+                    }
+                }
+                String caminho = casa.getKey() + "-" + ano.getKey() + ".json.gz";
+                if (!itens.isEmpty() && gravarValidado("votacoes", pasta, caminho, lista, rejeitados)) {
+                    anos.addObject().put("ano", ano.getKey()).put("caminho", "votacoes/" + caminho).put("total", itens.size());
+                    daCasa += itens.size();
+                }
+            }
+            if (!anos.isEmpty()) {
+                casasDoIndice.add(Json.SAIDA.createObjectNode().put("casa", casa.getKey()).put("nome", fonte.orgao())
+                        .put("esfera", fonte.esfera()).put("ente", fonte.ente()).put("total", daCasa).set("anos", anos));
+                total += daCasa;
+            }
+        }
+        casasDoIndice.sort(Comparator.comparing((ObjectNode c) -> ORDEM_DAS_ESFERAS.indexOf(Json.texto(c, "esfera")))
+                .thenComparing(c -> Texto.normalizarNome(Json.texto(c, "nome"))));
+        ObjectNode indice = Json.SAIDA.createObjectNode().put("gerado_em", ctx.agora().toString()).put("total", total);
+        ArrayNode lista = indice.putArray("casas");
+        casasDoIndice.forEach(lista::add);
+        List<String> erros = ctx.validador().validar("votacoes_indice", indice);
+        if (!erros.isEmpty()) {
+            throw new IllegalStateException("índice de votações inválido: " + String.join("; ", erros));
+        }
+        Json.gravar(pasta.resolve("index.json"), indice);
+        System.out.println("publish: " + total + " votações nominais de " + casasDoIndice.size() + " casas");
+        return rejeitados;
+    }
+
+    private boolean gravarValidado(String schema, Path pasta, String caminho, ObjectNode documento, List<Meta.Rejeitado> rejeitados) {
+        List<String> erros = ctx.validador().validar(schema, documento);
+        if (erros.isEmpty()) {
+            Json.gravarGz(pasta.resolve(caminho), documento);
+            return true;
+        }
+        String motivo = "schema: " + String.join("; ", erros.subList(0, Math.min(3, erros.size())));
+        System.err.println("publish: rejeitado: votacoes/" + caminho + ": " + motivo);
+        rejeitados.add(new Meta.Rejeitado("votacoes/" + caminho, motivo));
+        return false;
+    }
+
+    private static ObjectNode cabecalho(Votacao v) {
+        return Json.SAIDA.createObjectNode().put("id", v.id).put("data", v.inicio.substring(0, 10)).put("orgao", v.orgao)
+                .put("proposicao", v.proposicao).put("descricao", v.descricao);
+    }
+
+    private static ObjectNode porVoto(Votacao v) {
+        Map<String, Integer> contagem = new TreeMap<>();
+        for (Voto voto : v.votos) {
+            contagem.merge(voto.voto() == null ? VAZIO_NA_FONTE : voto.voto(), 1, Integer::sum);
+        }
+        ObjectNode porVoto = Json.SAIDA.createObjectNode();
+        contagem.forEach(porVoto::put);
+        return porVoto;
+    }
+
+    private ObjectNode documento(String casa, Votacao v, ObjectNode porVoto) {
+        // Quando a fonte tem uma página por pessoa, o endereço vai em cada voto.
+        String url = v.votos.getFirst().url();
+        boolean umaUrl = v.votos.stream().allMatch(voto -> url.equals(voto.url()));
+        ObjectNode doc = cabecalho(v).put("casa", casa).put("orientacao_governo", v.orientacaoGoverno);
+        ArrayNode orientacoes = doc.putArray("orientacoes");
+        v.orientacoes.forEach((partido, o) -> orientacoes.addObject().put("partido", partido).put("orientacao", o.orientacao())
+                .put("bancada", o.bancada()));
+        doc.set("por_voto", porVoto);
+        doc.put("total", v.votos.size());
+        ArrayNode votos = doc.putArray("votos");
+        for (Voto voto : v.votos) {
+            ObjectNode no = votos.addObject().put("politico_id", voto.pessoa().id()).put("nome", voto.pessoa().nome());
+            if (voto.uf() != null) {
+                no.put("uf", voto.uf());
+            }
+            no.put("partido", voto.partido()).put("voto", voto.voto());
+            if (voto.texto() != null) {
+                no.put("texto", voto.texto());
+            }
+            if (!umaUrl) {
+                no.put("url_origem", voto.url());
+            }
+        }
+        return doc.put("fonte_id", v.fonteId).put("url_origem", umaUrl ? url : null).put("capturado_em", v.capturadoEm)
+                .put("gerado_em", ctx.agora().toString());
+    }
+}

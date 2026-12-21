@@ -24,7 +24,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
-/** publish: junta as fontes normalizadas num perfil por político, valida e grava data/publicado. */
+/** publish: junta as fontes normalizadas num perfil por político e os votos por votação, valida e grava data/publicado. */
 public final class Publicador {
 
     /** Mesmos blocos para todos os políticos do mesmo cargo (política editorial). */
@@ -186,10 +186,12 @@ public final class Publicador {
     private final Map<String, Integer> blocosSemFonteDeclarada = new TreeMap<>();
     private final Map<String, Meta.Cursor> cursores = new HashMap<>();
     private final Frescor frescor;
+    private final Votacoes votacoes;
 
     public Publicador(Contexto ctx) {
         this.ctx = ctx;
         this.frescor = new Frescor(ctx.hoje());
+        this.votacoes = new Votacoes(ctx);
         for (String fonte : FONTES_CLI) {
             cursores.put(fonte, Meta.cursor(ctx, fonte));
         }
@@ -239,8 +241,14 @@ public final class Publicador {
         for (Meta.Queda q : quedas) {
             System.err.println("publish: queda de perfis em exercício: " + q.cargo() + " em " + q.ente() + ", de " + q.antes() + " para " + q.depois());
         }
+        Path votacoesNovas = ctx.publicado().resolve("votacoes.novo");
+        apagar(votacoesNovas);
+        rejeitados.addAll(votacoes.gravar(votacoesNovas, publicados, catalogo));
         apagar(pasta);
         mover(nova, pasta);
+        Path pastaDasVotacoes = ctx.publicado().resolve("votacoes");
+        apagar(pastaDasVotacoes);
+        mover(votacoesNovas, pastaDasVotacoes);
         ObjectNode mapa = Json.SAIDA.createObjectNode();
         aliases.forEach(mapa::put);
         gravarValidado("indice", ctx.publicado().resolve("index.json"), Json.SAIDA.createObjectNode()
@@ -307,6 +315,9 @@ public final class Publicador {
         for (String bloco : blocosDoPerfil(perfil)) {
             List<JsonNode> registros = seguros(perfil, bloco, todos.getOrDefault(bloco, List.of()));
             frescor.contar(bloco, registros);
+            if (bloco.equals("votos")) {
+                votacoes.ler(perfil, todos.getOrDefault("mandatos", List.of()), registros);
+            }
             blocos.set(bloco, bloco(perfil, bloco, registros, pasta));
         }
         return doc;

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Índice das votações nominais (votacoes/index.json)",
+  "type": "object",
+  "required": ["gerado_em", "total", "casas"],
+  "properties": {
+    "gerado_em": { "$ref": "comum.schema.json#/$defs/instante" },
+    "total": { "$ref": "comum.schema.json#/$defs/contagem" },
+    "casas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["casa", "nome", "esfera", "ente", "total", "anos"],
+        "properties": {
+          "casa": { "$ref": "votacao.schema.json#/$defs/casa" },
+          "nome": { "$ref": "comum.schema.json#/$defs/texto" },
+          "esfera": { "$ref": "comum.schema.json#/$defs/esfera" },
+          "ente": { "$ref": "comum.schema.json#/$defs/ente" },
+          "total": { "$ref": "comum.schema.json#/$defs/contagem" },
+          "anos": {
+            "description": "Do mais novo para o mais antigo.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["ano", "caminho", "total"],
+              "properties": {
+                "ano": { "type": "integer", "minimum": 2000 },
+                "caminho": { "type": "string", "pattern": "^votacoes/[a-z0-9]+-[0-9]{4}\\.json\\.gz$" },
+                "total": { "$ref": "comum.schema.json#/$defs/contagem" }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

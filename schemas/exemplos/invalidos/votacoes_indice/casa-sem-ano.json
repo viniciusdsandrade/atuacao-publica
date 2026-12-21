@@ -1,0 +1,14 @@
+{
+  "gerado_em": "2026-11-06T03:10:00Z",
+  "total": 3,
+  "casas": [
+    {
+      "casa": "camara",
+      "nome": "Câmara dos Deputados",
+      "esfera": "federal",
+      "ente": "BR",
+      "total": 2,
+      "anos": []
+    }
+  ]
+}

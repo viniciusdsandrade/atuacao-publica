@@ -1,0 +1,28 @@
+{
+  "id": "9000001-10",
+  "data": "2026-06-10",
+  "orgao": "PLEN",
+  "proposicao": "PL 1/2026",
+  "descricao": "Aprovado o projeto.",
+  "casa": "camara",
+  "orientacao_governo": "Sim",
+  "orientacoes": [
+    {
+      "partido": "MDB",
+      "orientacao": "Sim",
+      "bancada": "MDB"
+    },
+    {
+      "partido": "PL",
+      "orientacao": "Não",
+      "bancada": "Bloco PL"
+    }
+  ],
+  "por_voto": {},
+  "total": 0,
+  "votos": [],
+  "fonte_id": "camara-arquivos",
+  "url_origem": "https://dadosabertos.camara.leg.br/api/v2/votacoes/9000001-10",
+  "capturado_em": "2026-10-30T03:00:00Z",
+  "gerado_em": "2026-11-06T03:10:00Z"
+}

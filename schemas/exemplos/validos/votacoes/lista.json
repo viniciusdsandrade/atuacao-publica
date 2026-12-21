@@ -1,0 +1,27 @@
+{
+  "casa": "camara",
+  "ano": 2026,
+  "gerado_em": "2026-11-06T03:10:00Z",
+  "votacoes": [
+    {
+      "id": "9000001-10",
+      "data": "2026-06-10",
+      "orgao": "PLEN",
+      "proposicao": "PL 1/2026",
+      "descricao": "Aprovado o projeto.",
+      "por_voto": { "(vazio na fonte)": 1, "Não": 1, "Sim": 1 },
+      "total": 3,
+      "caminho": "votacoes/camara/9000001-10.json.gz"
+    },
+    {
+      "id": "5QgL2",
+      "data": "2026-03-04",
+      "orgao": "CCJC",
+      "proposicao": null,
+      "descricao": null,
+      "por_voto": { "Sim": 2 },
+      "total": 2,
+      "caminho": "votacoes/camara/5~qg~l2.json.gz"
+    }
+  ]
+}
