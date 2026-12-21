@@ -321,18 +321,14 @@ public final class Senado implements Fonte {
             if (arqVotacao == null || arqOrientacao == null) {
                 continue;
             }
-            Map<String, Map<String, String>> orientacoes = new HashMap<>();
-            for (JsonNode v : Json.lista(Json.ler(Coleta.caminho(ctx, arqOrientacao)).path("votacoes"))) {
-                Map<String, String> porPartido = new LinkedHashMap<>();
-                for (JsonNode o : Json.lista(v.path("orientacoesLideranca"))) {
-                    porPartido.put(Json.texto(o, "partido"), Json.texto(o, "voto"));
-                }
-                orientacoes.put(Json.texto(v, "sequencialVotacao"), porPartido);
-            }
-            for (JsonNode v : Json.lista(Json.ler(Coleta.caminho(ctx, arqVotacao)))) {
+            List<JsonNode> votacoesDoMes = Json.lista(Json.ler(Coleta.caminho(ctx, arqVotacao)));
+            List<JsonNode> orientacoesDoMes = Json.lista(Json.ler(Coleta.caminho(ctx, arqOrientacao)).path("votacoes"));
+            List<Map<String, String>> orientacoesCasadas = orientacoesDasVotacoes(votacoesDoMes, orientacoesDoMes);
+            for (int i = 0; i < votacoesDoMes.size(); i++) {
+                JsonNode v = votacoesDoMes.get(i);
                 String id = Json.texto(v, "codigoSessao") + "-" + Json.texto(v, "codigoSessaoVotacao");
                 String data = Json.texto(v, "dataSessao");
-                Map<String, String> orientacao = orientacoes.getOrDefault(Json.texto(v, "sequencialVotacao"), Map.of());
+                Map<String, String> orientacao = orientacoesCasadas.get(i);
                 String periodo = data == null ? null : data.substring(0, 4);
                 for (JsonNode voto : Json.lista(v.path("votos"))) {
                     Acumulado a = acumulados.get(Json.texto(voto, "codigoParlamentar"));
@@ -345,7 +341,7 @@ public final class Senado implements Fonte {
                     a.votos.add(new Voto(id, data, Json.texto(v, "casaSessao"), Json.texto(v, "identificacao"),
                             Texto.semEntidades(Json.texto(v, "descricaoVotacao")), sigla, partido,
                             doPartido == null ? null : doPartido.orientacao(), doPartido == null ? null : doPartido.bancada(),
-                            orientacao.get("Governo"), Prov.de("senado-api", API + "/votacao?codigoSessao=" + Json.texto(v, "codigoSessao"), arqVotacao)));
+                            Orientacao.doGoverno(orientacao), Prov.de("senado-api", API + "/votacao?codigoSessao=" + Json.texto(v, "codigoSessao"), arqVotacao)));
                     if (periodo != null) {
                         int[] n = a.participacao.computeIfAbsent(periodo, k -> new int[2]);
                         n[0]++;
@@ -360,6 +356,102 @@ public final class Senado implements Fonte {
         }
         fontes.put("votos", usadas);
         fontes.put("participacao_votacoes", usadas);
+    }
+
+    /**
+     * Liga cada votação do mês à orientação de bancada correspondente. Usa {@code sequencialVotacao} quando a fonte o
+     * informa; quando vem nulo (comum em 2021), usa a chave única {@code (data, votos Sim, votos Não)} entre os registros
+     * não ligados por sequencial, só quando há correspondência um para um (ADR-0139).
+     */
+    static List<Map<String, String>> orientacoesDasVotacoes(List<JsonNode> votacoes, List<JsonNode> votacoesOrientacao) {
+        Map<String, Map<String, String>> porSequencial = new HashMap<>();
+        List<Map<String, String>> mapasOrientacao = new ArrayList<>(votacoesOrientacao.size());
+        for (JsonNode ov : votacoesOrientacao) {
+            Map<String, String> porPartido = new LinkedHashMap<>();
+            for (JsonNode o : Json.lista(ov.path("orientacoesLideranca"))) {
+                String partido = Json.texto(o, "partido");
+                if (partido != null) {
+                    porPartido.put(partido, Json.texto(o, "voto"));
+                }
+            }
+            mapasOrientacao.add(porPartido);
+            String seq = Json.texto(ov, "sequencialVotacao");
+            if (seq != null) {
+                porSequencial.put(seq, porPartido);
+            }
+        }
+
+        List<Map<String, String>> resultado = new ArrayList<>(votacoes.size());
+        Set<String> sequenciaisUsados = new HashSet<>();
+        Map<String, Integer> votacoesPorChave = new HashMap<>();
+        List<String> chavesDasVotacoes = new ArrayList<>(votacoes.size());
+        for (JsonNode v : votacoes) {
+            String seq = Json.texto(v, "sequencialVotacao");
+            if (seq != null) {
+                sequenciaisUsados.add(seq);
+                resultado.add(porSequencial.getOrDefault(seq, Map.of()));
+                chavesDasVotacoes.add(null);
+            } else {
+                String chave = chavePorPlacarDaVotacao(v);
+                chavesDasVotacoes.add(chave);
+                if (chave != null) {
+                    votacoesPorChave.merge(chave, 1, Integer::sum);
+                }
+                resultado.add(Map.of());
+            }
+        }
+
+        Map<String, Integer> orientacoesPorChave = new HashMap<>();
+        Map<String, Map<String, String>> porChaveReserva = new HashMap<>();
+        for (int i = 0; i < votacoesOrientacao.size(); i++) {
+            JsonNode ov = votacoesOrientacao.get(i);
+            String seq = Json.texto(ov, "sequencialVotacao");
+            if (seq != null && sequenciaisUsados.contains(seq)) {
+                continue;
+            }
+            String chave = chavePorPlacarDaOrientacao(ov);
+            if (chave != null) {
+                orientacoesPorChave.merge(chave, 1, Integer::sum);
+                porChaveReserva.put(chave, mapasOrientacao.get(i));
+            }
+        }
+
+        for (int i = 0; i < votacoes.size(); i++) {
+            String chave = chavesDasVotacoes.get(i);
+            if (chave != null && votacoesPorChave.getOrDefault(chave, 0) == 1
+                    && orientacoesPorChave.getOrDefault(chave, 0) == 1) {
+                resultado.set(i, porChaveReserva.get(chave));
+            }
+        }
+        return resultado;
+    }
+
+    private static String chavePorPlacarDaVotacao(JsonNode v) {
+        String data = Json.texto(v, "dataSessao");
+        if (data == null || data.length() < 10) {
+            return null;
+        }
+        int sim = 0;
+        int nao = 0;
+        for (JsonNode voto : Json.lista(v.path("votos"))) {
+            String sigla = Texto.normalizarNome(Json.texto(voto, "siglaVotoParlamentar"));
+            if ("SIM".equals(sigla)) {
+                sim++;
+            } else if ("NAO".equals(sigla)) {
+                nao++;
+            }
+        }
+        return data.substring(0, 10) + "|" + sim + "|" + nao;
+    }
+
+    private static String chavePorPlacarDaOrientacao(JsonNode ov) {
+        String data = Json.texto(ov, "dataInicioVotacao");
+        Integer sim = Json.inteiro(ov, "qtdVotosSim");
+        Integer nao = Json.inteiro(ov, "qtdVotosNao");
+        if (data == null || data.length() < 10 || sim == null || nao == null) {
+            return null;
+        }
+        return data.substring(0, 10) + "|" + sim + "|" + nao;
     }
 
     private static void despesas(Contexto ctx, LocalDate inicio, Map<String, Acumulado> acumulados, Map<String, String> porNome,

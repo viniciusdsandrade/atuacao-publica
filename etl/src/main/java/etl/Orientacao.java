@@ -2,6 +2,7 @@ package etl;
 
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Casa o partido do parlamentar com a bancada que orientou o voto (docs/METODOLOGIA.md).
@@ -16,12 +17,27 @@ public final class Orientacao {
             "PODEMOS", "PODE",
             "REPUBLICA", "REPUBLICANOS",
             "UNIAOBRASIL", "UNIAO");
+    /** Rótulos da liderança do governo: "Governo" (Senado e Câmara desde 2023) e "GOV." (Câmara de 2019 a 2022, ADR-0139). */
+    private static final Set<String> GOVERNO = Set.of("GOVERNO", "GOV");
     private static final int PREFIXO_MINIMO = 6;
 
     public record Casamento(String bancada, String orientacao) {
     }
 
     private Orientacao() {
+    }
+
+    /** Orientação da bancada do governo, ou null quando não há orientação registrada. */
+    public static String doGoverno(Map<String, String> orientacoesPorBancada) {
+        for (var item : orientacoesPorBancada.entrySet()) {
+            if (item.getKey() != null && GOVERNO.contains(chave(item.getKey()))) {
+                String valor = Texto.vazioParaNulo(item.getValue());
+                if (valor != null) {
+                    return valor;
+                }
+            }
+        }
+        return null;
     }
 
     /** Orientação da bancada do partido, ou null quando nenhuma bancada corresponde ao partido. */

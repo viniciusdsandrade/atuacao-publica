@@ -40,4 +40,42 @@ class SenadoTest {
         assertEquals(List.of("1", "2"), List.copyOf(membros.keySet()));
         assertEquals("Fora de exercício desde 2024-02-20 (Renúncia)", Senado.situacaoDeQuemSaiu(saiu, INICIO, HOJE));
     }
+
+    @Test
+    void votacaoSemSequencialCasaPorDataEPlacarQuandoUnico() {
+        List<JsonNode> votacoes = List.of(
+                Json.FONTE.readTree("""
+                        {"sequencialVotacao": 3554, "dataSessao": "2021-03-02",
+                         "votos": [{"siglaVotoParlamentar": "Sim"}, {"siglaVotoParlamentar": "Não"}]}"""),
+                Json.FONTE.readTree("""
+                        {"sequencialVotacao": null, "dataSessao": "2021-03-03",
+                         "votos": [{"siglaVotoParlamentar": "Sim"}, {"siglaVotoParlamentar": "Não"}, {"siglaVotoParlamentar": "Não"}]}"""),
+                // Duas votações no mesmo dia com o mesmo placar (1 Sim, 0 Não): ambíguo, nenhuma recebe orientação.
+                Json.FONTE.readTree("""
+                        {"sequencialVotacao": null, "dataSessao": "2021-03-04",
+                         "votos": [{"siglaVotoParlamentar": "Sim"}]}"""),
+                Json.FONTE.readTree("""
+                        {"sequencialVotacao": null, "dataSessao": "2021-03-04",
+                         "votos": [{"siglaVotoParlamentar": "Sim"}]}"""));
+        List<JsonNode> orientacoes = List.of(
+                Json.FONTE.readTree("""
+                        {"sequencialVotacao": 3554, "dataInicioVotacao": "2021-03-02T17:00:00",
+                         "qtdVotosSim": 1, "qtdVotosNao": 1,
+                         "orientacoesLideranca": [{"partido": "Governo", "voto": "SIM"}]}"""),
+                Json.FONTE.readTree("""
+                        {"sequencialVotacao": 3555, "dataInicioVotacao": "2021-03-03T18:00:00",
+                         "qtdVotosSim": 1, "qtdVotosNao": 2,
+                         "orientacoesLideranca": [{"partido": "Governo", "voto": "NÃO"}, {"partido": "PT", "voto": "SIM"}]}"""),
+                Json.FONTE.readTree("""
+                        {"sequencialVotacao": 3556, "dataInicioVotacao": "2021-03-04T19:00:00",
+                         "qtdVotosSim": 1, "qtdVotosNao": 0,
+                         "orientacoesLideranca": [{"partido": "Governo", "voto": "SIM"}]}"""));
+
+        List<Map<String, String>> casadas = Senado.orientacoesDasVotacoes(votacoes, orientacoes);
+
+        assertEquals(Map.of("Governo", "SIM"), casadas.get(0));
+        assertEquals(Map.of("Governo", "NÃO", "PT", "SIM"), casadas.get(1));
+        assertEquals(Map.of(), casadas.get(2));
+        assertEquals(Map.of(), casadas.get(3));
+    }
 }

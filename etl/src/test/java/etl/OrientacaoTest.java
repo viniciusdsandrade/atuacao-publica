@@ -58,4 +58,12 @@ class OrientacaoTest {
         Map<String, String> bancadas = Map.of("PSB", "Sim");
         assertNull(Orientacao.doPartido("PSBX", bancadas));
     }
+
+    @Test
+    void governoCasaGovernoEGovAbreviado() {
+        assertEquals("Sim", Orientacao.doGoverno(BANCADAS));
+        assertEquals("Não", Orientacao.doGoverno(Map.of("GOV.", "Não", "PT", "Sim")));
+        assertNull(Orientacao.doGoverno(Map.of("GOV.", "   ", "PT", "Sim")));
+        assertNull(Orientacao.doGoverno(Map.of("Maioria", "Sim", "Oposição", "Não")));
+    }
 }

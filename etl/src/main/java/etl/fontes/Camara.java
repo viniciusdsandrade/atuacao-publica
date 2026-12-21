@@ -529,7 +529,7 @@ public final class Camara implements Fonte {
                 a.votos.add(new Voto(idVotacao, primeiro(Json.texto(registro, "dataHoraVoto"), votacao == null ? null : votacao.dataHora()),
                         votacao == null ? null : votacao.orgao(), objetos.get(idVotacao), votacao == null ? null : votacao.descricao(),
                         voto, partido, doPartido == null ? null : doPartido.orientacao(),
-                        doPartido == null ? null : doPartido.bancada(), Texto.vazioParaNulo(orientacao.get("Governo")),
+                        doPartido == null ? null : doPartido.bancada(), Orientacao.doGoverno(orientacao),
                         Prov.de("camara-arquivos", Json.texto(registro, "uriVotacao"), arqVotos)));
                 votoPorDeputado.computeIfAbsent(Json.texto(deputado, "id"), k -> new HashMap<>())
                         .put(idVotacao, voto == null ? "(vazio na fonte)" : voto);
