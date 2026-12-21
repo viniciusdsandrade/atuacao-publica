@@ -98,6 +98,7 @@ A descrição diz o que a fonte traz. Biografia citada na descrição não é ex
   - Valores de `voto`: `Sim`, `Não`, `Abstenção`, `Obstrução`, `Artigo 17` e vazio (466 registros em 2026).
   - `siglaBancada` mistura partido (`PL`), federação (`Fdr PT-PCdoB-PV`), bloco truncado (`Bl UniPpPsd...`), `Governo`, `Maioria`, `Minoria` e `Oposição`. Há rótulos truncados (`Solidaried`).
   - `orgaosDeputados` e `proposicoesTemas` identificam deputado e proposição só pela URI.
+  - `votacoesObjetos` lista os objetos possíveis de cada votação, e não o que foi votado. Uma votação chega a ter 885. O começo do id da votação é o id da matéria em tramitação (ADR-0144).
   - `frentesDeputados` é grande. Usamos `/deputados/{id}/frentes` da `camara-api`.
 
 ### `camara-cotas`: cota parlamentar (CEAP)

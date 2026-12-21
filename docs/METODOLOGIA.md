@@ -114,6 +114,15 @@ Não é presença. É a contagem de votos registrados em votações nominais.
 - Na ALES, as votações nominais saem só em boletim PDF. O ETL não lê PDF.
 - Na ALEPA, a seção NÃO VOTARAM não separa ausência de presença sem voto. A página de votos não traz ementa nem orientação de bancada.
 
+## Proposição de cada votação da Câmara
+
+A Câmara não diz qual proposição foi votada. Ela lista os objetos possíveis: requerimentos, pareceres e emendas da mesma matéria, às vezes centenas.
+
+- O site mostra a matéria em cuja tramitação a votação foi registrada (ADR-0144). Ela vem do id da votação e dos títulos da própria Câmara.
+- O que se votou em cada caso (o texto, uma emenda, um destaque, um requerimento) está na descrição, copiada da fonte.
+- Proposição apensada é votada na matéria principal. A PEC 45/2019, por exemplo, aparece na PEC 293/2004, e a descrição diz qual foi votada.
+- Sem objeto na fonte e com matéria anterior a 2019, a votação fica sem proposição.
+
 ## Orientação de voto
 
 - **Partido.** A orientação vale quando a sigla da bancada é a sigla do partido do parlamentar na data do voto. Também vale quando a bancada é uma federação (`Fdr PT-PCdoB-PV`) e o partido está no nome da federação. Comparação sem acento e sem diferença de maiúsculas. Rótulo truncado pela fonte (`Solidaried`) vale como prefixo de ao menos 6 letras. Apelidos fixos: `Progressistas` = `PP`, `PROGRES` = `PP`, `Podemos` = `PODE`, `Republica` = `REPUBLICANOS`, `União Brasil` = `UNIÃO`.

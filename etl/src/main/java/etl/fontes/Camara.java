@@ -386,9 +386,10 @@ public final class Camara implements Fonte {
             System.out.println("camara: " + foraDaCobertura + " deputado(s) sem exercício desde " + INICIO_DA_COBERTURA_FEDERAL + ", fora da cobertura");
         }
 
-        votos(ctx, cobertura, acumulados, exercicio, fontes);
+        // As proposições vêm antes: o mesmo arquivo dá o nome da matéria de cada votação.
+        Map<String, String> nomesDasMaterias = proposicoes(ctx, cobertura, acumulados, idsDasMaterias(ctx, cobertura), fontes);
+        votos(ctx, cobertura, acumulados, exercicio, nomesDasMaterias, fontes);
         despesas(ctx, cobertura, acumulados, fontes);
-        proposicoes(ctx, cobertura, acumulados, fontes);
         eventos(ctx, cobertura, acumulados, fontes);
         orgaos(ctx, cobertura, acumulados, fontes);
 
@@ -489,8 +490,19 @@ public final class Camara implements Fonte {
         return intervalos;
     }
 
+    /** Id das matérias que têm votação registrada. */
+    private static Set<String> idsDasMaterias(Contexto ctx, Cobertura cobertura) {
+        Set<String> ids = new HashSet<>();
+        for (int ano = cobertura.inicio().getYear(); ano <= ctx.hoje().getYear(); ano++) {
+            paraCada(ctx, doAno(ctx, "arquivos/votacoes-" + ano + ".json", ano),
+                    v -> ids.add(MateriaDaVotacao.idDaMateria(Json.texto(v, "id"))));
+        }
+        return ids;
+    }
+
     private static void votos(Contexto ctx, Cobertura cobertura, Map<String, Acumulado> acumulados,
-                              Map<String, List<Intervalo>> exercicio, Map<String, List<FonteUsada>> fontes) {
+                              Map<String, List<Intervalo>> exercicio, Map<String, String> nomesDasMaterias,
+                              Map<String, List<FonteUsada>> fontes) {
         List<FonteUsada> usadas = new ArrayList<>();
         for (int ano = cobertura.inicio().getYear(); ano <= ctx.hoje().getYear(); ano++) {
             Map<String, Votacao> votacoes = new HashMap<>();
@@ -502,9 +514,10 @@ public final class Camara implements Fonte {
             Json.paraCada(Coleta.caminho(ctx, arqVotacoes), "dados", v -> votacoes.put(Json.texto(v, "id"),
                     new Votacao(Json.texto(v, "siglaOrgao"), primeiro(Json.texto(v, "dataHoraRegistro"), Json.texto(v, "data")),
                             Texto.semEntidades(Json.texto(v, "descricao")))));
-            Map<String, String> objetos = new HashMap<>();
+            MateriaDaVotacao materias = new MateriaDaVotacao(nomesDasMaterias);
             Coleta.Arquivo arqObjetos = doAno(ctx, "arquivos/votacoesObjetos-" + ano + ".json", ano);
-            paraCada(ctx, arqObjetos, o -> objetos.putIfAbsent(Json.texto(o, "idVotacao"), identificacao(o.path("proposicao_"))));
+            paraCada(ctx, arqObjetos, o -> materias.objeto(Json.texto(o, "idVotacao"), Json.texto(o.path("proposicao_"), "id"),
+                    identificacao(o.path("proposicao_"))));
             Map<String, Map<String, String>> orientacoes = new HashMap<>();
             Coleta.Arquivo arqOrientacoes = doAno(ctx, "arquivos/votacoesOrientacoes-" + ano + ".json", ano);
             paraCada(ctx, arqOrientacoes, o -> orientacoes
@@ -527,7 +540,7 @@ public final class Camara implements Fonte {
                 Map<String, String> orientacao = orientacoes.getOrDefault(idVotacao, Map.of());
                 Orientacao.Casamento doPartido = Orientacao.doPartido(partido, orientacao);
                 a.votos.add(new Voto(idVotacao, primeiro(Json.texto(registro, "dataHoraVoto"), votacao == null ? null : votacao.dataHora()),
-                        votacao == null ? null : votacao.orgao(), objetos.get(idVotacao), votacao == null ? null : votacao.descricao(),
+                        votacao == null ? null : votacao.orgao(), materias.de(idVotacao), votacao == null ? null : votacao.descricao(),
                         voto, partido, doPartido == null ? null : doPartido.orientacao(),
                         doPartido == null ? null : doPartido.bancada(), Orientacao.doGoverno(orientacao),
                         Prov.de("camara-arquivos", Json.texto(registro, "uriVotacao"), arqVotos)));
@@ -625,8 +638,9 @@ public final class Camara implements Fonte {
         return chave.toString();
     }
 
-    private static void proposicoes(Contexto ctx, Cobertura cobertura, Map<String, Acumulado> acumulados,
-                                    Map<String, List<FonteUsada>> fontes) {
+    /** @return identificação das proposições pedidas em {@code materias}, por id */
+    private static Map<String, String> proposicoes(Contexto ctx, Cobertura cobertura, Map<String, Acumulado> acumulados,
+                                                   Set<String> materias, Map<String, List<FonteUsada>> fontes) {
         record Autoria(String deputado, String proposicao, Integer ordem, Boolean proponente) {
         }
         List<Autoria> autorias = new ArrayList<>();
@@ -650,6 +664,7 @@ public final class Camara implements Fonte {
             usadas.add(FonteUsada.de("camara-arquivos", arq));
         }
         Map<String, JsonNode> dados = new HashMap<>();
+        Map<String, String> nomesDasMaterias = new HashMap<>();
         Map<String, List<String>> temas = new HashMap<>();
         Map<String, Coleta.Arquivo> origem = new HashMap<>();
         for (int ano = cobertura.inicio().getYear(); ano <= ctx.hoje().getYear(); ano++) {
@@ -662,6 +677,9 @@ public final class Camara implements Fonte {
                 if (necessarias.contains(id)) {
                     dados.put(id, p);
                     origem.put(id, arq);
+                }
+                if (materias.contains(id)) {
+                    nomesDasMaterias.put(id, identificacao(p));
                 }
             });
             Coleta.Arquivo arqTemas = doAno(ctx, "arquivos/proposicoesTemas-" + ano + ".json", ano);
@@ -700,6 +718,7 @@ public final class Camara implements Fonte {
                     Prov.de("camara-arquivos", API + "/proposicoes/" + autoria.proposicao(), origem.get(autoria.proposicao()))));
         }
         fontes.put("proposicoes", usadas);
+        return nomesDasMaterias;
     }
 
     private static void eventos(Contexto ctx, Cobertura cobertura, Map<String, Acumulado> acumulados,
