@@ -16,7 +16,8 @@ import tools.jackson.databind.node.ObjectNode;
 final class Contribuicoes {
 
     static final String ROTULO_T1 = "declaração do próprio político";
-    private static final Set<String> PROVENIENCIA = Set.of("fonte_id", "url_origem", "snapshot_url", "capturado_em", "contribuidor");
+    /** Lista, e não conjunto: a ordem dos campos no JSON não pode mudar de uma publicação para outra. */
+    private static final List<String> PROVENIENCIA = List.of("fonte_id", "url_origem", "snapshot_url", "capturado_em", "contribuidor");
 
     private Contribuicoes() {
     }
