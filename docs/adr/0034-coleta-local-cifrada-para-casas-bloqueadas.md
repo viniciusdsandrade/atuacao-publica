@@ -98,6 +98,12 @@ O cache bruto dessas casas tem CPF de fornecedor (verbas da ALMG) e telefone e e
 - A fonte não derruba o envio. A página sem o formulário, a pesquisa sem resposta e a lista trocada pela página de erro deixam a fonte parcial, e a coleta segue. Conferido em ensaio, com servidor local.
 - Quando o servidor aceita a conexão e não responde, a fonte espera até dez minutos pela abertura da página, uma vez, e fica parcial.
 
+## Atualização em 2026-12-20: Executivo da Bahia
+
+- O portal de dados abertos da Bahia (`dados.ba.gov.br`, despesas do Executivo, ADR-0083) deixou de completar a conexão TCP a partir do runner do GitHub Actions desde 2026-12-04 (issue #37).
+- Conferido em 2026-12-20 a partir de rede no Brasil: o CKAN (`package_show?id=despesas`) e o `despesas.zip` (230 MB, atualizado em 2026-12-19) respondem HTTP 200.
+- O script de envio coleta dezenove fontes (com `-Djava.security.properties=etl/tls-legado-ba.security` para o Legisla Bahia, ADR-0090), o de restauração aceita o cache e o cursor de `executivoba`, e o passo no CI só roda sem a semente.
+
 ## Alternativas consideradas
 
 - Release sem cifra: descartada. O repositório é público, e o cache tem CPF e contatos de gabinete.

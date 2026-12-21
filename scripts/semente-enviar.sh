@@ -12,7 +12,7 @@
 # e mostra o que faria.
 set -euo pipefail
 
-FONTES=(almg alrs ales alepe cldf alba alema alerr alap alese alego caraguatatuba executivomg executivope executivose executivorn executivoro executivoto)
+FONTES=(almg alrs ales alepe cldf alba alema alerr alap alese alego caraguatatuba executivomg executivoba executivope executivose executivorn executivoro executivoto)
 RELEASE=semente-coleta-local
 simular="${SEMENTE_SIMULAR:-}"
 
@@ -23,7 +23,11 @@ if [[ "$simular" == 1 ]]; then
 else
   for fonte in "${FONTES[@]}"; do
     echo "semente: coletando $fonte"
-    java -Xmx4g -jar etl/target/etl.jar fetch "$fonte"
+    if [[ "$fonte" == executivoba ]]; then
+      java -Xmx4g -Djava.security.properties=etl/tls-legado-ba.security -jar etl/target/etl.jar fetch "$fonte"
+    else
+      java -Xmx4g -jar etl/target/etl.jar fetch "$fonte"
+    fi
   done
 fi
 
