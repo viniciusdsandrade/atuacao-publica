@@ -142,56 +142,51 @@ public final class Texto {
 
     private static final java.util.Locale PT_BR = java.util.Locale.forLanguageTag("pt-BR");
     private static final java.util.Set<String> PARTICULAS_NOME = java.util.Set.of("da", "das", "de", "do", "dos", "e");
+    /** Tratamento e patente vêm antes do nome. Qualquer outra palavra sem vogal é sigla (JHC, BNH, TV). */
+    private static final java.util.Set<String> ABREVIATURAS_ANTES_DO_NOME =
+            java.util.Set.of("CB", "DR", "JR", "MJ", "MR", "PR", "SD", "SGT", "SR", "ST", "TC");
+    private static final java.util.Set<String> ABREVIATURAS_NO_FIM_DO_NOME = java.util.Set.of("JR", "SR");
+    private static final Pattern SEM_VOGAL = Pattern.compile("[A-Z&&[^AEIOUY]]{2,}");
 
     /**
      * Converte nome em caixa uniforme (como o {@code nome_urna} do TSE em maiúsculas) para capitalização de
-     * nome próprio brasileiro, preservando preposições em minúscula depois da primeira palavra e mantendo grafias
-     * mistas já vindas das fontes.
+     * nome próprio brasileiro, preservando preposições em minúscula depois da primeira palavra. A grafia mista já
+     * vinda da fonte fica como está, fora a sigla, que sai sempre em maiúsculas.
      */
     public static String capitalizarNome(String nome) {
         String limpo = vazioParaNulo(nome);
         if (limpo == null) {
             return null;
         }
-        String colapsado = limpo.replaceAll("\\s+", " ");
-        boolean temMaiuscula = false;
-        boolean temMinuscula = false;
-        for (int i = 0; i < colapsado.length(); i++) {
-            char c = colapsado.charAt(i);
-            if (Character.isUpperCase(c)) {
-                temMaiuscula = true;
-            } else if (Character.isLowerCase(c)) {
-                temMinuscula = true;
-            }
-        }
-        if (temMaiuscula && temMinuscula) {
-            return colapsado;
-        }
-        String[] palavras = colapsado.split(" ");
-        StringBuilder saida = new StringBuilder(colapsado.length());
+        // Pelo tipo do caractere: Character.isLowerCase aceita "ª", e "PROFª" pareceria grafia mista.
+        boolean temMaiuscula = limpo.chars().anyMatch(c -> Character.getType(c) == Character.UPPERCASE_LETTER);
+        boolean temMinuscula = limpo.chars().anyMatch(c -> Character.getType(c) == Character.LOWERCASE_LETTER);
+        String[] palavras = limpo.split("\\s+");
         for (int i = 0; i < palavras.length; i++) {
-            if (i > 0) {
-                saida.append(' ');
-            }
-            String palavra = palavras[i];
-            String minuscula = palavra.toLowerCase(PT_BR);
-            if (i > 0 && PARTICULAS_NOME.contains(minuscula)) {
-                saida.append(minuscula);
-            } else if ("II".equals(palavra.toUpperCase(PT_BR)) || "III".equals(palavra.toUpperCase(PT_BR))) {
-                saida.append(palavra.toUpperCase(PT_BR));
-            } else {
-                saida.append(capitalizarTrechoNome(minuscula));
+            String maiuscula = palavras[i].toUpperCase(PT_BR);
+            String minuscula = palavras[i].toLowerCase(PT_BR);
+            if (sigla(maiuscula, i > 0 && i == palavras.length - 1) || "II".equals(maiuscula) || "III".equals(maiuscula)) {
+                palavras[i] = maiuscula;
+            } else if (!temMaiuscula || !temMinuscula) {
+                palavras[i] = i > 0 && PARTICULAS_NOME.contains(minuscula) ? minuscula : capitalizarTrechoNome(minuscula);
             }
         }
-        return saida.toString();
+        return String.join(" ", palavras);
     }
 
+    private static boolean sigla(String palavra, boolean noFimDoNome) {
+        String letras = normalizarNome(palavra).replaceAll("[^A-Z]", "");
+        return SEM_VOGAL.matcher(letras).matches()
+                && !(noFimDoNome ? ABREVIATURAS_NO_FIM_DO_NOME : ABREVIATURAS_ANTES_DO_NOME).contains(letras);
+    }
+
+    /** Hífen, apóstrofo e ponto separam partes: "MELLO-CASAL", "D'ÁVILA", "B.SÁ". */
     private static String capitalizarTrechoNome(String palavra) {
         StringBuilder sb = new StringBuilder(palavra.length());
         boolean inicioDeParte = true;
         for (int i = 0; i < palavra.length(); i++) {
             char c = palavra.charAt(i);
-            if (c == '-' || c == '\'') {
+            if (c == '-' || c == '\'' || c == '.') {
                 sb.append(c);
                 inicioDeParte = true;
             } else if (inicioDeParte && Character.isLetter(c)) {

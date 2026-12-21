@@ -101,6 +101,8 @@ final class Vinculo {
         System.out.println("vinculo: sigla de partido unificada em " + siglas.unificados() + " perfil(is); grafias sem correspondência: "
                 + siglas.semCorrespondencia());
         return perfis;
+        // O TSE e várias assembleias escrevem o nome todo em maiúsculas.
+        perfis.forEach(p -> p.nome = Texto.capitalizarNome(p.nome));
     }
 
     /**
@@ -2473,7 +2475,7 @@ final class Vinculo {
         p.id = "tse-" + sq;
         p.chaveExterna = "tse:" + sq;
         p.fonteCli = "tse";
-        p.nome = Texto.capitalizarNome(Json.texto(c, "nome_urna"));
+        p.nome = Json.texto(c, "nome_urna");
         anexarCandidaturas(p, ligacoes.daPessoa(chave, c));
         if (cpf != null) {
             perfilPorCpf.put(cpf, p);

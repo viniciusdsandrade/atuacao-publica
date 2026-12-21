@@ -70,5 +70,18 @@ class TextoTest {
         assertEquals("Dr. Acilon", Texto.capitalizarNome("DR. ACILON"));
         assertEquals("Carlos Bezerra Jr.", Texto.capitalizarNome("Carlos Bezerra Jr."));
         assertEquals("João Paulo II", Texto.capitalizarNome("JOÃO PAULO II"));
+        // Palavra sem vogal é sigla, fora as abreviaturas de tratamento e de patente.
+        assertEquals("JHC", Texto.capitalizarNome("Jhc"));
+        assertEquals("Carlinhos BNH", Texto.capitalizarNome("Carlinhos Bnh"));
+        assertEquals("Dr Flávio", Texto.capitalizarNome("Dr Flávio"));
+        assertEquals("Eraldo CB", Texto.capitalizarNome("ERALDO CB"));
+        assertEquals("Marina JHC", Texto.capitalizarNome("MARINA JHC"));
+        assertEquals("Daniel da TV", Texto.capitalizarNome("DANIEL DA TV"));
+        assertEquals("Paulo Correa Jr", Texto.capitalizarNome("PAULO CORREA JR"));
+        assertEquals("Sgt Cadmiel Bomfim", Texto.capitalizarNome("SGT CADMIEL BOMFIM"));
+        assertEquals("Drª Eny Lynch", Texto.capitalizarNome("DRª ENY LYNCH"));
+        assertEquals("B.Sá", Texto.capitalizarNome("B.SÁ"));
+        assertEquals("Pr.Alcides Fernandes", Texto.capitalizarNome("PR.ALCIDES FERNANDES"));
+        assertEquals("Luiz Fernando T. Ferreira", Texto.capitalizarNome("LUIZ FERNANDO T. FERREIRA"));
     }
 }
