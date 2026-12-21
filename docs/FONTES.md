@@ -989,10 +989,13 @@ Não validado: se o portal responde ao runner do GitHub, fora do país.
 - A soma é feita na coleta (`obterDerivado`): o cache guarda só a soma, não o arquivo.
 - O servidor aceita leitura por faixa de bytes (HTTP 206), usada só na validação.
 
-### `ba-legisla`: decretos do Governador (ADR-0090)
+### `ba-legisla`: decretos do Governador (ADR-0090 e ADR-0141)
 
 - Pesquisa: `https://www.legislabahia.ba.gov.br/documentos?categoria%5B0%5D=2&data%5Bmin%5D={AAAA-MM-DD}&data%5Bmax%5D={AAAA-MM-DD}&page={n}`, categoria 2 (Decretos Numerados), 20 por página, cerca de 12 s por página.
 - Cada linha: "DECRETO Nº 23.570 DE 31 DE MARÇO DE 2025", a ementa e o link do documento (`/documentos/{slug}`).
+- A última página do mês vem do paginador da fonte. O título é digitado à mão e tem erros: a contagem de títulos reconhecidos não serve para saber se há outra página (ADR-0141).
+- A lista traz também decreto financeiro, coletânea de decretos simples, portaria e lei, que ficam fora.
+- Em 2026-12-21, 4.012 decretos de 2022 em diante, com 10 números ausentes entre o 21.010 e o 25.030.
 - O servidor só negocia TLS 1.2 com troca de chave RSA (`AES256-GCM-SHA384`), sem sigilo futuro, que o Java 25 desativa por padrão. O passo `fetch executivoba` roda com `-Djava.security.properties=etl/tls-legado-ba.security`, que tira só `TLS_RSA_*` da lista de algoritmos desativados, nesse processo.
 - `robots.txt`, em 2026-12-03: o grupo de `User-agent: *` e `User-agent: SemrushBot` traz `Disallow: /`. Pela leitura literal, cobre a pesquisa (ADR-0113).
 

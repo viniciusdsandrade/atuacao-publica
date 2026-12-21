@@ -8,11 +8,15 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.DateTimeException;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -23,6 +27,7 @@ import etl.Fonte;
 import etl.Json;
 import etl.Meta;
 import etl.Registros.Prov;
+import etl.Texto;
 import etl.fontes.ExecutivoSp.Agregado;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
@@ -55,15 +60,14 @@ public final class ExecutivoBa implements Fonte {
         coleta.obterDerivado(url, "despesa/somas.json", "application/zip", Politica.SEMANAL, ExecutivoBa::somar);
         // Decretos numerados no Legisla Bahia, um mês por consulta, 20 por página (ADR-0090). Cada página leva cerca de 12 s.
         // O servidor só negocia TLS com troca de chave RSA: o passo roda com etl/tls-legado-ba.security.
-        java.time.YearMonth atual = java.time.YearMonth.from(ctx.hoje());
-        for (java.time.YearMonth mes = atual; !mes.isBefore(java.time.YearMonth.of(ANO_INICIAL, 1)) && !coleta.orcamentoExaurido();
-                mes = mes.minusMonths(1)) {
+        YearMonth atual = YearMonth.from(ctx.hoje());
+        for (YearMonth mes = atual; !mes.isBefore(YearMonth.of(ANO_INICIAL, 1)) && !coleta.orcamentoExaurido(); mes = mes.minusMonths(1)) {
             Politica politica = mes.isBefore(atual.minusMonths(2)) ? Politica.SE_AUSENTE : Politica.SEMANAL_EM_LISTA;
-            for (int p = 0; p < MAX_PAGINAS_DECRETOS && !coleta.orcamentoExaurido(); p++) {
+            int ultima = 0;
+            for (int p = 0; p <= ultima && p < MAX_PAGINAS_DECRETOS && !coleta.orcamentoExaurido(); p++) {
                 Coleta.Arquivo arq = coleta.obterOpcional(urlDecretos(mes, p), caminhoDecretos(mes, p), "text/html", politica);
-                if (arq == null || !Files.exists(Coleta.caminho(ctx, arq))
-                        || decretos(etl.Texto.lerArquivo(Coleta.caminho(ctx, arq)), null).size() < POR_PAGINA_DECRETOS) {
-                    break;
+                if (arq != null && Files.exists(Coleta.caminho(ctx, arq))) {
+                    ultima = Math.max(ultima, ultimaPagina(Texto.lerArquivo(Coleta.caminho(ctx, arq))));
                 }
             }
         }
@@ -72,41 +76,75 @@ public final class ExecutivoBa implements Fonte {
 
     static final String FONTE_DECRETOS = "ba-legisla";
     static final String LEGISLA = "https://www.legislabahia.ba.gov.br";
-    static final int POR_PAGINA_DECRETOS = 20;
     static final int MAX_PAGINAS_DECRETOS = 30;
     private static final List<String> MESES = List.of("JANEIRO", "FEVEREIRO", "MARCO", "ABRIL", "MAIO", "JUNHO", "JULHO", "AGOSTO",
             "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO");
-    private static final java.util.regex.Pattern DECRETO = java.util.regex.Pattern.compile(
-            "(?s)<a href=\"(/documentos/[^\"]+)\" hreflang=\"pt-br\">\\s*DECRETO N[ºo°] ?([\\d.]+),? DE (\\d{1,2})º? DE ([^<]+?) DE (\\d{4})\\s*</a>"
-            + "\\s*</b>\\s*</a>(.*?)</span>");
+    /** Item da lista: endereço, título e ementa. */
+    private static final Pattern ITEM = Pattern.compile(
+            "(?s)<a href=\"(/documentos/[^\"]+)\" hreflang=\"pt-br\">([^<]*)</a>\\s*</b>\\s*</a>(.*?)</span>");
+    /** Título digitado à mão na fonte: há "21. 231", "DE" em falta, "DE0" e ponto ou letras depois do ano (ADR-0141). */
+    private static final Pattern TITULO = Pattern.compile(
+            "^DECRETO N[ºo°] ?(\\d+\\. \\d{3}|[\\d.]+),? DE0? (\\d{1,2})[º°]? (?:DE )?(\\p{L}+) (?:DE )?(\\d{4})\\D*$");
+    private static final Pattern PAGINA = Pattern.compile("href=\"\\?[^\"]*[?&;]page=(\\d+)\"");
 
-    static String urlDecretos(java.time.YearMonth mes, int pagina) {
+    static String urlDecretos(YearMonth mes, int pagina) {
         return LEGISLA + "/documentos?categoria%5B0%5D=2&data%5Bmin%5D=" + mes.atDay(1) + "&data%5Bmax%5D=" + mes.atEndOfMonth()
                 + "&page=" + pagina;
     }
 
-    private static String caminhoDecretos(java.time.YearMonth mes, int pagina) {
+    private static String caminhoDecretos(YearMonth mes, int pagina) {
         return "decretos/" + mes + "-" + pagina + ".html";
     }
 
-    /** Decretos numerados de uma página do Legisla Bahia: número, data do título, ementa e link do documento. */
-    static List<ExecutivoSp.Ato> decretos(String html, Coleta.Arquivo arq) {
-        List<ExecutivoSp.Ato> lista = new ArrayList<>();
-        java.util.regex.Matcher m = DECRETO.matcher(html);
+    /**
+     * Última página do mês, pelo paginador da fonte. Contar os decretos lidos não serve: um só título fora do padrão numa
+     * página cheia encerrava o mês antes da hora (ADR-0141).
+     */
+    static int ultimaPagina(String html) {
+        int ultima = 0;
+        Matcher m = PAGINA.matcher(html);
         while (m.find()) {
-            String mes = etl.Texto.normalizarNome(m.group(4));
-            int numeroDoMes = mes == null ? -1 : MESES.indexOf(mes.strip()) + 1;
-            if (numeroDoMes <= 0) {
+            ultima = Math.max(ultima, Integer.parseInt(m.group(1)));
+        }
+        return ultima;
+    }
+
+    /** Decretos numerados de uma página do Legisla Bahia: número, data do título, ementa e link do documento. */
+    static List<ExecutivoSp.Ato> decretos(String html, YearMonth consulta, Coleta.Arquivo arq) {
+        List<ExecutivoSp.Ato> lista = new ArrayList<>();
+        Matcher m = ITEM.matcher(html);
+        while (m.find()) {
+            String titulo = Texto.semEntidades(m.group(2).replaceAll("[\\u200B\\uFEFF]", ""));
+            Matcher t = titulo == null ? null : TITULO.matcher(titulo);
+            // Decreto financeiro, coletânea de decretos simples e lei têm outra numeração.
+            if (t == null || !t.find()) {
                 continue;
             }
-            String numero = m.group(2).replace(".", "");
-            String data = String.format("%s-%02d-%02d", m.group(5), numeroDoMes, Integer.parseInt(m.group(3)));
-            String ementa = etl.Texto.semEntidades(m.group(6).replaceAll("(?s)<[^>]+>", " "));
+            LocalDate data = data(t.group(2), t.group(3), t.group(4), consulta);
+            if (data == null) {
+                continue;
+            }
+            String ementa = Texto.semEntidades(m.group(3).replaceAll("(?s)<[^>]+>", " "));
             Prov prov = arq == null ? null : Prov.de(FONTE_DECRETOS, LEGISLA + m.group(1), arq);
-            lista.add(new ExecutivoSp.Ato(UF, "ba-dec-" + numero, "DEC", numero, data, "Decreto nº " + m.group(2), ementa == null ? null
-                    : etl.Guarda.sanitizar(ementa), prov));
+            String comPonto = t.group(1).replace(" ", "");
+            String numero = comPonto.replace(".", "");
+            lista.add(new ExecutivoSp.Ato(UF, "ba-dec-" + numero, "DEC", numero, data.toString(), "Decreto nº " + comPonto,
+                    ementa == null ? null : etl.Guarda.sanitizar(ementa), prov));
         }
         return lista;
+    }
+
+    /** Data do título. Com o mês ilegível ("FEVREIRO"), vale o da consulta, que é o índice da própria fonte, se o ano for o mesmo. */
+    private static LocalDate data(String dia, String mes, String ano, YearMonth consulta) {
+        int numeroDoMes = MESES.indexOf(Texto.normalizarNome(mes)) + 1;
+        if (numeroDoMes == 0 && Integer.parseInt(ano) == consulta.getYear()) {
+            numeroDoMes = consulta.getMonthValue();
+        }
+        try {
+            return LocalDate.of(Integer.parseInt(ano), numeroDoMes, Integer.parseInt(dia));
+        } catch (DateTimeException e) {
+            return null;
+        }
     }
 
     @Override
@@ -124,23 +162,28 @@ public final class ExecutivoBa implements Fonte {
         }
         Json.gravar(saida.resolve("despesas.json"), Json.SAIDA.valueToTree(despesas));
         Map<String, ExecutivoSp.Ato> atos = new java.util.LinkedHashMap<>();
-        java.time.YearMonth atual = java.time.YearMonth.from(ctx.hoje());
-        for (java.time.YearMonth mes = java.time.YearMonth.of(ANO_INICIAL, 1); !mes.isAfter(atual); mes = mes.plusMonths(1)) {
-            for (int p = 0; p < MAX_PAGINAS_DECRETOS; p++) {
+        YearMonth atual = YearMonth.from(ctx.hoje());
+        LocalDate inicio = LocalDate.of(ANO_INICIAL, 1, 1);
+        for (YearMonth mes = YearMonth.of(ANO_INICIAL, 1); !mes.isAfter(atual); mes = mes.plusMonths(1)) {
+            int ultima = 0;
+            for (int p = 0; p <= ultima && p < MAX_PAGINAS_DECRETOS; p++) {
                 Coleta.Arquivo d = Coleta.metadados(ctx, nome(), caminhoDecretos(mes, p));
                 if (d == null || !Files.exists(Coleta.caminho(ctx, d))) {
-                    break;
+                    continue;
                 }
-                List<ExecutivoSp.Ato> pagina = decretos(etl.Texto.lerArquivo(Coleta.caminho(ctx, d)), d);
-                pagina.forEach(a -> atos.putIfAbsent(a.idFonte(), a));
-                if (pagina.size() < POR_PAGINA_DECRETOS) {
-                    break;
+                String html = Texto.lerArquivo(Coleta.caminho(ctx, d));
+                ultima = Math.max(ultima, ultimaPagina(html));
+                for (ExecutivoSp.Ato ato : decretos(html, mes, d)) {
+                    // Data do título fora da cobertura sai antes de ocupar o identificador: o decreto 24.578 de 1975 está no
+                    // índice de 2025 e tem o número de um decreto de 2026.
+                    LocalDate data = LocalDate.parse(ato.data());
+                    if (!data.isBefore(inicio) && !data.isAfter(ctx.hoje())) {
+                        atos.putIfAbsent(ato.idFonte(), ato);
+                    }
                 }
             }
         }
         List<ExecutivoSp.Ato> decretos = new ArrayList<>(atos.values());
-        // O título traz a data; há título com o ano errado (um decreto de 2025 sai como de 1975): data fora da cobertura sai.
-        decretos.removeIf(a -> a.data().compareTo(ANO_INICIAL + "-01-01") < 0 || a.data().compareTo(ctx.hoje().toString()) > 0);
         decretos.sort(java.util.Comparator.comparing(ExecutivoSp.Ato::data).reversed().thenComparing(ExecutivoSp.Ato::idFonte));
         Json.gravar(saida.resolve("atos.json"), Json.SAIDA.valueToTree(decretos));
         Json.gravar(saida.resolve("compromissos.json"), Json.SAIDA.createArrayNode());

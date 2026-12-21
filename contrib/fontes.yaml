@@ -494,7 +494,7 @@
   formato: HTML
   autenticacao: nenhuma
   licenca: null
-  limitacoes: "Pesquisa por categoria e período, 20 por página, cerca de 12 s por página. O servidor só negocia TLS 1.2 com troca de chave RSA: a coleta roda com a exceção de etl/tls-legado-ba.security."
+  limitacoes: "Pesquisa por categoria e período, 20 por página, cerca de 12 s por página. Título e data são digitados à mão e têm erros. O servidor só negocia TLS 1.2 com troca de chave RSA: a coleta roda com a exceção de etl/tls-legado-ba.security."
   status: validado com limitação
   validado_em: 2026-11-21
 
