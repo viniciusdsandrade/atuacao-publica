@@ -19,6 +19,8 @@ const ROTAS: Array<[nome: string, caminho: string]> = [
   ['votações de uma comissão', '/#/votacoes?casa=alesp'],
   ['votação com orientação e partido', '/#/votacao/camara/9000001-10'],
   ['votação de comissão, sem partido na fonte', '/#/votacao/alesp/comissao-900-901'],
+  ['eleitos de uma eleição geral', '/#/eleitos/2026'],
+  ['eleição sem lista publicada', '/#/eleitos/2022'],
   ['lado a lado', '/#/comparar'],
   ['dados abertos', '/#/dados-abertos'],
   ['estado das coletas', '/#/estado'],
@@ -51,22 +53,27 @@ for (const tema of ['claro', 'escuro'] as const) {
       });
     }
 
-    test('blocos expandidos no perfil sem violações de WCAG 2.2 AA', async ({ page }) => {
-      await page.goto('/#/politico/cam-900001');
-      await esperarConteudo(page);
-      for (const summary of await page.locator('details > summary').all()) {
-        if (await summary.isVisible()) {
-          await summary.click();
+    for (const [nome, caminho] of [
+      ['perfil', '/#/politico/cam-900001'],
+      ['lista de eleitos', '/#/eleitos/2026'],
+    ]) {
+      test(`blocos expandidos (${nome}) sem violações de WCAG 2.2 AA`, async ({ page }) => {
+        await page.goto(caminho);
+        await esperarConteudo(page);
+        for (const summary of await page.locator('details > summary').all()) {
+          if (await summary.isVisible()) {
+            await summary.click();
+          }
         }
-      }
-      const resultado = await new AxeBuilder({ page }).withTags(TAGS_WCAG).analyze();
-      const resumo = resultado.violations.map((v) => ({
-        regra: v.id,
-        impacto: v.impact,
-        ocorrencias: v.nodes.length,
-        exemplos: v.nodes.slice(0, 3).map((n) => n.target.join(' ')),
-      }));
-      expect(resumo, 'violações com painéis expandidos no perfil').toEqual([]);
-    });
+        const resultado = await new AxeBuilder({ page }).withTags(TAGS_WCAG).analyze();
+        const resumo = resultado.violations.map((v) => ({
+          regra: v.id,
+          impacto: v.impact,
+          ocorrencias: v.nodes.length,
+          exemplos: v.nodes.slice(0, 3).map((n) => n.target.join(' ')),
+        }));
+        expect(resumo, `violações com painéis expandidos em ${caminho}`).toEqual([]);
+      });
+    }
   });
 }

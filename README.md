@@ -9,6 +9,7 @@ Estado: no ar com a esfera federal, as 27 unidades da federação e quatro munic
 
 - Votos e participação em votações nominais, nas casas que publicam o voto de cada parlamentar.
 - Uma página por votação, com a contagem, o partido na data, a orientação e o voto de cada pessoa.
+- Eleitos em 2026, com o partido da eleição, a data da posse e o cargo que cada pessoa exerce hoje.
 - Despesas da cota parlamentar, por mês e por categoria, com o detalhe de cada lançamento.
 - Proposições de autoria, discursos, eventos com presença registrada, órgãos, comissões e frentes.
 - Emendas individuais ao Orçamento da União de deputados federais e senadores, com os valores do Portal da Transparência.
@@ -52,7 +53,7 @@ fontes oficiais ──fetch──> data/raw ──normalize──> data/normaliz
 
 1. `fetch` baixa os arquivos oficiais para `data/raw`, com hash e data de captura.
 2. `normalize` converte para o modelo canônico e descarta dado pessoal.
-3. `publish` vincula as fontes, monta um JSON por político e um por votação nominal, valida cada arquivo contra `schemas/` e grava o relatório `_meta/execucao.json`.
+3. `publish` vincula as fontes, monta um JSON por político, um por votação nominal e a lista de eleitos, valida cada arquivo contra `schemas/` e grava o relatório `_meta/execucao.json`.
 4. O site lê os JSON publicados. Nenhum dado do visitante sai do navegador.
 
 Fontes e status: `docs/FONTES.md`. Cálculos e limites: `docs/METODOLOGIA.md`. Decisões: `docs/adr/`.

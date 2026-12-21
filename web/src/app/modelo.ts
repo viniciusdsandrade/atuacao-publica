@@ -194,6 +194,37 @@ export interface Votacao extends CabecalhoDeVotacao {
   gerado_em: string;
 }
 
+export interface Eleito {
+  politico_id: string;
+  nome: string;
+  /** Cargo, UF e partido da candidatura. A chapa presidencial não tem UF. */
+  cargo: string;
+  uf: string | null;
+  partido: string;
+  resultado: string;
+  posse: string;
+  /** Cargo em exercício na data da publicação, quando o site conhece algum. */
+  hoje: { cargo: string; ente: string; uf: string | null } | null;
+}
+
+export interface DisputaSemResultado {
+  cargo: string;
+  uf: string | null;
+  candidaturas: number;
+}
+
+/** eleitos/{ano}.json: os eleitos de uma eleição geral que têm perfil no site, em ordem alfabética (ADR-0145). */
+export interface ListaDeEleitos {
+  eleicao: number;
+  total: number;
+  fonte_id: string;
+  url_origem: string;
+  capturado_em: string;
+  gerado_em: string;
+  sem_resultado: DisputaSemResultado[];
+  eleitos: Eleito[];
+}
+
 export interface Fonte {
   id: string;
   nome: string;

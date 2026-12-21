@@ -24,6 +24,12 @@ export const routes: Routes = [
     title: 'Votação · Atuação Pública',
   },
   {
+    path: 'eleitos/:eleicao',
+    loadComponent: () => import('./eleitos/eleitos').then((m) => m.Eleitos),
+    title: 'Eleitos · Atuação Pública',
+  },
+  { path: 'eleitos', redirectTo: 'eleitos/2026' },
+  {
     path: 'comparar',
     loadComponent: () => import('./comparar/comparar').then((m) => m.Comparar),
     title: 'Lado a lado · Atuação Pública',

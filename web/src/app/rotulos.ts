@@ -14,6 +14,12 @@ export const CARGOS: Record<string, string> = {
   vereador: 'Vereador(a)',
 };
 
+/** Ordem institucional dos cargos, usada nas listas e nos filtros. */
+export const ORDEM_CARGOS = [
+  'presidente', 'vice_presidente', 'governador', 'vice_governador', 'prefeito', 'vice_prefeito', 'senador', 'deputado_federal', 'deputado_estadual',
+  'deputado_distrital', 'vereador',
+];
+
 export const ESFERAS: Record<string, string> = {
   federal: 'Federal',
   estadual: 'Estadual',

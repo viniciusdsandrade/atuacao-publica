@@ -1,0 +1,97 @@
+/* Eleitos de uma eleição geral (ADR-0145): filtros numa linha, contagem por partido recolhida e a lista. */
+
+.eleitos-filtros {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 0.75rem 1rem;
+  margin: 1.25rem 0;
+}
+
+.eleitos-nome {
+  grid-column: 1 / -1;
+}
+
+/* O campo divide a linha com os seletores: a mesma altura deles. */
+.eleitos-nome .controle {
+  min-height: 2.75rem;
+  font-size: inherit;
+}
+
+@media (min-width: 48rem) {
+  .eleitos-filtros {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .eleitos-filtros {
+    grid-template-columns: minmax(0, 1.4fr) repeat(4, minmax(0, 1fr));
+  }
+
+  .eleitos-nome {
+    grid-column: auto;
+  }
+}
+
+/* O botão entra e sai com o filtro: a linha tem altura fixa para a lista não pular. */
+.eleitos-contagem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.75rem;
+  min-height: 2.75rem;
+  margin: 0;
+  color: var(--texto-2);
+}
+
+.eleitos-partidos {
+  --canto: calc(var(--r-3) - 1px);
+  margin: 0.25rem 0 1rem;
+}
+
+.eleitos-partidos > summary {
+  padding: 0.25rem 1rem;
+  border-radius: var(--canto);
+  font-weight: 650;
+  transition: background var(--transicao);
+}
+
+.eleitos-partidos[open] > summary {
+  border-radius: var(--canto) var(--canto) 0 0;
+}
+
+.eleitos-partidos > summary:hover {
+  background: var(--superficie-2);
+}
+
+.eleitos-partidos .tabela-rolagem {
+  border-width: 1px 0 0;
+  border-radius: 0 0 var(--canto) var(--canto);
+}
+
+.linha-total td {
+  border-top: 1px solid var(--borda-controle);
+  font-weight: 700;
+}
+
+.eleitos-nota {
+  margin-top: 1rem;
+}
+
+/* Até nove colunas de número: menos margem entre elas, para a tabela caber sem rolar de lado. */
+@container (min-width: 44.01rem) {
+  .eleitos-partidos :is(th, td).numero {
+    padding-inline: 0.5rem;
+  }
+
+  .eleitos-partidos :is(th, td).numero:last-child {
+    padding-right: 1rem;
+  }
+}
+
+@container (max-width: 44rem) {
+  .linha-total td {
+    border-top: 0;
+  }
+}

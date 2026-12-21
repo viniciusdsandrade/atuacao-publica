@@ -203,6 +203,7 @@ export async function montarDados(raizWeb) {
   dados.set('index.json', { gerado_em: GERADO_EM, total: perfis.length, politicos: perfis.map(entradaDoIndice), aliases: {} });
   dados.set('fontes.json', FONTES);
   await montarVotacoes(raizSchemas, dados);
+  dados.set('eleitos/2026.json', await lerJson(raizSchemas, 'eleitos/2026.json'));
   dados.set('_meta/execucao.json', execucao);
 
   const csv = 'id,nome,cargo\ncam-900001,Ana Exemplo,deputado_federal\n';

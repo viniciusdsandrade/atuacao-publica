@@ -215,6 +215,33 @@
   color: var(--destaque);
 }
 
+/* Assuntos: páginas próprias, cada uma com uma frase no lugar da contagem. */
+.assuntos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem 2rem;
+  list-style: none;
+}
+
+.assuntos li {
+  padding-block: 0.375rem;
+}
+
+.assuntos a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  color: var(--destaque);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.assuntos span {
+  display: block;
+  color: var(--texto-2);
+  font-size: 0.875rem;
+}
+
 .partida-resto {
   display: flex;
   flex-wrap: wrap;
@@ -457,7 +484,8 @@
     padding: 1.25rem 1.5rem 1rem;
   }
 
-  .partida-esferas {
+  .partida-esferas,
+  .assuntos {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 

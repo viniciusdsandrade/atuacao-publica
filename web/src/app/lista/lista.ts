@@ -10,6 +10,7 @@ import { Marca } from '../marca';
 import { EntradaIndice, Indice } from '../modelo';
 import {
   NOMES_DAS_UFS,
+  ORDEM_CARGOS,
   Situacao,
   SITUACOES,
   chaveDeBusca,
@@ -38,10 +39,6 @@ const ANCORA_DO_RECORTE = 'recorte';
 /** Tempo com o ponteiro parado sobre o cartão antes de pedir o perfil: passar por cima não baixa nada. */
 const ESPERA_DO_AQUECIMENTO_MS = 120;
 const ORDEM_ESFERAS = ['federal', 'estadual', 'municipal'];
-const ORDEM_CARGOS = [
-  'presidente', 'vice_presidente', 'governador', 'vice_governador', 'prefeito', 'vice_prefeito', 'senador', 'deputado_federal', 'deputado_estadual',
-  'deputado_distrital', 'vereador',
-];
 
 interface Filtros {
   busca: string;

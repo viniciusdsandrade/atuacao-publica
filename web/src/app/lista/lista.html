@@ -303,7 +303,7 @@
     <section class="partida surge" aria-labelledby="titulo-partida">
       <div class="partida-topo">
         <h2 id="titulo-partida">Por onde começar</h2>
-        <p>Escolha um estado ou um cargo, ou use a busca acima. Os números contam quem está em exercício.</p>
+        <p>Escolha um estado, um cargo ou um assunto, ou use a busca acima. Os números contam quem está em exercício.</p>
       </div>
       <div class="partida-grade">
         <nav class="painel partida-bloco" aria-labelledby="titulo-estados">
@@ -338,6 +338,23 @@
               </div>
             }
           </div>
+        </nav>
+        <nav class="painel partida-bloco" aria-labelledby="titulo-assuntos">
+          <h3 id="titulo-assuntos">Pelo assunto</h3>
+          <ul class="assuntos">
+            <li>
+              <a routerLink="/eleitos/2026">Eleitos em 2026</a>
+              <span>Quem são, por cargo, estado e partido, e quando é a posse.</span>
+            </li>
+            <li>
+              <a routerLink="/votacoes">Votações nominais</a>
+              <span>Como cada parlamentar votou, votação por votação.</span>
+            </li>
+            <li>
+              <a routerLink="/comparar">Lado a lado</a>
+              <span>Dois parlamentares da mesma casa, com os mesmos blocos.</span>
+            </li>
+          </ul>
         </nav>
       </div>
       <p class="partida-resto">

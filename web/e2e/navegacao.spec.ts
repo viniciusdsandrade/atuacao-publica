@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 // Fluxos principais do site, com dados sintéticos (e2e/dados-sinteticos.mjs).
 // Os seletores usam papéis e rótulos acessíveis: se o teste não acha o controle, o leitor de tela também não acharia.
@@ -248,6 +248,66 @@ test.describe('votações nominais (ADR-0143)', () => {
   });
 });
 
+test.describe('eleitos de uma eleição geral (ADR-0145)', () => {
+  const lista = (page: Page) => page.getByRole('region', { name: 'Eleitos, tabela rolável' });
+
+  test('a página inicial leva à lista, na ordem dos cargos, com o que falta na fonte', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('navigation', { name: 'Pelo assunto' }).getByRole('link', { name: 'Eleitos em 2026' }).click();
+    await expect(page).toHaveURL(/#\/eleitos\/2026$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Eleitos em 2026');
+    await expect(page).toHaveTitle(/^Eleitos em 2026/);
+    await expect(page.getByText('Amapá: deputado(a) estadual.')).toBeVisible();
+
+    const linhas = lista(page).getByRole('row');
+    await expect(linhas).toHaveCount(6);
+    // Presidente, governador, senador e deputados federais, estes por estado e nome.
+    for (const [i, nome] of ['Jorge Exemplo', 'Elisa Exemplo', 'Carla Exemplo', 'Ana Exemplo', 'Heitor Exemplo'].entries()) {
+      await expect(linhas.nth(i + 1)).toContainText(nome);
+    }
+    await expect(linhas.nth(1)).toContainText('Governador(a), SP');
+    await expect(linhas.nth(2)).toContainText('Nenhum no site');
+  });
+
+  test('os filtros ficam no endereço, valem para a contagem por partido e voltam com o botão Voltar', async ({ page }) => {
+    await page.goto('/#/eleitos/2026');
+    await page.getByLabel('Eleito(a) para').selectOption({ label: 'Deputado(a) federal' });
+    await expect(lista(page).getByRole('row')).toHaveCount(3);
+    // Com o cargo escolhido, só resta o estado de quem foi eleito para ele.
+    await expect(page.getByLabel('Estado').getByRole('option')).toHaveText(['Todos', 'São Paulo']);
+
+    await page.getByText('Contagem por partido e cargo').click();
+    const partidos = page.getByRole('table', { name: 'Eleitos por partido e cargo, com os filtros da página' });
+    await expect(partidos.getByRole('row')).toHaveCount(4);
+    await expect(partidos.getByRole('row').last()).toContainText(/Todos os partidos.*2/);
+
+    await page.getByLabel('Cargo hoje').selectOption({ label: 'Outro cargo' });
+    await expect(page).toHaveURL(/#\/eleitos\/2026\?cargo=deputado_federal&hoje=outro$/);
+    await lista(page).getByRole('link', { name: 'Heitor Exemplo' }).click();
+    await expect(page).toHaveURL(/#\/politico\/alesp-900008$/);
+    await page.goBack();
+    await expect(lista(page).getByRole('row')).toHaveCount(2);
+    await expect(page.getByLabel('Cargo hoje')).toHaveValue('outro');
+
+    await page.getByLabel('Filtrar por nome').fill('ninguém');
+    await expect(page.getByRole('heading', { name: 'Ninguém com esses filtros' })).toBeVisible();
+    await page.getByRole('button', { name: 'Limpar os filtros' }).click();
+    await expect(lista(page).getByRole('row')).toHaveCount(6);
+    await expect(page).toHaveURL(/#\/eleitos\/2026$/);
+  });
+
+  test('valor que a lista não tem não filtra nada, e eleição sem lista diz isso', async ({ page }) => {
+    await page.goto('/#/eleitos/2026?cargo=prefeito&uf=XX&q=exemplo');
+    await expect(lista(page).getByRole('row')).toHaveCount(6);
+    await expect(page).toHaveURL(/#\/eleitos\/2026\?q=exemplo$/);
+
+    await page.goto('/#/eleitos/2022');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Não há lista de eleitos de 2022');
+    await page.getByRole('link', { name: 'Ver os eleitos em 2026' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Eleitos em 2026');
+  });
+});
+
 test.describe('lado a lado', () => {
   test('põe dois parlamentares da mesma casa lado a lado', async ({ page }) => {
     await page.goto('/#/comparar');
@@ -270,6 +330,7 @@ test.describe('dados abertos e documentos', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Dados abertos');
     await expect(page.locator('a[href$="dados/dumps/politicos.csv"]').first()).toBeVisible();
     await expect(page.getByRole('link', { name: 'Baixar votacoes.json' })).toHaveAttribute('href', 'dados/votacoes/index.json');
+    await expect(page.getByRole('link', { name: 'Baixar eleitos-2026.csv' })).toHaveAttribute('href', 'dados/eleitos/2026.csv');
   });
 
   test('a metodologia carrega o documento', async ({ page }) => {

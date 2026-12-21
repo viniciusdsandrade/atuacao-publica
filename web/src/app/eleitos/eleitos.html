@@ -1,0 +1,186 @@
+@if (erro(); as e) {
+  <div class="caixa-vazia" role="alert">
+    <app-icone nome="alerta" />
+    @if (e.naoExiste) {
+      <h1>Não há lista de eleitos de {{ eleicao() }}</h1>
+      <p>O site publica a lista das eleições gerais desde 2026.</p>
+      <a class="botao botao--primario" routerLink="/eleitos/2026">Ver os eleitos em 2026</a>
+    } @else {
+      <h1>Não foi possível carregar os eleitos</h1>
+      <p>O arquivo não respondeu. Confira a conexão e tente de novo.</p>
+      <button type="button" class="botao botao--primario" (click)="tentarDeNovo()">Tentar de novo</button>
+    }
+  </div>
+} @else {
+  <h1 class="titulo-pagina">Eleitos em {{ eleicao() }}</h1>
+  <p class="lead">Quem foi eleito, por qual partido, quando é a posse e o cargo que cada pessoa exerce hoje.</p>
+  @if (lista(); as l) {
+    @if (semResultado(); as s) {
+      <p class="callout callout--aviso">
+        <app-icone nome="alerta" />
+        <span>A lista está incompleta. O arquivo do TSE ainda não traz o resultado destas disputas. {{ s }}.</span>
+      </p>
+    }
+
+    <div class="eleitos-filtros">
+      <div class="campo eleitos-nome">
+        <label for="filtro">Filtrar por nome</label>
+        <div class="busca">
+          <app-icone class="icone-busca" nome="busca" />
+          <input
+            #campoFiltro
+            id="filtro"
+            class="controle"
+            type="search"
+            name="filtro"
+            autocomplete="off"
+            enterkeyhint="search"
+            [value]="filtros().q"
+            (input)="alterar('q', valor($event))"
+          />
+          @if (filtros().q) {
+            <button type="button" class="busca-limpar" aria-label="Limpar o filtro" (click)="alterar('q', ''); campoFiltro.focus()">
+              <app-icone nome="fechar" />
+            </button>
+          }
+        </div>
+      </div>
+      @for (c of campos(); track c.campo) {
+        <div class="campo">
+          <label [for]="c.campo">{{ c.rotulo }}</label>
+          <div class="selecao">
+            <select [id]="c.campo" class="controle" (change)="alterar(c.campo, valor($event))">
+              <option value="" [selected]="!filtros()[c.campo]">Todos</option>
+              @for (o of c.opcoes; track o.valor) {
+                <option [value]="o.valor" [selected]="o.valor === filtros()[c.campo]">{{ o.rotulo }}</option>
+              }
+            </select>
+          </div>
+        </div>
+      }
+    </div>
+    <p class="sr-only" role="status">{{ anuncio() }}</p>
+
+    @if (filtrados().length === 0) {
+      <div class="caixa-vazia">
+        <app-icone nome="busca" />
+        <h2>Ninguém com esses filtros</h2>
+        <p>Confira a grafia ou tire um dos filtros. O filtro por nome ignora acento e maiúscula.</p>
+        <button type="button" class="botao" (click)="limparFiltros()">Limpar os filtros</button>
+      </div>
+    } @else {
+      <p class="eleitos-contagem">
+        <span>
+          <strong>{{ inteiro(filtrados().length) }}</strong>
+          @if (filtrando()) {
+            de {{ inteiro(l.total) }}
+          }
+          {{ l.total === 1 ? 'pessoa eleita' : 'pessoas eleitas' }}
+        </span>
+        @if (filtrando()) {
+          <button type="button" class="botao botao--discreto botao--pequeno" (click)="limparFiltros()">Limpar os filtros</button>
+        }
+      </p>
+
+      <details class="painel sanfona eleitos-partidos">
+        <summary>Contagem por partido e cargo</summary>
+        <div class="tabela-rolagem" role="region" tabindex="0" aria-label="Eleitos por partido e cargo, tabela rolável">
+          <table role="table" class="tabela-compacta">
+            <caption class="sr-only">Eleitos por partido e cargo, com os filtros da página</caption>
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">Partido</th>
+                @for (c of partidos().cargos; track c) {
+                  <th scope="col" role="columnheader" class="numero">{{ rotuloCargo(c) }}</th>
+                }
+                @if (partidos().cargos.length > 1) {
+                  <th scope="col" role="columnheader" class="numero">Total</th>
+                }
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              @for (p of partidos().linhas; track p.partido) {
+                <tr role="row">
+                  <td role="cell" class="linha-inteira" data-label="Partido"><span class="v" [attr.title]="nomeDoPartido(p.partido)">{{ p.partido }}</span></td>
+                  @for (n of p.porCargo; track $index) {
+                    <td role="cell" class="numero" [class.zero]="n === 0" [attr.data-label]="rotuloCargo(partidos().cargos[$index])"><span class="v">{{ inteiro(n) }}</span></td>
+                  }
+                  @if (partidos().cargos.length > 1) {
+                    <td role="cell" class="numero" data-label="Total"><span class="v">{{ inteiro(p.total) }}</span></td>
+                  }
+                </tr>
+              }
+              <tr role="row" class="linha-total">
+                <td role="cell" class="linha-inteira" data-label="Partido"><span class="v">Todos os partidos</span></td>
+                @for (n of partidos().porCargo; track $index) {
+                  <td role="cell" class="numero" [attr.data-label]="rotuloCargo(partidos().cargos[$index])"><span class="v">{{ inteiro(n) }}</span></td>
+                }
+                @if (partidos().cargos.length > 1) {
+                  <td role="cell" class="numero" data-label="Total"><span class="v">{{ inteiro(partidos().total) }}</span></td>
+                }
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <div class="tabela-rolagem" role="region" tabindex="0" aria-label="Eleitos, tabela rolável">
+        <table role="table" class="tabela-compacta">
+          <caption>Por cargo, estado e nome</caption>
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">Nome</th>
+              <th scope="col" role="columnheader">Eleito(a) para</th>
+              <th scope="col" role="columnheader">UF</th>
+              <th scope="col" role="columnheader">Partido</th>
+              <th scope="col" role="columnheader">Posse</th>
+              <th scope="col" role="columnheader">Cargo hoje</th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            @for (r of visiveis(); track r.e.politico_id) {
+              <tr role="row">
+                <td role="cell" class="linha-inteira" data-label="Nome"><span class="v"><a [routerLink]="['/politico', r.e.politico_id]">{{ r.e.nome }}</a></span></td>
+                <td role="cell" data-label="Eleito(a) para"><span class="v">{{ rotuloCargo(r.e.cargo) }}</span></td>
+                <td role="cell" [class.zero]="!r.e.uf" data-label="UF"><span class="v">{{ r.e.uf }}</span></td>
+                <td role="cell" data-label="Partido"><span class="v" [attr.title]="nomeDoPartido(r.e.partido)">{{ r.e.partido }}</span></td>
+                <td role="cell" data-label="Posse"><span class="v">{{ data(r.e.posse) }}</span></td>
+                <td role="cell" class="linha-propria" data-label="Cargo hoje"><span class="v" [class.ausente]="!r.hoje">{{ r.hoje ?? nenhumNoSite }}</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (restantes() > 0) {
+        <div class="mais">
+          <p>Exibindo {{ inteiro(visiveis().length) }} de {{ inteiro(filtrados().length) }} pessoas.</p>
+          <div class="mais-acoes">
+            <button type="button" class="botao botao--pequeno" (click)="mostrarMais(false)">Mostrar mais {{ restantes() < lote ? restantes() : lote }}</button>
+            @if (restantes() > lote) {
+              <button type="button" class="botao botao--discreto botao--pequeno" (click)="mostrarMais(true)">Mostrar todas</button>
+            }
+          </div>
+        </div>
+      }
+    }
+
+    <p class="nota-bloco eleitos-nota">
+      O partido é o da eleição e pode não ser o atual. “{{ nenhumNoSite }}” quer dizer que a pessoa não exerce hoje um cargo
+      que o site acompanha: prefeitos e vereadores da maior parte dos municípios aparecem assim.
+      <a routerLink="/metodologia" fragment="doc-lista-dos-eleitos">Como o site monta a lista</a>.
+    </p>
+    <p class="meta-pagina votacao-meta">
+      <span>Fonte: Tribunal Superior Eleitoral, candidaturas de {{ l.eleicao }}. Capturado em {{ data(l.capturado_em) }}.</span>
+      <a [href]="l.url_origem" rel="noopener noreferrer" target="_blank">Arquivo na fonte <app-icone nome="externo" [pequeno]="true" /><span class="sr-only">(abre em nova aba)</span></a>
+      <a [href]="enderecoDoArquivo('csv')" [attr.download]="'eleitos-' + l.eleicao + '.csv'">Lista em CSV</a>
+      <a [href]="enderecoDoArquivo('json')" [attr.download]="'eleitos-' + l.eleicao + '.json'">Lista em JSON</a>
+    </p>
+  } @else {
+    <p class="sr-only" role="status">Carregando os eleitos.</p>
+    <div class="painel detalhe-esqueleto" aria-hidden="true">
+      @for (n of esqueletos; track n) {
+        <span class="esqueleto esqueleto--texto"></span>
+      }
+    </div>
+  }
+}

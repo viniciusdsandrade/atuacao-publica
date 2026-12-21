@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, catchError, defer, from, shareReplay, switchMap, tap } from 'rxjs';
 
-import { Detalhe, Execucao, Fonte, Indice, IndiceDeVotacoes, ListaDeVotacoes, Perfil, Votacao } from './modelo';
+import { Detalhe, Execucao, Fonte, Indice, IndiceDeVotacoes, ListaDeEleitos, ListaDeVotacoes, Perfil, Votacao } from './modelo';
 import { arquivoDaVotacao } from './votacoes';
 
 export interface ItemManifestDump {
@@ -84,6 +84,7 @@ export class Dados {
 
   private readonly perfis = new Recentes<Perfil>(6, (id) => this.http.get<Perfil>(this.enderecoDoPerfil(id)));
   private readonly listasDeVotacoes = new Recentes<ListaDeVotacoes>(4, (nome) => this.compactado(`votacoes/${nome}.json.gz`));
+  private readonly listasDeEleitos = new Recentes<ListaDeEleitos>(2, (nome) => this.http.get<ListaDeEleitos>(this.enderecoDosEleitos(nome)));
 
   perfil(id: string): Observable<Perfil> {
     return this.perfis.obter(id);
@@ -102,6 +103,16 @@ export class Dados {
   /** Endereço do JSON publicado de uma votação, para quem quer os dados abertos. */
   enderecoDaVotacao(casa: string, id: string): string {
     return this.base + caminhoDaVotacao(casa, id);
+  }
+
+  /** Eleitos de uma eleição geral. */
+  eleitos(eleicao: string): Observable<ListaDeEleitos> {
+    return this.listasDeEleitos.obter(eleicao);
+  }
+
+  /** Endereço da lista de eleitos publicada, para quem quer os dados abertos. */
+  enderecoDosEleitos(eleicao: string, formato: 'json' | 'csv' = 'json'): string {
+    return `${this.base}eleitos/${encodeURIComponent(eleicao)}.${formato}`;
   }
 
   /**
