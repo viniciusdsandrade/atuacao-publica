@@ -1,0 +1,12 @@
+{
+  "eleicao": 2022,
+  "total": 1,
+  "fonte_id": "tse-cdn",
+  "url_origem": "https://cdn.tse.jus.br/estatistica/sead/odsele/consulta_cand/consulta_cand_2022.zip",
+  "capturado_em": "2026-11-06T03:00:00Z",
+  "gerado_em": "2026-11-06T03:10:00Z",
+  "sem_resultado": [],
+  "eleitos": [
+    { "politico_id": "cam-900001", "nome": "Ana Exemplo", "cargo": "deputado_federal", "uf": "SP", "partido": "PL", "resultado": "ELEITO POR QP", "posse": "2023-02-01", "hoje": null }
+  ]
+}

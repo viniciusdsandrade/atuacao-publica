@@ -382,6 +382,36 @@ class VinculoTest {
         assertTrue(perfis.stream().noneMatch(q -> "tse-880001".equals(q.id)), "O eleito que a assembleia registra não ganha outro perfil");
     }
 
+    @Test
+    void eleitoFicaNaListaAntesEDepoisDaPosse(@TempDir Path antes, @TempDir Path depois) throws IOException {
+        // Antes da posse, quem está em exercício só tem a eleição no mandato previsto. Depois, a casa já registra o mandato novo.
+        Map<Path, Instant> datas = Map.of(antes, CAPTURA, depois, Instant.parse("2027-03-01T12:00:00Z"));
+        for (Map.Entry<Path, Instant> data : datas.entrySet()) {
+            Fixture f = new Fixture(data.getKey(), data.getValue());
+            Files.writeString(f.raiz.resolve("contrib").resolve("mandatos.yaml"), REGRA_DEPUTADO_ESTADUAL_SP
+                    + "- cargo: governador\n  eleicao: 2026\n  inicio: '2027-01-06'\n  fim: '2031-01-06'\n  fonte_id: planalto-legislacao\n");
+            f.pessoa("alesp", "77", "Fulana de Tal", "deputado_estadual", "SP", true, "2023-03-15", "2031-01-31");
+            f.candidatura(2026, "880001", "DEPUTADO ESTADUAL", "SP", "FULANA DE TAL", "PL", true,
+                    "FULANA DE TAL", "44400044400", "04/04/1980");
+            f.candidatura(2026, "880004", "GOVERNADOR", "SP", "SICRANA ALVES", "PT", true,
+                    "SICRANA ALVES", "77700077700", "07/07/1983");
+            f.candidatura(2026, "880005", "GOVERNADOR", "RJ", "BELTRANO LIMA", "MDB", false,
+                    "BELTRANO LIMA", "66600066600", "06/06/1982");
+
+            JsonNode doc = f.listaDeEleitos(f.vincular());
+
+            boolean antesDaPosse = data.getValue().equals(CAPTURA);
+            assertEquals("[{\"politico_id\":\"alesp-77\",\"nome\":\"Fulana de Tal\",\"cargo\":\"deputado_estadual\",\"uf\":\"SP\","
+                    + "\"partido\":\"PL\",\"resultado\":\"ELEITO POR QP\",\"posse\":\"2027-02-01\","
+                    + "\"hoje\":{\"cargo\":\"deputado_estadual\",\"ente\":\"SP\",\"uf\":\"SP\"}},"
+                    + "{\"politico_id\":\"tse-880004\",\"nome\":\"Sicrana Alves\",\"cargo\":\"governador\",\"uf\":\"SP\","
+                    + "\"partido\":\"PT\",\"resultado\":\"ELEITO POR QP\",\"posse\":\"2027-01-06\","
+                    + "\"hoje\":" + (antesDaPosse ? "null" : "{\"cargo\":\"governador\",\"ente\":\"SP\",\"uf\":\"SP\"}") + "}]",
+                    doc.get("eleitos").toString());
+            assertEquals("[{\"cargo\":\"governador\",\"uf\":\"RJ\",\"candidaturas\":1}]", doc.get("sem_resultado").toString());
+        }
+    }
+
     private static ObjectNode eleita(String sq, String nomeUrna, String partido) {
         ObjectNode c = Json.SAIDA.createObjectNode();
         c.put("sq", sq);
@@ -478,6 +508,7 @@ class VinculoTest {
         private final List<Tse.Linha> linhasTse = new ArrayList<>();
         private final Map<String, List<String>> csvPorAno = new java.util.LinkedHashMap<>();
         private final List<Cgu.AutorDeEmendas> autoresEmendas = new ArrayList<>();
+        private final Eleitos eleitos = new Eleitos();
 
         Fixture(Path raiz) throws IOException {
             this(raiz, CAPTURA);
@@ -599,7 +630,20 @@ class VinculoTest {
                 Files.createDirectories(ctx.normalizado().resolve("cgu"));
                 Json.gravar(ctx.normalizado().resolve("cgu").resolve("emendas.json"), autoresEmendas);
             }
-            return Vinculo.perfis(ctx, new Catalogo());
+            return Vinculo.perfis(ctx, new Catalogo(), eleitos);
+        }
+
+        /** O que a publicação gravaria em eleitos/2026.json com estes perfis. */
+        JsonNode listaDeEleitos(List<Perfil> perfis) {
+            ArrayNode indice = Json.SAIDA.createArrayNode();
+            for (Perfil p : perfis) {
+                indice.add(Json.SAIDA.createObjectNode().put("id", p.id).put("nome", p.nome).put("cargo", p.cargo).put("ente", p.ente)
+                        .put("uf", p.uf).put("em_exercicio", p.emExercicio));
+            }
+            Path schemas = Contexto.acharRaiz(Path.of("").toAbsolutePath()).resolve("schemas");
+            Contexto comSchemas = new Contexto(raiz, dados, null, new Validador(schemas), ctx.agora(), null);
+            assertEquals(List.of(), eleitos.gravar(comSchemas, dados.resolve("eleitos"), indice));
+            return Json.ler(dados.resolve("eleitos").resolve("2026.json"));
         }
 
         private void gravarJsonRaw(String fonte, String rel, String url, JsonNode root) throws IOException {

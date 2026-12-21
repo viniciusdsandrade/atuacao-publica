@@ -1,0 +1,16 @@
+{
+  "eleicao": 2026,
+  "total": 5,
+  "fonte_id": "tse-cdn",
+  "url_origem": "https://cdn.tse.jus.br/estatistica/sead/odsele/consulta_cand/consulta_cand_2026.zip",
+  "capturado_em": "2026-11-06T03:00:00Z",
+  "gerado_em": "2026-11-06T03:10:00Z",
+  "sem_resultado": [{ "cargo": "deputado_estadual", "uf": "AP", "candidaturas": 214 }],
+  "eleitos": [
+    { "politico_id": "cam-900001", "nome": "Ana Exemplo", "cargo": "deputado_federal", "uf": "SP", "partido": "PL", "resultado": "ELEITO POR QP", "posse": "2027-02-01", "hoje": { "cargo": "deputado_federal", "ente": "BR", "uf": "SP" } },
+    { "politico_id": "cam-900003", "nome": "Carla Exemplo", "cargo": "senador", "uf": "RJ", "partido": "PL", "resultado": "ELEITO", "posse": "2027-02-01", "hoje": { "cargo": "deputado_federal", "ente": "BR", "uf": "RJ" } },
+    { "politico_id": "cam-900005", "nome": "Elisa Exemplo", "cargo": "governador", "uf": "PR", "partido": "PT", "resultado": "ELEITO", "posse": "2027-01-06", "hoje": null },
+    { "politico_id": "alesp-900008", "nome": "Heitor Exemplo", "cargo": "deputado_federal", "uf": "SP", "partido": "PT", "resultado": "ELEITO POR MÉDIA", "posse": "2027-02-01", "hoje": { "cargo": "deputado_estadual", "ente": "SP", "uf": "SP" } },
+    { "politico_id": "tse-990000000010", "nome": "Jorge Exemplo", "cargo": "presidente", "uf": null, "partido": "PSD", "resultado": "ELEITO", "posse": "2027-01-05", "hoje": { "cargo": "governador", "ente": "SP", "uf": "SP" } }
+  ]
+}

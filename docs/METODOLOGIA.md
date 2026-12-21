@@ -136,6 +136,19 @@ A Câmara não diz qual proposição foi votada. Ela lista os objetos possíveis
 - Proposição apensada é votada na matéria principal. A PEC 45/2019, por exemplo, aparece na PEC 293/2004, e a descrição diz qual foi votada.
 - Sem objeto na fonte e com matéria anterior a 2019, a votação fica sem proposição.
 
+## Lista dos eleitos
+
+A página `Eleitos em 2026` liga o resultado do TSE aos perfis do site (ADR-0145). Não há coleta separada.
+
+- **Quem entra.** Quem o TSE dá como eleito para presidente, governador, vice, senador ou deputado. Suplente não entra.
+- **Eleições.** Só as gerais, desde 2026. Nas anteriores, o site só tem quem exerceu mandato, e a lista sairia incompleta.
+- **Cargo, estado e partido.** São os da candidatura. O partido pode não ser o atual.
+- **Posse.** É a data legal. A fonte dela está no mandato, no perfil de cada pessoa.
+- **Cargo hoje.** É o cargo em exercício no perfil, no dia da publicação. `Nenhum no site` quer dizer que a pessoa não exerce cargo que o site acompanha. Prefeito e vereador de município fora da cobertura saem assim.
+- **Resultado que falta.** Se o arquivo do TSE tem candidatos a um cargo num estado e nenhum eleito, a página avisa que a lista está incompleta.
+- **Ordem.** Por cargo, estado e nome. A contagem por partido vai em ordem alfabética, sem percentual.
+- **Mudança depois da eleição.** Morte, renúncia antes da posse e decisão judicial só mudam a lista quando o TSE muda o arquivo.
+
 ## Orientação de voto
 
 - **Partido.** A orientação vale quando a sigla da bancada é a sigla do partido do parlamentar na data do voto. Também vale quando a bancada é uma federação (`Fdr PT-PCdoB-PV`) e o partido está no nome da federação. Comparação sem acento e sem diferença de maiúsculas. Rótulo truncado pela fonte (`Solidaried`) vale como prefixo de ao menos 6 letras. Apelidos fixos: `Progressistas` = `PP`, `PROGRES` = `PP`, `Podemos` = `PODE`, `Republica` = `REPUBLICANOS`, `União Brasil` = `UNIÃO`.

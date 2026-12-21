@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Eleitos de uma eleição geral (eleitos/{ano}.json)",
+  "description": "Quem o TSE dá como eleito e tem perfil no site, com a data da posse e o cargo de hoje (ADR-0145).",
+  "type": "object",
+  "required": ["eleicao", "total", "fonte_id", "url_origem", "capturado_em", "gerado_em", "sem_resultado", "eleitos"],
+  "properties": {
+    "eleicao": { "type": "integer", "minimum": 2026 },
+    "total": { "$ref": "comum.schema.json#/$defs/contagem" },
+    "fonte_id": { "$ref": "comum.schema.json#/$defs/fonte_id" },
+    "url_origem": { "$ref": "comum.schema.json#/$defs/url" },
+    "capturado_em": { "$ref": "comum.schema.json#/$defs/instante" },
+    "gerado_em": { "$ref": "comum.schema.json#/$defs/instante" },
+    "sem_resultado": {
+      "description": "Cargo e UF com candidatura e nenhum eleito: a fonte ainda não publicou o resultado.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["cargo", "uf", "candidaturas"],
+        "properties": {
+          "cargo": { "$ref": "comum.schema.json#/$defs/cargo" },
+          "uf": { "$ref": "#/$defs/uf_ou_nulo" },
+          "candidaturas": { "$ref": "comum.schema.json#/$defs/contagem" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "eleitos": {
+      "description": "Em ordem alfabética do nome.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["politico_id", "nome", "cargo", "uf", "partido", "resultado", "posse", "hoje"],
+        "properties": {
+          "politico_id": { "$ref": "comum.schema.json#/$defs/politico_id" },
+          "nome": { "$ref": "comum.schema.json#/$defs/texto" },
+          "cargo": { "description": "Cargo para o qual foi eleito.", "$ref": "comum.schema.json#/$defs/cargo" },
+          "uf": { "description": "UF da candidatura. null na chapa presidencial.", "$ref": "#/$defs/uf_ou_nulo" },
+          "partido": { "description": "Partido da candidatura.", "$ref": "comum.schema.json#/$defs/texto" },
+          "resultado": { "description": "Como o TSE escreve.", "$ref": "comum.schema.json#/$defs/texto" },
+          "posse": { "description": "Data da posse pela Constituição, pela constituição do estado ou pelo regimento.", "$ref": "comum.schema.json#/$defs/data" },
+          "hoje": {
+            "description": "Cargo em exercício na data da publicação. null quando o site não conhece nenhum.",
+            "anyOf": [
+              {
+                "type": "object",
+                "required": ["cargo", "ente", "uf"],
+                "properties": {
+                  "cargo": { "$ref": "comum.schema.json#/$defs/cargo" },
+                  "ente": { "$ref": "comum.schema.json#/$defs/ente" },
+                  "uf": { "$ref": "#/$defs/uf_ou_nulo" }
+                },
+                "additionalProperties": false
+              },
+              { "type": "null" }
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "uf_ou_nulo": { "anyOf": [{ "$ref": "comum.schema.json#/$defs/uf" }, { "type": "null" }] }
+  }
+}

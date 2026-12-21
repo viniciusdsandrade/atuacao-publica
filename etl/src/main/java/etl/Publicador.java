@@ -24,7 +24,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
-/** publish: junta as fontes normalizadas num perfil por político e os votos por votação, valida e grava data/publicado. */
+/** publish: junta as fontes normalizadas num perfil por político, com as votações e os eleitos, valida e grava data/publicado. */
 public final class Publicador {
 
     /** Mesmos blocos para todos os políticos do mesmo cargo (política editorial). */
@@ -202,7 +202,8 @@ public final class Publicador {
         limparBloqueio();
         Catalogo catalogo = Catalogo.carregar(ctx);
         Anterior anterior = anterior();
-        List<Perfil> perfis = new ArrayList<>(Vinculo.perfis(ctx, catalogo));
+        Eleitos eleitos = new Eleitos();
+        List<Perfil> perfis = new ArrayList<>(Vinculo.perfis(ctx, catalogo, eleitos));
         Map<String, String> aliases = identificadores(perfis, anterior);
         Contribuicoes.anexar(ctx, catalogo, perfis, aliases, rejeitados);
         Vinculo.executivosEstaduais(ctx, perfis);
@@ -244,6 +245,9 @@ public final class Publicador {
         Path votacoesNovas = ctx.publicado().resolve("votacoes.novo");
         apagar(votacoesNovas);
         rejeitados.addAll(votacoes.gravar(votacoesNovas, publicados, catalogo));
+        Path pastaDosEleitos = ctx.publicado().resolve("eleitos");
+        apagar(pastaDosEleitos);
+        rejeitados.addAll(eleitos.gravar(ctx, pastaDosEleitos, indice));
         apagar(pasta);
         mover(nova, pasta);
         Path pastaDasVotacoes = ctx.publicado().resolve("votacoes");

@@ -32,7 +32,7 @@ final class Vinculo {
     private Vinculo() {
     }
 
-    static List<Perfil> perfis(Contexto ctx, Catalogo catalogo) {
+    static List<Perfil> perfis(Contexto ctx, Catalogo catalogo, Eleitos eleitos) {
         List<Perfil> perfis = new ArrayList<>();
         perfis.addAll(legisladores(ctx, "camara", "cam", "camara"));
         perfis.addAll(legisladores(ctx, "senado", "sen", "senado"));
@@ -84,10 +84,11 @@ final class Vinculo {
             }
             Ligacoes ligacoes = new Ligacoes(chaves, porCpf, porPessoa);
             vincularLegisladores(ctx, perfis, ligacoes, candidaturas);
-            perfis.addAll(executivos(ctx, catalogo, perfis, ligacoes, candidaturas, false));
-            perfis.addAll(legisladoresEleitos(ctx, perfis, ligacoes, candidaturas));
+            perfis.addAll(executivos(ctx, catalogo, perfis, ligacoes, candidaturas, eleitos, false));
+            perfis.addAll(legisladoresEleitos(ctx, perfis, ligacoes, candidaturas, eleitos));
             // Vices por último: quem também é eleito de outro cargo fica no perfil que já existia (ADR-0072).
-            perfis.addAll(executivos(ctx, catalogo, perfis, ligacoes, candidaturas, true));
+            perfis.addAll(executivos(ctx, catalogo, perfis, ligacoes, candidaturas, eleitos, true));
+            eleitos.conferirResultados(candidaturas);
             atos(ctx, perfis);
             despesasDoExecutivoMunicipal(ctx, perfis);
             despesasDoExecutivoFederal(ctx, perfis);
@@ -100,9 +101,9 @@ final class Vinculo {
         Partidos.Resultado siglas = Partidos.unificarPerfis(perfis, Partidos.grafiasDoTse(candidaturas));
         System.out.println("vinculo: sigla de partido unificada em " + siglas.unificados() + " perfil(is); grafias sem correspondência: "
                 + siglas.semCorrespondencia());
-        return perfis;
         // O TSE e várias assembleias escrevem o nome todo em maiúsculas.
         perfis.forEach(p -> p.nome = Texto.capitalizarNome(p.nome));
+        return perfis;
     }
 
     /**
@@ -2204,7 +2205,7 @@ final class Vinculo {
      * com fonte T0.
      */
     private static List<Perfil> executivos(Contexto ctx, Catalogo catalogo, List<Perfil> existentes, Ligacoes ligacoes,
-                                           List<JsonNode> candidaturas, boolean vices) {
+                                           List<JsonNode> candidaturas, Eleitos eleitos, boolean vices) {
         List<Perfil> novos = new ArrayList<>();
         Map<String, Perfil> perfilPorCpf = perfilPorCpf(existentes, ligacoes.chaves());
         Map<String, Perfil> perfilPorPessoa = perfilPorPessoa(existentes, ligacoes.chaves());
@@ -2231,6 +2232,7 @@ final class Vinculo {
                     continue;
                 }
                 Perfil p = perfilDoEleito(c, ligacoes, perfilPorCpf, perfilPorPessoa, novos);
+                eleitos.anotar(p, c, eleicao, cargo, inicio);
                 String uf = Json.texto(c, "uf");
                 // A chapa presidencial é federal e não tem UF (ADR-0072).
                 boolean federal = cargo.equals("presidente") || cargo.equals("vice_presidente");
@@ -2316,7 +2318,7 @@ final class Vinculo {
      * posse prevista. Depois, quem a casa ainda não registra continua no arquivo, sem registro de exercício.
      */
     private static List<Perfil> legisladoresEleitos(Contexto ctx, List<Perfil> existentes, Ligacoes ligacoes,
-                                                    List<JsonNode> candidaturas) {
+                                                    List<JsonNode> candidaturas, Eleitos eleitos) {
         Map<String, Tse.Chave> chaves = ligacoes.chaves();
         List<Perfil> novos = new ArrayList<>();
         Coleta.Arquivo arquivoLeg = Coleta.metadados(ctx, "camara", "legislatura.json");
@@ -2349,9 +2351,11 @@ final class Vinculo {
                     existente = perfilPorPessoa.get(pessoa(chave));
                 }
                 if (!antesDaPosse && existente != null && casa.equals(existente.fonteCli)) {
+                    eleitos.anotar(existente, c, eleicao, cargo, posse);
                     continue;
                 }
                 Perfil p = perfilDoEleito(c, ligacoes, perfilPorCpf, perfilPorPessoa, novos);
+                eleitos.anotar(p, c, eleicao, cargo, posse);
                 String uf = Json.texto(c, "uf");
                 p.papel(cargo, "federal", "BR", uf, Json.texto(c, "partido"), situacao,
                         antesDaPosse ? Perfil.POSSE_PREVISTA : Perfil.FORA_DE_EXERCICIO, posse);
@@ -2435,12 +2439,16 @@ final class Vinculo {
     private static List<JsonNode> eleitos(List<JsonNode> candidaturas, int eleicao, String cargo) {
         List<JsonNode> eleitos = new ArrayList<>();
         for (JsonNode c : candidaturas) {
-            if (c.get("ano").asInt() == eleicao && c.get("eleito").asBoolean()
-                    && cargo.equals(Texto.normalizarNome(c.get("cargo").stringValue()).toLowerCase().replace(' ', '_').replace('-', '_'))) {
+            if (c.get("ano").asInt() == eleicao && c.get("eleito").asBoolean() && cargo.equals(cargoDaCandidatura(c))) {
                 eleitos.add(c);
             }
         }
         return eleitos;
+    }
+
+    /** Cargo da candidatura na grafia do modelo: "VICE-GOVERNADOR" vira "vice_governador". */
+    static String cargoDaCandidatura(JsonNode candidatura) {
+        return Texto.normalizarNome(candidatura.get("cargo").stringValue()).toLowerCase().replace(' ', '_').replace('-', '_');
     }
 
     /** Perfis já montados por CPF, a chave sensível que fica só em memória (ADR-0003). */
