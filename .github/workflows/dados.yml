@@ -601,6 +601,7 @@ jobs:
         continue-on-error: true
         run: java -Xmx4g -jar etl/target/etl.jar normalize
       - name: publish
+        id: publish
         env:
           ETL_PERMITIR_REMOCAO: ${{ vars.ETL_PERMITIR_REMOCAO }}
         run: java -Xmx4g -jar etl/target/etl.jar publish
@@ -628,6 +629,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - name: alerta de fonte sem coleta válida ou parcial
         # A falha de uma fonte não derruba o job; sem este passo, ela só apareceria no resumo da execução.
+        # Também avisa quando o publish é bloqueado pela trava do ADR-0006 ou a publicação para por dias (ADR-0138).
         # O alerta não segura o site: se a API do GitHub não responder, o passo falha sem derrubar o job, e o deploy segue.
         if: always()
         continue-on-error: true
@@ -636,6 +638,8 @@ jobs:
           GH_REPO: ${{ github.repository }}
           ALERTA_DIAS: '3'
           ALERTA_PARCIAL_DIAS: '10'
+          ALERTA_PUBLICACAO_DIAS: '3'
+          PUBLISH_OUTCOME: ${{ steps.publish.outcome }}
         run: scripts/alerta-coleta.sh
       - name: site com os dados publicados
         working-directory: web

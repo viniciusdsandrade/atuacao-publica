@@ -182,6 +182,32 @@ class PublicadorTest {
     }
 
     @Test
+    void bloqueioGravaPerfisForaDePublicadoComDataDaUltimaPublicacao(@org.junit.jupiter.api.io.TempDir Path tmp) {
+        Path execucao = tmp.resolve("publicado/_meta/execucao.json");
+        Json.gravar(execucao, Json.SAIDA.createObjectNode().put("terminado_em", "2026-12-14T08:25:50Z"));
+        List<String> muitos = new java.util.ArrayList<>();
+        for (int i = 1; i <= 60; i++) {
+            muitos.add(String.format("tse-%03d", i));
+        }
+        Path bloqueio = tmp.resolve(Publicador.ARQUIVO_BLOQUEIO);
+        Publicador.gravarBloqueio(bloqueio, Instant.parse("2026-12-20T07:41:56Z"), execucao, muitos);
+
+        JsonNode doc = Json.ler(bloqueio);
+        assertEquals("2026-12-20T07:41:56Z", doc.get("gerado_em").stringValue());
+        assertEquals("2026-12-14T08:25:50Z", doc.get("ultima_publicacao").stringValue());
+        assertEquals(60, doc.get("total").asInt());
+        assertEquals(50, doc.get("perfis").size());
+        assertEquals("tse-001", doc.get("perfis").get(0).stringValue());
+
+        Path semExecucao = tmp.resolve("sem-execucao.json");
+        Publicador.gravarBloqueio(semExecucao, Instant.parse("2026-12-20T07:41:56Z"), tmp.resolve("ausente.json"), List.of("tse-999"));
+        JsonNode docSem = Json.ler(semExecucao);
+        assertTrue(docSem.get("ultima_publicacao").isNull());
+        assertEquals(1, docSem.get("total").asInt());
+        assertEquals("tse-999", docSem.get("perfis").get(0).stringValue());
+    }
+
+    @Test
     void proposicaoSemDataVaiParaOAnoDaIdentificacaoEVotoSemDataSegueFora() {
         JsonNode semData = Json.FONTE.readTree("{\"identificacao\":\"RAP 1/2026\",\"ano\":2026,\"data_apresentacao\":null}");
         JsonNode comData = Json.FONTE.readTree("{\"identificacao\":\"PL 9/2025\",\"ano\":2025,\"data_apresentacao\":\"2024-12-30\"}");

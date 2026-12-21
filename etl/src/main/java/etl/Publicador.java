@@ -76,6 +76,9 @@ public final class Publicador {
     static final Map<String, String> CAMPO_DATA = Map.of(
             "votos", "data", "proposicoes", "data_apresentacao", "discursos", "data", "eventos", "data",
             "atos_normativos", "data", "agenda_oficial", "data", "despesas", "data");
+    /** Arquivo fora de data/publicado que registra bloqueio da trava (ADR-0006) para o alerta da mesma execução (ADR-0138). */
+    static final String ARQUIVO_BLOQUEIO = "publish-bloqueado.json";
+    private static final int LIMITE_PERFIS_BLOQUEIO = 50;
     /** Casa com menos perfis em exercício que isso não entra na conferência de queda. */
     private static final int MINIMO_PARA_QUEDA = 10;
     /** Fonte da CLI de onde vem cada bloco, para marcar bloco desatualizado quando a coleta falha. */
@@ -194,6 +197,7 @@ public final class Publicador {
 
     public int publicar() {
         Instant inicio = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
+        limparBloqueio();
         Catalogo catalogo = Catalogo.carregar(ctx);
         Anterior anterior = anterior();
         List<Perfil> perfis = new ArrayList<>(Vinculo.perfis(ctx, catalogo));
@@ -225,6 +229,7 @@ public final class Publicador {
         List<String> sumiram = sumiram(anterior, publicados, aliases, permitidos());
         if (!sumiram.isEmpty()) {
             apagar(nova);
+            gravarBloqueio(ctx.dados().resolve(ARQUIVO_BLOQUEIO), ctx.agora(), Meta.pasta(ctx).resolve("execucao.json"), sumiram);
             System.err.println("publish: bloqueado: " + sumiram.size() + " perfil(is) da publicação anterior sumiriam: "
                     + String.join(", ", sumiram.subList(0, Math.min(20, sumiram.size()))));
             System.err.println("publish: nada foi gravado; o site continua com a publicação anterior (ADR-0006)");
@@ -968,6 +973,31 @@ public final class Publicador {
             }
         }
         return sumiram;
+    }
+
+    private void limparBloqueio() {
+        try {
+            Files.deleteIfExists(ctx.dados().resolve(ARQUIVO_BLOQUEIO));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** Grava fora de data/publicado os perfis que dispararam a trava do ADR-0006, para o alerta abrir issue (ADR-0138). */
+    static void gravarBloqueio(Path arquivo, Instant agora, Path execucaoAnterior, List<String> sumiram) {
+        String ultima = null;
+        if (execucaoAnterior != null && Files.exists(execucaoAnterior)) {
+            ultima = Json.texto(Json.ler(execucaoAnterior), "terminado_em");
+        }
+        ObjectNode doc = Json.SAIDA.createObjectNode()
+                .put("gerado_em", agora.toString())
+                .put("ultima_publicacao", ultima)
+                .put("total", sumiram.size());
+        ArrayNode lista = doc.putArray("perfis");
+        for (String id : sumiram.subList(0, Math.min(LIMITE_PERFIS_BLOQUEIO, sumiram.size()))) {
+            lista.add(id);
+        }
+        Json.gravar(arquivo, doc, true);
     }
 
     private static Set<String> permitidos() {

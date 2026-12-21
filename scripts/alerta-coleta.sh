@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Abre uma issue, com o rótulo "coleta", em seis casos:
+# Abre uma issue, com o rótulo "coleta", em oito casos:
 # - Fonte sem coleta válida há mais de ALERTA_DIAS dias (padrão: 3). Vale para a fonte que falha e para a casa da coleta
 #   local (ADR-0034) cuja semente envelheceu: nela o cursor diz "ok", mas com a data da última coleta feita na máquina
 #   do mantenedor.
@@ -12,9 +12,13 @@
 #   encolheu ou com campo que esvaziou (ADR-0129). O bloco parado da lista scripts/dado-parado-conhecido.txt fica fora
 #   enquanto a última data for a da lista.
 # - Divergência na conferência por amostra (ADR-0136): registro publicado diferente do registro oficial pedido de novo.
-# Uma issue aberta por fonte e caso. As duas primeiras, a legislatura nova e o aviso do frescor fecham sozinhos quando o
-# dado volta ou o adaptador o cobre. A queda de perfis, o bloco que encolheu e o campo que esvaziou só se veem na
-# publicação em que aconteceram: a issue fica até alguém conferir.
+# - Publicação bloqueada pela trava do ADR-0006 (ADR-0138): perfil da publicação anterior sumiria na nova.
+# - Publicação parada (ADR-0138): última publicação em _meta/execucao.json há mais de ALERTA_PUBLICACAO_DIAS dias
+#   (padrão: 3), sem bloqueio aberto.
+# Uma issue aberta por fonte e caso. As duas primeiras, a legislatura nova, a publicação bloqueada, a publicação parada
+# e o aviso do frescor fecham sozinhos quando o dado volta, a publicação passa ou o adaptador cobre. A queda de perfis,
+# o bloco que encolheu, o campo que esvaziou e a divergência só se veem na publicação em que aconteceram: a issue fica
+# até alguém conferir.
 # Lê os cursores em data/publicado/_meta/{fonte}.json, ou na pasta indicada por ALERTA_META.
 # Precisa de gh autenticado (no CI, GH_TOKEN) e de jq.
 # Uso:
@@ -25,8 +29,11 @@ shopt -s nullglob
 
 raiz=$(git rev-parse --show-toplevel)
 pasta="${ALERTA_META:-$raiz/data/publicado/_meta}"
+bloqueio="${ALERTA_BLOQUEIO:-$raiz/data/publish-bloqueado.json}"
 dias="${ALERTA_DIAS:-3}"
 dias_parcial="${ALERTA_PARCIAL_DIAS:-10}"
+dias_publicacao="${ALERTA_PUBLICACAO_DIAS:-3}"
+publish_outcome="${PUBLISH_OUTCOME:-}"
 conhecidas="${ALERTA_CONHECIDAS:-$raiz/scripts/coleta-parcial-conhecida.txt}"
 paradas="${ALERTA_PARADAS:-$raiz/scripts/dado-parado-conhecido.txt}"
 rotulo=coleta
@@ -169,6 +176,64 @@ inedito() {
 }
 
 relatorio="$pasta/execucao.json"
+# Publicação bloqueada pela trava do ADR-0006 (ADR-0138): abre na primeira execução barrada e fecha quando o publish volta a passar.
+titulo_bloqueio="publicação bloqueada"
+numeros_bloqueio=$(jq -r --arg t "$titulo_bloqueio" '.[] | select(.title == $t) | .number' <<< "$abertas")
+if [[ -f "$bloqueio" ]]; then
+  if [[ -z "$numeros_bloqueio" ]]; then
+    corpo=$(jq -r --arg execucao "$execucao" '
+      "O passo `publish` foi bloqueado pela trava do ADR-0006: \(.total) perfil(is) da publicação anterior sumiriam.\n\n"
+      + "- Última publicação no ar: \(.ultima_publicacao // "desconhecida")\n"
+      + "- Perfis que sumiriam:\n"
+      + ([.perfis[:20][] | "  - `" + . + "`"] | join("\n"))
+      + (if .total > 20 then "\n  - ... e mais \(.total - 20) perfil(is)" else "" end) + "\n\n"
+      + "Nada foi gravado: o site segue com a publicação anterior.\n\n"
+      + "Confira a fonte oficial antes de liberar qualquer remoção. Se o perfil some com razão (por exemplo, retotalização do TSE), "
+      + "liste o identificador em `ETL_PERMITIR_REMOCAO` por uma execução e apague a variável depois. Se a fonte veio com defeito, "
+      + "corrija a leitura sem liberar.\n"
+      + "Esta issue fecha sozinha quando a publicação voltar a passar.\n"
+      + (if $execucao == "" then "" else "\n" + $execucao + "\n" end)' "$bloqueio")
+    abrir "$titulo_bloqueio" "$corpo"
+    echo "alerta-coleta: publicação bloqueada; issue aberta"
+  fi
+elif [[ -n "$numeros_bloqueio" && ( -z "$publish_outcome" || "$publish_outcome" == "success" ) ]]; then
+  pub=""
+  [[ -f "$relatorio" ]] && pub=$(jq -r '.terminado_em // ""' "$relatorio")
+  comentario="A publicação voltou a passar."
+  [[ -n "$pub" ]] && comentario="A publicação voltou a passar em $pub."
+  for numero in $numeros_bloqueio; do
+    executar repetir gh issue close "$numero" --comment "$comentario"
+    echo "alerta-coleta: publicação voltou; issue #$numero fechada"
+  done
+  numeros_bloqueio=""
+fi
+
+# Publicação parada (ADR-0138): última publicação mais antiga que o limite, sem bloqueio do ADR-0006.
+titulo_parada="publicação parada"
+numeros_parada=$(jq -r --arg t "$titulo_parada" '.[] | select(.title == $t) | .number' <<< "$abertas")
+if [[ -f "$relatorio" ]]; then
+  pub_parada=$(jq -r --argjson dias "$dias_publicacao" '
+    if .terminado_em == null then false
+    else (now - (.terminado_em | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601)) > $dias * 86400 end' "$relatorio")
+  if [[ "$pub_parada" == true && -z "$numeros_parada" && ! -f "$bloqueio" && -z "$numeros_bloqueio" ]]; then
+    corpo=$(jq -r --argjson dias "$dias_publicacao" --arg outcome "$publish_outcome" --arg execucao "$execucao" '
+      "O site está sem nova publicação há mais de \($dias) dias.\n\n"
+      + "- Última publicação gravada: \(.terminado_em)\n"
+      + (if $outcome == "" then "" else "- Resultado do passo `publish` nesta execução: `\($outcome)`\n" end) + "\n"
+      + "Confira o log do workflow `dados` para ver o que impediu o `publish` ou o deploy.\n"
+      + "Esta issue fecha sozinha quando uma nova publicação sair.\n"
+      + (if $execucao == "" then "" else "\n" + $execucao + "\n" end)' "$relatorio")
+    abrir "$titulo_parada" "$corpo"
+    echo "alerta-coleta: publicação parada; issue aberta"
+  elif [[ -n "$numeros_parada" && "$pub_parada" != true ]]; then
+    pub=$(jq -r '.terminado_em' "$relatorio")
+    for numero in $numeros_parada; do
+      executar repetir gh issue close "$numero" --comment "Nova publicação gravada em $pub."
+      echo "alerta-coleta: publicação voltou; issue #$numero fechada"
+    done
+  fi
+fi
+
 if [[ -f "$relatorio" && $(jq '(.quedas // []) | length' "$relatorio") -gt 0 ]]; then
   titulo="queda de perfis em exercício na publicação de $(jq -r '.terminado_em' "$relatorio")"
   if inedito "$titulo"; then
