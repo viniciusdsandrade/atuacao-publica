@@ -49,7 +49,11 @@ public final class Guarda {
             return null;
         }
         String limpo = CPF_NO_NOME.matcher(nome).replaceAll("");
-        return limpo.equals(nome) ? nome : Texto.vazioParaNulo(limpo.replaceAll("\\s{2,}", " ").replaceAll("[\\s:/-]+$", ""));
+        if (limpo.equals(nome)) {
+            return nome;
+        }
+        // Sem a primeira sequência, outra pode ficar no fim. O resultado tem de passar inteiro pela guarda da publicação.
+        return nomeDeFornecedor(Texto.vazioParaNulo(limpo.replaceAll("\\s{2,}", " ").replaceAll("[\\s:/-]+$", "")));
     }
 
     /**
@@ -115,6 +119,13 @@ public final class Guarda {
                 if (tipo.equals("e-mail") || !(identificador || url)) {
                     achados.add(tipo + " em " + caminho);
                 }
+            }
+            // Segunda barreira do registro de despesa: o adaptador que não passar por ele não publica o CPF (ADR-0160).
+            String cpf = "CPF em " + caminho;
+            boolean naDespesa = campo.equals("documento_numero") && numeroDeDocumento(valor) == null
+                    || campo.equals("fornecedor_nome") && !valor.equals(nomeDeFornecedor(valor));
+            if (naDespesa && !achados.contains(cpf)) {
+                achados.add(cpf);
             }
         }
     }

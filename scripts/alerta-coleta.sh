@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Abre uma issue, com o rótulo "coleta", em oito casos:
+# Abre uma issue, com o rótulo "coleta", em nove casos:
 # - Fonte sem coleta válida há mais de ALERTA_DIAS dias (padrão: 3). Vale para a fonte que falha e para a casa da coleta
 #   local (ADR-0034) cuja semente envelheceu: nela o cursor diz "ok", mas com a data da última coleta feita na máquina
 #   do mantenedor.
@@ -12,12 +12,14 @@
 #   encolheu ou com campo que esvaziou (ADR-0129). O bloco parado da lista scripts/dado-parado-conhecido.txt fica fora
 #   enquanto a última data for a da lista.
 # - Divergência na conferência por amostra (ADR-0136): registro publicado diferente do registro oficial pedido de novo.
-# - Publicação bloqueada pela trava do ADR-0006 (ADR-0138): perfil da publicação anterior sumiria na nova.
+# - Publicação bloqueada (ADR-0138): perfil da publicação anterior sumiria na nova (ADR-0006), ou a soma das despesas de
+#   uma fonte ficaria negativa ou perderia mais de 20% (ADR-0160).
+# - Soma das despesas de um ano fechado mais de 50% maior que na publicação anterior (ADR-0160).
 # - Publicação parada (ADR-0138): última publicação em _meta/execucao.json há mais de ALERTA_PUBLICACAO_DIAS dias
 #   (padrão: 3), sem bloqueio aberto.
 # Uma issue aberta por fonte e caso. As duas primeiras, a legislatura nova, a publicação bloqueada, a publicação parada
 # e o aviso do frescor fecham sozinhos quando o dado volta, a publicação passa ou o adaptador cobre. A queda de perfis,
-# o bloco que encolheu, o campo que esvaziou e a divergência só se veem na publicação em que aconteceram: a issue fica
+# o bloco que encolheu, o campo que esvaziou, a soma que aumentou e a divergência só se veem na publicação em que aconteceram: a issue fica
 # até alguém conferir.
 # Lê os cursores em data/publicado/_meta/{fonte}.json, ou na pasta indicada por ALERTA_META.
 # Precisa de gh autenticado (no CI, GH_TOKEN) e de jq.
@@ -78,7 +80,7 @@ fi
 
 conferidos=0
 for cursor in "$pasta"/*.json; do
-  [[ "$(basename "$cursor")" =~ ^(execucao|frescor|conferencia)\.json$ ]] && continue
+  [[ "$(basename "$cursor")" =~ ^(execucao|frescor|conferencia|somas)\.json$ ]] && continue
   conferidos=$((conferidos + 1))
   fonte=$(jq -r '.fonte' "$cursor")
   status=$(jq -r '.status' "$cursor")
@@ -182,15 +184,19 @@ numeros_bloqueio=$(jq -r --arg t "$titulo_bloqueio" '.[] | select(.title == $t) 
 if [[ -f "$bloqueio" ]]; then
   if [[ -z "$numeros_bloqueio" ]]; then
     corpo=$(jq -r --arg execucao "$execucao" '
-      "O passo `publish` foi bloqueado pela trava do ADR-0006: \(.total) perfil(is) da publicação anterior sumiriam.\n\n"
-      + "- Última publicação no ar: \(.ultima_publicacao // "desconhecida")\n"
-      + "- Perfis que sumiriam:\n"
-      + ([.perfis[:20][] | "  - `" + . + "`"] | join("\n"))
-      + (if .total > 20 then "\n  - ... e mais \(.total - 20) perfil(is)" else "" end) + "\n\n"
-      + "Nada foi gravado: o site segue com a publicação anterior.\n\n"
-      + "Confira a fonte oficial antes de liberar qualquer remoção. Se o perfil some com razão (por exemplo, retotalização do TSE), "
-      + "liste o identificador em `ETL_PERMITIR_REMOCAO` por uma execução e apague a variável depois. Se a fonte veio com defeito, "
-      + "corrija a leitura sem liberar.\n"
+      "O passo `publish` foi bloqueado. Nada foi gravado: o site segue com a publicação anterior, de \(.ultima_publicacao // "data desconhecida").\n\n"
+      + (if .total == 0 then "" else
+        "\(.total) perfil(is) da publicação anterior sumiriam (ADR-0006):\n\n"
+        + ([.perfis[:20][] | "- `" + . + "`"] | join("\n"))
+        + (if .total > 20 then "\n- ... e mais \(.total - 20) perfil(is)" else "" end) + "\n\n"
+        + "Confira a fonte oficial antes de liberar qualquer remoção. Se o perfil some com razão (por exemplo, retotalização do TSE), "
+        + "liste o identificador em `ETL_PERMITIR_REMOCAO` por uma execução e apague a variável depois. Se a fonte veio com defeito, "
+        + "corrija a leitura sem liberar.\n\n" end)
+      + (if ((.somas // []) | length) == 0 then "" else
+        "Somas de despesas fora do esperado (ADR-0160):\n\n"
+        + ([.somas[:20][] | "- `\(.fonte_id)`, \(.ano): \(.motivo), de \(.antes // "sem soma anterior") para \(.agora)"] | join("\n")) + "\n\n"
+        + "Confira no arquivo da fonte o sinal, a quantidade de registros e o formato do valor. Se a mudança for correção da própria fonte ou da leitura, "
+        + "liste a fonte em `ETL_ACEITAR_SOMAS` por uma execução e apague a variável depois.\n\n" end)
       + "Esta issue fecha sozinha quando a publicação voltar a passar.\n"
       + (if $execucao == "" then "" else "\n" + $execucao + "\n" end)' "$bloqueio")
     abrir "$titulo_bloqueio" "$corpo"
@@ -245,6 +251,22 @@ if [[ -f "$relatorio" && $(jq '(.quedas // []) | length' "$relatorio") -gt 0 ]];
       + (if $execucao == "" then "" else "\n" + $execucao + "\n" end)' "$relatorio")
     abrir "$titulo" "$corpo"
     echo "alerta-coleta: queda de perfis em exercício; issue aberta"
+  fi
+fi
+
+# Ano fechado com soma de despesas mais de 50% maior (ADR-0160). A queda e a soma negativa bloqueiam a publicação.
+somas="$pasta/somas.json"
+if [[ -f "$somas" && $(jq '[.somas[] | select(.aviso == "aumentou")] | length' "$somas") -gt 0 ]]; then
+  titulo="despesas de ano fechado aumentaram na publicação de $(jq -r '.gerado_em' "$somas")"
+  if inedito "$titulo"; then
+    corpo=$(jq -r --arg execucao "$execucao" '
+      "Soma de ano fechado mais de 50% maior que na publicação anterior:\n\n"
+      + ([.somas[] | select(.aviso == "aumentou") | "- `\(.fonte_id)`, \(.ano): de \(.soma_antes) para \(.soma), em \(.registros) registros"] | join("\n")) + "\n\n"
+      + "É o esperado quando a coleta carrega um ano que faltava. Se não for o caso, confira se há registro repetido.\n"
+      + "Esta issue não fecha sozinha.\n"
+      + (if $execucao == "" then "" else "\n" + $execucao + "\n" end)' "$somas")
+    abrir "$titulo" "$corpo"
+    echo "alerta-coleta: despesas de ano fechado aumentaram; issue aberta"
   fi
 fi
 

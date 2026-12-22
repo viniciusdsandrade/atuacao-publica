@@ -1843,6 +1843,18 @@ Publicado em 2026-12-22, 13:13 UTC (51061341389), com 5.597 lugares e 51.950 lin
 
 A mesma publicação tirou o CPF que a fonte põe no número do documento de despesa. Eram mais de 90 lançamentos na ALERJ e na ALMG, quase todos de aluguel na primeira, e havia casos em outras casas. No ar, a conferência achou zero na ALERJ, na ALMG, na ALBA, na ALEGO e no Senado.
 
+## Trava da soma de despesas (ADR-0160)
+
+O sinal trocado da cota e o CPF no número do documento foram ao ar sem que nada barrasse.
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Somas | Publicação bloqueada quando a soma de uma fonte e ano fica negativa ou perde mais de 20% | concluída |
+| Aviso | Issue com as duas somas, no bloqueio e no ano fechado que cresce mais de 50% | concluída |
+| CPF | A guarda da publicação confere o número do documento e o nome do fornecedor | concluída |
+
+A verificação está no ADR-0160. Limitações: o erro menor que 20% passa, e uma fonte com defeito segura as outras.
+
 ## Cache cifrado e padrões de privacidade no CI (ADR-0061 e ADR-0069)
 
 O workflow já cifrava o cache quando há o segredo `CACHE_CHAVE`, e o CI já lia o segredo `PRIVACY_PATTERNS`. Nenhum dos dois estava cadastrado.

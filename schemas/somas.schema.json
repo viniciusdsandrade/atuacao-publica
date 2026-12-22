@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Soma das despesas publicadas, por fonte e ano (_meta/somas.json)",
+  "type": "object",
+  "required": ["gerado_em", "somas"],
+  "properties": {
+    "gerado_em": { "$ref": "comum.schema.json#/$defs/instante" },
+    "somas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["fonte_id", "ano", "registros", "soma", "soma_antes", "aviso"],
+        "properties": {
+          "fonte_id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "ano": { "type": "integer" },
+          "registros": { "$ref": "comum.schema.json#/$defs/contagem" },
+          "soma": { "type": "number" },
+          "soma_antes": {
+            "description": "Soma na publicação anterior. null na primeira publicação da fonte ou do ano.",
+            "type": ["number", "null"]
+          },
+          "aviso": {
+            "description": "\"aumentou\" quando o ano fechado cresceu mais de 50% entre duas publicações.",
+            "enum": ["aumentou", null]
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

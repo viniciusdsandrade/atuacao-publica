@@ -190,7 +190,7 @@ class PublicadorTest {
             muitos.add(String.format("tse-%03d", i));
         }
         Path bloqueio = tmp.resolve(Publicador.ARQUIVO_BLOQUEIO);
-        Publicador.gravarBloqueio(bloqueio, Instant.parse("2026-12-20T07:41:56Z"), execucao, muitos);
+        Publicador.gravarBloqueio(bloqueio, Instant.parse("2026-12-20T07:41:56Z"), execucao, muitos, List.of());
 
         JsonNode doc = Json.ler(bloqueio);
         assertEquals("2026-12-20T07:41:56Z", doc.get("gerado_em").stringValue());
@@ -200,7 +200,7 @@ class PublicadorTest {
         assertEquals("tse-001", doc.get("perfis").get(0).stringValue());
 
         Path semExecucao = tmp.resolve("sem-execucao.json");
-        Publicador.gravarBloqueio(semExecucao, Instant.parse("2026-12-20T07:41:56Z"), tmp.resolve("ausente.json"), List.of("tse-999"));
+        Publicador.gravarBloqueio(semExecucao, Instant.parse("2026-12-20T07:41:56Z"), tmp.resolve("ausente.json"), List.of("tse-999"), List.of());
         JsonNode docSem = Json.ler(semExecucao);
         assertTrue(docSem.get("ultima_publicacao").isNull());
         assertEquals(1, docSem.get("total").asInt());

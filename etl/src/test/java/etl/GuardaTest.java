@@ -57,6 +57,7 @@ class GuardaTest {
         }
         assertEquals("POSTO EXEMPLO LTDA", Guarda.nomeDeFornecedor("123456789POSTO EXEMPLO LTDA"));
         assertEquals(null, Guarda.nomeDeFornecedor("1234567890"));
+        assertEquals("FULANO DE TAL", Guarda.nomeDeFornecedor("FULANO DE TAL 12345678 123456789"));
         assertEquals("FULANO DE TAL", new Registros.Despesa(null, 2026, 1, "Alimentação", "FULANO DE TAL 1234567890", null,
                 java.math.BigDecimal.ONE, null, null, null).fornecedorNome());
     }
@@ -71,6 +72,13 @@ class GuardaTest {
         }
         assertEquals(null, new Registros.Despesa(null, 2026, 1, "Locação de imóveis", null, null, java.math.BigDecimal.ONE, "12345678909", null, null)
                 .documentoNumero());
+    }
+
+    @Test
+    void guardaDaPublicacaoTambemVeOCpfNaDespesa() {
+        assertEquals(List.of("CPF em /documento_numero"), Guarda.violacoes(Json.arvore(Map.of("documento_numero", "012345678909"))));
+        assertEquals(List.of("CPF em /fornecedor_nome"), Guarda.violacoes(Json.arvore(Map.of("fornecedor_nome", "FULANO DE TAL 123456789"))));
+        assertEquals(List.of(), Guarda.violacoes(Json.arvore(Map.of("documento_numero", "20260512345", "fornecedor_nome", "POSTO EXEMPLO"))));
     }
 
     @Test

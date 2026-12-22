@@ -1,0 +1,7 @@
+{
+  "gerado_em": "2026-11-06T03:10:00Z",
+  "somas": [
+    { "fonte_id": "camara-cotas", "ano": 2025, "registros": 3, "soma": 160000.00, "soma_antes": 100000.00, "aviso": "aumentou" },
+    { "fonte_id": "camara-cotas", "ano": 2026, "registros": 2, "soma": 350.75, "soma_antes": null, "aviso": null }
+  ]
+}

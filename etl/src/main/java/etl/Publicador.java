@@ -189,6 +189,7 @@ public final class Publicador {
     private final Votacoes votacoes;
     private final Fornecedores fornecedores;
     private final Emendas emendas;
+    private final Somas somas;
 
     public Publicador(Contexto ctx) {
         this.ctx = ctx;
@@ -196,6 +197,7 @@ public final class Publicador {
         this.votacoes = new Votacoes(ctx);
         this.fornecedores = new Fornecedores(ctx);
         this.emendas = new Emendas(ctx);
+        this.somas = new Somas(ctx.hoje().getYear(), Meta.pasta(ctx).resolve("somas.json"));
         for (String fonte : FONTES_CLI) {
             cursores.put(fonte, Meta.cursor(ctx, fonte));
         }
@@ -235,13 +237,20 @@ public final class Publicador {
             publicados.add(perfil.id);
         }
         aliases.values().removeIf(destino -> !publicados.contains(destino));
-        List<String> sumiram = sumiram(anterior, publicados, aliases, permitidos());
-        if (!sumiram.isEmpty()) {
+        List<String> sumiram = sumiram(anterior, publicados, aliases, listaDoAmbiente("ETL_PERMITIR_REMOCAO"));
+        List<Somas.Problema> problemas = somas.problemas(listaDoAmbiente("ETL_ACEITAR_SOMAS"));
+        if (!sumiram.isEmpty() || !problemas.isEmpty()) {
             apagar(nova);
-            gravarBloqueio(ctx.dados().resolve(ARQUIVO_BLOQUEIO), ctx.agora(), Meta.pasta(ctx).resolve("execucao.json"), sumiram);
-            System.err.println("publish: bloqueado: " + sumiram.size() + " perfil(is) da publicação anterior sumiriam: "
-                    + String.join(", ", sumiram.subList(0, Math.min(20, sumiram.size()))));
-            System.err.println("publish: nada foi gravado; o site continua com a publicação anterior (ADR-0006)");
+            gravarBloqueio(ctx.dados().resolve(ARQUIVO_BLOQUEIO), ctx.agora(), Meta.pasta(ctx).resolve("execucao.json"), sumiram, problemas);
+            if (!sumiram.isEmpty()) {
+                System.err.println("publish: bloqueado: " + sumiram.size() + " perfil(is) da publicação anterior sumiriam: "
+                        + String.join(", ", sumiram.subList(0, Math.min(20, sumiram.size()))));
+            }
+            for (Somas.Problema p : problemas) {
+                System.err.println("publish: bloqueado: soma das despesas de " + p.fonteId() + " em " + p.ano() + " " + p.motivo() + ": de "
+                        + p.antes() + " para " + p.agora());
+            }
+            System.err.println("publish: nada foi gravado; o site continua com a publicação anterior (ADR-0006 e ADR-0160)");
             return 1;
         }
         List<Meta.Queda> quedas = quedas(anterior.emExercicio(), emExercicio(indice));
@@ -284,6 +293,8 @@ public final class Publicador {
         gravarValidado("fontes", ctx.publicado().resolve("fontes.json"), Json.arvore(catalogo.itens()));
         gerarDumps(indice, ctx.publicado().resolve("dumps"), ctx.agora());
         gravarFrescor();
+        gravarValidado("somas", Meta.pasta(ctx).resolve("somas.json"), Json.SAIDA.createObjectNode().put("gerado_em", ctx.agora().toString())
+                .set("somas", Json.arvore(somas.linhas())));
 
         List<Meta.StatusFonte> status = new ArrayList<>();
         for (String fonte : FONTES_CLI) {
@@ -345,6 +356,9 @@ public final class Publicador {
             }
             if (bloco.equals("despesas")) {
                 fornecedores.ler(perfil.id, registros);
+            }
+            if (bloco.equals("despesas") || bloco.equals("despesas_executivo")) {
+                somas.ler(registros);
             }
             if (bloco.equals("emendas")) {
                 emendas.ler(perfil.id, registros);
@@ -1030,8 +1044,8 @@ public final class Publicador {
         }
     }
 
-    /** Grava fora de data/publicado os perfis que dispararam a trava do ADR-0006, para o alerta abrir issue (ADR-0138). */
-    static void gravarBloqueio(Path arquivo, Instant agora, Path execucaoAnterior, List<String> sumiram) {
+    /** Grava fora de data/publicado o que disparou a trava do ADR-0006 ou a do ADR-0160, para o alerta abrir issue (ADR-0138). */
+    static void gravarBloqueio(Path arquivo, Instant agora, Path execucaoAnterior, List<String> sumiram, List<Somas.Problema> problemas) {
         String ultima = null;
         if (execucaoAnterior != null && Files.exists(execucaoAnterior)) {
             ultima = Json.texto(Json.ler(execucaoAnterior), "terminado_em");
@@ -1044,11 +1058,13 @@ public final class Publicador {
         for (String id : sumiram.subList(0, Math.min(LIMITE_PERFIS_BLOQUEIO, sumiram.size()))) {
             lista.add(id);
         }
+        doc.set("somas", Json.arvore(problemas));
         Json.gravar(arquivo, doc, true);
     }
 
-    private static Set<String> permitidos() {
-        String lista = System.getenv("ETL_PERMITIR_REMOCAO");
+    /** Variável com valores separados por vírgula, que libera por uma execução o que a trava barraria. */
+    private static Set<String> listaDoAmbiente(String variavel) {
+        String lista = System.getenv(variavel);
         Set<String> ids = new HashSet<>();
         if (lista != null) {
             for (String id : lista.split(",")) {

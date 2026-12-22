@@ -605,6 +605,7 @@ jobs:
         id: publish
         env:
           ETL_PERMITIR_REMOCAO: ${{ vars.ETL_PERMITIR_REMOCAO }}
+          ETL_ACEITAR_SOMAS: ${{ vars.ETL_ACEITAR_SOMAS }}
         run: java -Xmx4g -jar etl/target/etl.jar publish
       - name: conferência por amostra com a fonte (ADR-0136)
         # Sorteia registros publicados e pede de novo o registro oficial. Grava _meta/conferencia.json, que o alerta lê.
