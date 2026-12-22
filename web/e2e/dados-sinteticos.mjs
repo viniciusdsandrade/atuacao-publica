@@ -94,6 +94,8 @@ const MOLDES = {
 };
 
 const FONTES = [
+  { id: 'camara-cotas', nome: 'Câmara dos Deputados, cota para o exercício da atividade parlamentar', orgao: 'Câmara dos Deputados', esfera: 'federal', ente: 'BR', categoria: 'dados', nivel_confianca: 'T0', url_base: 'https://www.camara.leg.br/cotas', formato: 'JSON em ZIP', autenticacao: 'nenhuma', licenca: null, limitacoes: 'Fonte fictícia dos testes.', status: 'validado', validado_em: '2026-11-06' },
+  { id: 'senado-ceaps', nome: 'Senado Federal, CEAPS', orgao: 'Senado Federal', esfera: 'federal', ente: 'BR', categoria: 'dados', nivel_confianca: 'T0', url_base: 'https://www.senado.leg.br/transparencia/', formato: 'CSV', autenticacao: 'nenhuma', licenca: null, limitacoes: 'Fonte fictícia dos testes.', status: 'validado', validado_em: '2026-11-06' },
   { id: 'camara-api', nome: 'Câmara dos Deputados, dados abertos', orgao: 'Câmara dos Deputados', esfera: 'federal', ente: 'BR', categoria: 'dados', nivel_confianca: 'T0', url_base: 'https://dadosabertos.camara.leg.br/api/v2/', formato: 'JSON', autenticacao: 'nenhuma', licenca: null, limitacoes: 'Fonte fictícia dos testes.', status: 'validado', validado_em: '2026-11-06' },
   { id: 'caraguatatuba-camara-sagl', nome: 'Câmara Municipal de Caraguatatuba, sistema legislativo (SAGL)', orgao: 'Câmara Municipal de Caraguatatuba', esfera: 'municipal', ente: '3510500', categoria: 'dados', nivel_confianca: 'T0', url_base: 'https://sistema.camaracaragua.sp.gov.br/', formato: 'HTML', autenticacao: 'nenhuma', licenca: null, limitacoes: null, status: 'validado com limitação', validado_em: '2026-11-13' },
   { id: 'caraguatatuba-transparencia', nome: 'Município de Caraguatatuba, Portal da Transparência', orgao: 'Prefeitura Municipal de Caraguatatuba', esfera: 'municipal', ente: '3510500', categoria: 'transparencia', nivel_confianca: 'T0', url_base: 'https://portaldatransparencia.caraguatatuba.sp.gov.br/', formato: 'JSON', autenticacao: 'nenhuma', licenca: null, limitacoes: null, status: 'validado com limitação', validado_em: '2026-11-13' },
@@ -296,6 +298,8 @@ export async function montarDados(raizWeb) {
   dados.set('fontes.json', FONTES);
   await montarVotacoes(raizSchemas, dados, perfis);
   dados.set('eleitos/2026.json', await lerJson(raizSchemas, 'eleitos/2026.json'));
+  dados.set('fornecedores/index.json.gz', gzipSync(JSON.stringify(await lerJson(raizSchemas, 'fornecedores/index.json'))));
+  dados.set('fornecedores/003.json.gz', gzipSync(JSON.stringify(await lerJson(raizSchemas, 'fornecedor/003.json'))));
   dados.set('_meta/execucao.json', execucao);
 
   const csv = 'id,nome,cargo\ncam-900001,Ana Exemplo,deputado_federal\n';

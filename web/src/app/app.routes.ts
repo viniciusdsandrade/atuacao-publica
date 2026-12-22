@@ -24,6 +24,16 @@ export const routes: Routes = [
     title: 'Votação · Atuação Pública',
   },
   {
+    path: 'fornecedores',
+    loadComponent: () => import('./fornecedores/fornecedores').then((m) => m.Fornecedores),
+    title: 'Fornecedores · Atuação Pública',
+  },
+  {
+    path: 'fornecedor/:raiz',
+    loadComponent: () => import('./fornecedor/fornecedor').then((m) => m.Fornecedor),
+    title: 'Fornecedor · Atuação Pública',
+  },
+  {
     path: 'eleitos/:eleicao',
     loadComponent: () => import('./eleitos/eleitos').then((m) => m.Eleitos),
     title: 'Eleitos · Atuação Pública',

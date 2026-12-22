@@ -138,6 +138,58 @@ export interface Detalhe {
   registros: Registro[];
 }
 
+/** fornecedores/index.json.gz: empresas com CNPJ nas despesas, em ordem alfabética, para a busca (ADR-0156). */
+export interface IndiceDeFornecedores {
+  gerado_em: string;
+  total: number;
+  casas: CasaComFornecedores[];
+  fornecedores: FornecedorNaBusca[];
+}
+
+/** Casa em que a fonte publica o CNPJ do fornecedor. */
+export interface CasaComFornecedores {
+  fonte_id: string;
+  nome: string;
+  esfera: string;
+  ente: string;
+  /** Primeiro ano com registro. */
+  inicio: number;
+  registros: number;
+  capturado_em: string;
+}
+
+export interface FornecedorNaBusca {
+  /** Oito primeiros dígitos do CNPJ, iguais na matriz e nas filiais. */
+  raiz: string;
+  /** A grafia mais frequente. null quando a fonte só dá o CNPJ. */
+  nome: string | null;
+  outros_nomes?: string[];
+  pessoas: number;
+}
+
+/** fornecedores/{três primeiros dígitos da raiz}.json.gz */
+export interface ArquivoDeFornecedores {
+  prefixo: string;
+  gerado_em: string;
+  fornecedores: Fornecedor[];
+}
+
+export interface Fornecedor {
+  raiz: string;
+  nome: string | null;
+  outros_nomes?: string[];
+  cnpjs: string[];
+  gastos: GastoComFornecedor[];
+}
+
+/** Soma do que uma pessoa registrou com o fornecedor em um ano, em uma casa. */
+export interface GastoComFornecedor extends Proveniencia {
+  politico_id: string;
+  ano: number;
+  registros: number;
+  valor: number;
+}
+
 /** votacoes/index.json: casas com votação nominal publicada e os anos de cada uma (ADR-0143). */
 export interface IndiceDeVotacoes {
   gerado_em: string;

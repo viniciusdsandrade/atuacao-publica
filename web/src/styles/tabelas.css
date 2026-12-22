@@ -79,6 +79,11 @@
   white-space: nowrap;
 }
 
+/* O CNPJ é o único link da célula: a margem desconta a altura do alvo, e o número fica na linha das outras colunas. */
+.tabela-rolagem td[data-label='CNPJ'] a {
+  margin-block: -0.3125rem;
+}
+
 .tabela-rolagem td.longo {
   min-width: 16rem;
 }

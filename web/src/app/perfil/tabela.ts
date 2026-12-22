@@ -1,6 +1,7 @@
 import { Component, computed, input, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { raizDoCnpj } from '../fornecedores';
 import { Registro } from '../modelo';
 import {
   data,
@@ -95,6 +96,7 @@ export class Tabela {
   protected readonly ePapelLideranca = ePapelLideranca;
   protected readonly semRegistro = SEM_REGISTRO;
   protected readonly casaDaFonte = casaDaFonte;
+  protected readonly raizDoCnpj = raizDoCnpj;
   protected readonly TODOS_OS_ANOS = TODOS_OS_ANOS;
   protected readonly rotuloDaBancada = rotuloDaBancada;
 

@@ -1,0 +1,201 @@
+<nav class="migalhas" aria-label="Você está em">
+  <ol>
+    <li><a routerLink="/fornecedores">Fornecedores</a></li>
+    <li aria-current="page">{{ titulo() }}</li>
+  </ol>
+</nav>
+
+@if (carregando()) {
+  <p class="sr-only" role="status">Carregando o fornecedor.</p>
+  <div class="painel detalhe-esqueleto" aria-hidden="true">
+    @for (n of esqueletos; track n) {
+      <span class="esqueleto esqueleto--texto"></span>
+    }
+  </div>
+} @else if (fornecedor(); as f) {
+  <p class="sobretitulo">Fornecedor</p>
+  <h1 class="titulo-pagina">{{ titulo() }}</h1>
+  @if (f.outros_nomes; as outros) {
+    <p class="lead">Também aparece como: {{ outros.join('; ') }}.</p>
+  }
+  <p class="meta-pagina votacao-meta">
+    <span>{{ f.cnpjs.length === 1 ? 'CNPJ ' + cnpjComPontuacao(f.cnpjs[0]) : inteiro(f.cnpjs.length) + ' CNPJs com a raiz ' + cnpjComPontuacao(f.raiz) }}.</span>
+    <a [href]="enderecoNaReceita()" rel="noopener noreferrer" target="_blank">Consultar na Receita Federal <app-icone nome="externo" [pequeno]="true" /><span class="sr-only">(abre em nova aba)</span></a>
+  </p>
+  @if (f.cnpjs.length > 1) {
+    <details class="sanfona painel fornecedor-cnpjs">
+      <summary>Os {{ inteiro(f.cnpjs.length) }} CNPJs, da matriz e das filiais</summary>
+      <ul>
+        @for (c of f.cnpjs; track c) {
+          <li>{{ cnpjComPontuacao(c) }}</li>
+        }
+      </ul>
+    </details>
+  }
+
+  @if (casasPresentes().length > 1) {
+    <div class="votacoes-escolha">
+      <div class="campo">
+        <label for="casa">Casa legislativa</label>
+        <div class="selecao">
+          <select id="casa" class="controle" (change)="alterar('casa', valor($event))">
+            <option value="" [selected]="!casaValida()">Todas as casas</option>
+            @for (c of casasPresentes(); track c.id) {
+              <option [value]="c.id" [selected]="c.id === casaValida()">{{ c.nome }}</option>
+            }
+          </select>
+        </div>
+      </div>
+    </div>
+  }
+  <nav class="anos anos--solto" aria-label="Anos com registros">
+    <p class="rotulo-secao">Registros por ano</p>
+    <ul>
+      @if (anos().length > 1) {
+        <li>
+          <a class="chip-link" [routerLink]="['/fornecedor', f.raiz]" [queryParams]="consulta(null)" [attr.aria-current]="anoValido() === null ? 'page' : null">
+            Todos <small class="numero">{{ inteiro(registrosDaCasa()) }}</small>
+          </a>
+        </li>
+      }
+      @for (a of anos(); track a.ano) {
+        <li>
+          <a
+            class="chip-link"
+            [routerLink]="['/fornecedor', f.raiz]"
+            [queryParams]="consulta(a.ano)"
+            [attr.aria-current]="a.ano === anoValido() || anos().length === 1 ? 'page' : null"
+          >
+            {{ a.ano }} <small class="numero">{{ inteiro(a.total) }}</small>
+          </a>
+        </li>
+      }
+    </ul>
+  </nav>
+
+  <h2 class="votacao-subtitulo">Quem registrou despesa</h2>
+  <dl class="estatisticas">
+    <div class="estatistica">
+      <dt>Pessoas</dt>
+      <dd class="numero">{{ inteiro(totalDePessoas()) }}</dd>
+    </div>
+    <div class="estatistica">
+      <dt>Registros</dt>
+      <dd class="numero">{{ inteiro(totalDeRegistros()) }}</dd>
+    </div>
+    <div class="estatistica">
+      <dt>Soma dos valores</dt>
+      <dd class="numero" [class.numero--longo]="valorLongo(soma())">@if (moedaEmPartes(soma()); as m) {<span class="valor-simbolo">{{ m.simbolo }}&nbsp;</span>{{ m.numero }}}</dd>
+    </div>
+  </dl>
+
+  <div class="detalhe-ferramentas">
+    @if (comFiltro()) {
+      <div class="campo">
+        <label for="filtro">Filtrar por nome</label>
+        <div class="busca">
+          <app-icone class="icone-busca" nome="busca" />
+          <input
+            #campoFiltro
+            id="filtro"
+            class="controle"
+            type="search"
+            name="filtro"
+            placeholder="Nome da pessoa"
+            autocomplete="off"
+            enterkeyhint="search"
+            [value]="filtro()"
+            (input)="alterar('filtro', valor($event))"
+          />
+          @if (filtro()) {
+            <button type="button" class="busca-limpar" aria-label="Limpar o filtro" (click)="alterar('filtro', ''); campoFiltro.focus()">
+              <app-icone nome="fechar" />
+            </button>
+          }
+        </div>
+      </div>
+    }
+    @if (filtradas().length) {
+      <app-baixar-csv [planilha]="planilha" />
+    }
+    <p class="sr-only" role="status">{{ anuncio() }}</p>
+  </div>
+
+  @if (filtradas().length === 0) {
+    <div class="caixa-vazia">
+      <app-icone nome="busca" />
+      <h3>Ninguém com esse nome</h3>
+      <p>Confira a grafia. O filtro ignora acento e maiúscula.</p>
+      <button type="button" class="botao" (click)="alterar('filtro', '')">Limpar o filtro</button>
+    </div>
+  } @else {
+    <div class="tabela-rolagem" role="region" tabindex="0" aria-label="Quem registrou despesa, tabela rolável">
+      <table role="table" class="tabela-compacta">
+        <caption class="sr-only">Quem registrou despesa com {{ titulo() }}, em ordem alfabética</caption>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">Pessoa</th>
+            @if (casasPresentes().length > 1) {
+              <th scope="col" role="columnheader">Casa</th>
+            }
+            <th scope="col" role="columnheader">Período</th>
+            <th scope="col" role="columnheader" class="numero">Registros</th>
+            <th scope="col" role="columnheader" class="numero">Soma</th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          @for (l of visiveis(); track l.politico_id + l.fonte_id) {
+            <tr role="row">
+              <td role="cell" class="linha-inteira" data-label="Pessoa">
+                <span class="v">
+                  <a [routerLink]="['/politico', l.politico_id]">{{ l.nome }}</a>
+                  <span class="voto-votacao">
+                    <a [routerLink]="['/politico', l.politico_id, 'despesas', anoValido() ?? TODOS_OS_ANOS]" [queryParams]="{ q: f.raiz }">ver os registros<span class="sr-only"> de {{ l.nome }} com este fornecedor</span></a>
+                  </span>
+                </span>
+              </td>
+              @if (casasPresentes().length > 1) {
+                <td role="cell" class="linha-inteira" data-label="Casa"><span class="v">{{ l.casa }}</span></td>
+              }
+              <td role="cell" data-label="Período"><span class="v fornecedor-periodo">{{ periodoDosAnos(l.anos) }}</span></td>
+              <td role="cell" class="numero" data-label="Registros"><span class="v">{{ inteiro(l.registros) }}</span></td>
+              <td role="cell" class="numero" data-label="Soma"><span class="v">{{ moeda(l.valor) }}</span></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (restantes() > 0) {
+      <div class="mais">
+        <p>Exibindo {{ inteiro(visiveis().length) }} de {{ inteiro(filtradas().length) }} linhas.</p>
+        <div class="mais-acoes">
+          <button type="button" class="botao botao--pequeno" (click)="mostrarMais(false)">Mostrar mais {{ restantes() < lote ? restantes() : lote }}</button>
+          @if (restantes() > lote) {
+            <button type="button" class="botao botao--discreto botao--pequeno" (click)="mostrarMais(true)">Mostrar todas</button>
+          }
+        </div>
+      </div>
+    }
+  }
+  <p class="nota-bloco votacoes-nota">
+    O nome é o que a fonte registra. A soma junta os valores que cada casa publica, com os estornos.
+    <a routerLink="/metodologia" fragment="doc-pagina-do-fornecedor">Como o site junta as despesas</a>.
+  </p>
+  <p class="nota-bloco">
+    Fonte:
+    @for (c of fontes(); track c.id; let ultima = $last) {
+      {{ c.nome }}, capturado em {{ data(c.capturadoEm) }}{{ ultima ? '.' : ';' }}
+    }
+    Cada registro tem o próprio link para a fonte.
+  </p>
+} @else {
+  <div class="caixa-vazia" role="alert">
+    <app-icone nome="alerta" />
+    <h1>Fornecedor não encontrado</h1>
+    <p>Não há despesa publicada com este CNPJ, ou o arquivo não respondeu.</p>
+    <div class="mais-acoes">
+      <button type="button" class="botao botao--primario" (click)="tentarDeNovo()">Tentar de novo</button>
+      <a class="botao" routerLink="/fornecedores">Procurar outro fornecedor</a>
+    </div>
+  </div>
+}

@@ -9,6 +9,7 @@ import { BaixarCsv, MontarPlanilha } from '../baixar-csv/baixar-csv';
 import { nomeDoArquivo, planilhaDeRegistros } from '../csv';
 import { Dados } from '../dados';
 import { FiltroDeTema } from '../filtro-de-tema/filtro-de-tema';
+import { cnpjComPontuacao } from '../fornecedores';
 import { Icone } from '../icone/icone';
 import { MemoriaLista } from '../lista/memoria-lista';
 import { Detalhe as DetalheAnual, Registro } from '../modelo';
@@ -245,6 +246,10 @@ export class Detalhe {
     if (texto === undefined) {
       const partes = [...(this.siglas.get(r) ?? [])];
       coletar(r, partes);
+      // O dado guarda só os dígitos, e a página do fornecedor mostra o CNPJ com pontuação: a busca aceita os dois.
+      if (typeof r['fornecedor_cnpj'] === 'string') {
+        partes.push(cnpjComPontuacao(r['fornecedor_cnpj']));
+      }
       texto = chaveDeBusca(partes.join(' '));
       this.textos.set(r, texto);
     }

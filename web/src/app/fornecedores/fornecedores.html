@@ -1,0 +1,127 @@
+<h1 class="titulo-pagina">Fornecedores</h1>
+<p class="lead">
+  As empresas que aparecem nas despesas dos parlamentares e quem registrou despesa com cada uma, nas casas que publicam o CNPJ.
+</p>
+
+<div class="campo fornecedores-busca">
+  <label for="filtro">Nome ou CNPJ da empresa</label>
+  <div class="busca">
+    <app-icone class="icone-busca" nome="busca" />
+    <input
+      #campoFiltro
+      id="filtro"
+      class="controle"
+      type="search"
+      name="filtro"
+      placeholder="Ex.: correios ou 34.028.316/0001-03"
+      autocomplete="off"
+      enterkeyhint="search"
+      [value]="filtro()"
+      (input)="alterar(valor($event))"
+    />
+    @if (filtro()) {
+      <button type="button" class="busca-limpar" aria-label="Limpar a busca" (click)="alterar(''); campoFiltro.focus()">
+        <app-icone nome="fechar" />
+      </button>
+    }
+  </div>
+</div>
+<p class="sr-only" role="status">{{ anuncio() }}</p>
+
+@if (carga().estado === 'erro') {
+  <div class="caixa-vazia" role="alert">
+    <app-icone nome="alerta" />
+    <h2>Não foi possível carregar os fornecedores</h2>
+    <p>O arquivo não respondeu. Confira a conexão e tente de novo.</p>
+    <button type="button" class="botao botao--primario" (click)="tentarDeNovo()">Tentar de novo</button>
+  </div>
+} @else if (indice(); as i) {
+  @if (!buscando()) {
+    <p class="meta-pagina">{{ inteiro(i.total) }} empresas. A lista aparece depois da busca, com duas letras ou mais.</p>
+  } @else if (encontrados().length === 0) {
+    <div class="caixa-vazia">
+      <app-icone nome="busca" />
+      <h2>Nenhum fornecedor com essa busca</h2>
+      <p>Confira a grafia. A busca ignora acento e maiúscula, e o nome é o que a fonte registra: a razão social ou a marca.</p>
+      <button type="button" class="botao" (click)="alterar(''); campoFiltro.focus()">Limpar a busca</button>
+    </div>
+  } @else {
+    <p class="detalhe-contagem fornecedores-contagem">
+      <span><strong>{{ inteiro(encontrados().length) }}</strong> {{ encontrados().length === 1 ? 'fornecedor' : 'fornecedores' }}</span>
+    </p>
+    <div class="tabela-rolagem" role="region" tabindex="0" aria-label="Fornecedores, tabela rolável">
+      <table role="table" class="tabela-compacta">
+        <caption class="sr-only">Fornecedores encontrados</caption>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">Fornecedor</th>
+            <th scope="col" role="columnheader">Raiz do CNPJ</th>
+            <th scope="col" role="columnheader" class="numero">Pessoas com despesa</th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          @for (f of visiveis(); track f.raiz) {
+            <tr role="row">
+              <td role="cell" class="longo linha-inteira" data-label="Fornecedor">
+                <span class="v">
+                  <a [routerLink]="['/fornecedor', f.raiz]">{{ f.titulo }}</a>
+                  @if (f.outros) {
+                    <span class="descricao-do-registro">Também aparece como: {{ f.outros }}</span>
+                  }
+                </span>
+              </td>
+              <td role="cell" data-label="Raiz do CNPJ"><span class="v fornecedores-cnpj">{{ cnpjComPontuacao(f.raiz) }}</span></td>
+              <td role="cell" class="numero" data-label="Pessoas com despesa"><span class="v">{{ inteiro(f.pessoas) }}</span></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (restantes() > 0) {
+      <div class="mais">
+        <p>Exibindo {{ inteiro(visiveis().length) }} de {{ inteiro(encontrados().length) }} fornecedores.</p>
+        <div class="mais-acoes">
+          <button type="button" class="botao botao--pequeno" (click)="mostrarMais()">Mostrar mais {{ restantes() < lote ? restantes() : lote }}</button>
+        </div>
+      </div>
+    }
+  }
+
+  <section class="fornecedores-casas" aria-labelledby="titulo-casas">
+    <h2 id="titulo-casas">De onde vêm os registros</h2>
+    <p class="nota-bloco">
+      Só estas casas publicam o CNPJ de quem recebeu. Nas outras, a fonte não o informa ou só dá o total por categoria.
+      <a routerLink="/metodologia" fragment="doc-pagina-do-fornecedor">Como o site junta as despesas</a>.
+    </p>
+    <div class="tabela-rolagem" role="region" tabindex="0" aria-label="Casas que publicam o CNPJ, tabela rolável">
+      <table role="table" class="tabela-compacta">
+        <caption class="sr-only">Casas que publicam o CNPJ do fornecedor</caption>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">Casa</th>
+            <th scope="col" role="columnheader">Desde</th>
+            <th scope="col" role="columnheader" class="numero">Registros com CNPJ</th>
+            <th scope="col" role="columnheader">Capturado em</th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          @for (c of i.casas; track c.fonte_id) {
+            <tr role="row">
+              <td role="cell" class="linha-inteira" data-label="Casa"><span class="v">{{ c.nome }}</span></td>
+              <td role="cell" data-label="Desde"><span class="v">{{ c.inicio }}</span></td>
+              <td role="cell" class="numero" data-label="Registros com CNPJ"><span class="v">{{ inteiro(c.registros) }}</span></td>
+              <td role="cell" data-label="Capturado em"><span class="v">{{ data(c.capturado_em) }}</span></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+} @else {
+  <p class="sr-only" role="status">Carregando os fornecedores.</p>
+  <div class="painel detalhe-esqueleto" aria-hidden="true">
+    @for (n of esqueletos; track n) {
+      <span class="esqueleto esqueleto--texto"></span>
+    }
+  </div>
+}

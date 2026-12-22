@@ -90,6 +90,14 @@ test.describe('lista de políticos', () => {
     await expect(page.getByRole('link', { name: 'PL 1/2026' })).toBeVisible();
   });
 
+  test('a busca que não acha ninguém também segue nos fornecedores (ADR-0156)', async ({ page }) => {
+    await page.goto('/');
+    await page.getByLabel(/Buscar por nome/).fill('posto exemplo');
+    await page.getByRole('link', { name: 'Procurar nos fornecedores' }).click();
+    await expect(page).toHaveURL(/#\/fornecedores\?q=posto(%20|\+)exemplo$/);
+    await expect(page.getByRole('link', { name: 'POSTO EXEMPLO LTDA' })).toBeVisible();
+  });
+
   test('filtra por UF no seletor', async ({ page }) => {
     await page.goto('/#/?lista=completa');
     const uf = page.getByLabel('UF', { exact: true });
@@ -819,6 +827,118 @@ test.describe('lado a lado', () => {
   });
 });
 
+test.describe('fornecedores (ADR-0156)', () => {
+  test('a lista só aparece depois da busca, por nome, por outra grafia ou por CNPJ', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('navigation', { name: 'Pelo assunto' }).getByRole('link', { name: 'Fornecedores' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fornecedores');
+    await expect(page.getByText('2 empresas.')).toBeVisible();
+    await expect(page.getByRole('table', { name: 'Fornecedores encontrados' })).toHaveCount(0);
+    await expect(page.getByRole('table', { name: 'Casas que publicam o CNPJ do fornecedor' }).getByRole('row')).toHaveCount(3);
+
+    const busca = page.getByLabel('Nome ou CNPJ da empresa');
+    const achados = page.getByRole('table', { name: 'Fornecedores encontrados' }).getByRole('row');
+    for (const q of ['posto', 'combustiveis', '00.360.305/0001-04', '00360305', '00.360']) {
+      await busca.fill(q);
+      await expect(achados, q).toHaveCount(2);
+      await expect(achados.nth(1)).toContainText('POSTO EXEMPLO LTDA');
+      await expect(achados.nth(1)).toContainText('Também aparece como: Rede Exemplo de Combustíveis');
+    }
+    await expect(page).toHaveURL(/#\/fornecedores\?q=00\.360$/);
+
+    // Sem nome na fonte, a empresa é chamada pelo CNPJ.
+    await busca.fill('00352294');
+    await expect(page.getByRole('link', { name: 'CNPJ 00.352.294' })).toBeVisible();
+
+    await busca.fill('osto');
+    await expect(page.getByRole('heading', { name: 'Nenhum fornecedor com essa busca' })).toBeVisible();
+    await page.getByRole('button', { name: 'Limpar a busca' }).last().click();
+    await expect(busca).toBeFocused();
+    await expect(page.getByText('2 empresas.')).toBeVisible();
+  });
+
+  test('o fornecedor lista quem registrou despesa, em ordem alfabética, por casa e por ano', async ({ page }) => {
+    await page.goto('/#/fornecedores?q=posto');
+    await page.getByRole('link', { name: 'POSTO EXEMPLO LTDA' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('POSTO EXEMPLO LTDA');
+    await expect(page).toHaveTitle('POSTO EXEMPLO LTDA · Fornecedores · Atuação Pública');
+    const linhas = page.getByRole('table', { name: /Quem registrou despesa com POSTO EXEMPLO LTDA/ }).getByRole('row');
+    await expect(linhas).toHaveCount(4);
+    await expect(linhas.nth(1)).toContainText('Ana Exemplo');
+    // O estorno de 2025 entra na soma com o sinal da fonte.
+    await expect(linhas.nth(1).getByRole('cell')).toContainText(['Ana Exemplo', 'Câmara dos Deputados', '2025 a 2026', '2', 'R$ 200,50']);
+    await expect(linhas.nth(2)).toContainText('Bruno Exemplo');
+    await expect(linhas.nth(3)).toContainText('Fabio Exemplo');
+    const numero = (rotulo: string) => page.locator('.estatistica', { hasText: rotulo }).locator('dd');
+    await expect(numero('Pessoas')).toHaveText('3');
+    await expect(numero('Registros')).toHaveText('7');
+    await expect(numero('Soma dos valores')).toContainText('630,90');
+
+    await page.getByRole('navigation', { name: 'Anos com registros' }).getByRole('link', { name: /^2025/ }).click();
+    await expect(page).toHaveURL(/#\/fornecedor\/00360305\?ano=2025$/);
+    await expect(linhas).toHaveCount(2);
+    await expect(linhas.nth(1)).toContainText('-R$ 50,25');
+
+    // O Senado não tem registro de 2025: a escolha da casa mostra todos os anos dela.
+    await page.getByLabel('Casa legislativa').selectOption({ label: 'Senado Federal' });
+    await expect(linhas).toHaveCount(2);
+    await expect(linhas.nth(1)).toContainText('Fabio Exemplo');
+    await expect(page).toHaveURL(/#\/fornecedor\/00360305\?casa=senado-ceaps$/);
+
+    await page.goBack();
+    await expect(linhas).toHaveCount(4);
+  });
+
+  test('a página mostra os CNPJs, as outras grafias e o cadastro oficial', async ({ page }) => {
+    await page.goto('/#/fornecedor/00360305');
+    await expect(page.getByText('Também aparece como: Rede Exemplo de Combustíveis.')).toBeVisible();
+    await page.getByText('Os 2 CNPJs, da matriz e das filiais').click();
+    await expect(page.getByRole('listitem').filter({ hasText: '00.360.305/0002-95' })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Consultar na Receita Federal/ })).toHaveAttribute('href', /\?cnpj=00360305000104$/);
+  });
+
+  test('do CNPJ da despesa ao fornecedor, e de volta aos registros da pessoa', async ({ page }) => {
+    await page.goto('/#/politico/cam-900001/despesas/todos');
+    await page.getByRole('link', { name: /^00360305000104/ }).first().click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('POSTO EXEMPLO LTDA');
+    await page.getByRole('link', { name: 'ver os registros de Ana Exemplo com este fornecedor' }).click();
+    await expect(page).toHaveURL(/#\/politico\/cam-900001\/despesas\/todos\?q=00360305$/);
+    await expect(page.getByText('Soma dos valores:')).toContainText('R$ 200,50');
+    // O CNPJ copiado da página do fornecedor vem com pontuação, e o dado só tem os dígitos.
+    await page.getByLabel('Filtrar nesta lista').fill('00.360.305/0001-04');
+    await expect(page.getByText('Soma dos valores:')).toContainText('R$ 200,50');
+    await page.getByLabel('Filtrar nesta lista').fill('00.360.305/0001-05');
+    await expect(page.getByRole('heading', { name: 'Nenhum registro com esse filtro' })).toBeVisible();
+  });
+
+  test('quem registrou despesa sai em CSV, uma linha por ano, com a fonte de cada soma (ADR-0153)', async ({ page }) => {
+    await page.goto('/#/fornecedor/00360305?casa=camara-cotas');
+    await expect(page.getByRole('row')).toHaveCount(3);
+    const { nome, linhas } = await baixarCsv(page);
+    expect(nome).toBe('fornecedor-00360305-camara-cotas-todos.csv');
+    expect(linhas).toHaveLength(4);
+    expect(linhas[0]).toBe('Fornecedor;Raiz do CNPJ;Pessoa;Id da pessoa;Casa;Ano;Registros;Valor;Fonte;Endereço na fonte;Capturado em (UTC);Página dos registros');
+    expect(linhas[2]).toMatch(/^POSTO EXEMPLO LTDA;CNPJ 00\.360\.305;Ana Exemplo;cam-900001;Câmara dos Deputados;2025;1;-50,25;camara-cotas;.*Ano-2025.*#\/politico\/cam-900001\/despesas\/2025\?q=00360305$/);
+  });
+
+  test('CNPJ sem página diz que não achou e leva à busca', async ({ page }) => {
+    await page.goto('/#/fornecedor/00399999');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fornecedor não encontrado');
+    await page.getByRole('link', { name: 'Procurar outro fornecedor' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fornecedores');
+  });
+
+  test('falha de rede oferece tentar de novo e recupera', async ({ page }) => {
+    let falhar = true;
+    await page.route('**/dados/fornecedores/*.json.gz', (rota) => (falhar ? rota.abort('failed') : rota.continue()));
+    await page.goto('/#/fornecedores?q=posto');
+    await expect(page.getByRole('heading', { name: 'Não foi possível carregar os fornecedores' })).toBeVisible();
+    falhar = false;
+    await page.getByRole('button', { name: 'Tentar de novo' }).click();
+    await expect(page.getByRole('link', { name: 'POSTO EXEMPLO LTDA' })).toBeVisible();
+  });
+});
+
 test.describe('dados abertos e documentos', () => {
   test('lista os arquivos do manifest com link de download', async ({ page }) => {
     await page.goto('/#/dados-abertos');
@@ -826,6 +946,7 @@ test.describe('dados abertos e documentos', () => {
     await expect(page.locator('a[href$="dados/dumps/politicos.csv"]').first()).toBeVisible();
     await expect(page.getByRole('link', { name: 'Baixar votacoes.json' })).toHaveAttribute('href', 'dados/votacoes/index.json');
     await expect(page.getByRole('link', { name: 'Baixar eleitos-2026.csv' })).toHaveAttribute('href', 'dados/eleitos/2026.csv');
+    await expect(page.getByRole('link', { name: 'Baixar fornecedores.json.gz' })).toHaveAttribute('href', 'dados/fornecedores/index.json.gz');
   });
 
   test('a metodologia carrega o documento', async ({ page }) => {

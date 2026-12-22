@@ -1,0 +1,37 @@
+/* Fornecedores (ADR-0156): busca por nome ou CNPJ e quem registrou despesa com cada empresa. */
+
+.fornecedores-busca {
+  max-width: 34rem;
+  margin: 1.25rem 0 1rem;
+}
+
+.fornecedores-contagem {
+  margin-top: 1rem;
+}
+
+.fornecedores-cnpj,
+.fornecedor-periodo {
+  white-space: nowrap;
+}
+
+.fornecedores-casas {
+  margin-top: 2.5rem;
+}
+
+.fornecedor-cnpjs {
+  margin: 0.75rem 0 0;
+}
+
+.fornecedor-cnpjs > summary {
+  padding: 0.25rem 1rem;
+}
+
+.fornecedor-cnpjs ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0.25rem 1rem 1rem;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}

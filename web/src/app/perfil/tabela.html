@@ -79,7 +79,9 @@
               <td role="cell" data-label="Data"><span class="v">{{ r['data'] ? data(r['data']) : r['mes'] + '/' + r['ano'] }}</span></td>
               <td role="cell" data-label="Categoria"><span class="v" [class.ausente]="ausente(r['categoria'])">{{ texto(r['categoria']) }}@if (textoOuNulo(r['descricao']); as descricao) {<span class="descricao-do-registro">{{ descricao }}</span>}</span></td>
               <td role="cell" data-label="Fornecedor"><span class="v" [class.ausente]="ausente(r['fornecedor_nome'])">{{ texto(r['fornecedor_nome']) }}</span></td>
-              <td role="cell" data-label="CNPJ"><span class="v" [class.ausente]="ausente(r['fornecedor_cnpj'])">{{ texto(r['fornecedor_cnpj']) }}</span></td>
+              <td role="cell" data-label="CNPJ"><span class="v" [class.ausente]="ausente(r['fornecedor_cnpj'])">
+                @if (raizDoCnpj(r['fornecedor_cnpj']); as raiz) { <a [routerLink]="['/fornecedor', raiz]">{{ texto(r['fornecedor_cnpj']) }}<span class="sr-only">: quem registrou despesa com {{ texto(r['fornecedor_nome']) }}</span></a> } @else { {{ texto(r['fornecedor_cnpj']) }} }
+              </span></td>
               <td class="numero" role="cell" data-label="Valor"><span class="v" [class.ausente]="numero(r['valor']) === null">{{ moeda(numero(r['valor'])) }}</span></td>
               <td role="cell" data-label="Documento"><span class="v" [class.ausente]="!url(r['documento_url']) && ausente(r['documento_numero'])">
                 @if (url(r['documento_url']); as u) { <a [href]="u" rel="noopener noreferrer" target="_blank">documento<span class="sr-only">: {{ texto(r['fornecedor_nome']) }}, {{ r['data'] ? data(r['data']) : r['mes'] + '/' + r['ano'] }}</span></a> } @else { {{ texto(r['documento_numero']) }} }
