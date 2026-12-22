@@ -226,6 +226,12 @@ class CldfTest {
         Files.writeString(rawCldf.resolve("comissoes.html"), comissaoHtml);
         gravarMetadado(rawCldf, "comissoes.html", "https://www.cl.df.gov.br/comissoes-permanentes");
 
+        Files.writeString(rawCldf.resolve("legislatura-8.html"), lista("8ª legislatura"));
+        gravarMetadado(rawCldf, "legislatura-8.html", Cldf.URL_LEG_8);
+        Files.createDirectories(rawCldf.resolve("perfis-8"));
+        Files.writeString(rawCldf.resolve("perfis-8/chico-vigilante-2019-2022.html"), FICHA_COM_SUPLENTE);
+        gravarMetadado(rawCldf, "perfis-8/chico-vigilante-2019-2022.html", "https://www.cl.df.gov.br/chico-vigilante?legislatura=8");
+
         Cldf cldf = new Cldf();
         cldf.normalize(ctx);
 
@@ -254,9 +260,12 @@ class CldfTest {
         JsonNode bloco = Json.ler(blocoJson);
         JsonNode mandatos = bloco.get("mandatos");
         assertNotNull(mandatos);
-        assertEquals(1, mandatos.size());
+        assertEquals(2, mandatos.size());
+        assertEquals("2019-01-01 2022-12-31 Encerrado", mandatos.get(0).get("inicio").stringValue() + " " + mandatos.get(0).get("fim").stringValue()
+                + " " + mandatos.get(0).get("situacao").stringValue());
+        assertEquals("Titular; suplente em exercício de 15/12/2021 a 31/05/2022", mandatos.get(0).get("condicao").stringValue());
 
-        JsonNode m1 = mandatos.get(0);
+        JsonNode m1 = mandatos.get(1);
         assertEquals("deputado_distrital", m1.get("cargo").stringValue());
         assertEquals(9, m1.get("legislatura").asInt());
         assertEquals("Em exercício", m1.get("situacao").stringValue());
@@ -268,6 +277,19 @@ class CldfTest {
         assertEquals("Presidente", orgaos.get(0).get("papel").stringValue());
 
         assertNull(bloco.get("biografia"), "A biografia não é guardada no bloco normalizado");
+    }
+
+    private static final String FICHA_COM_SUPLENTE = """
+            <h2 class="suplencia__titulo" id="suplencia-titulo">Histórico de substituição por suplente</h2>
+            <p class="suplencia__rotulo-periodo">Período(s) de exercício:</p> <ul class="suplencia__periodos"> <li> 15/12/2021 - 31/05/2022
+            <span class="suplencia__motivo">Motivo do afastamento não informado</span> </li> </ul>
+            """;
+
+    @Test
+    void fichaDaOitavaLegislaturaSoDaOMandatoDoTitular() {
+        assertEquals("Titular", Cldf.condicaoNaOitava("<h2 id=\"suplencia-titulo\">Histórico</h2><p>Sem registros de substituição por suplente nesta legislatura</p>"));
+        assertNull(Cldf.condicaoNaOitava(FICHA_COM_SUPLENTE + "<p>Suplente do parlamentar: Fulano</p>"), "suplente que também foi substituído");
+        assertNull(Cldf.condicaoNaOitava("<p>Página fora do ar</p>"));
     }
 
     private static void gravarMetadado(Path dir, String arquivo, String url) throws IOException {

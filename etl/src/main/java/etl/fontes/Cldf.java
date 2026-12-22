@@ -1,5 +1,7 @@
 package etl.fontes;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -63,6 +65,19 @@ public final class Cldf implements Fonte {
     public static final LocalDate FIM_LEG_9 = LocalDate.of(2026, 12, 31);
     public static final int LEGISLATURA_9 = 9;
 
+    /** Legislatura anterior, na busca por legislatura do portal refeito (ADR-0164). */
+    public static final String URL_LEG_8 = "https://www.cl.df.gov.br/todos-os-deputados?legislatura=8";
+    public static final LocalDate INICIO_LEG_8 = LocalDate.of(2019, 1, 1);
+    public static final LocalDate FIM_LEG_8 = LocalDate.of(2022, 12, 31);
+    public static final int LEGISLATURA_8 = 8;
+    /**
+     * Suplentes que a lista da 8ª legislatura mostra sem dizer o período de exercício. O TSE os traz como suplentes em 2018.
+     * O mandato deles não sai: seria publicar como inteiro o que a fonte não data.
+     */
+    private static final Set<String> SUPLENTES_SEM_PERIODO = Set.of("kelly-bolsonaro", "pastor-daniel-de-castro", "tabanez");
+    private static final Pattern PERIODO_DE_SUPLENTE = Pattern.compile("(\\d{2}/\\d{2}/\\d{4}) - (\\d{2}/\\d{2}/\\d{4})");
+    private static final Pattern PERIODOS_DA_FICHA = Pattern.compile("<ul class=\"suplencia__periodos\">(.*?)</ul>", Pattern.DOTALL);
+
     private static final Pattern LEGISLATURA_DA_PAGINA = Pattern.compile("class=\"grid-legislatura__numero\"[^>]*>\\s*(\\d+)ª legislatura");
     private static final Pattern ITEM_DA_LISTA = Pattern.compile("<li class=\"grid-legislatura__item\">(.*?)</li>", Pattern.DOTALL);
     private static final Pattern LINK_DO_ITEM = Pattern.compile("class=\"grid-legislatura__link\" href=\"([^\"]+)\"");
@@ -124,6 +139,16 @@ public final class Cldf implements Fonte {
                     e.emExercicio() ? Politica.SEMANAL : Politica.SE_AUSENTE);
         }
 
+        // Legislatura encerrada: a lista e a ficha não mudam mais.
+        coleta.obterOpcional(URL_LEG_8, "legislatura-8.html", "text/html", Politica.SE_AUSENTE);
+        Map<String, DeputadoBruto> naOitava = daOitava(ctx);
+        for (HistoricoDeputados.Entrada e : entradas) {
+            DeputadoBruto d = naOitava.get(e.id());
+            if (d != null) {
+                coleta.obterOpcional(urlNaOitava(d), "perfis-8/" + e.id() + ".html", "text/html", Politica.SE_AUSENTE);
+            }
+        }
+
         coleta.obterOuVazio(URL_COMISSOES, "comissoes.html", "text/html", Politica.SEMANAL);
 
         // Proposições: o PLe só filtra por POST. O campo "last" vem sempre falso, e a página além do total responde 500:
@@ -141,6 +166,60 @@ public final class Cldf implements Fonte {
                         "application/json", politica, Coleta.semItens("content"));
             }
         }
+    }
+
+    /** Quem a lista da 8ª legislatura traz com o mandato inteiro, pelo id do perfil. */
+    private static Map<String, DeputadoBruto> daOitava(Contexto ctx) {
+        String lista = lerSeHouver(ctx, Coleta.metadados(ctx, "cldf", "legislatura-8.html"));
+        Map<String, DeputadoBruto> porId = new HashMap<>();
+        if (lista != null) {
+            for (DeputadoBruto d : extrairDeputadosDeHtml(lista, LEGISLATURA_8)) {
+                if (!SUPLENTES_SEM_PERIODO.contains(d.slug())) {
+                    porId.put(d.slug(), d);
+                }
+            }
+        }
+        return porId;
+    }
+
+    private static String lerSeHouver(Contexto ctx, Coleta.Arquivo arq) {
+        if (arq == null || !Files.exists(Coleta.caminho(ctx, arq))) {
+            return null;
+        }
+        try {
+            return Texto.lerArquivo(Coleta.caminho(ctx, arq));
+        } catch (IOException e) {
+            throw new UncheckedIOException("cldf: erro ao ler " + arq.caminho(), e);
+        }
+    }
+
+    private static String urlNaOitava(DeputadoBruto d) {
+        return d.href().startsWith("http") ? d.href() : SITE + d.href();
+    }
+
+    /** Mandato na 8ª legislatura. Sem a ficha daquela legislatura não dá para saber se houve suplente, e o mandato não sai. */
+    private static Mandato mandatoNaOitava(Contexto ctx, DeputadoBruto d) {
+        Coleta.Arquivo ficha = d == null ? null : Coleta.metadados(ctx, "cldf", "perfis-8/" + d.slug() + ".html");
+        String html = lerSeHouver(ctx, ficha);
+        String condicao = html == null ? null : condicaoNaOitava(html);
+        return condicao == null ? null : new Mandato("deputado_distrital", "estadual", UF, UF, INICIO_LEG_8, FIM_LEG_8, "Encerrado", condicao,
+                LEGISLATURA_8, 2018, "Deputado Distrital na 8ª Legislatura (2019–2022)", Prov.de(FONTE_DETALHES, urlNaOitava(d), ficha));
+    }
+
+    /** "Titular", com os períodos em que o suplente exerceu. A ficha do suplente não tem o histórico de substituição: null. */
+    static String condicaoNaOitava(String html) {
+        if (!html.contains("id=\"suplencia-titulo\"") || html.contains("Suplente do parlamentar:")) {
+            return null;
+        }
+        List<String> periodos = new ArrayList<>();
+        Matcher ficha = PERIODOS_DA_FICHA.matcher(html);
+        while (ficha.find()) {
+            Matcher periodo = PERIODO_DE_SUPLENTE.matcher(ficha.group(1));
+            while (periodo.find()) {
+                periodos.add("de " + periodo.group(1) + " a " + periodo.group(2));
+            }
+        }
+        return periodos.isEmpty() ? "Titular" : "Titular; suplente em exercício " + String.join(" e ", periodos);
     }
 
     static String urlDaPagina(int pagina) {
@@ -183,6 +262,7 @@ public final class Cldf implements Fonte {
         }
         Map<String, List<Proposicao>> proposicoesPorNome = proposicoesPorChave(ctx, chavesDosDeputados);
 
+        Map<String, DeputadoBruto> naOitava = daOitava(ctx);
         List<Pessoa> pessoas = new ArrayList<>();
 
         for (HistoricoDeputados.Entrada ent : entradas) {
@@ -225,7 +305,12 @@ public final class Cldf implements Fonte {
                     partido, fotoUrl, situacao, ent.emExercicio(), links);
             pessoas.add(pessoa);
 
-            List<Mandato> mandatos = List.of(new Mandato("deputado_distrital", "estadual", UF, UF,
+            List<Mandato> mandatos = new ArrayList<>();
+            Mandato anterior = mandatoNaOitava(ctx, naOitava.get(id));
+            if (anterior != null) {
+                mandatos.add(anterior);
+            }
+            mandatos.add(new Mandato("deputado_distrital", "estadual", UF, UF,
                     INICIO_LEG_9, FIM_LEG_9, situacao, null, LEGISLATURA_9, 2022,
                     "Deputado Distrital na 9ª Legislatura (2023–2026)", provMandato));
 
@@ -273,8 +358,12 @@ public final class Cldf implements Fonte {
 
     /** Quem está na lista da 9ª legislatura. A página de outra legislatura não diz quem exerce esta. */
     public static List<DeputadoBruto> extrairDeputadosDeHtml(String html) {
+        return extrairDeputadosDeHtml(html, LEGISLATURA_9);
+    }
+
+    private static List<DeputadoBruto> extrairDeputadosDeHtml(String html, int esperada) {
         Matcher legislatura = LEGISLATURA_DA_PAGINA.matcher(html);
-        if (!legislatura.find() || Integer.parseInt(legislatura.group(1)) != LEGISLATURA_9) {
+        if (!legislatura.find() || Integer.parseInt(legislatura.group(1)) != esperada) {
             return List.of();
         }
         List<DeputadoBruto> lista = new ArrayList<>();

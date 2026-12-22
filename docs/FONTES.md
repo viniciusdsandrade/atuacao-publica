@@ -1810,6 +1810,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 
 - URL base: `https://www.cl.df.gov.br/{slug}?legislatura=9` e `https://www.cl.df.gov.br/comissoes-permanentes`
 - Perfil biográfico individual e atuação parlamentar no portal Liferay da CLDF.
+- A 8ª legislatura (2019 a 2022) vem de `https://www.cl.df.gov.br/todos-os-deputados?legislatura=8` e da ficha `{slug}?legislatura=8`, que traz o "Histórico de substituição por suplente" com os períodos (ADR-0164). Validação em 2026-12-22.
 - As redes sociais saem da lista de redes da pessoa. A página traz também as redes da Câmara Legislativa e os botões de compartilhar, que ficam fora.
 - 16 comissões permanentes populando `orgaos_e_frentes` com vínculos determinísticos pelos identificadores e nomes dos parlamentares (Presidente, Vice-Presidente, Membro e Suplente).
 - Dados de gabinete, telefones e e-mails institucionais descartados na ingestão por regra estrita de privacidade.
