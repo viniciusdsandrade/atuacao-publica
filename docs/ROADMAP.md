@@ -1925,17 +1925,18 @@ Eram as três casas que faltavam. A autoria está escrita no texto da própria v
 
 - Na ALEP, 3.318 votações ganham também a matéria, com ementa e link, e a proposição do perfil leva às votações dela.
 - A proposição da ALEP passa a citar o endereço dela. O anterior dava erro no navegador.
-- Os números são do ensaio com dado real, de 2026-12-22. A verificação está no ADR-0167.
+- No ar desde a publicação 51191959970, de 2026-12-22, com os mesmos números do ensaio. A verificação está no ADR-0167.
 
 Com isso, as 16 casas com votação nominal no site têm autoria.
-Falta: conferir no ar. As sessões da ALEP depois de 2026-10-06 seguem sem dados abertos na fonte.
+As sessões da ALEP depois de 2026-10-06 seguem sem dados abertos na fonte.
 
 ## Segunda página das votações da ALEPA (atualização do ADR-0087)
 
 A lista mensal de votações mostra 12 por vez e só carrega as outras quando a pessoa rola a tela. A coleta lia as 12 primeiras. Faltavam cinco votações, de 2022 a 2024, e duas de dezembro de 2026 sairiam do site na semana seguinte.
 
 Em 2026-12-22, a coleta passou a ler todas as páginas e a conferir a conta. Se ela não bate, a fonte sai parcial. No ensaio com a fonte, são 217 votações, contra 204 no site.
-Falta: conferir no ar, depois da primeira coleta com a correção. Mês com mais de 24 votações ainda não existiu.
+No ar desde a publicação 51191959970, de 2026-12-22: as cinco votações que faltavam entraram, e são 209. As outras oito são da sessão de 2026-12-16, posterior à última renovação da lista de dezembro. A lista do ano aberto renova uma vez por semana, e a de dezembro renova em 2026-12-23.
+Falta: conferir as oito no ar. Mês com mais de 24 votações ainda não existiu.
 
 ## Mandato anterior na CLDF (ADR-0164)
 
