@@ -9,6 +9,7 @@ import {
   ESFERAS,
   ancoraFonte,
   casaLegislativa,
+  nomeDaCasa,
   periodoDosAnos,
   ENTES_MUNICIPAIS,
   rotuloCargo,
@@ -70,6 +71,16 @@ test('ePapelLideranca identifica cargos de comando em colegiados', () => {
   assert.equal(ePapelLideranca('Suplente'), false);
   assert.equal(ePapelLideranca('Membro'), false);
   assert.equal(ePapelLideranca(null), false);
+});
+
+test('nomeDaCasa usa a preposição de cada estado', () => {
+  assert.equal(nomeDaCasa('deputado_federal', 'SP', 'BR'), 'Câmara dos Deputados');
+  assert.equal(nomeDaCasa('senador', 'SP', 'BR'), 'Senado Federal');
+  assert.equal(nomeDaCasa('deputado_estadual', 'BA', 'BA'), 'Assembleia Legislativa da Bahia');
+  assert.equal(nomeDaCasa('deputado_estadual', 'MS', 'MS'), 'Assembleia Legislativa de Mato Grosso do Sul');
+  assert.equal(nomeDaCasa('deputado_estadual', 'RN', 'RN'), 'Assembleia Legislativa do Rio Grande do Norte');
+  assert.equal(nomeDaCasa('deputado_distrital', 'DF', 'DF'), 'Câmara Legislativa do Distrito Federal');
+  assert.equal(nomeDaCasa('vereador', 'SP', '3509502'), 'Câmara Municipal de Campinas');
 });
 
 test('casaLegislativa junta só parlamentares da mesma casa', () => {

@@ -10,6 +10,7 @@ Estado: no ar com a esfera federal, as 27 unidades da federação e quatro munic
 - Votos e participação em votações nominais, nas casas que publicam o voto de cada parlamentar.
 - Uma página por votação, com a contagem, o partido na data, a orientação e o voto de cada pessoa.
 - Eleitos em 2026, com o partido da eleição, a data da posse e o cargo que cada pessoa exerce hoje.
+- Cada casa legislativa por partido: quem exerce o cargo hoje e quem foi eleito em 2026.
 - Despesas da cota parlamentar, por mês e por categoria, com o detalhe de cada lançamento.
 - Proposições de autoria, discursos, eventos com presença registrada, órgãos, comissões e frentes.
 - Emendas individuais ao Orçamento da União de deputados federais e senadores, com os valores do Portal da Transparência.

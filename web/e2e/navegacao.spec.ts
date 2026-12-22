@@ -311,6 +311,46 @@ test.describe('eleitos de uma eleição geral (ADR-0145)', () => {
   });
 });
 
+test.describe('casas legislativas por partido (ADR-0147)', () => {
+  const tabela = (page: Page) => page.getByRole('table', { name: 'Por partido, em ordem alfabética' });
+
+  test('mostra quem está na casa e quem foi eleito, e cada número leva aos nomes', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('navigation', { name: 'Pelo assunto' }).getByRole('link', { name: 'Casas legislativas, por partido' }).click();
+    await expect(page).toHaveURL(/#\/casas\/camara-dos-deputados$/);
+    await expect(page).toHaveTitle(/^Câmara dos Deputados, por partido/);
+
+    const linhas = tabela(page).getByRole('row');
+    await expect(linhas).toHaveCount(4);
+    for (const [i, celulas] of [['MDB', /^1 /, '0', '0'], ['PL', /^2 /, /^1 /, '1'], ['PT', /^1 /, /^1 /, '0']].entries()) {
+      await expect(linhas.nth(i + 1).getByRole('cell')).toHaveText(celulas);
+    }
+
+    await linhas.nth(2).getByRole('link', { name: '2 do partido PL: ver quem são' }).click();
+    await expect(page).toHaveURL(/#\/\?cargo=deputado_federal&partido=PL$/);
+    await expect(page.getByRole('link', { name: /Carla Exemplo/ })).toBeVisible();
+    await page.goBack();
+    await linhas.nth(3).getByRole('link', { name: '1 pelo partido PT: ver quem são' }).click();
+    await expect(page).toHaveURL(/#\/eleitos\/2026\?cargo=deputado_federal&partido=PT$/);
+    await expect(page.getByRole('link', { name: 'Heitor Exemplo' })).toBeVisible();
+  });
+
+  test('o seletor troca de casa, e a casa sem eleição em 2026 só mostra hoje', async ({ page }) => {
+    await page.goto('/#/casas/senado');
+    await expect(page.getByText('um terço das cadeiras não estava em disputa')).toBeVisible();
+    await page.getByLabel('Casa legislativa').selectOption({ label: 'Câmara Municipal de São Paulo' });
+    await expect(page).toHaveURL(/#\/casas\/camara-municipal-3550308$/);
+    await expect(tabela(page).getByRole('columnheader')).toHaveText(['Partido', 'Em exercício hoje']);
+    await expect(page.getByText('Não houve eleição municipal em 2026')).toBeVisible();
+  });
+
+  test('casa que não existe abre a primeira, com o endereço dela', async ({ page }) => {
+    await page.goto('/#/casas/nao-existe');
+    await expect(page.getByRole('heading', { level: 2, name: 'Câmara dos Deputados' })).toBeVisible();
+    await expect(page).toHaveURL(/#\/casas\/camara-dos-deputados$/);
+  });
+});
+
 test.describe('lado a lado', () => {
   test('põe dois parlamentares da mesma casa lado a lado', async ({ page }) => {
     await page.goto('/#/comparar');

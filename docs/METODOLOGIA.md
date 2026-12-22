@@ -150,6 +150,19 @@ A página `Eleitos em 2026` liga o resultado do TSE aos perfis do site (ADR-0145
 - **Ordem.** Por cargo, estado e nome. A contagem por partido vai em ordem alfabética, sem percentual.
 - **Mudança depois da eleição.** Morte, renúncia antes da posse e decisão judicial só mudam a lista quando o TSE muda o arquivo.
 
+## Composição das casas
+
+A página `Casas legislativas, por partido` conta pessoas, e não cadeiras (ADR-0147). A conta é feita no navegador, com o índice e a lista de eleitos que o site publica.
+
+- **Em exercício hoje.** Quem exerce o cargo na casa, no dia da publicação, com o partido atual. O suplente em exercício conta. O titular licenciado, não.
+- **Eleitos em 2026.** Quem o TSE dá como eleito para a casa, com o partido da eleição. Vale o mesmo que na lista dos eleitos.
+- **Já na casa.** Os eleitos que hoje exercem o mesmo cargo na mesma casa. Inclui o suplente em exercício. Por isso, a página não usa a palavra "reeleito".
+- **Comparação.** O partido atual e o da eleição podem ser diferentes. A diferença entre as duas contagens não diz quem trocou de partido.
+- **Senado.** Em 2026 foram eleitos dois terços do Senado. O outro terço tem mandato até 2031.
+- **Câmaras municipais.** Não houve eleição municipal em 2026. A página mostra só quem exerce o cargo.
+- **Ordem.** Alfabética, com "Sem partido" no fim. Não há percentual. A barra usa a mesma escala e a mesma cor para todos os partidos.
+- **Total menor que o número de cadeiras.** Acontece com cadeira vaga e com pessoa que a fonte ainda não lista.
+
 ## Orientação de voto
 
 - **Partido.** A orientação vale quando a sigla da bancada é a sigla do partido do parlamentar na data do voto. Também vale quando a bancada é uma federação (`Fdr PT-PCdoB-PV`) e o partido está no nome da federação. Comparação sem acento e sem diferença de maiúsculas. Rótulo truncado pela fonte (`Solidaried`) vale como prefixo de ao menos 6 letras. Apelidos fixos: `Progressistas` = `PP`, `PROGRES` = `PP`, `Podemos` = `PODE`, `Republica` = `REPUBLICANOS`, `União Brasil` = `UNIÃO`.

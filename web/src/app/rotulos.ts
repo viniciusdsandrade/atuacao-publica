@@ -206,6 +206,27 @@ export function casaLegislativa(cargo: string, uf: string | null | undefined, en
   }
 }
 
+/** Estados com "da" e com "de" antes do nome. Os outros levam "do": "do Acre", "do Rio de Janeiro". */
+const UFS_COM_DA = ['BA', 'PB'];
+const UFS_COM_DE = ['AL', 'GO', 'MG', 'MS', 'MT', 'PE', 'RO', 'RR', 'SC', 'SE', 'SP'];
+
+/** Nome da casa de um cargo de parlamentar: "Assembleia Legislativa da Bahia". */
+export function nomeDaCasa(cargo: string, uf: string | null | undefined, ente: string | null | undefined): string {
+  switch (cargo) {
+    case 'deputado_federal':
+      return 'Câmara dos Deputados';
+    case 'senador':
+      return 'Senado Federal';
+    case 'vereador':
+      return `Câmara Municipal de ${nomeDoEnte(ente)}`;
+    default: {
+      const estado = uf ?? '';
+      const preposicao = UFS_COM_DA.includes(estado) ? 'da' : UFS_COM_DE.includes(estado) ? 'de' : 'do';
+      return `${estado === 'DF' ? 'Câmara' : 'Assembleia'} Legislativa ${preposicao} ${NOMES_DAS_UFS[estado] ?? estado}`;
+    }
+  }
+}
+
 /** Primeiro e último ano de uma lista: "2022 a 2026", ou o ano sozinho. Vazio quando não há ano. */
 export function periodoDosAnos(anos: number[]): string {
   if (anos.length === 0) {

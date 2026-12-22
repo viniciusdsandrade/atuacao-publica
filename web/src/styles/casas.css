@@ -1,0 +1,53 @@
+/* Composição das casas por partido (ADR-0147): o número e uma barra fina, do mesmo tom para todos os partidos. */
+
+/* Uma casa tem no máximo umas vinte linhas: a tabela aparece inteira. */
+.casas-composicao {
+  max-height: none;
+}
+
+.casas-tabela th:first-child {
+  width: 11rem;
+}
+
+.casas-tabela th:nth-child(4) {
+  width: 8rem;
+}
+
+.casas-tabela td {
+  vertical-align: middle;
+}
+
+/* O número ocupa sempre a mesma largura: todas as barras de uma coluna começam no mesmo ponto. */
+.casas-medida {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.casas-medida > :first-child {
+  justify-content: end;
+  text-align: right;
+}
+
+.casas-barra > span {
+  display: block;
+  height: 0.5rem;
+  border-radius: 0 0.25rem 0.25rem 0;
+  background: var(--barra);
+}
+
+.casas-nota {
+  margin-top: 1rem;
+}
+
+@container (max-width: 44rem) {
+  .casas-tabela td.linha-inteira {
+    display: block;
+    font-weight: 650;
+  }
+
+  .casas-tabela td.linha-inteira::before {
+    content: none;
+  }
+}

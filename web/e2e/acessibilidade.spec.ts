@@ -21,6 +21,7 @@ const ROTAS: Array<[nome: string, caminho: string]> = [
   ['votação de comissão, sem partido na fonte', '/#/votacao/alesp/comissao-900-901'],
   ['eleitos de uma eleição geral', '/#/eleitos/2026'],
   ['eleição sem lista publicada', '/#/eleitos/2022'],
+  ['composição de uma casa por partido', '/#/casas/camara-dos-deputados'],
   ['lado a lado', '/#/comparar'],
   ['dados abertos', '/#/dados-abertos'],
   ['estado das coletas', '/#/estado'],

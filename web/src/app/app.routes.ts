@@ -30,6 +30,12 @@ export const routes: Routes = [
   },
   { path: 'eleitos', redirectTo: 'eleitos/2026' },
   {
+    path: 'casas/:casa',
+    loadComponent: () => import('./casas/casas').then((m) => m.Casas),
+    title: 'Casas legislativas · Atuação Pública',
+  },
+  { path: 'casas', redirectTo: 'casas/camara-dos-deputados' },
+  {
     path: 'comparar',
     loadComponent: () => import('./comparar/comparar').then((m) => m.Comparar),
     title: 'Lado a lado · Atuação Pública',

@@ -1,0 +1,134 @@
+<h1 class="titulo-pagina">Casas legislativas, por partido</h1>
+<p class="lead">Quantas pessoas de cada partido exercem o cargo hoje e quantas foram eleitas em {{ eleicao }}.</p>
+
+@if (erro()) {
+  <div class="caixa-vazia" role="alert">
+    <app-icone nome="alerta" />
+    <h2>Não foi possível carregar a composição</h2>
+    <p>O arquivo não respondeu. Confira a conexão e tente de novo.</p>
+    <button type="button" class="botao botao--primario" (click)="tentarDeNovo()">Tentar de novo</button>
+  </div>
+} @else if (casa(); as c) {
+  <div class="votacoes-escolha">
+    <div class="campo">
+      <label for="casa">Casa legislativa</label>
+      <div class="selecao">
+        <select id="casa" class="controle" (change)="trocarCasa($event)">
+          @for (g of grupos(); track g.rotulo) {
+            <optgroup [label]="g.rotulo">
+              @for (o of g.casas; track o.id) {
+                <option [value]="o.id" [selected]="o.id === c.id">{{ o.nome }}</option>
+              }
+            </optgroup>
+          }
+        </select>
+      </div>
+    </div>
+  </div>
+
+  @if (semResultado(); as estados) {
+    <p class="callout callout--aviso">
+      <app-icone nome="alerta" />
+      <span>A contagem dos eleitos está incompleta. No arquivo do TSE ainda falta o resultado de: {{ estados }}.</span>
+    </p>
+  }
+
+  <section aria-labelledby="titulo-casa">
+    <h2 id="titulo-casa" class="votacao-subtitulo">{{ c.nome }}</h2>
+    <dl class="estatisticas">
+      <div class="estatistica">
+        <dt>Em exercício hoje</dt>
+        <dd>{{ inteiro(totais().hoje) }}</dd>
+      </div>
+      @if (totais().eleitos) {
+        <div class="estatistica">
+          <dt>Eleitos em {{ eleicao }}</dt>
+          <dd>{{ inteiro(totais().eleitos) }}</dd>
+        </div>
+        <div class="estatistica">
+          <dt>Eleitos que já estão na casa</dt>
+          <dd>{{ inteiro(totais().jaNaCasa) }}</dd>
+        </div>
+      }
+    </dl>
+
+    <div class="tabela-rolagem casas-composicao" role="region" tabindex="0" aria-label="Composição por partido, tabela rolável">
+      <table role="table" class="casas-tabela">
+        <caption>Por partido, em ordem alfabética</caption>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">Partido</th>
+            <th scope="col" role="columnheader">Em exercício hoje</th>
+            @if (totais().eleitos) {
+              <th scope="col" role="columnheader">Eleitos em {{ eleicao }}</th>
+              <th scope="col" role="columnheader">Já na casa</th>
+            }
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          @for (l of linhas(); track l.partido) {
+            <tr role="row">
+              <td role="cell" class="linha-inteira" data-label="Partido"><span class="v" [attr.title]="nomeDoPartido(l.partido)">{{ l.partido }}</span></td>
+              <td role="cell" data-label="Hoje">
+                <span class="v casas-medida">
+                  @if (l.hoje && c.esfera !== 'municipal') {
+                    <a routerLink="/" [queryParams]="filtrosDeHoje(c, l.partido)">{{ inteiro(l.hoje) }}<span class="sr-only"> do partido {{ l.partido }}: ver quem são</span></a>
+                  } @else {
+                    <span>{{ inteiro(l.hoje) }}</span>
+                  }
+                  <span class="casas-barra" aria-hidden="true"><span [style.width.%]="largura(l.hoje)"></span></span>
+                </span>
+              </td>
+              @if (totais().eleitos) {
+                <td role="cell" [attr.data-label]="'Eleitos em ' + eleicao">
+                  <span class="v casas-medida">
+                    @if (l.eleitos) {
+                      <a [routerLink]="['/eleitos', eleicao]" [queryParams]="filtrosDosEleitos(c, l.partido)">{{ inteiro(l.eleitos) }}<span class="sr-only"> pelo partido {{ l.partido }}: ver quem são</span></a>
+                    } @else {
+                      <span>0</span>
+                    }
+                    <span class="casas-barra" aria-hidden="true"><span [style.width.%]="largura(l.eleitos)"></span></span>
+                  </span>
+                </td>
+                <td role="cell" data-label="Já na casa"><span class="v casas-medida"><span>{{ inteiro(l.jaNaCasa) }}</span></span></td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <p class="nota-bloco casas-nota">
+      @if (totais().eleitos) {
+        O partido de quem exerce o cargo é o atual, e o dos eleitos é o da eleição. “Já na casa” conta os eleitos que hoje exercem o mesmo cargo aqui.
+        @if (c.cargo === 'senador') {
+          Em {{ eleicao }}, a eleição foi para dois terços do Senado: um terço das cadeiras não estava em disputa.
+        }
+      } @else if (c.esfera === 'municipal') {
+        O partido é o atual. Não houve eleição municipal em {{ eleicao }}.
+      } @else {
+        O partido é o atual.
+      }
+      <a routerLink="/metodologia" fragment="doc-composicao-das-casas">Como o site faz a conta</a>.
+    </p>
+    <p class="meta-pagina votacao-meta">
+      <span>Dados de {{ data(pronto()?.indice?.gerado_em) }}.</span>
+      @if (c.esfera !== 'municipal') {
+        <a routerLink="/" [queryParams]="filtrosDeHoje(c)">Quem exerce o cargo hoje</a>
+      }
+      @if (totais().eleitos) {
+        <a [routerLink]="['/eleitos', eleicao]" [queryParams]="filtrosDosEleitos(c)">Quem foi eleito em {{ eleicao }}</a>
+      }
+      @if (votacoesDaCasa(); as v) {
+        <a routerLink="/votacoes" [queryParams]="{ casa: v }">Votações nominais da casa</a>
+      }
+    </p>
+  </section>
+} @else {
+  <p class="sr-only" role="status">Carregando a composição.</p>
+  <div class="painel detalhe-esqueleto" aria-hidden="true">
+    @for (n of esqueletos; track n) {
+      <span class="esqueleto esqueleto--texto"></span>
+    }
+  </div>
+}
