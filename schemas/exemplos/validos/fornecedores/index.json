@@ -1,0 +1,39 @@
+{
+  "gerado_em": "2026-10-30T03:10:00Z",
+  "total": 2,
+  "casas": [
+    {
+      "fonte_id": "camara-cotas",
+      "nome": "Câmara dos Deputados",
+      "esfera": "federal",
+      "ente": "BR",
+      "inicio": 2025,
+      "registros": 6,
+      "capturado_em": "2026-10-30T03:00:00Z"
+    },
+    {
+      "fonte_id": "senado-ceaps",
+      "nome": "Senado Federal",
+      "esfera": "federal",
+      "ente": "BR",
+      "inicio": 2026,
+      "registros": 2,
+      "capturado_em": "2026-10-30T03:00:00Z"
+    }
+  ],
+  "fornecedores": [
+    {
+      "raiz": "00360305",
+      "nome": "POSTO EXEMPLO LTDA",
+      "outros_nomes": [
+        "Rede Exemplo de Combustíveis"
+      ],
+      "pessoas": 3
+    },
+    {
+      "raiz": "00352294",
+      "nome": null,
+      "pessoas": 1
+    }
+  ]
+}

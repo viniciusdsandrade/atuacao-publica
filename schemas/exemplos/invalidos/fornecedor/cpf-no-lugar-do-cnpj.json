@@ -1,0 +1,54 @@
+{
+  "prefixo": "003",
+  "gerado_em": "2026-10-30T03:10:00Z",
+  "fornecedores": [
+    {
+      "raiz": "00360305",
+      "nome": "POSTO EXEMPLO LTDA",
+      "outros_nomes": [
+        "Rede Exemplo de Combustíveis"
+      ],
+      "cnpjs": [
+        "12345678909"
+      ],
+      "gastos": [
+        {
+          "politico_id": "cam-900001",
+          "ano": 2026,
+          "registros": 1,
+          "valor": 250.75,
+          "fonte_id": "camara-cotas",
+          "url_origem": "https://www.camara.leg.br/cotas/Ano-2026.json.zip",
+          "capturado_em": "2026-10-30T03:00:00Z"
+        },
+        {
+          "politico_id": "cam-900001",
+          "ano": 2025,
+          "registros": 1,
+          "valor": -50.25,
+          "fonte_id": "camara-cotas",
+          "url_origem": "https://www.camara.leg.br/cotas/Ano-2025.json.zip",
+          "capturado_em": "2026-10-30T03:00:00Z"
+        },
+        {
+          "politico_id": "cam-900002",
+          "ano": 2026,
+          "registros": 3,
+          "valor": 120.0,
+          "fonte_id": "camara-cotas",
+          "url_origem": "https://www.camara.leg.br/cotas/Ano-2026.json.zip",
+          "capturado_em": "2026-10-30T03:00:00Z"
+        },
+        {
+          "politico_id": "sen-90006",
+          "ano": 2026,
+          "registros": 2,
+          "valor": 310.4,
+          "fonte_id": "senado-ceaps",
+          "url_origem": "https://www.senado.leg.br/transparencia/LAI/verba/despesa_ceaps_2026.csv",
+          "capturado_em": "2026-10-30T03:00:00Z"
+        }
+      ]
+    }
+  ]
+}

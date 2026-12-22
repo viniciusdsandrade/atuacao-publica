@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Fornecedores com o mesmo começo de CNPJ (fornecedores/{prefixo}.json.gz)",
+  "description": "Quem pagou a cada empresa, somado por pessoa, fonte e ano (ADR-0156). Os registros estão no perfil de cada pessoa.",
+  "type": "object",
+  "required": ["prefixo", "gerado_em", "fornecedores"],
+  "properties": {
+    "prefixo": { "description": "Os três primeiros dígitos da raiz do CNPJ.", "type": "string", "pattern": "^[0-9]{3}$" },
+    "gerado_em": { "$ref": "comum.schema.json#/$defs/instante" },
+    "fornecedores": {
+      "description": "Em ordem de raiz.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["raiz", "nome", "cnpjs", "gastos"],
+        "properties": {
+          "raiz": { "$ref": "#/$defs/raiz" },
+          "nome": { "$ref": "#/$defs/nome" },
+          "outros_nomes": { "$ref": "#/$defs/outros_nomes" },
+          "cnpjs": {
+            "description": "CNPJs da empresa que aparecem nos registros.",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^[0-9]{14}$" }
+          },
+          "gastos": {
+            "description": "Em ordem de pessoa, de fonte e de ano, do mais novo para o mais antigo.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["politico_id", "ano", "registros", "valor", "fonte_id", "url_origem", "capturado_em"],
+              "properties": {
+                "politico_id": { "$ref": "comum.schema.json#/$defs/politico_id" },
+                "ano": { "type": "integer", "minimum": 2000 },
+                "registros": { "type": "integer", "minimum": 1 },
+                "valor": { "description": "Soma dos registros, com os estornos.", "$ref": "comum.schema.json#/$defs/valor" },
+                "fonte_id": { "$ref": "comum.schema.json#/$defs/fonte_id" },
+                "url_origem": { "description": "Do registro capturado por último.", "$ref": "comum.schema.json#/$defs/url" },
+                "capturado_em": { "$ref": "comum.schema.json#/$defs/instante" }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "raiz": { "description": "Oito primeiros dígitos do CNPJ, iguais na matriz e nas filiais.", "type": "string", "pattern": "^[0-9]{8}$" },
+    "nome": { "description": "A grafia mais frequente nos registros. null quando a fonte não dá o nome.", "$ref": "comum.schema.json#/$defs/texto_ou_nulo" },
+    "outros_nomes": {
+      "description": "Outras grafias frequentes, com alguma palavra que as anteriores não têm.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "items": { "$ref": "comum.schema.json#/$defs/texto" }
+    }
+  }
+}

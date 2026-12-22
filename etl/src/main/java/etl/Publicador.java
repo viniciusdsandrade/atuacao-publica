@@ -187,11 +187,13 @@ public final class Publicador {
     private final Map<String, Meta.Cursor> cursores = new HashMap<>();
     private final Frescor frescor;
     private final Votacoes votacoes;
+    private final Fornecedores fornecedores;
 
     public Publicador(Contexto ctx) {
         this.ctx = ctx;
         this.frescor = new Frescor(ctx.hoje());
         this.votacoes = new Votacoes(ctx);
+        this.fornecedores = new Fornecedores(ctx);
         for (String fonte : FONTES_CLI) {
             cursores.put(fonte, Meta.cursor(ctx, fonte));
         }
@@ -247,6 +249,9 @@ public final class Publicador {
         Path votacoesNovas = ctx.publicado().resolve("votacoes.novo");
         apagar(votacoesNovas);
         rejeitados.addAll(votacoes.gravar(votacoesNovas, publicados, catalogo));
+        Path fornecedoresNovos = ctx.publicado().resolve("fornecedores.novo");
+        apagar(fornecedoresNovos);
+        rejeitados.addAll(fornecedores.gravar(fornecedoresNovos, publicados, catalogo));
         Path pastaDosEleitos = ctx.publicado().resolve("eleitos");
         apagar(pastaDosEleitos);
         rejeitados.addAll(eleitos.gravar(ctx, pastaDosEleitos, indice));
@@ -255,6 +260,9 @@ public final class Publicador {
         Path pastaDasVotacoes = ctx.publicado().resolve("votacoes");
         apagar(pastaDasVotacoes);
         mover(votacoesNovas, pastaDasVotacoes);
+        Path pastaDosFornecedores = ctx.publicado().resolve("fornecedores");
+        apagar(pastaDosFornecedores);
+        mover(fornecedoresNovos, pastaDosFornecedores);
         ObjectNode mapa = Json.SAIDA.createObjectNode();
         aliases.forEach(mapa::put);
         gravarValidado("indice", ctx.publicado().resolve("index.json"), Json.SAIDA.createObjectNode()
@@ -323,6 +331,9 @@ public final class Publicador {
             frescor.contar(bloco, registros);
             if (bloco.equals("votos")) {
                 votacoes.ler(perfil, todos.getOrDefault("mandatos", List.of()), registros);
+            }
+            if (bloco.equals("despesas")) {
+                fornecedores.ler(perfil.id, registros);
             }
             blocos.set(bloco, bloco(perfil, bloco, bloco.equals("proposicoes") ? votacoes.comVotacoes(registros) : registros, pasta));
         }

@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Índice dos fornecedores com CNPJ (fornecedores/index.json.gz)",
+  "description": "Para a busca por nome ou CNPJ (ADR-0156). Quem pagou a cada um está em fornecedores/{prefixo}.json.gz.",
+  "type": "object",
+  "required": ["gerado_em", "total", "casas", "fornecedores"],
+  "properties": {
+    "gerado_em": { "$ref": "comum.schema.json#/$defs/instante" },
+    "total": { "$ref": "comum.schema.json#/$defs/contagem" },
+    "casas": {
+      "description": "Casas em que a fonte publica o CNPJ do fornecedor.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["fonte_id", "nome", "esfera", "ente", "inicio", "registros", "capturado_em"],
+        "properties": {
+          "fonte_id": { "$ref": "comum.schema.json#/$defs/fonte_id" },
+          "nome": { "$ref": "comum.schema.json#/$defs/texto" },
+          "esfera": { "$ref": "comum.schema.json#/$defs/esfera" },
+          "ente": { "$ref": "comum.schema.json#/$defs/ente" },
+          "inicio": { "description": "Primeiro ano com registro.", "type": "integer", "minimum": 2000 },
+          "registros": { "description": "Registros com CNPJ válido.", "$ref": "comum.schema.json#/$defs/contagem" },
+          "capturado_em": { "description": "Captura mais nova.", "$ref": "comum.schema.json#/$defs/instante" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "fornecedores": {
+      "description": "Em ordem alfabética de nome, sem acento, com os sem nome no fim.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["raiz", "nome", "pessoas"],
+        "properties": {
+          "raiz": { "$ref": "fornecedor.schema.json#/$defs/raiz" },
+          "nome": { "$ref": "fornecedor.schema.json#/$defs/nome" },
+          "outros_nomes": { "$ref": "fornecedor.schema.json#/$defs/outros_nomes" },
+          "pessoas": { "description": "Quantas pessoas com perfil no site pagaram a ele.", "type": "integer", "minimum": 1 }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

@@ -115,6 +115,24 @@ public final class Texto {
         return d.length() == 14 ? d : null;
     }
 
+    /** Confere os dois dígitos verificadores de um CNPJ de 14 dígitos. O estabelecimento 0000 não existe. */
+    public static boolean cnpjValido(String cnpj) {
+        if (!cnpj.matches("[0-9]{14}") || cnpj.startsWith("0000", 8)) {
+            return false;
+        }
+        for (int n = 12; n < 14; n++) {
+            int soma = 0;
+            for (int i = 0; i < n; i++) {
+                soma += (cnpj.charAt(i) - '0') * ((n - i - 1) % 8 + 2);
+            }
+            int digito = soma % 11 < 2 ? 0 : 11 - soma % 11;
+            if (cnpj.charAt(n) - '0' != digito) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** Valor em formato brasileiro ("1.234,56") ou com ponto decimal ("1234.56"). */
     public static BigDecimal valor(String texto) {
         if (texto == null || texto.isBlank()) {
