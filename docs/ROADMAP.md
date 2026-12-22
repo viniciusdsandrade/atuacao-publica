@@ -1733,7 +1733,16 @@ Em sete casas a votação só dizia "Veto nº 442 de 2026. Resultado: Rejeitado"
 | ALEPA | Matéria pelo id da proposição, com PEC e PLC desde 2019 | concluída |
 | Site | A busca responde pela sigla da matéria escrita por extenso, também na ementa do veto, e o número casa do começo | concluída |
 
-A verificação está no ADR-0151. Limitações: uma emenda do piloto municipal está anexada a dois projetos e fica sem ementa.
+A verificação está no ADR-0151.
+
+Publicação (execução 50950565916, no ar em 2026-12-22 às 03:19 UTC):
+
+- 3.095 perfis, os mesmos de antes.
+- Têm ementa todas as votações da ALPB (301), da ALERO (371), da ALEAC (42), da ALEAM (3.397) e da ALEPI (160), 1.134 das 1.135 do piloto municipal e 201 das 203 da ALEPA.
+- Doze páginas de votação de cada uma das sete casas trazem a mesma ementa da lista. As 21 buscas do ADR, em dez casas, deram as mesmas contagens que a conta à parte.
+- Na ALEPA, o servidor falhou durante a coleta. Uma votação de 2026-12-01 saiu do site e duas ficaram sem ementa. A coleta passou a guardar a página que tem os votos e a pedir de novo a que veio sem eles (atualização do ADR-0131).
+
+Limitações: uma emenda do piloto municipal está anexada a dois projetos e fica sem ementa.
 
 ## Todas as casas e lista em CSV (ADR-0152 e ADR-0153)
 
@@ -1745,6 +1754,19 @@ A busca nas votações era de uma casa por vez, e o resultado de um filtro não 
 | CSV | `Baixar em CSV` nas votações, nos votos de uma votação, nos registros do perfil e nos votos em comum | concluída |
 
 A verificação está nos dois ADRs. Limitações: não há filtro por estado nas votações, e o CSV não foi aberto no Excel.
+
+## Tema oficial da matéria (ADR-0154)
+
+Quem queria ver as votações de saúde precisava adivinhar as palavras da ementa. A Câmara e o Senado já classificam a matéria por assunto.
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Câmara | Temas de cada matéria votada, também das anteriores a 2019 | concluída |
+| Senado | Classe de cada matéria votada e das proposições dos senadores, com as classes de cima | concluída |
+| Site | Filtro `Tema` nas votações, nos votos e nas proposições de uma pessoa e no lado a lado, com o que ficou de fora | concluída |
+| CSV | Coluna de temas | concluída |
+
+A verificação está no ADR-0154. Limitações: só essas duas casas classificam a matéria votada. A indicação de autoridade e o requerimento ficam sem tema.
 
 ## Cache cifrado e padrões de privacidade no CI (ADR-0061 e ADR-0069)
 

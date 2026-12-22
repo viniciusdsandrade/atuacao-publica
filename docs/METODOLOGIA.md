@@ -121,7 +121,7 @@ A página de votações junta, por votação, os votos que já estão nos perfis
 
 - **Quem entra.** Só quem tem perfil no site. Por isso a conta pode ser menor que o placar oficial, que é o da casa. Em 2022, a ALEPA e a ALRS só têm os votos de quem continuou na legislatura seguinte.
 - **Ordem.** Pessoas e partidos em ordem alfabética. O site não calcula percentual e não diz quem seguiu ou contrariou a orientação.
-- **Filtro.** Lê a data, o órgão, a proposição, a descrição e a ementa. A matéria escrita por extenso também responde pela sigla: "Proposta de Emenda à Constituição nº 26, de 2026" aparece em `PEC 26/2026`, e o veto, no projeto que a ementa cita (ADR-0151). O projeto de lei complementar é `PLP` na Câmara e no Senado e `PLC` nas outras casas. O número só casa do começo: `PL 2/2025` não traz o PL 12/2025.
+- **Filtro.** Lê a data, o órgão, a proposição, a descrição, a ementa e os temas. A matéria escrita por extenso também responde pela sigla: "Proposta de Emenda à Constituição nº 26, de 2026" aparece em `PEC 26/2026`, e o veto, no projeto que a ementa cita (ADR-0151). O projeto de lei complementar é `PLP` na Câmara e no Senado e `PLC` nas outras casas. O número só casa do começo: `PL 2/2025` não traz o PL 12/2025.
 - **Ementa.** Diz do que trata a matéria votada, e não o que a votação decidiu (ADR-0150). É o texto da fonte, com o link da matéria na página da votação. Na Câmara, vem da consulta de proposições; no Senado, da própria votação; na ALESP, do arquivo de proposituras; na ALPB, na ALERO, na ALEAC, na ALEAM, na ALEPI e no piloto municipal, da lista de matérias do SAPL; na ALEPA, do painel de proposições (ADR-0151). A emenda e a proposição apensada levam a ementa da matéria principal. Quando a Câmara troca a ementa, o texto traz a antiga e a nova.
 - **Emenda no piloto municipal.** A fonte dá à emenda e ao substitutivo só a folha: "Emenda fls. 23". A proposição mostrada é a matéria a que a emenda está anexada na fonte, e a folha vai para a descrição. Emenda anexada a duas matérias fica como está.
 - **Casas sem ementa.** Na ALESC, na ALEP, na ALRN, na ALRS, na ALECE e na ALEGO, a descrição já é a ementa ou o assunto.
@@ -143,6 +143,20 @@ A Câmara não diz qual proposição foi votada. Ela lista os objetos possíveis
 - O que se votou em cada caso (o texto, uma emenda, um destaque, um requerimento) está na descrição, copiada da fonte.
 - Proposição apensada é votada na matéria principal. A PEC 45/2019, por exemplo, aparece na PEC 293/2004, e a descrição diz qual foi votada.
 - O nome e a ementa vêm da consulta de proposições da Câmara, também para a matéria anterior a 2019 (ADR-0150).
+
+## Tema da matéria
+
+A Câmara e o Senado classificam a matéria por assunto. O filtro `Tema` usa essa classificação (ADR-0154). O site não cria tema e não classifica nada.
+
+- **Câmara.** São 32 temas, um ou mais por proposição. Vêm do arquivo anual `proposicoesTemas`, pelo ano da proposição.
+- **Senado.** É uma árvore de 181 classes, em até três níveis. A classe leva junto as de cima: a matéria em "Saúde Pública" aparece também em "Saúde" e em "Política Social".
+- **É da matéria, e não do que se votou.** O requerimento de adiar a votação de um projeto de saúde fica em Saúde.
+- **O que fica sem tema.** Requerimento, recurso, relatório e indicação de autoridade, que as duas casas não classificam, alguns projetos e todas as votações das outras casas. Com um tema escolhido, a página diz quantas ficaram de fora.
+- **As duas casas juntas.** Em `Todas as casas`, o tema de nome igual vale para as duas. O de nome diferente aparece à parte: "Meio Ambiente" é do Senado, e "Meio Ambiente e Desenvolvimento Sustentável", da Câmara.
+- **Nas proposições.** O filtro vale também para a ALMG e a CLDF, que publicam o tema de cada proposição.
+- **Os temas são os de hoje.** Se a casa muda a classificação de uma matéria, as votações antigas dela acompanham.
+
+O site não soma os votos de uma pessoa por tema. "Sim" pode ser a favor ou contra, conforme o que se vota, e a soma pareceria uma posição sobre o assunto.
 
 ## Lista dos eleitos
 
@@ -257,7 +271,7 @@ O botão `Baixar em CSV` leva para uma planilha a lista filtrada na tela, inteir
 ## Proposições
 
 - **Câmara.** Arquivos `proposicoesAutores` dos anos da legislatura, filtrados pelo deputado. Tipo, número, ano, ementa, situação e link vêm de `proposicoes`. Temas vêm de `proposicoesTemas`. O campo `ordem_assinatura` e o campo `proponente` vêm da fonte.
-- **Senado.** `/processo?codigoParlamentarAutor={codigo}`, filtrado por apresentação a partir do início da cobertura (2019-02-01, início da 56ª legislatura). A listagem não traz temas: o campo fica `null`.
+- **Senado.** `/processo?codigoParlamentarAutor={codigo}`, filtrado por apresentação a partir do início da cobertura (2019-02-01, início da 56ª legislatura). A listagem não traz temas. Eles vêm das consultas por classe (ADR-0154). Requerimento e indicação não têm classe na fonte.
 - **ALECE.** Listagens HTML paginadas da 31ª legislatura (2023–2026). Tipos: projeto de lei (PL), indicação (PI), decreto legislativo (PDL), lei complementar (PLC), emenda constitucional (PEC) e resolução (PR). O autor vem pelo nome: o parlamentar ou, sem deputado com ele, o completo da página oficial, se a primeira e a última palavra forem as mesmas e só uma pessoa servir (ADR-0116). A data de entrada que cai em outro ano que não o do número, antes da legislatura ou depois da captura não é publicada. Sequência de 11 dígitos na ementa (CPF) é removida.
 - **ALESC.** Portal e-Legis paginado por iniciativa parlamentar. Cobre a 20ª legislatura, a partir de 2023-02-01. O que é anterior fica fora. Autoria e proponente vêm da listagem; o slug da iniciativa no portal pode ser o apelido ou o título parlamentar.
 - **ALBA.** API pública do NoPaper, por ano, de 2022 em diante. Entram todos os tipos com autor ou coautor deputado em exercício. O autor vem pelo nome civil, ligado ao nome civil do perfil, sem a marca "(INATIVO)" que a fonte põe no fim do nome. O primeiro autor é o proponente. Sequência de 11 dígitos na ementa (CPF) é removida.
