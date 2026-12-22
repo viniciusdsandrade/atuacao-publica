@@ -13,13 +13,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.security.DigestOutputStream;
-import java.security.GeneralSecurityException;
-import java.security.KeyStore;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
+import java.security.cert.CertPathBuilderException;
+import java.security.cert.CertPathValidatorException;
 import java.security.cert.CertificateException;
-import java.security.cert.X509Certificate;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.HexFormat;
@@ -34,9 +32,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.LongAdder;
 import java.util.zip.GZIPInputStream;
 import javax.net.ssl.SSLContext;
-import javax.net.ssl.TrustManager;
-import javax.net.ssl.TrustManagerFactory;
-import javax.net.ssl.X509TrustManager;
+import javax.net.ssl.SSLHandshakeException;
 
 /**
  * Cliente HTTP com boa cidadania: User-Agent identificado, concorrência baixa,
@@ -52,20 +48,15 @@ public final class Http {
      */
     static final int LIMITE_SEM_CONEXAO = 3;
     private final Map<String, AtomicInteger> semConexao = new ConcurrentHashMap<>();
+    /** Hosts com o certificado recusado na última conexão (ADR-0170): a recusa conta para o mesmo limite. */
+    private final Set<String> comCertificadoRecusado = ConcurrentHashMap.newKeySet();
 
     /**
      * Hosts que mantêm sessão por cookie (o painel DevExpress da ALEPA, ADR-0087). Os outros hosts não recebem cookie:
      * o comportamento das outras fontes não muda.
      */
     private final Set<String> hostsComSessao = ConcurrentHashMap.newKeySet();
-    private final HttpClient cliente = HttpClient.newBuilder()
-            .version(HttpClient.Version.HTTP_1_1)
-            .followRedirects(HttpClient.Redirect.NORMAL)
-            .connectTimeout(Duration.ofSeconds(30))
-            .sslContext(sslContext())
-            .cookieHandler(new java.net.CookieManager(null,
-                    (uri, cookie) -> uri.getHost() != null && hostsComSessao.contains(uri.getHost().toLowerCase())))
-            .build();
+    private final HttpClient cliente;
 
     /** Passa a aceitar e reenviar os cookies do host, como um navegador na mesma sessão. */
     public void manterSessao(String host) {
@@ -106,6 +97,16 @@ public final class Http {
         }
     }
 
+    /**
+     * O certificado do host não passou na validação da JDK (ADR-0170): cadeia sem raiz conhecida, nome diferente, prazo
+     * vencido ou autoassinado. Nova tentativa não muda o certificado: a requisição não se repete.
+     */
+    public static final class CertificadoRecusado extends IOException {
+        public CertificadoRecusado(String mensagem, Throwable causa) {
+            super(mensagem, causa);
+        }
+    }
+
     /** Conta a conexão que não completou. Devolve true quando o host chega ao limite e sai do processo. */
     boolean conexaoFalhou(String host) {
         return semConexao.computeIfAbsent(host, h -> new AtomicInteger()).incrementAndGet() >= LIMITE_SEM_CONEXAO;
@@ -117,12 +118,14 @@ public final class Http {
         if (falhas != null) {
             falhas.set(0);
         }
+        comCertificadoRecusado.remove(host);
     }
 
     void conferirConexao(String host) throws SemConexao {
         AtomicInteger falhas = semConexao.get(host);
         if (falhas != null && falhas.get() >= LIMITE_SEM_CONEXAO) {
-            throw new SemConexao(host + " sem resposta: " + LIMITE_SEM_CONEXAO + " conexões seguidas não completaram");
+            throw new SemConexao(host + (comCertificadoRecusado.contains(host) ? " com certificado recusado: " : " sem resposta: ")
+                    + LIMITE_SEM_CONEXAO + " conexões seguidas não completaram");
         }
     }
 
@@ -151,8 +154,21 @@ public final class Http {
     }
 
     public Http(String userAgent, int concorrencia) {
+        this(userAgent, concorrencia, ConfiancaTls.contexto());
+    }
+
+    /** Com o contexto TLS dado. Os testes usam com uma autoridade criada na hora. */
+    Http(String userAgent, int concorrencia, SSLContext tls) {
         this.userAgent = userAgent;
         this.vagas = new Semaphore(Math.max(1, concorrencia));
+        this.cliente = HttpClient.newBuilder()
+                .version(HttpClient.Version.HTTP_1_1)
+                .followRedirects(HttpClient.Redirect.NORMAL)
+                .connectTimeout(Duration.ofSeconds(30))
+                .sslContext(tls)
+                .cookieHandler(new java.net.CookieManager(null,
+                        (uri, cookie) -> uri.getHost() != null && hostsComSessao.contains(uri.getHost().toLowerCase())))
+                .build();
     }
 
     /** GET com corpo em memória, já descompactado. Para respostas pequenas (API). */
@@ -352,6 +368,16 @@ public final class Http {
             } catch (PrazoEsgotado | SemConexao e) {
                 throw e;
             } catch (IOException e) {
+                String recusa = certificadoRecusado(e);
+                if (recusa != null) {
+                    // Sem nova tentativa: o certificado não muda. A recusa conta para o limite do host, e o aviso sai uma vez.
+                    anotar("certificado recusado");
+                    if (comCertificadoRecusado.add(host)) {
+                        System.err.println("tls: certificado recusado em " + host + ": " + recusa);
+                    }
+                    conexaoFalhou(host);
+                    throw new CertificadoRecusado("certificado recusado em " + host + ": " + recusa, e);
+                }
                 ultimaFalha = e;
                 retryAfter = null;
                 anotar(e.getClass().getSimpleName());
@@ -424,47 +450,20 @@ public final class Http {
         }
     }
 
-    private static SSLContext sslContext() {
-        try {
-            TrustManagerFactory tmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
-            tmf.init((KeyStore) null);
-            X509TrustManager padrao = null;
-            for (TrustManager tm : tmf.getTrustManagers()) {
-                if (tm instanceof X509TrustManager xtm) {
-                    padrao = xtm;
-                    break;
-                }
-            }
-            final X509TrustManager defaultTm = padrao;
-            X509TrustManager tolerante = new X509TrustManager() {
-                @Override
-                public X509Certificate[] getAcceptedIssuers() {
-                    return defaultTm != null ? defaultTm.getAcceptedIssuers() : new X509Certificate[0];
-                }
-
-                @Override
-                public void checkClientTrusted(X509Certificate[] chain, String authType) throws CertificateException {
-                    if (defaultTm != null) {
-                        defaultTm.checkClientTrusted(chain, authType);
-                    }
-                }
-
-                @Override
-                public void checkServerTrusted(X509Certificate[] chain, String authType) throws CertificateException {
-                    try {
-                        if (defaultTm != null) {
-                            defaultTm.checkServerTrusted(chain, authType);
-                        }
-                    } catch (CertificateException e) {
-                        // Tolera servidores de dados públicos com cadeias intermediárias incompletas no handshake TLS
-                    }
-                }
-            };
-            SSLContext ssl = SSLContext.getInstance("TLS");
-            ssl.init(null, new TrustManager[] { tolerante }, new SecureRandom());
-            return ssl;
-        } catch (GeneralSecurityException e) {
-            throw new IllegalStateException("Falha ao inicializar SSLContext", e);
+    /**
+     * O motivo quando a falha é a JDK recusando o certificado do host, e null nas demais falhas. Falha de protocolo ou
+     * de cifra no handshake não é recusa de certificado e segue o caminho das outras falhas de conexão.
+     */
+    static String certificadoRecusado(IOException falha) {
+        if (!(falha instanceof SSLHandshakeException)) {
+            return null;
         }
+        for (Throwable causa = falha.getCause(); causa != null; causa = causa.getCause()) {
+            if (causa instanceof CertificateException || causa instanceof CertPathValidatorException
+                    || causa instanceof CertPathBuilderException) {
+                return causa.getMessage();
+            }
+        }
+        return null;
     }
 }

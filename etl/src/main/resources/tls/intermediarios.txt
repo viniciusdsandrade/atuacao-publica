@@ -1,0 +1,29 @@
+# Certificados intermediários públicos que alguns portais deixam de enviar no handshake TLS (ADR-0170).
+# Nenhum é âncora de confiança: cada um só vale porque uma raiz da JDK o assinou.
+# Cada linha traz o arquivo PEM desta pasta e o SHA-256 do certificado em DER. O ETL confere o hash ao carregar.
+# Para acrescentar ou renovar um intermediário, veja docs/adr/0170-validacao-de-certificado-das-fontes.md.
+
+# Sectigo Public Server Authentication CA OV R36. Emissor: Sectigo Public Server Authentication Root R46. Vence em 2036-03-21.
+# Origem: http://crt.sectigo.com/SectigoPublicServerAuthenticationCAOVR36.crt
+# Hosts: dados.ba.gov.br, legis.ac.gov.br, www.legis.ac.gov.br
+sectigo-ov-r36.pem 6542d176bed50f193c0ce297ae44ecd8a0a86bec2ede682769344059b4e78530
+
+# Sectigo Public Server Authentication CA DV R36. Emissor: Sectigo Public Server Authentication Root R46. Vence em 2036-03-21.
+# Origem: http://crt.sectigo.com/SectigoPublicServerAuthenticationCADVR36.crt
+# Hosts: www.transparencia.ap.gov.br, www.jornalminasgerais.mg.gov.br
+sectigo-dv-r36.pem 8c54c334b66ba4e426772af4a3f9136c19a1aec729fdb28c535c07a5a4ef22e0
+
+# Amazon RSA 2048 M01. Emissor: Amazon Root CA 1. Vence em 2030-08-23.
+# Origem: http://crt.r2m01.amazontrust.com/r2m01.cer
+# Hosts: www.ce.gov.br
+amazon-rsa-2048-m01.pem 5338ebec8fb2ac60996126d3e76aa34fd0f3318ac78ebb7ac8f6f1361f484b33
+
+# AC Prodesp Site Seguro AR46 OV TLS CA 2026. Emissor: GlobalSign Root R46. Vence em 2029-08-18.
+# Origem: http://secure.globalsign.com/cacert/acprodespsiteseguroar46ovtlsca2026.crt
+# Hosts: alerjln1.alerj.rj.gov.br
+ac-prodesp-ar46-ov-2026.pem e9ff592f5f70835dccef0223de9ffe69057f964069edfd3d4a9b552e09ce53cf
+
+# GeoTrust TLS RSA CA G1. Emissor: DigiCert Global Root G2. Vence em 2027-11-02.
+# Origem: http://cacerts.geotrust.com/GeoTrustTLSRSACAG1.crt
+# Hosts: dool.egba.ba.gov.br
+geotrust-tls-rsa-ca-g1.pem c06e307f7cfc1d32fa72a4c033c87b90019af216f0775d64978a2eca6c8a230e
