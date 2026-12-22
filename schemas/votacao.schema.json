@@ -3,7 +3,7 @@
   "title": "Votação nominal (votacoes/{casa}/{arquivo}.json.gz, conteúdo descompactado)",
   "description": "Os votos que os perfis publicam, juntados por votação (ADR-0143). Só entra quem tem perfil no site: o placar oficial é o da fonte.",
   "type": "object",
-  "required": ["id", "casa", "data", "orgao", "proposicao", "descricao", "materia", "orientacao_governo", "orientacoes", "bancadas", "por_voto", "total", "votos", "fonte_id", "url_origem", "capturado_em", "gerado_em"],
+  "required": ["id", "casa", "data", "orgao", "proposicao", "descricao", "materia", "temas", "orientacao_governo", "orientacoes", "bancadas", "por_voto", "total", "votos", "fonte_id", "url_origem", "capturado_em", "gerado_em"],
   "properties": {
     "id": { "description": "O votacao_id dos votos do perfil.", "type": "string", "minLength": 1 },
     "casa": { "$ref": "#/$defs/casa" },
@@ -19,6 +19,18 @@
         "ementa": { "description": "Texto da fonte, em uma linha.", "$ref": "comum.schema.json#/$defs/texto" },
         "fonte_id": { "$ref": "comum.schema.json#/$defs/fonte_id" },
         "url_origem": { "description": "Página da matéria na fonte.", "$ref": "comum.schema.json#/$defs/url" },
+        "capturado_em": { "$ref": "comum.schema.json#/$defs/instante" }
+      },
+      "additionalProperties": false
+    },
+    "temas": {
+      "description": "Temas da matéria votada, na classificação da casa (ADR-0154). null quando a fonte não a classifica.",
+      "type": ["object", "null"],
+      "required": ["nomes", "fonte_id", "url_origem", "capturado_em"],
+      "properties": {
+        "nomes": { "$ref": "#/$defs/temas" },
+        "fonte_id": { "$ref": "comum.schema.json#/$defs/fonte_id" },
+        "url_origem": { "description": "Onde a fonte mostra os temas da matéria.", "$ref": "comum.schema.json#/$defs/url" },
         "capturado_em": { "$ref": "comum.schema.json#/$defs/instante" }
       },
       "additionalProperties": false
@@ -81,6 +93,13 @@
   "additionalProperties": false,
   "$defs": {
     "casa": { "description": "Começo do fonte_id, até o primeiro hífen.", "type": "string", "pattern": "^[a-z0-9]{2,32}$" },
+    "temas": {
+      "description": "Nomes que a casa usa. No Senado, a classe da matéria vem depois das classes de cima.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "comum.schema.json#/$defs/texto" }
+    },
     "por_voto": {
       "description": "Contagem de cada valor da fonte entre os votos publicados no site.",
       "type": "object",

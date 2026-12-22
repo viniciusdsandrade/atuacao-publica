@@ -1,8 +1,10 @@
 package etl.fontes;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
@@ -11,6 +13,7 @@ import java.util.HashMap;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -38,6 +41,7 @@ import etl.Registros.Participacao;
 import etl.Registros.Pessoa;
 import etl.Registros.Proposicao;
 import etl.Registros.Prov;
+import etl.Registros.Temas;
 import etl.Registros.Voto;
 import etl.Texto;
 import tools.jackson.databind.JsonNode;
@@ -50,6 +54,8 @@ public final class Senado implements Fonte {
     /** Página da matéria no portal do Senado, pelo código. */
     static final String MATERIAS = "https://www25.senado.leg.br/web/atividade/materias/-/materia/";
     private static final String JSON = "application/json";
+    /** Árvore de classes temáticas dos processos (ADR-0154). */
+    private static final String CLASSES = "classes.json";
     private static final int CADEIRAS = 81;
     private static final DateTimeFormatter COMPACTA = DateTimeFormatter.BASIC_ISO_DATE;
     private static final Set<String> VOTO_REGISTRADO = Set.of("Sim", "Não", "Abstenção", "Obstrução", "Votou");
@@ -134,7 +140,87 @@ public final class Senado implements Fonte {
         if (!falhas.isEmpty()) {
             throw new IllegalStateException("coleta incompleta para " + falhas.size() + " senador(es): " + falhas.getFirst());
         }
+        coletarClasses(ctx, coleta, inicio);
         coleta.periodo(new Meta.Periodo(inicio, ctx.hoje()));
+    }
+
+    /** Classe temática de processo, com o caminho desde a de cima: "Política Social", "Saúde", "Saúde Pública". */
+    record Classe(String codigo, List<String> caminho) {
+
+        /** Já deliberados desde o início da cobertura. Na mesma pasta dos que tramitam, para os dois renovarem no mesmo dia. */
+        String deliberados() {
+            return "classes/" + codigo + "/deliberados.json";
+        }
+
+        String tramitando() {
+            return "classes/" + codigo + "/tramitando.json";
+        }
+    }
+
+    /**
+     * Processos de cada classe temática (ADR-0154). Nem o processo nem a lista de processos dizem a classe, e a consulta de
+     * uma classe não traz os das de baixo. Dado complementar: a falha não derruba a fonte.
+     */
+    static void coletarClasses(Contexto ctx, Coleta coleta, LocalDate inicio) throws IOException, InterruptedException {
+        Coleta.Arquivo arvore = coleta.obterConferido(API + "/processo/classes", CLASSES, JSON, Politica.SEMANAL, baixado -> {
+            if (classes(Json.ler(baixado)).isEmpty()) {
+                throw new IOException("a lista de classes de processo veio vazia");
+            }
+        });
+        if (arvore == null) {
+            return;
+        }
+        for (Classe classe : classes(Json.ler(Coleta.caminho(ctx, arvore)))) {
+            String consulta = API + "/processo?codigoClasse=" + classe.codigo();
+            // A lista dos deliberados só cresce: se vier vazia, vale a cópia que tem processo.
+            coleta.obterSemPerder(consulta + "&dataInicioDeliberacao=" + inicio, classe.deliberados(), JSON, Politica.SEMANAL_EM_LISTA,
+                    baixado -> Json.lista(Json.ler(baixado)).isEmpty());
+            coleta.obterOpcional(consulta + "&tramitando=S", classe.tramitando(), JSON, Politica.SEMANAL_EM_LISTA);
+        }
+    }
+
+    /** Todas as classes da árvore, cada uma depois da de cima. */
+    static List<Classe> classes(JsonNode arvore) {
+        List<Classe> classes = new ArrayList<>();
+        juntarClasses(arvore, List.of(), classes);
+        return classes;
+    }
+
+    private static void juntarClasses(JsonNode nos, List<String> acima, List<Classe> classes) {
+        for (JsonNode no : Json.lista(nos)) {
+            List<String> caminho = new ArrayList<>(acima);
+            caminho.add(Json.texto(no, "nome"));
+            classes.add(new Classe(Json.texto(no, "codigo"), caminho));
+            juntarClasses(no.path("filhos"), caminho, classes);
+        }
+    }
+
+    /** Temas de um processo e a captura mais antiga entre as listas que os deram. */
+    record TemasDoProcesso(Set<String> nomes, Instant capturadoEm) {
+    }
+
+    /**
+     * Temas de cada processo: as classes dele e as de cima, na ordem da árvore. Sem a árvore no cache, null: não dá para
+     * dizer que um processo está sem classe.
+     */
+    static Map<String, TemasDoProcesso> temasDosProcessos(Contexto ctx) {
+        Coleta.Arquivo arvore = Coleta.doPeriodo(ctx, "senado", CLASSES, true);
+        if (arvore == null) {
+            return null;
+        }
+        Map<String, TemasDoProcesso> temas = new HashMap<>();
+        for (Classe classe : classes(Json.ler(Coleta.caminho(ctx, arvore)))) {
+            for (String lista : List.of(classe.deliberados(), classe.tramitando())) {
+                Coleta.Arquivo arquivo = Coleta.doPeriodo(ctx, "senado", lista, true);
+                for (JsonNode processo : arquivo == null ? List.<JsonNode>of() : Json.lista(Json.ler(Coleta.caminho(ctx, arquivo)))) {
+                    temas.merge(Json.texto(processo, "id"), new TemasDoProcesso(new LinkedHashSet<>(classe.caminho()), arquivo.capturadoEm()), (a, b) -> {
+                        a.nomes().addAll(b.nomes());
+                        return b.capturadoEm().isBefore(a.capturadoEm()) ? new TemasDoProcesso(a.nomes(), b.capturadoEm()) : a;
+                    });
+                }
+            }
+        }
+        return temas;
     }
 
     static List<JsonNode> parlamentares(JsonNode lista) {
@@ -292,7 +378,8 @@ public final class Senado implements Fonte {
         }
 
         Map<String, List<FonteUsada>> fontes = new LinkedHashMap<>();
-        List<DadosDaVotacao> votacoes = votos(ctx, inicio, acumulados, fontes);
+        Map<String, TemasDoProcesso> temas = temasDosProcessos(ctx);
+        List<DadosDaVotacao> votacoes = votos(ctx, inicio, acumulados, temas, fontes);
         despesas(ctx, inicio, acumulados, porNome, fontes);
 
         Path saida = ctx.normalizado().resolve("senado");
@@ -309,7 +396,7 @@ public final class Senado implements Fonte {
             }
             Json.gravar(saida.resolve("blocos").resolve(codigo + ".json"), new Camara.Blocos(
                     mandatos(ctx, codigo, inicio, pessoa.uf(), pessoa.emExercicio() ? "Exercício" : pessoa.situacao(), fontesDoSenador), participacao, a.votos, a.despesas,
-                    proposicoes(ctx, codigo, inicio, fontesDoSenador), discursos(ctx, codigo, inicio, fontesDoSenador), List.of(),
+                    proposicoes(ctx, codigo, inicio, temas, fontesDoSenador), discursos(ctx, codigo, inicio, fontesDoSenador), List.of(),
                     comissoes(ctx, codigo, inicio, fontesDoSenador), fontesDoSenador));
         }
         Json.gravar(saida.resolve("pessoas.json"), pessoas);
@@ -318,7 +405,7 @@ public final class Senado implements Fonte {
     }
 
     private static List<DadosDaVotacao> votos(Contexto ctx, LocalDate inicio, Map<String, Acumulado> acumulados,
-                                              Map<String, List<FonteUsada>> fontes) {
+                                              Map<String, TemasDoProcesso> temas, Map<String, List<FonteUsada>> fontes) {
         List<FonteUsada> usadas = new ArrayList<>();
         List<DadosDaVotacao> votacoes = new ArrayList<>();
         YearMonth atual = YearMonth.from(ctx.hoje());
@@ -336,8 +423,13 @@ public final class Senado implements Fonte {
                 String id = Json.texto(v, "codigoSessao") + "-" + Json.texto(v, "codigoSessaoVotacao");
                 String data = Json.texto(v, "dataSessao");
                 Map<String, String> orientacao = orientacoesCasadas.get(i);
-                votacoes.add(new DadosDaVotacao(id, Orientacao.bancadas(orientacao, Map.of()), Materia.de(Json.texto(v, "ementa"),
-                        Prov.de("senado-api", MATERIAS + Json.texto(v, "codigoMateria"), arqVotacao))));
+                String codigoMateria = Json.texto(v, "codigoMateria");
+                String idProcesso = Json.texto(v, "idProcesso");
+                TemasDoProcesso daMateria = temas == null ? null : temas.get(idProcesso);
+                votacoes.add(new DadosDaVotacao(id, Orientacao.bancadas(orientacao, Map.of()),
+                        Materia.de(Json.texto(v, "ementa"), Prov.de("senado-api", MATERIAS + codigoMateria, arqVotacao)),
+                        daMateria == null ? null : new Temas(List.copyOf(daMateria.nomes()),
+                                new Prov("senado-api", ondeVerOsTemas(Json.texto(v, "sigla"), codigoMateria, idProcesso), daMateria.capturadoEm()))));
                 String periodo = data == null ? null : data.substring(0, 4);
                 for (JsonNode voto : Json.lista(v.path("votos"))) {
                     Acumulado a = acumulados.get(Json.texto(voto, "codigoParlamentar"));
@@ -366,6 +458,14 @@ public final class Senado implements Fonte {
         fontes.put("votos", usadas);
         fontes.put("participacao_votacoes", usadas);
         return votacoes;
+    }
+
+    /**
+     * A página da matéria mostra as classes no campo Assunto. A da medida provisória é do portal do Congresso, que não as
+     * mostra: para ela, o endereço é o do processo no serviço de dados.
+     */
+    static String ondeVerOsTemas(String sigla, String codigoMateria, String idProcesso) {
+        return "MPV".equals(sigla) ? API + "/processo/" + idProcesso : MATERIAS + codigoMateria;
     }
 
     /**
@@ -542,7 +642,8 @@ public final class Senado implements Fonte {
         return mandatos;
     }
 
-    private static List<Proposicao> proposicoes(Contexto ctx, String codigo, LocalDate inicio, Map<String, List<FonteUsada>> fontes) {
+    private static List<Proposicao> proposicoes(Contexto ctx, String codigo, LocalDate inicio, Map<String, TemasDoProcesso> temas,
+                                                Map<String, List<FonteUsada>> fontes) {
         Coleta.Arquivo arq = arquivo(ctx, "processos/" + codigo + ".json");
         List<Proposicao> lista = new ArrayList<>();
         for (JsonNode p : Json.lista(Json.ler(Coleta.caminho(ctx, arq)))) {
@@ -555,11 +656,25 @@ public final class Senado implements Fonte {
             lista.add(new Proposicao(Json.texto(p, "id"), partes.length > 0 ? partes[0] : null,
                     partes.length > 1 ? inteiro(partes[1]) : null, partes.length > 2 ? inteiro(partes[2]) : null,
                     primeiro(identificacao, "processo " + Json.texto(p, "id")), Texto.semEntidades(Json.texto(p, "ementa")),
-                    Json.texto(p, "situacaoAtual"), null, apresentacao, null, null, Json.texto(p, "urlDocumento"),
+                    Json.texto(p, "situacaoAtual"), temasDaProposicao(temas, Json.texto(p, "id")), apresentacao, null, null,
+                    Json.texto(p, "urlDocumento"),
                     Prov.de("senado-api", API + "/processo/" + Json.texto(p, "id"), arq)));
         }
-        fontes.put("proposicoes", List.of(FonteUsada.de("senado-api", arq)));
+        List<FonteUsada> usadas = new ArrayList<>(List.of(FonteUsada.de("senado-api", arq)));
+        if (temas != null) {
+            usadas.add(FonteUsada.de("senado-api", arquivo(ctx, CLASSES)));
+        }
+        fontes.put("proposicoes", usadas);
         return lista;
+    }
+
+    /** Vazio: o Senado não classifica a proposição. Null: a classificação não foi coletada. */
+    private static List<String> temasDaProposicao(Map<String, TemasDoProcesso> temas, String processo) {
+        if (temas == null) {
+            return null;
+        }
+        TemasDoProcesso dela = temas.get(processo);
+        return dela == null ? List.of() : List.copyOf(dela.nomes());
     }
 
     private static List<Discurso> discursos(Contexto ctx, String codigo, LocalDate inicio, Map<String, List<FonteUsada>> fontes) {

@@ -9,6 +9,7 @@
       "ente": "BR",
       "total": 2,
       "ementas": 1,
+      "temas": 1,
       "anos": [{ "ano": 2026, "caminho": "votacoes/camara-2026.json.gz", "total": 2 }]
     },
     {
@@ -18,6 +19,7 @@
       "ente": "SP",
       "total": 1,
       "ementas": 0,
+      "temas": 0,
       "anos": [{ "ano": 2026, "caminho": "votacoes/alesp-2026.json.gz", "total": 1 }]
     }
   ]

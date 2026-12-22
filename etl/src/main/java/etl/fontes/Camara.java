@@ -19,6 +19,7 @@ import java.util.TreeSet;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 import etl.Coleta;
@@ -42,6 +43,7 @@ import etl.Registros.Participacao;
 import etl.Registros.Pessoa;
 import etl.Registros.Proposicao;
 import etl.Registros.Prov;
+import etl.Registros.Temas;
 import etl.Registros.Voto;
 import etl.Texto;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -166,6 +168,7 @@ public final class Camara implements Fonte {
                     ano == anoAtual);
         }
         coletarMaterias(ctx, coleta, cobertura);
+        coletarTemasAntigos(ctx, coleta, cobertura);
         for (Legislatura leg : legislaturas) {
             doPeriodo(coleta, ARQUIVOS + "/orgaosDeputados/json/orgaosDeputados-L" + leg.id() + ".json",
                     "arquivos/orgaosDeputados-L" + leg.id() + ".json", JSON, leg == atual ? Politica.SEMPRE : Politica.SE_AUSENTE,
@@ -218,6 +221,23 @@ public final class Camara implements Fonte {
         }
     }
 
+    /**
+     * Temas das matérias votadas que são de antes da cobertura (ADR-0154): o arquivo da fonte é por ano da proposição, e os
+     * do período coberto já vêm com os anuais. Dado complementar: a falha não derruba a fonte.
+     */
+    static void coletarTemasAntigos(Contexto ctx, Coleta coleta, Cobertura cobertura) throws IOException, InterruptedException {
+        for (int ano : anosDasMaterias(ctx)) {
+            if (ano < cobertura.inicio().getYear()) {
+                coleta.obterOuVazioConferido(ARQUIVOS + "/proposicoesTemas/json/proposicoesTemas-" + ano + ".json", temas(ano), JSON,
+                        Politica.SEMANAL, baixado -> {
+                            if (Json.ler(baixado).path("dados").isEmpty()) {
+                                throw new IOException("o arquivo de temas de " + ano + " veio sem tema");
+                            }
+                        });
+            }
+        }
+    }
+
     /** Id da matéria de cada votação com placar, em ordem crescente. A votação simbólica tem o placar zerado. */
     static List<String> materiasComVotacaoNominal(Contexto ctx, Cobertura cobertura) {
         Set<String> ids = new TreeSet<>(Comparator.comparingInt(String::length).thenComparing(Comparator.naturalOrder()));
@@ -233,6 +253,30 @@ public final class Camara implements Fonte {
 
     private static String materias(int consulta) {
         return "materias/" + consulta + ".json";
+    }
+
+    private static String temas(int ano) {
+        return "arquivos/proposicoesTemas-" + ano + ".json";
+    }
+
+    /** Percorre as matérias votadas que a coleta trouxe, com o arquivo de cada uma. */
+    private static void paraCadaMateria(Contexto ctx, BiConsumer<JsonNode, Coleta.Arquivo> acao) {
+        for (int i = 1; Coleta.metadados(ctx, "camara", materias(i)) != null; i++) {
+            Coleta.Arquivo arquivo = arquivo(ctx, materias(i));
+            Json.ler(Coleta.caminho(ctx, arquivo)).path("dados").forEach(p -> acao.accept(p, arquivo));
+        }
+    }
+
+    /** Anos das matérias votadas. A fonte dá ano 0 a algumas que não são proposição. */
+    static Set<Integer> anosDasMaterias(Contexto ctx) {
+        Set<Integer> anos = new TreeSet<>();
+        paraCadaMateria(ctx, (p, arquivo) -> {
+            Integer ano = Json.inteiro(p, "ano");
+            if (ano != null && ano > 0) {
+                anos.add(ano);
+            }
+        });
+        return anos;
     }
 
     private static String blocos(Legislatura leg) {
@@ -552,14 +596,12 @@ public final class Camara implements Fonte {
         List<DadosDaVotacao> dadosDasVotacoes = new ArrayList<>();
         Map<String, String> nomesDasMaterias = new HashMap<>();
         Map<String, Materia> materiasPorId = new HashMap<>();
-        for (int i = 1; Coleta.metadados(ctx, "camara", materias(i)) != null; i++) {
-            Coleta.Arquivo arquivo = arquivo(ctx, materias(i));
-            for (JsonNode p : Json.ler(Coleta.caminho(ctx, arquivo)).path("dados")) {
-                String id = Json.texto(p, "id");
-                nomesDasMaterias.put(id, identificacao(p));
-                materiasPorId.put(id, Materia.de(Json.texto(p, "ementa"), Prov.de("camara-api", MATERIAS + id, arquivo)));
-            }
-        }
+        paraCadaMateria(ctx, (p, arquivo) -> {
+            String id = Json.texto(p, "id");
+            nomesDasMaterias.put(id, identificacao(p));
+            materiasPorId.put(id, Materia.de(Json.texto(p, "ementa"), Prov.de("camara-api", MATERIAS + id, arquivo)));
+        });
+        Map<String, Temas> temasPorId = temasDasMaterias(ctx, materiasPorId.keySet());
         List<FonteUsada> arquivosDosBlocos = new ArrayList<>();
         BlocosDaCamara blocos = new BlocosDaCamara();
         for (Legislatura leg : cobertura.legislaturas()) {
@@ -631,7 +673,7 @@ public final class Camara implements Fonte {
 
             nominais.stream().sorted().forEach(id -> dadosDasVotacoes.add(new DadosDaVotacao(id,
                     Orientacao.bancadas(orientacoes.getOrDefault(id, Map.of()), partidosDosBlocos.getOrDefault(id, Map.of())),
-                    materiasPorId.get(MateriaDaVotacao.idDaMateria(id)))));
+                    materiasPorId.get(MateriaDaVotacao.idDaMateria(id)), temasPorId.get(MateriaDaVotacao.idDaMateria(id)))));
 
             String periodo = String.valueOf(ano);
             for (var item : acumulados.entrySet()) {
@@ -675,6 +717,34 @@ public final class Camara implements Fonte {
         dosVotos.addAll(arquivosDosBlocos);
         fontes.put("votos", dosVotos);
         return dadosDasVotacoes;
+    }
+
+    /** Temas de cada matéria votada (ADR-0154). A página da matéria não os mostra: o endereço é o da API. */
+    static Map<String, Temas> temasDasMaterias(Contexto ctx, Set<String> materias) {
+        Map<String, Temas> temas = new HashMap<>();
+        for (int ano : anosDasMaterias(ctx)) {
+            Coleta.Arquivo arquivo = Coleta.doPeriodo(ctx, "camara", temas(ano), true);
+            Map<String, List<String>> doAno = new HashMap<>();
+            lerTemas(ctx, arquivo, materias, doAno);
+            doAno.forEach((id, nomes) -> temas.put(id,
+                    new Temas(nomes, Prov.de("camara-arquivos", API + "/proposicoes/" + id + "/temas", arquivo))));
+        }
+        return temas;
+    }
+
+    /** Junta os temas das proposições pedidas, na ordem do arquivo da fonte. */
+    private static void lerTemas(Contexto ctx, Coleta.Arquivo arquivo, Set<String> pedidas, Map<String, List<String>> temas) {
+        paraCada(ctx, arquivo, t -> {
+            String uri = Json.texto(t, "uriProposicao");
+            String id = uri == null ? null : uri.substring(uri.lastIndexOf('/') + 1);
+            String tema = Json.texto(t, "tema");
+            if (pedidas.contains(id) && tema != null) {
+                List<String> daProposicao = temas.computeIfAbsent(id, k -> new ArrayList<>());
+                if (!daProposicao.contains(tema)) {
+                    daProposicao.add(tema);
+                }
+            }
+        });
     }
 
     private static void despesas(Contexto ctx, Cobertura cobertura, Map<String, Acumulado> acumulados,
@@ -765,17 +835,8 @@ public final class Camara implements Fonte {
                     origem.put(id, arq);
                 }
             });
-            Coleta.Arquivo arqTemas = doAno(ctx, "arquivos/proposicoesTemas-" + ano + ".json", ano);
-            paraCada(ctx, arqTemas, t -> {
-                String uri = Json.texto(t, "uriProposicao");
-                String id = uri == null ? null : uri.substring(uri.lastIndexOf('/') + 1);
-                if (necessarias.contains(id) && Json.texto(t, "tema") != null) {
-                    List<String> lista = temas.computeIfAbsent(id, k -> new ArrayList<>());
-                    if (!lista.contains(Json.texto(t, "tema"))) {
-                        lista.add(Json.texto(t, "tema"));
-                    }
-                }
-            });
+            Coleta.Arquivo arqTemas = doAno(ctx, temas(ano), ano);
+            lerTemas(ctx, arqTemas, necessarias, temas);
             usadas.add(FonteUsada.de("camara-arquivos", arq));
             if (arqTemas != null) {
                 usadas.add(FonteUsada.de("camara-arquivos", arqTemas));

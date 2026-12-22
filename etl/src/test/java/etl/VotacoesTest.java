@@ -56,7 +56,9 @@ class VotacoesTest {
         Json.gravar(ctx.normalizado().resolve("camara/votacoes.json"), List.of(new Registros.DadosDaVotacao("10-1",
                 List.of(new Registros.Bancada("Oposição", null, null), new Registros.Bancada("Bl MdbPp...", "Sim", List.of("MDB", "PP"))),
                 Registros.Materia.de("Institui o Programa Exemplo.\r\n NOVA EMENTA: Cria o Programa &quot;Exemplo&quot;. Contato: exemplo@exemplo.invalid",
-                        new Registros.Prov("camara-api", "https://exemplo.invalid/materia/10", Instant.parse("2026-10-29T03:00:00Z"))))));
+                        new Registros.Prov("camara-api", "https://exemplo.invalid/materia/10", Instant.parse("2026-10-29T03:00:00Z"))),
+                new Registros.Temas(List.of("Educação", "Saúde"),
+                        new Registros.Prov("camara-arquivos", "https://exemplo.invalid/materia/10/temas", Instant.parse("2026-10-30T03:00:00Z"))))));
 
         // O perfil recusado pelo schema (cam-3) não entra em votação nenhuma.
         assertEquals(List.of(), votacoes.gravar(tmp, Set.of("cam-1", "cam-2"), catalogo));
@@ -72,33 +74,42 @@ class VotacoesTest {
         assertEquals("https://exemplo.invalid/10-1", votacao.get("url_origem").stringValue());
         assertEquals("{\"ementa\":\"Institui o Programa Exemplo. NOVA EMENTA: Cria o Programa \\\"Exemplo\\\". Contato:\",\"fonte_id\":\"camara-api\","
                 + "\"url_origem\":\"https://exemplo.invalid/materia/10\",\"capturado_em\":\"2026-10-29T03:00:00Z\"}", votacao.get("materia").toString());
-        assertEquals("Institui o Programa Exemplo. NOVA EMENTA: Cria o Programa \"Exemplo\". Contato:",
-                Json.ler(tmp.resolve("camara-2026.json.gz")).get("votacoes").get(0).get("ementa").stringValue());
+        assertEquals("{\"nomes\":[\"Educação\",\"Saúde\"],\"fonte_id\":\"camara-arquivos\",\"url_origem\":\"https://exemplo.invalid/materia/10/temas\","
+                + "\"capturado_em\":\"2026-10-30T03:00:00Z\"}", votacao.get("temas").toString());
+        JsonNode de2026 = Json.ler(tmp.resolve("camara-2026.json.gz")).get("votacoes").get(0);
+        assertEquals("Institui o Programa Exemplo. NOVA EMENTA: Cria o Programa \"Exemplo\". Contato:", de2026.get("ementa").stringValue());
+        assertEquals("[\"Educação\",\"Saúde\"]", de2026.get("temas").toString());
 
         JsonNode camara = Json.ler(tmp.resolve("index.json")).get("casas").get(0);
         assertEquals("Câmara dos Deputados", camara.get("nome").stringValue());
         assertEquals(2, camara.get("total").asInt());
         assertEquals(1, camara.get("ementas").asInt());
+        assertEquals(1, camara.get("temas").asInt());
         assertEquals(2026, camara.get("anos").get(0).get("ano").asInt());
         JsonNode de2025 = Json.ler(tmp.resolve("camara-2025.json.gz")).get("votacoes").get(0);
         assertEquals("{\"(vazio na fonte)\":1}", de2025.get("por_voto").toString());
         assertTrue(Json.ler(tmp.resolve("camara/11-1.json.gz")).get("bancadas").isEmpty());
         assertTrue(Json.ler(tmp.resolve("camara/11-1.json.gz")).get("materia").isNull());
+        assertTrue(Json.ler(tmp.resolve("camara/11-1.json.gz")).get("temas").isNull());
         assertTrue(de2025.get("ementa").isNull());
+        assertFalse(de2025.has("temas"), "votação sem tema na fonte não leva o campo na lista");
         assertEquals("votacoes/camara/11-1.json.gz", de2025.get("caminho").stringValue());
     }
 
     @Test
-    void votoRecenteDoPerfilLevaAEmentaENaoMudaORegistro() {
+    void votoRecenteDoPerfilLevaAEmentaEOsTemasENaoMudaORegistro() {
+        Registros.Prov prov = new Registros.Prov("camara-api", "https://exemplo.invalid/materia/10", Instant.EPOCH);
         Json.gravar(ctx.normalizado().resolve("camara/votacoes.json"), List.of(new Registros.DadosDaVotacao("10-1", List.of(),
-                Registros.Materia.de("Institui o Programa Exemplo.", new Registros.Prov("camara-api", "https://exemplo.invalid/materia/10", Instant.EPOCH)))));
+                Registros.Materia.de("Institui o Programa Exemplo.", prov), new Registros.Temas(List.of("Educação"), prov))));
         JsonNode voto = voto("10-1", "2026-06-10", "Sim", "PL", null, "camara-arquivos", "https://exemplo.invalid/10-1");
 
-        assertEquals("Institui o Programa Exemplo.", votacoes.comEmenta(voto).get("ementa").stringValue());
-        assertFalse(voto.has("ementa"), "o mesmo registro vai também no arquivo do ano");
+        assertEquals("Institui o Programa Exemplo.", votacoes.comMateria(voto).get("ementa").stringValue());
+        assertEquals("[\"Educação\"]", votacoes.comMateria(voto).get("temas").toString());
+        assertFalse(voto.has("ementa") || voto.has("temas"), "o mesmo registro vai também no arquivo do ano");
         // A mesma votação em outra casa é outra votação.
         JsonNode doSenado = voto("10-1", "2026-06-10", "Sim", "PL", null, "senado-api", "https://exemplo.invalid/10-1");
-        assertTrue(votacoes.comEmenta(doSenado).get("ementa").isNull());
+        assertTrue(votacoes.comMateria(doSenado).get("ementa").isNull());
+        assertFalse(votacoes.comMateria(doSenado).has("temas"));
     }
 
     @Test

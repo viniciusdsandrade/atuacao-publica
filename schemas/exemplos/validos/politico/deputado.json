@@ -31,7 +31,7 @@
       "fontes": [{ "fonte_id": "camara-arquivos", "url_origem": "https://dadosabertos.camara.leg.br/arquivos/votacoesVotos/json/votacoesVotos-2026.json", "capturado_em": "2026-10-30T03:00:00Z" }], "atualizado_em": "2026-10-30T03:00:00Z", "desatualizado": false, "total": 1,
       "arquivos": [ { "ano": 2026, "caminho": "politicos/cam-900001/votos-2026.json.gz", "total": 1 } ],
       "recentes": [
-        { "votacao_id": "9000001-10", "data": "2026-06-10T14:46:15", "orgao": "PLEN", "proposicao": "PL 1/2026", "descricao": "Aprovado o projeto.", "ementa": "Institui o Programa Exemplo de Leitura nas Escolas.", "voto": "Sim", "partido_na_data": "PARTIDO", "orientacao_partido": "Sim", "orientacao_partido_bancada": "PARTIDO", "orientacao_governo": null, "fonte_id": "camara-arquivos", "url_origem": "https://dadosabertos.camara.leg.br/arquivos/votacoesVotos/json/votacoesVotos-2026.json", "capturado_em": "2026-10-30T03:00:00Z" }
+        { "votacao_id": "9000001-10", "data": "2026-06-10T14:46:15", "orgao": "PLEN", "proposicao": "PL 1/2026", "descricao": "Aprovado o projeto.", "ementa": "Institui o Programa Exemplo de Leitura nas Escolas.", "temas": ["Arte, Cultura e Religião", "Educação"], "voto": "Sim", "partido_na_data": "PARTIDO", "orientacao_partido": "Sim", "orientacao_partido_bancada": "PARTIDO", "orientacao_governo": null, "fonte_id": "camara-arquivos", "url_origem": "https://dadosabertos.camara.leg.br/arquivos/votacoesVotos/json/votacoesVotos-2026.json", "capturado_em": "2026-10-30T03:00:00Z" }
       ]
     },
     "despesas": {

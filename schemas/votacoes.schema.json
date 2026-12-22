@@ -20,6 +20,7 @@
           "proposicao": { "$ref": "comum.schema.json#/$defs/texto_ou_nulo" },
           "descricao": { "$ref": "comum.schema.json#/$defs/texto_ou_nulo" },
           "ementa": { "description": "Da matéria votada (ADR-0150). A página dela na fonte está no arquivo da votação.", "$ref": "comum.schema.json#/$defs/texto_ou_nulo" },
+          "temas": { "description": "Só na votação de matéria que a casa classifica por tema (ADR-0154).", "$ref": "votacao.schema.json#/$defs/temas" },
           "por_voto": { "$ref": "votacao.schema.json#/$defs/por_voto" },
           "total": { "$ref": "comum.schema.json#/$defs/contagem" },
           "caminho": { "type": "string", "pattern": "^votacoes/[a-z0-9]+/[a-z0-9.~-]+\\.json\\.gz$" }

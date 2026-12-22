@@ -99,6 +99,7 @@ A descrição diz o que a fonte traz. Biografia citada na descrição não é ex
   - Valores de `voto`: `Sim`, `Não`, `Abstenção`, `Obstrução`, `Artigo 17` e vazio (466 registros em 2026).
   - `siglaBancada` mistura partido (`PL`), federação (`Fdr PT-PCdoB-PV`), bloco truncado (`Bl UniPpPsd...`), `Governo`, `Maioria`, `Minoria` e `Oposição`. Há rótulos truncados (`Solidaried`). Os partidos do bloco vêm de `camara-blocos`.
   - `orgaosDeputados` e `proposicoesTemas` identificam deputado e proposição só pela URI.
+  - `proposicoesTemas` existe para os anos anteriores à cobertura. A coleta pede os das matérias votadas: 19 arquivos, de 1995 a 2018, validados em 2026-12-22 (ADR-0154). O tema de uma proposição pode ser conferido em `/proposicoes/{id}/temas` da `camara-api`.
   - `votacoesObjetos` lista os objetos possíveis de cada votação, e não o que foi votado. Uma votação chega a ter 885. O começo do id da votação é o id da matéria em tramitação (ADR-0144).
   - `frentesDeputados` é grande. Usamos `/deputados/{id}/frentes` da `camara-api`.
 
@@ -136,6 +137,8 @@ A descrição diz o que a fonte traz. Biografia citada na descrição não é ex
   - `/senador/{codigo}`, `/senador/{codigo}/mandatos`, `/senador/{codigo}/discursos`, `/senador/{codigo}/comissoes`, `/senador/{codigo}/licencas`, `/senador/{codigo}/cargos`.
   - `/votacao?dataInicio=AAAA-MM-DD&dataFim=AAAA-MM-DD`: array na raiz, com `votos[]` embutido (81 votos por votação) e com o código e a ementa da matéria (`codigoMateria` e `ementa`).
   - `/processo?codigoParlamentarAutor={codigo}`: todos os processos do autor, com `identificacao`, `ementa`, `situacaoAtual`, `dataApresentacao`, `urlDocumento`. O ETL filtra pela data de apresentação.
+  - `/processo/classes`: árvore de 181 classes de assunto, em até três níveis, com `codigo`, `nome` e `filhos`. Validado em 2026-12-22 (ADR-0154).
+  - `/processo?codigoClasse={codigo}&dataInicioDeliberacao=AAAA-MM-DD` e `/processo?codigoClasse={codigo}&tramitando=S`: processos de uma classe. Não trazem os das classes de baixo. São 362 consultas, espalhadas pela semana.
   - `/plenario/votacao/orientacaoBancada/{AAAAMMDD}/{AAAAMMDD}`: orientação por liderança. Liga com `/votacao` por `sequencialVotacao`.
   - `/legislacao/lista?tipo={LEI|DEC|MPV|LCP}&ano={ano}`: normas federais. Em 2026: 204 leis, 332 decretos, 66 medidas provisórias, 14 leis complementares.
   - `/legislacao/{id}`: detalhe da norma, com link para `normas.leg.br`.
@@ -146,7 +149,7 @@ A descrição diz o que a fonte traz. Biografia citada na descrição não é ex
   - `/votacao` aceita no máximo 1 ano por consulta (relato de projeto de referência). Consultamos por mês.
   - Códigos de voto vistos: `Sim`, `Não`, `Abstenção`, `Votou` (votação secreta), `Presidente (art. 51 RISF)`, `P-NRV`, `AP`, `LS`, `NCom`. A documentação de referência cita também `MIS`, `LP`, `LAP`.
   - A orientação usa nomes de partido diferentes da sigla do senador (`Progressistas`, `Republicanos`).
-  - `/processo` não traz temas na listagem.
+  - `/processo` não traz a classe na listagem. O detalhe, `/processo/{id}`, traz em `classificacoes`. A coleta não o lê, e ele é o endereço de conferência da medida provisória: a página dela, no portal do Congresso, não mostra o assunto.
   - O filtro `tramitouLegislaturaAtual=S` perde autorias: para um senador testado em 2026-10-31, 284 desde 2023-02-01 com o filtro e 298 sem ele. Numa legislatura nova, perderia também as da anterior. Não usamos o filtro.
   - A lista por legislatura traz suplente que nunca assumiu. O ETL só inclui quem tem período de exercício no intervalo coberto.
   - Dados descartados: e-mail, telefones, endereço, data de nascimento.

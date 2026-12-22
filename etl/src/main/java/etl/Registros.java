@@ -85,8 +85,16 @@ public final class Registros {
         }
     }
 
-    /** O que a fonte diz da votação, e não de cada voto: todas as bancadas (ADR-0146) e a matéria (ADR-0150). */
-    public record DadosDaVotacao(String votacaoId, List<Bancada> bancadas, Materia materia) {
+    /** Temas da matéria votada (ADR-0154), com os nomes que a casa usa. */
+    public record Temas(List<String> nomes, @JsonUnwrapped Prov prov) {
+    }
+
+    /** O que a fonte diz da votação, e não de cada voto: todas as bancadas (ADR-0146), a matéria (ADR-0150) e os temas dela (ADR-0154). */
+    public record DadosDaVotacao(String votacaoId, List<Bancada> bancadas, Materia materia, Temas temas) {
+
+        public DadosDaVotacao(String votacaoId, List<Bancada> bancadas, Materia materia) {
+            this(votacaoId, bancadas, materia, null);
+        }
     }
 
     public record Participacao(String periodo, int votacoesNominais, int votosRegistrados, Integer semRegistro,

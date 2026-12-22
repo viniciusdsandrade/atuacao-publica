@@ -481,7 +481,7 @@ public final class Publicador {
         }
         no.set("arquivos", detalhes(perfil, bloco, ordenados, pasta));
         ArrayNode recentes = no.putArray("recentes");
-        ordenados.stream().limit(RECENTES).map(r -> bloco.equals("votos") ? votacoes.comEmenta(r) : r).forEach(recentes::add);
+        ordenados.stream().limit(RECENTES).map(r -> bloco.equals("votos") ? votacoes.comMateria(r) : r).forEach(recentes::add);
     }
 
     /**

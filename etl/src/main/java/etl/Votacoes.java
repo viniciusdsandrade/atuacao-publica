@@ -167,6 +167,7 @@ final class Votacoes {
             ArrayNode anos = Json.SAIDA.createArrayNode();
             int daCasa = 0;
             int ementas = 0;
+            int comTema = 0;
             for (var ano : porAno.entrySet()) {
                 ano.getValue().sort(Comparator.comparing((Votacao v) -> v.inicio).thenComparing(v -> v.id).reversed());
                 ObjectNode lista = Json.SAIDA.createObjectNode().put("casa", casa.getKey()).put("ano", ano.getKey())
@@ -176,10 +177,10 @@ final class Votacoes {
                     String caminho = casa.getKey() + "/" + arquivo(v.id) + ".json.gz";
                     ObjectNode porVoto = porVoto(v);
                     if (gravarValidado("votacao", pasta, caminho, documento(casa.getKey(), v, porVoto), rejeitados)) {
-                        String ementa = ementa(casa.getKey(), v.id);
-                        itens.add(cabecalho(v).put("ementa", ementa).put("total", v.votos.size())
-                                .put("caminho", "votacoes/" + caminho).set("por_voto", porVoto));
-                        ementas += ementa == null ? 0 : 1;
+                        ObjectNode item = comMateria(cabecalho(v), casa.getKey(), v.id);
+                        itens.add(item.put("total", v.votos.size()).put("caminho", "votacoes/" + caminho).set("por_voto", porVoto));
+                        ementas += item.get("ementa").isNull() ? 0 : 1;
+                        comTema += item.has("temas") ? 1 : 0;
                     }
                 }
                 String caminho = casa.getKey() + "-" + ano.getKey() + ".json.gz";
@@ -190,7 +191,8 @@ final class Votacoes {
             }
             if (!anos.isEmpty()) {
                 casasDoIndice.add(Json.SAIDA.createObjectNode().put("casa", casa.getKey()).put("nome", fonte.orgao())
-                        .put("esfera", fonte.esfera()).put("ente", fonte.ente()).put("total", daCasa).put("ementas", ementas).set("anos", anos));
+                        .put("esfera", fonte.esfera()).put("ente", fonte.ente()).put("total", daCasa).put("ementas", ementas).put("temas", comTema)
+                        .set("anos", anos));
                 total += daCasa;
             }
         }
@@ -208,7 +210,7 @@ final class Votacoes {
         return rejeitados;
     }
 
-    /** As bancadas (ADR-0146) e a matéria (ADR-0150) de cada votação, nas casas em que a fonte as publica. */
+    /** As bancadas (ADR-0146), a matéria (ADR-0150) e os temas (ADR-0154) de cada votação, nas casas em que a fonte os publica. */
     private JsonNode dados(String casa, String votacaoId) {
         return dados.computeIfAbsent(casa, k -> {
             Map<String, JsonNode> porVotacao = new HashMap<>();
@@ -220,13 +222,20 @@ final class Votacoes {
         }).getOrDefault(votacaoId, Json.SAIDA.missingNode());
     }
 
-    private String ementa(String casa, String votacaoId) {
-        return Json.texto(dados(casa, votacaoId).path("materia"), "ementa");
+    /** Cópia do voto com a ementa e os temas da matéria, para os votos recentes do perfil. Nos arquivos anuais eles pesariam demais. */
+    ObjectNode comMateria(JsonNode voto) {
+        return comMateria((ObjectNode) voto.deepCopy(), casa(Json.texto(voto, "fonte_id")), Json.texto(voto, "votacao_id"));
     }
 
-    /** Cópia do voto com a ementa da matéria, para os votos recentes do perfil. Nos arquivos anuais ela pesaria demais. */
-    ObjectNode comEmenta(JsonNode voto) {
-        return ((ObjectNode) voto.deepCopy()).put("ementa", ementa(casa(Json.texto(voto, "fonte_id")), Json.texto(voto, "votacao_id")));
+    /** O campo dos temas só entra quando há: a maior parte das casas não os publica. */
+    private ObjectNode comMateria(ObjectNode destino, String casa, String votacaoId) {
+        JsonNode daVotacao = dados(casa, votacaoId);
+        destino.put("ementa", Json.texto(daVotacao.path("materia"), "ementa"));
+        JsonNode temas = daVotacao.path("temas").path("nomes");
+        if (!temas.isEmpty()) {
+            destino.set("temas", temas);
+        }
+        return destino;
     }
 
     private boolean gravarValidado(String schema, Path pasta, String caminho, ObjectNode documento, List<Meta.Rejeitado> rejeitados) {
@@ -263,6 +272,7 @@ final class Votacoes {
         boolean umaUrl = v.votos.stream().allMatch(voto -> url.equals(voto.url()));
         ObjectNode doc = cabecalho(v).put("casa", casa);
         doc.set("materia", dados.path("materia").isObject() ? dados.get("materia") : Json.SAIDA.nullNode());
+        doc.set("temas", dados.path("temas").isObject() ? dados.get("temas") : Json.SAIDA.nullNode());
         doc.put("orientacao_governo", v.orientacaoGoverno);
         ArrayNode orientacoes = doc.putArray("orientacoes");
         v.orientacoes.forEach((partido, o) -> orientacoes.addObject().put("partido", partido).put("orientacao", o.orientacao())

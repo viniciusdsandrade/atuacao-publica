@@ -11,6 +11,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -20,6 +22,7 @@ import etl.Contexto;
 import etl.Json;
 import etl.Registros.Despesa;
 import etl.Registros.Prov;
+import etl.Registros.Temas;
 import tools.jackson.databind.JsonNode;
 
 /** Regras de dados da Câmara. Registros sintéticos no formato do arquivo anual de cotas. */
@@ -90,6 +93,29 @@ class CamaraTest {
 
         assertEquals(List.of("259094", "2340000"), Camara.materiasComVotacaoNominal(ctx, new Camara.Cobertura(List.of(legislatura))),
                 "cada matéria uma vez, pelo número, sem a votação simbólica");
+    }
+
+    @Test
+    void temaDaMateriaVotadaVemDoArquivoDoAnoDela(@TempDir Path tmp) {
+        Contexto ctx = new Contexto(tmp, tmp, null, null, Instant.parse("2026-11-06T03:10:00Z"), null);
+        bruto(ctx, "materias/1.json", "{\"id\": 14493, \"ano\": 1995}, {\"id\": 2340000, \"ano\": 2026}, {\"id\": 2300281, \"ano\": 0}, {\"id\": 900, \"ano\": 2017}");
+        String tema = "{\"uriProposicao\": \"https://dadosabertos.camara.leg.br/api/v2/proposicoes/%s\", \"tema\": %s}";
+        bruto(ctx, "arquivos/proposicoesTemas-1995.json", String.join(",", tema.formatted("14493", "\"Saúde\""), tema.formatted("14493", "\"Educação\""),
+                tema.formatted("14493", "\"Saúde\""), tema.formatted("14494", "\"Turismo\"")));
+        bruto(ctx, "arquivos/proposicoesTemas-2026.json", tema.formatted("2340000", "null"));
+
+        assertEquals(Set.of(1995, 2017, 2026), Camara.anosDasMaterias(ctx));
+        assertEquals(Map.of("14493", new Temas(List.of("Saúde", "Educação"),
+                        new Prov("camara-arquivos", "https://dadosabertos.camara.leg.br/api/v2/proposicoes/14493/temas", ctx.agora()))),
+                Camara.temasDasMaterias(ctx, Set.of("14493", "2340000", "2300281", "900")),
+                "na ordem da fonte, uma vez cada, só das votadas. Ano sem arquivo não derruba os outros");
+    }
+
+    private static void bruto(Contexto ctx, String caminho, String dados) {
+        Path arquivo = ctx.raw().resolve("camara").resolve(caminho);
+        Json.gravar(arquivo, Json.FONTE.readTree("{\"dados\": [" + dados + "]}"));
+        Json.gravar(arquivo.resolveSibling(arquivo.getFileName() + ".meta.json"),
+                new Coleta.Arquivo("https://exemplo.invalid/" + caminho, "raw/camara/" + caminho, "hash", 1, ctx.agora()));
     }
 
     @Test
