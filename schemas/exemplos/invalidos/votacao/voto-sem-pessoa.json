@@ -7,6 +7,8 @@
   "casa": "camara",
   "materia": null,
   "temas": null,
+  "autoria": null,
+  "votacoes_da_materia": 1,
   "orientacao_governo": "Sim",
   "orientacoes": [
     {

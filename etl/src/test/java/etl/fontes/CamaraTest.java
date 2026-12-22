@@ -20,6 +20,8 @@ import org.junit.jupiter.api.io.TempDir;
 import etl.Coleta;
 import etl.Contexto;
 import etl.Json;
+import etl.Registros.Autor;
+import etl.Registros.Autoria;
 import etl.Registros.Despesa;
 import etl.Registros.Prov;
 import etl.Registros.Temas;
@@ -109,6 +111,29 @@ class CamaraTest {
                         new Prov("camara-arquivos", "https://dadosabertos.camara.leg.br/api/v2/proposicoes/14493/temas", ctx.agora()))),
                 Camara.temasDasMaterias(ctx, Set.of("14493", "2340000", "2300281", "900")),
                 "na ordem da fonte, uma vez cada, só das votadas. Ano sem arquivo não derruba os outros");
+    }
+
+    @Test
+    void autoriaSeparaQuemPropoeDeQuemApoia(@TempDir Path tmp) {
+        Contexto ctx = new Contexto(tmp, tmp, null, null, Instant.parse("2026-11-06T03:10:00Z"), null);
+        var cobertura = new Camara.Cobertura(List.of(new Camara.Legislatura(58, LocalDate.of(2026, 2, 1), LocalDate.of(2030, 1, 31))));
+        String autor = "{\"idProposicao\": \"%s\", \"idDeputadoAutor\": %s, \"nomeAutor\": \"%s\", \"ordemAssinatura\": \"%d\", \"proponente\": \"%d\"}";
+        bruto(ctx, "arquivos/proposicoesAutores-2026.json", String.join(",", autor.formatted("10", "\"3\"", "Carla", 3, 0),
+                autor.formatted("10", "\"2\"", "Bruno", 2, 1), autor.formatted("10", "\"1\"", "Ana", 1, 1),
+                autor.formatted("11", "null", "Poder Executivo", 1, 1), autor.formatted("12", "\"1\"", "Ana", 1, 1)));
+        // A matéria de antes da cobertura vem da consulta dela.
+        bruto(ctx, "autores/900.json", "{\"uri\": \"https://dadosabertos.camara.leg.br/api/v2/deputados/4\", \"nome\": \"Davi\", \"ordemAssinatura\": 1, "
+                + "\"proponente\": 1}, {\"uri\": \"https://dadosabertos.camara.leg.br/api/v2/orgaos/78\", \"nome\": \"Senado Federal\", \"ordemAssinatura\": 2, "
+                + "\"proponente\": 1}");
+
+        Map<String, Autoria> autorias = Camara.autoriasDasMaterias(ctx, cobertura, Set.of("10", "11", "900", "901"));
+
+        assertEquals(Set.of("10", "11", "900"), autorias.keySet());
+        assertEquals(List.of(new Autor("Ana", "camara:1"), new Autor("Bruno", "camara:2")), autorias.get("10").autores());
+        assertEquals(1, autorias.get("10").apoiadores());
+        assertEquals(List.of(new Autor("Poder Executivo", null)), autorias.get("11").autores());
+        assertEquals(List.of(new Autor("Davi", "camara:4"), new Autor("Senado Federal", null)), autorias.get("900").autores());
+        assertEquals("https://www.camara.leg.br/propostas-legislativas/900", autorias.get("900").prov().urlOrigem());
     }
 
     private static void bruto(Contexto ctx, String caminho, String dados) {

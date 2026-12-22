@@ -5,10 +5,12 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.regex.Pattern;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
@@ -26,6 +28,14 @@ final class Votacoes {
     private static final Map<String, String> CARGO_POR_CASA_FEDERAL = Map.of("camara", "deputado_federal", "senado", "senador");
     private static final List<String> ORDEM_DAS_ESFERAS = List.of("federal", "estadual", "municipal");
     static final String VAZIO_NA_FONTE = "(vazio na fonte)";
+    /** No perfil vão os primeiros autores e o total: há proposta de emenda com 182, e ela se repetiria em 513 perfis. */
+    private static final int AUTORES_NO_PERFIL = 3;
+    /**
+     * Nome que identifica a matéria na casa: "PROJETO DE LEI 319/2022". O da emenda não serve, porque "EMENDA DE PLENÁRIO
+     * 1/2025" é o de emendas a projetos diferentes. Sem o tipo ("10/2023"), também não.
+     */
+    private static final Pattern NOME_DE_MATERIA = Pattern.compile("(?!(?:sub)?emenda|substitutivo)\\p{L}.*\\d/\\d{4}",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
     private record Pessoa(String id, String nome, String ordem) {
     }
@@ -55,6 +65,10 @@ final class Votacoes {
     private final Map<String, Map<String, Votacao>> casas = new TreeMap<>();
     /** O que a fonte diz de cada votação, por casa e id. */
     private final Map<String, Map<String, JsonNode>> dados = new HashMap<>();
+    /** Votações nominais de cada matéria que a fonte identifica, por casa e id da matéria. */
+    private final Map<String, Map<String, Integer>> porMateria = new HashMap<>();
+    /** Pessoa de cada identificador de casa ("camara:204554"), para ligar o autor ao perfil. */
+    private final Map<String, Pessoa> pessoas = new HashMap<>();
     /** Voto, partido, UF e endereço se repetem em mais de um milhão de registros: fica uma cópia de cada texto. */
     private final Map<String, String> textos = new HashMap<>();
 
@@ -86,9 +100,20 @@ final class Votacoes {
         return nome.toString();
     }
 
+    private static Pessoa pessoa(Publicador.Perfil perfil) {
+        return new Pessoa(perfil.id, perfil.nome, Texto.normalizarNome(perfil.nome));
+    }
+
+    /** Guarda quem é cada perfil nas casas. Vem antes da publicação deles: o voto recente de um cita o autor que é outro. */
+    void identificar(List<Publicador.Perfil> perfis) {
+        for (Publicador.Perfil perfil : perfis) {
+            perfil.ids.forEach((casa, id) -> pessoas.put(casa + ":" + id, pessoa(perfil)));
+        }
+    }
+
     /** Guarda os votos de um perfil. Os do perfil que não for publicado ficam fora em {@link #gravar}. */
     void ler(Publicador.Perfil perfil, List<JsonNode> mandatos, List<JsonNode> votos) {
-        Pessoa pessoa = new Pessoa(perfil.id, perfil.nome, Texto.normalizarNome(perfil.nome));
+        Pessoa pessoa = pessoa(perfil);
         for (JsonNode v : votos) {
             String fonteId = Json.texto(v, "fonte_id");
             String casa = casa(fonteId);
@@ -168,6 +193,8 @@ final class Votacoes {
             int daCasa = 0;
             int ementas = 0;
             int comTema = 0;
+            Map<String, Integer> daMateria = new HashMap<>();
+            porAno.values().forEach(votacoes -> votacoes.forEach(v -> daMateria.merge(materia(casa.getKey(), v), 1, Integer::sum)));
             for (var ano : porAno.entrySet()) {
                 ano.getValue().sort(Comparator.comparing((Votacao v) -> v.inicio).thenComparing(v -> v.id).reversed());
                 ObjectNode lista = Json.SAIDA.createObjectNode().put("casa", casa.getKey()).put("ano", ano.getKey())
@@ -176,8 +203,13 @@ final class Votacoes {
                 for (Votacao v : ano.getValue()) {
                     String caminho = casa.getKey() + "/" + arquivo(v.id) + ".json.gz";
                     ObjectNode porVoto = porVoto(v);
-                    if (gravarValidado("votacao", pasta, caminho, documento(casa.getKey(), v, porVoto), rejeitados)) {
-                        ObjectNode item = comMateria(cabecalho(v), casa.getKey(), v.id);
+                    ObjectNode documento = documento(casa.getKey(), v, porVoto, daMateria.get(materia(casa.getKey(), v)), publicados);
+                    if (gravarValidado("votacao", pasta, caminho, documento, rejeitados)) {
+                        ObjectNode item = comMateria(cabecalho(v), casa.getKey(), v.id, Integer.MAX_VALUE);
+                        JsonNode idDaMateria = documento.path("materia").path("id_fonte");
+                        if (idDaMateria.isString()) {
+                            item.set("materia_id", idDaMateria);
+                        }
                         itens.add(item.put("total", v.votos.size()).put("caminho", "votacoes/" + caminho).set("por_voto", porVoto));
                         ementas += item.get("ementa").isNull() ? 0 : 1;
                         comTema += item.has("temas") ? 1 : 0;
@@ -210,8 +242,11 @@ final class Votacoes {
         return rejeitados;
     }
 
-    /** As bancadas (ADR-0146), a matéria (ADR-0150) e os temas (ADR-0154) de cada votação, nas casas em que a fonte os publica. */
-    private JsonNode dados(String casa, String votacaoId) {
+    /**
+     * As bancadas (ADR-0146), a matéria (ADR-0150), os temas (ADR-0154) e a autoria (ADR-0155) de cada votação, nas casas em
+     * que a fonte os publica.
+     */
+    private Map<String, JsonNode> dados(String casa) {
         return dados.computeIfAbsent(casa, k -> {
             Map<String, JsonNode> porVotacao = new HashMap<>();
             Path arquivo = ctx.normalizado().resolve(casa).resolve("votacoes.json");
@@ -219,23 +254,96 @@ final class Votacoes {
                 Json.ler(arquivo).forEach(o -> porVotacao.put(Json.texto(o, "votacao_id"), o));
             }
             return porVotacao;
-        }).getOrDefault(votacaoId, Json.SAIDA.missingNode());
+        });
     }
 
-    /** Cópia do voto com a ementa e os temas da matéria, para os votos recentes do perfil. Nos arquivos anuais eles pesariam demais. */
+    private JsonNode dados(String casa, String votacaoId) {
+        return dados(casa).getOrDefault(votacaoId, Json.SAIDA.missingNode());
+    }
+
+    /**
+     * Chave da matéria da votação na casa: o id da fonte ou, sem ele, o nome (ADR-0155). Sem nenhum dos dois, a votação fica
+     * sozinha, com a chave dela mesma.
+     */
+    private String materia(String casa, Votacao v) {
+        String id = Json.texto(dados(casa, v.id).path("materia"), "id_fonte");
+        if (id != null) {
+            return id;
+        }
+        return v.proposicao != null && NOME_DE_MATERIA.matcher(v.proposicao).matches() ? v.proposicao : "votacao:" + v.id;
+    }
+
+    /** As proposições de um perfil, com a contagem de votações nominais naquelas que a casa votou. */
+    List<JsonNode> comVotacoes(List<JsonNode> proposicoes) {
+        List<JsonNode> saida = new ArrayList<>(proposicoes.size());
+        for (JsonNode p : proposicoes) {
+            String casa = casa(Json.texto(p, "fonte_id"));
+            int votacoes = porMateria.computeIfAbsent(casa, k -> {
+                Map<String, Integer> contagem = new HashMap<>();
+                for (JsonNode daVotacao : dados(k).values()) {
+                    String id = Json.texto(daVotacao.path("materia"), "id_fonte");
+                    if (id != null) {
+                        contagem.merge(id, 1, Integer::sum);
+                    }
+                }
+                return contagem;
+            }).getOrDefault(Json.texto(p, "id_fonte"), 0);
+            saida.add(votacoes == 0 ? p : ((ObjectNode) p.deepCopy()).put("votacoes", votacoes));
+        }
+        return saida;
+    }
+
+    /** Cópia do voto com o que se sabe da matéria, para os votos recentes do perfil. Nos arquivos anuais isso pesaria demais. */
     ObjectNode comMateria(JsonNode voto) {
-        return comMateria((ObjectNode) voto.deepCopy(), casa(Json.texto(voto, "fonte_id")), Json.texto(voto, "votacao_id"));
+        return comMateria((ObjectNode) voto.deepCopy(), casa(Json.texto(voto, "fonte_id")), Json.texto(voto, "votacao_id"), AUTORES_NO_PERFIL);
     }
 
-    /** O campo dos temas só entra quando há: a maior parte das casas não os publica. */
-    private ObjectNode comMateria(ObjectNode destino, String casa, String votacaoId) {
+    /** O campo dos temas e o dos autores só entram quando há: a maior parte das casas não os publica. */
+    private ObjectNode comMateria(ObjectNode destino, String casa, String votacaoId, int limiteDeAutores) {
         JsonNode daVotacao = dados(casa, votacaoId);
         destino.put("ementa", Json.texto(daVotacao.path("materia"), "ementa"));
         JsonNode temas = daVotacao.path("temas").path("nomes");
         if (!temas.isEmpty()) {
             destino.set("temas", temas);
         }
+        ArrayNode autores = autores(daVotacao.path("autoria"), Set.of());
+        if (!autores.isEmpty()) {
+            ArrayNode nomes = destino.putArray("autores");
+            for (int i = 0; i < Math.min(limiteDeAutores, autores.size()); i++) {
+                nomes.add(Json.texto(autores.get(i), "nome"));
+            }
+            if (autores.size() > limiteDeAutores) {
+                destino.put("autores_total", autores.size());
+            }
+        }
         return destino;
+    }
+
+    /** Autores com o nome do perfil, quando a pessoa tem um. O id do perfil só sai se ele foi publicado. */
+    private ArrayNode autores(JsonNode autoria, Set<String> publicados) {
+        ArrayNode autores = Json.SAIDA.createArrayNode();
+        Set<String> vistos = new HashSet<>();
+        for (JsonNode a : autoria.path("autores")) {
+            Pessoa pessoa = a.hasNonNull("pessoa") ? pessoas.get(Json.texto(a, "pessoa")) : null;
+            if (pessoa == null) {
+                autores.addObject().put("nome", Json.texto(a, "nome"));
+            } else if (vistos.add(pessoa.id())) {
+                ObjectNode autor = autores.addObject().put("nome", pessoa.nome());
+                if (publicados.contains(pessoa.id())) {
+                    autor.put("politico_id", pessoa.id());
+                }
+            }
+        }
+        return autores;
+    }
+
+    private JsonNode autoria(JsonNode autoria, Set<String> publicados) {
+        if (!autoria.isObject()) {
+            return Json.SAIDA.nullNode();
+        }
+        ObjectNode saida = (ObjectNode) autoria.deepCopy();
+        saida.set("autores", autores(autoria, publicados));
+        return saida;
     }
 
     private boolean gravarValidado(String schema, Path pasta, String caminho, ObjectNode documento, List<Meta.Rejeitado> rejeitados) {
@@ -265,7 +373,7 @@ final class Votacoes {
         return porVoto;
     }
 
-    private ObjectNode documento(String casa, Votacao v, ObjectNode porVoto) {
+    private ObjectNode documento(String casa, Votacao v, ObjectNode porVoto, int votacoesDaMateria, Set<String> publicados) {
         JsonNode dados = dados(casa, v.id);
         // Quando a fonte tem uma página por pessoa, o endereço vai em cada voto.
         String url = v.votos.getFirst().url();
@@ -273,6 +381,8 @@ final class Votacoes {
         ObjectNode doc = cabecalho(v).put("casa", casa);
         doc.set("materia", dados.path("materia").isObject() ? dados.get("materia") : Json.SAIDA.nullNode());
         doc.set("temas", dados.path("temas").isObject() ? dados.get("temas") : Json.SAIDA.nullNode());
+        doc.set("autoria", autoria(dados.path("autoria"), publicados));
+        doc.put("votacoes_da_materia", votacoesDaMateria);
         doc.put("orientacao_governo", v.orientacaoGoverno);
         ArrayNode orientacoes = doc.putArray("orientacoes");
         v.orientacoes.forEach((partido, o) -> orientacoes.addObject().put("partido", partido).put("orientacao", o.orientacao())

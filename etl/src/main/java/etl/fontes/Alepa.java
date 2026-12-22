@@ -28,7 +28,6 @@ import etl.Registros;
 import etl.Registros.DadosDaVotacao;
 import etl.Registros.LinkOficial;
 import etl.Registros.Mandato;
-import etl.Registros.Materia;
 import etl.Registros.OrgaoOuFrente;
 import etl.Registros.Participacao;
 import etl.Registros.Pessoa;
@@ -337,7 +336,8 @@ public final class Alepa implements Fonte {
     }
 
     /** Votos de cada deputado em exercício, pelas listas e detalhes em cache, ligados pelo nome do perfil. */
-    private Map<String, List<Voto>> votosPorDeputado(Contexto ctx, List<DeputadoBruto> deputados, Map<String, Prov> provDaParticipacao) {
+    private Map<String, List<Voto>> votosPorDeputado(Contexto ctx, List<DeputadoBruto> deputados, Map<String, Prov> provDaParticipacao,
+                                                     Map<String, AlepaProposicoes.Votada> materias) {
         Map<String, List<String>> idsPorChave = new HashMap<>();
         for (DeputadoBruto d : deputados) {
             idsPorChave.computeIfAbsent(chaveDoNome(formatarNome(d.nome())), k -> new ArrayList<>()).add(d.id());
@@ -345,7 +345,6 @@ public final class Alepa implements Fonte {
         Map<String, List<Voto>> porDeputado = new HashMap<>();
         Map<String, Integer> semPerfil = new TreeMap<>();
         Ligacao ligacao = new Ligacao(FONTE_VOTACOES, "votos");
-        Map<String, Materia> materias = AlepaProposicoes.materias(ctx);
         List<DadosDaVotacao> dados = new ArrayList<>();
         int votacoes = 0;
         Coleta.Arquivo ultimaLista = null;
@@ -367,9 +366,9 @@ public final class Alepa implements Fonte {
                             continue;
                         }
                         votacoes++;
-                        Materia materia = materias.getOrDefault(v.idProposicao(), materias.get(projetoDaEmenda(detalhe.projeto())));
-                        if (materia != null) {
-                            dados.add(new DadosDaVotacao(v.idVotacao(), List.of(), materia));
+                        AlepaProposicoes.Votada votada = materias.getOrDefault(v.idProposicao(), materias.get(projetoDaEmenda(detalhe.projeto())));
+                        if (votada != null) {
+                            dados.add(new DadosDaVotacao(v.idVotacao(), votada.materia(), votada.autoria()));
                         }
                         Prov prov = Prov.de(FONTE_VOTACOES, arq.url(), arq);
                         String descricao = detalhe.turno() == null ? detalhe.resultado()
@@ -439,12 +438,13 @@ public final class Alepa implements Fonte {
 
         List<Pessoa> pessoas = new ArrayList<>();
         Map<String, Prov> provDaParticipacao = new HashMap<>();
-        Map<String, List<Voto>> votosPorDeputado = votosPorDeputado(ctx, deputados, provDaParticipacao);
         Map<String, String> nomePorId = new LinkedHashMap<>();
         for (HistoricoDeputados.Entrada e : entradas) {
             nomePorId.putIfAbsent(e.id(), e.nome());
         }
-        Map<String, List<Registros.Proposicao>> proposicoes = AlepaProposicoes.porDeputado(ctx, new AutoriaPorNome(nomePorId));
+        AutoriaPorNome autoria = new AutoriaPorNome(nomePorId);
+        Map<String, List<Voto>> votosPorDeputado = votosPorDeputado(ctx, deputados, provDaParticipacao, AlepaProposicoes.materias(ctx, autoria));
+        Map<String, List<Registros.Proposicao>> proposicoes = AlepaProposicoes.porDeputado(ctx, autoria);
         DateTimeFormatter fmtNasc = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
         for (HistoricoDeputados.Entrada ent : entradas) {

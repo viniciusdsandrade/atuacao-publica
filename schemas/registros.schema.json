@@ -34,6 +34,8 @@
         "descricao": { "$ref": "comum.schema.json#/$defs/texto_ou_nulo" },
         "ementa": { "description": "Da matéria votada (ADR-0150). Só nos votos recentes do perfil; a de todas as votações está na lista da casa.", "$ref": "comum.schema.json#/$defs/texto_ou_nulo" },
         "temas": { "description": "Da matéria votada (ADR-0154). Só nos votos recentes do perfil, como a ementa, e só quando há.", "$ref": "votacao.schema.json#/$defs/temas" },
+        "autores": { "description": "Da matéria votada (ADR-0155). Só nos votos recentes do perfil, como a ementa, e só os três primeiros.", "$ref": "votacao.schema.json#/$defs/autores" },
+        "autores_total": { "description": "Quantos são os autores, quando passam de três.", "type": "integer", "minimum": 4 },
         "voto": { "description": "Valor da fonte. null quando a fonte traz o campo vazio.", "type": ["string", "null"] },
         "partido_na_data": { "$ref": "comum.schema.json#/$defs/texto_ou_nulo" },
         "orientacao_partido": { "$ref": "comum.schema.json#/$defs/texto_ou_nulo" },
@@ -110,7 +112,8 @@
         },
         "ordem_assinatura": { "type": ["integer", "null"] },
         "proponente": { "type": ["boolean", "null"] },
-        "url_texto": { "$ref": "comum.schema.json#/$defs/url_ou_nulo" }
+        "url_texto": { "$ref": "comum.schema.json#/$defs/url_ou_nulo" },
+        "votacoes": { "description": "Quantas votações nominais da matéria o site tem na casa (ADR-0155). Só quando há.", "type": "integer", "minimum": 1 }
       },
       "unevaluatedProperties": false
     },

@@ -18,6 +18,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import etl.Coleta;
 import etl.Coleta.Politica;
@@ -29,6 +31,8 @@ import etl.Json;
 import etl.Ligacao;
 import etl.Meta;
 import etl.Orientacao;
+import etl.Registros.Autor;
+import etl.Registros.Autoria;
 import etl.Registros.DadosDaVotacao;
 import etl.Registros.Despesa;
 import etl.Registros.Discurso;
@@ -56,6 +60,10 @@ public final class Senado implements Fonte {
     private static final String JSON = "application/json";
     /** Árvore de classes temáticas dos processos (ADR-0154). */
     private static final String CLASSES = "classes.json";
+    /** Mensagem, ofício e projeto de decreto legislativo: a casa não os classifica, ou nem sempre, e a lista por classe não os traz. */
+    private static final List<String> TIPOS_SEM_CLASSE = List.of("MSF", "OFS", "PDL");
+    private static final Pattern ENTRE_AUTORES = Pattern.compile("(?<=\\)), |, (?=Senador)|(?<=\\)) e (?=outros)");
+    private static final Pattern SENADOR = Pattern.compile("(?:Senadora? )?(.+) \\([^()]+/[A-Z]{2}\\)");
     private static final int CADEIRAS = 81;
     private static final DateTimeFormatter COMPACTA = DateTimeFormatter.BASIC_ISO_DATE;
     private static final Set<String> VOTO_REGISTRADO = Set.of("Sim", "Não", "Abstenção", "Obstrução", "Votou");
@@ -141,6 +149,7 @@ public final class Senado implements Fonte {
             throw new IllegalStateException("coleta incompleta para " + falhas.size() + " senador(es): " + falhas.getFirst());
         }
         coletarClasses(ctx, coleta, inicio);
+        coletarSemClasse(coleta, inicio);
         coleta.periodo(new Meta.Periodo(inicio, ctx.hoje()));
     }
 
@@ -158,8 +167,8 @@ public final class Senado implements Fonte {
     }
 
     /**
-     * Processos de cada classe temática (ADR-0154). Nem o processo nem a lista de processos dizem a classe, e a consulta de
-     * uma classe não traz os das de baixo. Dado complementar: a falha não derruba a fonte.
+     * Processos de cada classe temática (ADR-0154). A lista de processos não diz a classe, e a consulta de uma classe não
+     * traz os das de baixo. Dado complementar: a falha não derruba a fonte.
      */
     static void coletarClasses(Contexto ctx, Coleta coleta, LocalDate inicio) throws IOException, InterruptedException {
         Coleta.Arquivo arvore = coleta.obterConferido(API + "/processo/classes", CLASSES, JSON, Politica.SEMANAL, baixado -> {
@@ -221,6 +230,105 @@ public final class Senado implements Fonte {
             }
         }
         return temas;
+    }
+
+    /** Processos deliberados dos tipos que as listas por classe não trazem, pela autoria (ADR-0155). A lista só cresce: a vazia não vale. */
+    static void coletarSemClasse(Coleta coleta, LocalDate inicio) throws IOException, InterruptedException {
+        for (String tipo : TIPOS_SEM_CLASSE) {
+            coleta.obterSemPerder(API + "/processo?sigla=" + tipo + "&dataInicioDeliberacao=" + inicio, deliberados(tipo), JSON, Politica.SEMPRE,
+                    baixado -> Json.lista(Json.ler(baixado)).isEmpty());
+        }
+    }
+
+    private static String deliberados(String tipo) {
+        return "deliberados/" + tipo + ".json";
+    }
+
+    /**
+     * Autoria de cada processo votado (ADR-0155), pelo texto da lista de processos. A lista de cada senador diz de quais ele
+     * é autor, e é entre eles que o nome do texto escolhe.
+     */
+    static Map<String, Autoria> autorias(Contexto ctx, Map<String, Materia> votados, Map<String, String> senadores) {
+        Map<String, Autoria> autorias = new HashMap<>();
+        Map<String, Map<String, String>> autores = new HashMap<>();
+        Map<String, JsonNode> processos = new HashMap<>();
+        Map<String, Coleta.Arquivo> origem = new HashMap<>();
+        for (Coleta.Arquivo arquivo : listasDeProcessos(ctx, senadores.keySet())) {
+            String senador = arquivo.caminho().contains("/processos/") ? arquivo.caminho().replaceFirst(".*/", "").replaceFirst("\\..*", "") : null;
+            for (JsonNode processo : Json.lista(Json.ler(Coleta.caminho(ctx, arquivo)))) {
+                String id = Json.texto(processo, "id");
+                if (votados.containsKey(id)) {
+                    processos.put(id, processo);
+                    origem.put(id, arquivo);
+                    if (senador != null) {
+                        autores.computeIfAbsent(id, k -> new LinkedHashMap<>()).put(senador, senadores.get(senador));
+                    }
+                }
+            }
+        }
+        processos.forEach((id, processo) -> {
+            Autoria autoria = autoria(Json.texto(processo, "autoria"), autores.getOrDefault(id, Map.of()),
+                    Prov.de("senado-api", votados.get(id).prov().urlOrigem(), origem.get(id)));
+            if (autoria != null) {
+                autorias.put(id, autoria);
+            }
+        });
+        return autorias;
+    }
+
+    /** As listas em cache, da captura mais antiga para a mais nova: do processo que está em duas, vale a cópia mais nova. */
+    private static List<Coleta.Arquivo> listasDeProcessos(Contexto ctx, Set<String> senadores) {
+        List<String> caminhos = new ArrayList<>();
+        TIPOS_SEM_CLASSE.forEach(tipo -> caminhos.add(deliberados(tipo)));
+        senadores.forEach(codigo -> caminhos.add("processos/" + codigo + ".json"));
+        Coleta.Arquivo arvore = Coleta.doPeriodo(ctx, "senado", CLASSES, true);
+        for (Classe classe : arvore == null ? List.<Classe>of() : classes(Json.ler(Coleta.caminho(ctx, arvore)))) {
+            caminhos.addAll(List.of(classe.deliberados(), classe.tramitando()));
+        }
+        return caminhos.stream().map(caminho -> Coleta.doPeriodo(ctx, "senado", caminho, true)).filter(java.util.Objects::nonNull)
+                .sorted(Comparator.comparing(Coleta.Arquivo::capturadoEm)).toList();
+    }
+
+    /**
+     * Autores do texto da fonte: "Comissão Diretora do Senado Federal, Senador Fulano (PT/SP), Senadora Beltrana (MDB/RJ)" ou
+     * "Senador Fulano (PT/SP) e outros.". O nome de comissão pode ter vírgula. O partido fica fora, como nas outras casas.
+     */
+    static Autoria autoria(String texto, Map<String, String> senadores, Prov prov) {
+        if (texto == null || texto.startsWith("Autoria não registrada")) {
+            return null;
+        }
+        Map<String, String> livres = new LinkedHashMap<>(senadores);
+        List<Autor> autores = new ArrayList<>();
+        for (String parte : ENTRE_AUTORES.split(texto)) {
+            Matcher m = SENADOR.matcher(parte.strip());
+            String codigo = m.matches() ? senador(m.group(1), livres) : null;
+            livres.remove(codigo);
+            autores.add(new Autor(m.matches() ? m.group(1) : parte.strip().replaceFirst("\\.$", ""), codigo == null ? null : "senado:" + codigo));
+        }
+        return Autoria.de(autores, 0, prov);
+    }
+
+    /**
+     * Código do senador, entre os autores do processo: o de nome igual ou o único em que um nome contém o outro. A fonte
+     * escreve "Luiz do Carmo" num lugar e "Luiz Carlos do Carmo" no outro, e "Líder do MDB Eduardo Braga" no texto.
+     */
+    private static String senador(String nome, Map<String, String> senadores) {
+        Set<String> palavras = palavras(nome);
+        List<String> parecidos = new ArrayList<>();
+        for (var senador : senadores.entrySet()) {
+            Set<String> dele = palavras(senador.getValue());
+            if (dele.equals(palavras)) {
+                return senador.getKey();
+            }
+            if (dele.containsAll(palavras) || palavras.containsAll(dele)) {
+                parecidos.add(senador.getKey());
+            }
+        }
+        return parecidos.size() == 1 ? parecidos.getFirst() : null;
+    }
+
+    private static Set<String> palavras(String nome) {
+        return Set.copyOf(List.of(Texto.normalizarNome(nome).split("[^A-Z0-9]+")));
     }
 
     static List<JsonNode> parlamentares(JsonNode lista) {
@@ -400,8 +508,18 @@ public final class Senado implements Fonte {
                     comissoes(ctx, codigo, inicio, fontesDoSenador), fontesDoSenador));
         }
         Json.gravar(saida.resolve("pessoas.json"), pessoas);
-        Json.gravar(saida.resolve("votacoes.json"), votacoes);
+        Json.gravar(saida.resolve("votacoes.json"), comAutoria(ctx, votacoes, pessoas));
         System.out.println("senado: " + pessoas.size() + " senadores normalizados");
+    }
+
+    private static List<DadosDaVotacao> comAutoria(Contexto ctx, List<DadosDaVotacao> votacoes, List<Pessoa> pessoas) {
+        Map<String, Materia> votados = new HashMap<>();
+        votacoes.stream().map(DadosDaVotacao::materia).filter(java.util.Objects::nonNull).forEach(m -> votados.put(m.idFonte(), m));
+        Map<String, String> senadores = new LinkedHashMap<>();
+        pessoas.forEach(p -> senadores.put(p.idFonte(), p.nome()));
+        Map<String, Autoria> autorias = autorias(ctx, votados, senadores);
+        return votacoes.stream().map(v -> v.materia() == null ? v
+                : new DadosDaVotacao(v.votacaoId(), v.bancadas(), v.materia(), v.temas(), autorias.get(v.materia().idFonte()))).toList();
     }
 
     private static List<DadosDaVotacao> votos(Contexto ctx, LocalDate inicio, Map<String, Acumulado> acumulados,
@@ -427,9 +545,9 @@ public final class Senado implements Fonte {
                 String idProcesso = Json.texto(v, "idProcesso");
                 TemasDoProcesso daMateria = temas == null ? null : temas.get(idProcesso);
                 votacoes.add(new DadosDaVotacao(id, Orientacao.bancadas(orientacao, Map.of()),
-                        Materia.de(Json.texto(v, "ementa"), Prov.de("senado-api", MATERIAS + codigoMateria, arqVotacao)),
+                        Materia.de(idProcesso, Json.texto(v, "ementa"), Prov.de("senado-api", MATERIAS + codigoMateria, arqVotacao)),
                         daMateria == null ? null : new Temas(List.copyOf(daMateria.nomes()),
-                                new Prov("senado-api", ondeVerOsTemas(Json.texto(v, "sigla"), codigoMateria, idProcesso), daMateria.capturadoEm()))));
+                                new Prov("senado-api", ondeVerOsTemas(Json.texto(v, "sigla"), codigoMateria, idProcesso), daMateria.capturadoEm())), null));
                 String periodo = data == null ? null : data.substring(0, 4);
                 for (JsonNode voto : Json.lista(v.path("votos"))) {
                     Acumulado a = acumulados.get(Json.texto(voto, "codigoParlamentar"));

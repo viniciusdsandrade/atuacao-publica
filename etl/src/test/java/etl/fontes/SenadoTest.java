@@ -16,6 +16,10 @@ import org.junit.jupiter.api.io.TempDir;
 import etl.Coleta;
 import etl.Contexto;
 import etl.Json;
+import etl.Registros.Autor;
+import etl.Registros.Autoria;
+import etl.Registros.Materia;
+import etl.Registros.Prov;
 import tools.jackson.databind.JsonNode;
 
 /** Códigos e datas sintéticos. */
@@ -74,6 +78,34 @@ class SenadoTest {
         assertEquals("https://www25.senado.leg.br/web/atividade/materias/-/materia/10", Senado.ondeVerOsTemas("PLP", "10", "99"));
         // A página da medida provisória é do Congresso, sem o assunto.
         assertEquals("https://legis.senado.leg.br/dadosabertos/processo/99", Senado.ondeVerOsTemas("MPV", "20", "99"));
+    }
+
+    @Test
+    void autoriaDoTextoEscolheEntreOsSenadoresDoProcesso(@TempDir Path tmp) {
+        Contexto ctx = new Contexto(tmp, tmp, null, null, Instant.parse("2026-11-06T03:10:00Z"), null);
+        bruto(ctx, "processos/1.json", "[{\"id\": 77, \"autoria\": \"Senadora Ana Lima (PT/SP), Líder do MDB Bruno Reis (MDB/AM), Senador Davi (PL/AC)\"}]", ctx.agora());
+        bruto(ctx, "processos/2.json", "[{\"id\": 77, \"autoria\": \"Senadora Ana Lima (PT/SP), Líder do MDB Bruno Reis (MDB/AM), Senador Davi (PL/AC)\"}]", ctx.agora());
+        bruto(ctx, "deliberados/MSF.json", "[{\"id\": 88, \"autoria\": \"Presidência da República\"}, {\"id\": 99, \"autoria\": \"Outro\"}]", ctx.agora());
+        Prov prov = new Prov("senado-api", "https://exemplo.invalid/materia", ctx.agora());
+
+        Map<String, Autoria> autorias = Senado.autorias(ctx, Map.of("77", Materia.de("77", "Uma ementa.", prov), "88", Materia.de("88", "Outra.", prov)),
+                Map.of("1", "Ana Lima", "2", "Bruno Reis", "3", "Davi"));
+
+        // Davi tem perfil, mas a lista dele não traz o processo: é outra pessoa ou a coleta falhou, e o nome fica sem ligação.
+        assertEquals(List.of(new Autor("Ana Lima", "senado:1"), new Autor("Líder do MDB Bruno Reis", "senado:2"), new Autor("Davi", null)),
+                autorias.get("77").autores());
+        assertEquals(List.of(new Autor("Presidência da República", null)), autorias.get("88").autores());
+        assertEquals(Set.of("77", "88"), autorias.keySet());
+    }
+
+    @Test
+    void textoDeAutoriaDoSenado() {
+        Prov prov = new Prov("senado-api", "https://exemplo.invalid/materia", Instant.EPOCH);
+        assertEquals(List.of(new Autor("Comissão de Constituição, Justiça e Cidadania", null), new Autor("Luiz do Carmo", "senado:5585")),
+                Senado.autoria("Comissão de Constituição, Justiça e Cidadania, Senador Luiz do Carmo (MDB/GO)", Map.of("5585", "Luiz Carlos do Carmo"), prov).autores());
+        assertEquals(List.of(new Autor("Ana Lima", "senado:1"), new Autor("outros", null)),
+                Senado.autoria("Senadora Ana Lima (PT/SP) e outros.", Map.of("1", "Ana Lima"), prov).autores());
+        assertNull(Senado.autoria("Autoria não registrada.", Map.of("1", "Ana Lima"), prov));
     }
 
     private static void bruto(Contexto ctx, String caminho, String json, Instant capturadoEm) {

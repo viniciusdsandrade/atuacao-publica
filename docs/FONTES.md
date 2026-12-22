@@ -61,6 +61,7 @@ A descrição diz o que a fonte traz. Biografia citada na descrição não é ex
   - `/votacoes/{id}/votos`, `/votacoes/{id}/orientacoes`, `/proposicoes/{id}/temas`, `/eventos/{id}/deputados`.
   - `/legislaturas/57`: início em 2023-02-01 e fim em 2027-01-31.
   - `/proposicoes?id={ids, separados por vírgula}&itens=100`: sigla, número, ano e ementa de até cem proposições por consulta, de qualquer ano. Em 2026-12-22, 17 consultas trouxeram as 1.606 matérias com votação nominal desde 2019, e só uma sem ementa (ADR-0150).
+  - `/proposicoes/{id}/autores`: autores de uma proposição, com `nome`, `tipo`, `uri`, `ordemAssinatura` e `proponente` (1 para quem propôs, 0 para quem só apoiou). Pedida uma vez para cada matéria votada e apresentada antes de 2019: 285 em 2026-12-22 (ADR-0155). As outras vêm do arquivo `proposicoesAutores`.
 - Limitações e armadilhas:
   - `/deputados/{id}/despesas` responde 200 com lista vazia para todos os deputados testados, em 2025 e 2026. Usamos `camara-cotas`.
   - Não há endpoint de presença em sessão de plenário. Publicamos "participação em votações nominais". Nunca chamamos isso de presença.
@@ -139,6 +140,7 @@ A descrição diz o que a fonte traz. Biografia citada na descrição não é ex
   - `/processo?codigoParlamentarAutor={codigo}`: todos os processos do autor, com `identificacao`, `ementa`, `situacaoAtual`, `dataApresentacao`, `urlDocumento`. O ETL filtra pela data de apresentação.
   - `/processo/classes`: árvore de 181 classes de assunto, em até três níveis, com `codigo`, `nome` e `filhos`. Validado em 2026-12-22 (ADR-0154).
   - `/processo?codigoClasse={codigo}&dataInicioDeliberacao=AAAA-MM-DD` e `/processo?codigoClasse={codigo}&tramitando=S`: processos de uma classe. Não trazem os das classes de baixo. São 362 consultas, espalhadas pela semana.
+  - `/processo?sigla={sigla}&dataInicioDeliberacao=AAAA-MM-DD`: processos de um tipo, deliberados desde a data. Usada para `MSF`, `OFS` e `PDL`, que as consultas por classe não trazem: 750, 169 e 1.803 processos em 2026-12-22 (ADR-0155).
   - `/plenario/votacao/orientacaoBancada/{AAAAMMDD}/{AAAAMMDD}`: orientação por liderança. Liga com `/votacao` por `sequencialVotacao`.
   - `/legislacao/lista?tipo={LEI|DEC|MPV|LCP}&ano={ano}`: normas federais. Em 2026: 204 leis, 332 decretos, 66 medidas provisórias, 14 leis complementares.
   - `/legislacao/{id}`: detalhe da norma, com link para `normas.leg.br`.
@@ -149,6 +151,7 @@ A descrição diz o que a fonte traz. Biografia citada na descrição não é ex
   - `/votacao` aceita no máximo 1 ano por consulta (relato de projeto de referência). Consultamos por mês.
   - Códigos de voto vistos: `Sim`, `Não`, `Abstenção`, `Votou` (votação secreta), `Presidente (art. 51 RISF)`, `P-NRV`, `AP`, `LS`, `NCom`. A documentação de referência cita também `MIS`, `LP`, `LAP`.
   - A orientação usa nomes de partido diferentes da sigla do senador (`Progressistas`, `Republicanos`).
+  - O campo `autoria` de `/processo` é um texto, sem o código do parlamentar: "Senador Fulano (PARTIDO/UF)", com vírgula entre os nomes. Com muitos autores, a fonte resume em "e outros". Em 14 votações de três PECs, o campo falta.
   - `/processo` não traz a classe na listagem. O detalhe, `/processo/{id}`, traz em `classificacoes`. A coleta não o lê, e ele é o endereço de conferência da medida provisória: a página dela, no portal do Congresso, não mostra o assunto.
   - O filtro `tramitouLegislaturaAtual=S` perde autorias: para um senador testado em 2026-10-31, 284 desde 2023-02-01 com o filtro e 298 sem ele. Numa legislatura nova, perderia também as da anterior. Não usamos o filtro.
   - A lista por legislatura traz suplente que nunca assumiu. O ETL só inclui quem tem período de exercício no intervalo coberto.
@@ -437,6 +440,7 @@ Em 2024, o município (`SG_UE` 62910) tem 1 prefeito, 1 vice-prefeito e 33 verea
   - `sessao/sessaoplenariapresenca/?parlamentar={id}&sessao_plenaria__gte={sessao}`: presença em sessão. `sessao/presencaordemdia/` traz a presença na ordem do dia.
   - `materia/materialegislativa/?autores={autor}&ano={ano}`: matérias de autoria. `materia/tipomaterialegislativa/` dá sigla e descrição de cada tipo. `base/autor/?object_id={id}` liga o parlamentar ao autor. A consulta traz também a comissão de mesmo `object_id`: vale o autor do tipo "Parlamentar" em `base/tipoautor/` (ADR-0120).
   - `materia/materialegislativa/?tipo={tipo}&ano={ano}&numero__gte={número}&o=numero`: a matéria de cada votação nominal, de qualquer autor (ADR-0151). Sem `o=numero`, a lista vem em ordem decrescente.
+  - `base/autor/?page_size=100&page={n}`: cadastro de autores da casa, com `nome`, `tipo` e `object_id`. Dá o nome de cada autor da matéria votada, que só vem pelo número (ADR-0155). Em 2026-12-22, 405 autores em 5 consultas.
   - `materia/anexada/?materia_anexada__gte={id}&o=materia_anexada_id`: a matéria principal de cada emenda ou substitutivo, em `__str__` ("Principal: ... - Anexada: ..."). `data_desanexacao` diz quando a ligação acabou.
   - `norma/normajuridica/?ano={ano}&tipo={tipo}`: 58.068 normas. Tipos usados: 1 (lei), 2 (lei complementar) e 4 (decreto). Traz `data`, `numero`, `ementa` e `texto_integral` (PDF). Página: `/norma/{id}`.
   - `comissoes/participacao/?parlamentar={id}`, `comissoes/composicao/?periodo={id}`, `comissoes/comissao/`, `comissoes/periodo/` e `comissoes/cargocomissao/`: comissões. A lista geral de composição pagina de forma instável (330 únicos em 335); por período cabe numa página.
@@ -586,7 +590,7 @@ Em 2026-11-28, os arquivos de dados abertos passaram ao portal novo da ALESP, co
   - `https://legis-api-portal-prd.al.sp.gov.br/votacao/{ano}`
   - `https://legis-api-portal-prd.al.sp.gov.br/sessoes-plenarias/`
 - Campos de `proposituras.xml`: `idDocumento`, `ementa`, `nroLegislativo`, `anoLegislativo`, `idNatureza` e `dtPublicacao` (dd/mm/aaaa). O recorte guarda a ementa das proposituras de 2022 em diante e das que foram votadas em comissão, de qualquer ano (ADR-0150).
-- Campos de `autores.xml`: `idProcesso`, `idAutor`, `idAutoria`, `nomeAutor`, `tipoAutor` e `tipoAutoria`. O `idAutor` do deputado é a matrícula.
+- Campos de `autores.xml`: `idProcesso`, `idAutor`, `idAutoria`, `nomeAutor`, `tipoAutor` e `tipoAutoria`. O `idAutor` do deputado é a matrícula. O recorte guarda a autoria de deputado, sem o nome, e, na propositura votada, todos os autores com o nome (ADR-0155).
 - Nos dados de 2022 em diante, `tipoAutor` vem "D" nos deputados, "P" em Governador, Mesa Diretora, Tribunal de Justiça e outros órgãos, e "C" nas comissões. Só o deputado tem `idAutor`.
 - Campos de `tramitacao.xml`: `idTramitacao`, `idProcesso`, `descricao`, `data` (em UTC) e `nrOrdem`. A situação da proposição é o texto do último andamento, pelo `nrOrdem` (ADR-0100).
 - Dois textos da tramitação são avisos do sistema e não contam como andamento: "Esta propositura tramita exclusivamente no Alesp Sem Papel…" e "O presente processo foi convertido para o formato digital…".
@@ -1941,6 +1945,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - Catálogo de matérias e proposições legislativas (projetos de lei, requerimentos, indicações) apresentadas pelos deputados estaduais na 20ª Legislatura.
 - Metadados incluem tipo, número, ano, ementa, situação de tramitação, data de apresentação e link oficial do inteiro teor.
 - Matéria de cada votação nominal, de qualquer autor (ADR-0151): `?tipo={tipo}&ano={ano}&numero__gte={número}&o=numero`. Em 2026-12-22, 10 consultas acharam a matéria das 301 votações.
+- Cadastro de autores, `base/autor/?page_size=100&page={n}`, para o nome de quem assina a matéria votada (ADR-0155). Em 2026-12-22, 239 autores em 3 consultas.
 
 ### `alpb-portal`: fotografias oficiais
 
@@ -1995,6 +2000,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - Metadados incluem tipo, número, ano, ementa, situação de tramitação, data de apresentação e link oficial do inteiro teor.
 - Sob carga, a API responde 503 e, às vezes, 404 a uma página que existe (2026-12-04). O 404 conta como falha da coleta, e a página volta na execução seguinte (ADR-0120).
 - Matéria de cada votação nominal, de qualquer autor (ADR-0151): `?tipo={tipo}&ano={ano}&numero__gte={número}&o=numero`. Em 2026-12-22, 93 consultas acharam a matéria das 3.397 votações.
+- Cadastro de autores, `base/autor/?page_size=100&page={n}`, para o nome de quem assina a matéria votada (ADR-0155). Em 2026-12-22, 134 autores em 2 consultas.
 
 ### `aleam-portal`: fotografias oficiais
 
@@ -2100,6 +2106,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - Catálogo de matérias e proposições legislativas apresentadas pelos deputados estaduais na 11ª Legislatura.
 - Metadados incluem tipo, número, ano, ementa, situação de tramitação, data de apresentação e link oficial do inteiro teor.
 - Matéria de cada votação nominal, de qualquer autor (ADR-0151): `?tipo={tipo}&ano={ano}&numero__gte={número}&o=numero`. Em 2026-12-22, 22 consultas acharam a matéria das 371 votações.
+- Cadastro de autores, `base/autor/?page_size=100&page={n}`, para o nome de quem assina a matéria votada (ADR-0155). Em 2026-12-22, 164 autores em 2 consultas.
 
 ### `alero-portal`: fotografias oficiais
 
@@ -2153,6 +2160,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - Catálogo de matérias e proposições legislativas apresentadas pelos deputados estaduais na 20ª Legislatura.
 - Metadados incluem tipo, número, ano, ementa, situação de tramitação, data de apresentação e link oficial do inteiro teor.
 - Matéria de cada votação nominal, de qualquer autor (ADR-0151): `?tipo={tipo}&ano={ano}&numero__gte={número}&o=numero`. Em 2026-12-22, 19 consultas acharam a matéria das 160 votações.
+- Cadastro de autores, `base/autor/?page_size=100&page={n}`, para o nome de quem assina a matéria votada (ADR-0155). Em 2026-12-22, 200 autores em 2 consultas.
 
 ### `alepi-portal`: fotografias oficiais
 
@@ -2378,6 +2386,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - O autor é o do tipo "Parlamentar" em `base/tipoautor/`, e a lista de cada ano vem com todas as páginas (ADR-0120).
 - Proposições legislativas com autores mapeados por legislatura e ano via `SaplMateria`.
 - Matéria de cada votação nominal, de qualquer autor (ADR-0151): `?tipo={tipo}&ano={ano}&numero__gte={número}&o=numero`. Em 2026-12-22, 6 consultas acharam a matéria das 42 votações.
+- Cadastro de autores, `base/autor/?page_size=100&page={n}`, para o nome de quem assina a matéria votada (ADR-0155). Em 2026-12-22, 199 autores em 2 consultas.
 
 ### `aleac-portal`: fotografias oficiais
 

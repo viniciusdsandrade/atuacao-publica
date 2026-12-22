@@ -208,6 +208,8 @@ public final class Publicador {
         Contribuicoes.anexar(ctx, catalogo, perfis, aliases, rejeitados);
         Vinculo.executivosEstaduais(ctx, perfis);
 
+        votacoes.identificar(perfis);
+
         // Monta numa pasta nova e só troca pela publicada se nenhum perfil anterior sumir (ADR-0006).
         Path pasta = ctx.publicado().resolve("politicos");
         Path nova = ctx.publicado().resolve("politicos.novo");
@@ -322,7 +324,7 @@ public final class Publicador {
             if (bloco.equals("votos")) {
                 votacoes.ler(perfil, todos.getOrDefault("mandatos", List.of()), registros);
             }
-            blocos.set(bloco, bloco(perfil, bloco, registros, pasta));
+            blocos.set(bloco, bloco(perfil, bloco, bloco.equals("proposicoes") ? votacoes.comVotacoes(registros) : registros, pasta));
         }
         return doc;
     }

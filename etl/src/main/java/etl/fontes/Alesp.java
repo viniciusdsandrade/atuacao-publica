@@ -18,6 +18,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 
@@ -31,6 +32,8 @@ import etl.Fonte;
 import etl.Guarda;
 import etl.Json;
 import etl.Meta;
+import etl.Registros.Autor;
+import etl.Registros.Autoria;
 import etl.Registros.DadosDaVotacao;
 import etl.Registros.Despesa;
 import etl.Registros.Evento;
@@ -134,11 +137,15 @@ public final class Alesp implements Fonte {
                 Xml.recortar(baixado, destino, "presencasDeputadoReuniao", "presencaDeputadoReuniao", presenca -> presenca));
         coleta.obterDerivado(DADOS + "/despesas.xml", ARQ_DESPESAS, XML, semanal, (baixado, destino) ->
                 Xml.recortar(baixado, destino, "despesas", "despesa", Alesp::recortarDespesa));
+        // Votações nominais do plenário: a lista de cada ano e o relatório de cada votação (ADR-0102).
+        AlespPlenario.fetch(ctx, coleta, INICIO_COBERTURA.getYear());
         Set<String> votadas = propositurasVotadas(ctx);
         coleta.obterDerivado(DADOS + "/proposituras.xml", ARQ_PROPOSITURAS, XML, semanal, (baixado, destino) ->
                 Xml.recortar(baixado, destino, "proposituras", "propositura", p -> recortarPropositura(p, votadas)));
-        coleta.obterDerivado(DADOS + "/autores.xml", ARQ_AUTORES, XML, semanal, (baixado, destino) ->
-                Xml.recortar(baixado, destino, "autores", "autor", Alesp::recortarAutor));
+        coleta.obterDerivado(DADOS + "/autores.xml", ARQ_AUTORES, XML, semanal, (baixado, destino) -> {
+            Set<String> documentos = documentosVotados(ctx, votadas);
+            Xml.recortar(baixado, destino, "autores", "autor", a -> recortarAutor(a, documentos));
+        });
 
         Coleta.Arquivo arqTodos = Coleta.metadados(ctx, "alesp", ARQ_PARLAMENTARES);
         if (arqTodos != null) {
@@ -160,9 +167,6 @@ public final class Alesp implements Fonte {
         // Tramitação: 603 MB, com todos os andamentos da base. O cache guarda só o último andamento de cada propositura
         // de 2022 em diante. Sem o arquivo de proposituras no cache, não há como saber quais são, e o arquivo não é pedido.
         // É o maior arquivo e vem depois dos demais: se demorar, só a presença em plenário fica sem orçamento.
-        // Votações nominais do plenário: a lista de cada ano e o relatório de cada votação (ADR-0102).
-        AlespPlenario.fetch(ctx, coleta, INICIO_COBERTURA.getYear());
-
         Set<String> desde2022 = propositurasDesde2022(ctx);
         if (!desde2022.isEmpty()) {
             coleta.obterDerivado(DADOS + "/tramitacao.xml", ARQ_ANDAMENTOS, XML, semanal,
@@ -431,7 +435,7 @@ public final class Alesp implements Fonte {
 
     /**
      * Recorte de proposituras.xml para o cache. A data fica só de 2022 em diante, que é o que vai para o perfil. Da
-     * propositura anterior fica a identificação e, se foi votada em comissão, a ementa (ADR-0150).
+     * propositura anterior fica a identificação e, se foi votada, a ementa (ADR-0150).
      */
     static Map<String, String> recortarPropositura(Map<String, String> p, Set<String> votadas) {
         Integer ano = inteiro(p.get("anoLegislativo"));
@@ -442,35 +446,62 @@ public final class Alesp implements Fonte {
         for (String campo : List.of("idDocumento", "idNatureza", "nroLegislativo", "anoLegislativo")) {
             fica.put(campo, p.get(campo));
         }
-        if (votadas.contains(p.get("idDocumento"))) {
+        if (votada(p, votadas)) {
             fica.put("ementa", p.get("ementa"));
         }
         return fica;
     }
 
-    /** Documentos votados em comissão desde 2022, pelos arquivos do cache. Sem eles, vazio. */
+    /**
+     * Proposituras votadas desde 2022, pelos arquivos do cache: a de comissão, pelo id do documento; a de plenário, pela
+     * identificação ("PL 407/2026"). É o que cada votação traz.
+     */
     static Set<String> propositurasVotadas(Contexto ctx) throws IOException {
-        Set<String> ids = new HashSet<>();
+        Set<String> votadas = AlespPlenario.votadas(ctx, INICIO_COBERTURA.getYear());
         if (noCache(ctx, ARQ_VOTACOES)) {
             Map<String, Reuniao> reunioes = reunioes(ctx);
             Xml.paraCada(Coleta.caminho(ctx, Coleta.metadados(ctx, "alesp", ARQ_VOTACOES)), "reuniaoVotacao", v -> {
                 String documento = Texto.vazioParaNulo(v.get("idProcesso"));
                 if (documento != null && reunioes.containsKey(v.get("idReuniao"))) {
-                    ids.add(documento);
+                    votadas.add(documento);
+                }
+            });
+        }
+        return votadas;
+    }
+
+    private static boolean votada(Map<String, String> propositura, Set<String> votadas) {
+        return votadas.contains(propositura.get("idDocumento")) || votadas.contains(identificacao(propositura));
+    }
+
+    /** Ids dos documentos votados. O arquivo de autores não traz a identificação da propositura. */
+    private static Set<String> documentosVotados(Contexto ctx, Set<String> votadas) throws IOException {
+        Set<String> ids = new HashSet<>();
+        if (noCache(ctx, ARQ_PROPOSITURAS)) {
+            Xml.paraCada(Coleta.caminho(ctx, Coleta.metadados(ctx, "alesp", ARQ_PROPOSITURAS)), "propositura", p -> {
+                if (votada(p, votadas)) {
+                    ids.add(p.get("idDocumento"));
                 }
             });
         }
         return ids;
     }
 
-    /** Recorte de autores.xml para o cache: só a autoria de deputado, que traz a matrícula, sem o nome. */
-    static Map<String, String> recortarAutor(Map<String, String> a) {
-        if (Texto.vazioParaNulo(a.get("idAutor")) == null) {
+    /**
+     * Recorte de autores.xml para o cache: a autoria de deputado, que traz a matrícula, sem o nome. Na propositura votada
+     * ficam todos os autores, com o nome (ADR-0155).
+     */
+    static Map<String, String> recortarAutor(Map<String, String> a, Set<String> documentosVotados) {
+        boolean votada = documentosVotados.contains(a.get("idProcesso"));
+        if (Texto.vazioParaNulo(a.get("idAutor")) == null && !votada) {
             return null;
         }
         Map<String, String> fica = new LinkedHashMap<>();
         for (String campo : List.of("idProcesso", "idAutor", "tipoAutoria")) {
             fica.put(campo, a.get(campo));
+        }
+        if (votada) {
+            fica.put("nomeAutor", a.get("nomeAutor"));
         }
         return fica;
     }
@@ -623,8 +654,8 @@ public final class Alesp implements Fonte {
     }
 
     /**
-     * Matéria de cada votação (ADR-0150). O id da votação em comissão termina no documento votado. A de plenário só traz a
-     * identificação ("PL 407/2026").
+     * Matéria de cada votação (ADR-0150) e a autoria dela (ADR-0155). O id da votação em comissão termina no documento
+     * votado. A de plenário só traz a identificação ("PL 407/2026").
      */
     static List<DadosDaVotacao> dadosDasVotacoes(Contexto ctx, Collection<Acumulado> acumulados) throws IOException {
         Map<String, String> votada = new TreeMap<>();
@@ -644,17 +675,48 @@ public final class Alesp implements Fonte {
             String documento = p.get("idDocumento");
             for (String chave : new String[] {documento, identificacao(p)}) {
                 if (procuradas.contains(chave)) {
-                    materias.putIfAbsent(chave, Materia.de(p.get("ementa"), Prov.de(FONTE_PROPOSITURAS, SITE + "/propositura/" + documento, arq)));
+                    materias.putIfAbsent(chave, Materia.de(documento, p.get("ementa"), Prov.de(FONTE_PROPOSITURAS, SITE + "/propositura/" + documento, arq)));
                 }
             }
         });
+        Map<String, Autoria> autorias = autorias(ctx, materias.values());
         List<DadosDaVotacao> dados = new ArrayList<>();
         votada.forEach((id, documento) -> {
-            if (materias.get(documento) != null) {
-                dados.add(new DadosDaVotacao(id, List.of(), materias.get(documento)));
+            Materia materia = materias.get(documento);
+            if (materia != null) {
+                dados.add(new DadosDaVotacao(id, materia, autorias.get(materia.idFonte())));
             }
         });
         return dados;
+    }
+
+    /** Autores das matérias votadas, pelo id da propositura. No recorte de antes do ADR-0155 falta o nome, e a autoria fica nula. */
+    private static Map<String, Autoria> autorias(Contexto ctx, Collection<Materia> materias) throws IOException {
+        Map<String, Materia> porId = new HashMap<>();
+        materias.stream().filter(Objects::nonNull).forEach(m -> porId.put(m.idFonte(), m));
+        Map<String, Autoria> autorias = new HashMap<>();
+        Coleta.Arquivo arq = Coleta.metadados(ctx, "alesp", ARQ_AUTORES);
+        if (arq == null) {
+            return autorias;
+        }
+        Map<String, List<Autor>> autores = new HashMap<>();
+        Map<String, Integer> apoiadores = new HashMap<>();
+        Xml.paraCada(Coleta.caminho(ctx, arq), "autor", a -> {
+            String documento = a.get("idProcesso");
+            if (!porId.containsKey(documento) || Texto.vazioParaNulo(a.get("nomeAutor")) == null) {
+                return;
+            }
+            if ("A".equals(a.get("tipoAutoria"))) {
+                String matricula = Texto.vazioParaNulo(a.get("idAutor"));
+                autores.computeIfAbsent(documento, k -> new ArrayList<>())
+                        .add(new Autor(a.get("nomeAutor"), matricula == null ? null : "alesp:" + matricula));
+            } else {
+                apoiadores.merge(documento, 1, Integer::sum);
+            }
+        });
+        autores.forEach((documento, lista) -> autorias.put(documento, Autoria.de(lista, apoiadores.getOrDefault(documento, 0),
+                Prov.de(FONTE_PROPOSITURAS, porId.get(documento).prov().urlOrigem(), arq))));
+        return autorias;
     }
 
     /** Reunião de comissão na API: o dia, o título, a comissão (ou as comissões, na reunião conjunta) e a situação. */

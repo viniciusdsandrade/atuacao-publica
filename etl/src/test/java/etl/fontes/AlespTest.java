@@ -217,6 +217,10 @@ class AlespTest {
         assertEquals(Map.of("idDocumento", "777", "idNatureza", "1", "nroLegislativo", "45", "anoLegislativo", "2019"),
                 Alesp.recortarPropositura(antiga, Set.of()));
         assertEquals("Dispõe sobre o transporte.", Alesp.recortarPropositura(antiga, Alesp.propositurasVotadas(ctx)).get("ementa"));
+        noCache(ctx, AlespPlenario.arquivoDaLista(2026), "[{\"numeroProposicao\":46,\"anoProposicao\":2019,\"idTipoProposicao\":\"1\"},{\"descricao\":\"Requerimento\"}]");
+        assertEquals(Set.of("777", "PL 46/2019"), Alesp.propositurasVotadas(ctx), "a de plenário só traz a identificação");
+        Map<String, String> doPlenario = Map.of("idDocumento", "778", "idNatureza", "1", "nroLegislativo", "46", "anoLegislativo", "2019", "ementa", "Outra.");
+        assertEquals("Outra.", Alesp.recortarPropositura(doPlenario, Alesp.propositurasVotadas(ctx)).get("ementa"));
         noCache(ctx, Alesp.ARQ_PROPOSITURAS, "<proposituras><propositura><idDocumento>777</idDocumento><idNatureza>1</idNatureza>"
                 + "<nroLegislativo>45</nroLegislativo><anoLegislativo>2019</anoLegislativo><ementa>Dispõe sobre o transporte.</ementa></propositura>"
                 + "<propositura><idDocumento>888</idDocumento><idNatureza>1</idNatureza><nroLegislativo>9</nroLegislativo>"
@@ -239,6 +243,22 @@ class AlespTest {
         assertEquals(List.of("comissao-1100000038-777", "plenario-1"), dados.stream().map(Registros.DadosDaVotacao::votacaoId).toList());
         assertEquals("Dispõe sobre o transporte.", dados.getFirst().materia().ementa());
         assertEquals("https://www.al.sp.gov.br/propositura/888", dados.getLast().materia().prov().urlOrigem());
+        assertNull(dados.getFirst().autoria(), "sem o arquivo de autores");
+
+        // O recorte guarda o nome só na propositura votada. O de antes do ADR-0155 não tem nome nenhum.
+        Map<String, String> tribunal = Map.of("idProcesso", "777", "nomeAutor", "Tribunal de Justiça", "tipoAutor", "P", "tipoAutoria", "A");
+        assertNull(Alesp.recortarAutor(tribunal, Set.of()));
+        assertEquals("Tribunal de Justiça", Alesp.recortarAutor(tribunal, Set.of("777")).get("nomeAutor"));
+        noCache(ctx, Alesp.ARQ_AUTORES, "<autores><autor><idProcesso>777</idProcesso><idAutor></idAutor><tipoAutoria>A</tipoAutoria>"
+                + "<nomeAutor>Tribunal de Justiça</nomeAutor></autor><autor><idProcesso>777</idProcesso><idAutor>300608</idAutor>"
+                + "<tipoAutoria>A</tipoAutoria><nomeAutor>Deputado Exemplo</nomeAutor></autor><autor><idProcesso>777</idProcesso>"
+                + "<idAutor>300609</idAutor><tipoAutoria>S</tipoAutoria><nomeAutor>Apoiador Exemplo</nomeAutor></autor>"
+                + "<autor><idProcesso>888</idProcesso><idAutor>300608</idAutor><tipoAutoria>A</tipoAutoria></autor></autores>");
+        dados = Alesp.dadosDasVotacoes(ctx, acumulados.values());
+        assertEquals(List.of(new Registros.Autor("Tribunal de Justiça", null), new Registros.Autor("Deputado Exemplo", "alesp:300608")),
+                dados.getFirst().autoria().autores());
+        assertEquals(1, dados.getFirst().autoria().apoiadores());
+        assertNull(dados.getLast().autoria());
     }
 
     @Test

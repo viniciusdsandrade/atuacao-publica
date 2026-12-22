@@ -6,11 +6,14 @@
   "descricao": "Aprovado o projeto.",
   "casa": "camara",
   "materia": {
+    "id_fonte": "9000001",
     "ementa": "Institui o Programa Exemplo de Leitura nas Escolas.",
     "fonte_id": "camara-api",
     "capturado_em": "2026-10-29T03:00:00Z"
   },
   "temas": null,
+  "autoria": null,
+  "votacoes_da_materia": 1,
   "orientacao_governo": "Sim",
   "orientacoes": [
     {

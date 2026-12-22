@@ -23,10 +23,13 @@ import etl.Coleta;
 import etl.Coleta.Politica;
 import etl.Contexto;
 import etl.Json;
+import etl.Registros.Autor;
+import etl.Registros.Autoria;
 import etl.Registros.DadosDaVotacao;
 import etl.Registros.Materia;
 import etl.Registros.Prov;
 import etl.Registros.Voto;
+import etl.Texto;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -39,11 +42,21 @@ final class SaplVotadas {
     private static final int PAGINA = 100;
     private static final String MATERIAS = "votadas";
     private static final String ANEXADAS = "anexadas";
+    private static final String AUTORES = "cadastro-de-autores";
+    private static final int LIMITE_DE_PAGINAS = 50;
     private static final String META = ".meta.json";
     /** O ano falta no tipo de numeração contínua: "Proposta de Emenda à Lei Orgânica nº 167". */
     private static final Pattern IDENTIFICACAO = Pattern.compile("(.+?) nº (\\d{1,9})(?: de (\\d{4}))?");
     private static final Pattern EMENDA = Pattern.compile("(?:Emenda|Subemenda|Substitutivo)\\b.*");
     private static final Pattern PRINCIPAL = Pattern.compile("Principal: (.+?) - Anexada: .*");
+    /**
+     * Começo do tipo ou do nome de quem pode aparecer como autor: parlamentar, chefe do Executivo, colegiado ou instituição.
+     * Nos tipos "Externo" e "Outros" há instituições, e há também quem se candidatou a uma vaga e não tem cargo público.
+     */
+    private static final Pattern AGENTE_OU_ORGAO = Pattern.compile("(?:PARLAMENTAR|DEPUTAD|VEREADOR|PODER|EXECUTIVO|GOVERN|PREFEIT|ORGAO"
+            + "|TRIBUNAL|MINISTERIO PUBLICO|DEFENSORIA|PROCURADORIA|CORREGEDORIA|MESA|PRESIDENCIA|CAMARA|ASSEMBLEIA|COMISSAO|CPI|BANCADA"
+            + "|BLOCO|FRENTE|COLETIVA|INICIATIVA POPULAR$|OUTROS$|OUTROS SRS).*");
+    private static final String EXTERNO = "Autor externo";
 
     private SaplVotadas() {
     }
@@ -53,8 +66,15 @@ final class SaplVotadas {
         return EMENDA.matcher(identificacao.strip()).matches();
     }
 
-    /** Matérias com a identificação dada, menos as emendas. A lista de tipos já precisa estar no cache. */
+    /** Matérias com a identificação dada, menos as emendas, e o cadastro de autores. A lista de tipos já precisa estar no cache. */
     static void fetch(Contexto ctx, Coleta coleta, String api, Collection<String> votadas) throws IOException, InterruptedException {
+        for (int p = 1; p <= LIMITE_DE_PAGINAS && !coleta.orcamentoExaurido(); p++) {
+            Coleta.Arquivo arq = coleta.obterOpcional(api + "/base/autor/?page_size=" + PAGINA + "&page=" + p + "&format=json",
+                    AUTORES + "/p" + p + ".json", JSON, Politica.SEMPRE);
+            if (arq == null || !SaplMateria.temProxima(Json.ler(Coleta.caminho(ctx, arq)))) {
+                break;
+            }
+        }
         Map<String, String> idDoTipo = new HashMap<>();
         SaplMateria.carregarTipos(ctx, coleta.fonte()).forEach((id, tipo) -> idDoTipo.put(String.valueOf(tipo[1]).strip(), id));
         record Lista(String tipo, String ano) {
@@ -128,15 +148,48 @@ final class SaplVotadas {
         return principais;
     }
 
-    /** Matéria de cada votação, uma vez, pela identificação igual à do voto. A identificação de duas matérias não liga nenhuma. */
+    /** Autor de cada id do cadastro da casa (ADR-0155). O object_id do autor de tipo "Parlamentar" é o id do parlamentar. */
+    private static Map<String, Autor> autores(Contexto ctx, String fonte) {
+        Map<String, String> tipos = new HashMap<>();
+        Coleta.Arquivo arqTipos = Coleta.metadados(ctx, fonte, SaplMateria.TIPOS_AUTOR);
+        if (arqTipos != null) {
+            for (JsonNode t : SaplMateria.resultados(Json.ler(Coleta.caminho(ctx, arqTipos)))) {
+                tipos.put(Json.texto(t, "id"), String.valueOf(Texto.normalizarNome(Json.texto(t, "descricao"))));
+            }
+        }
+        Map<String, Autor> autores = new HashMap<>();
+        for (Coleta.Arquivo arq : emCache(ctx, fonte, AUTORES)) {
+            for (JsonNode a : SaplMateria.resultados(Json.ler(Coleta.caminho(ctx, arq)))) {
+                autores.put(Json.texto(a, "id"), autor(a, tipos.getOrDefault(Json.texto(a, "tipo"), ""), fonte));
+            }
+        }
+        return autores;
+    }
+
+    static Autor autor(JsonNode autor, String tipo, String fonte) {
+        String nome = Json.texto(autor, "nome");
+        String chave = String.valueOf(Texto.normalizarNome(nome));
+        String parlamentar = tipo.equals("PARLAMENTAR") ? Json.texto(autor, "object_id") : null;
+        boolean publico = AGENTE_OU_ORGAO.matcher(tipo).matches() && !tipo.equals("OUTROS") || AGENTE_OU_ORGAO.matcher(chave).matches();
+        return new Autor(nome == null || publico ? nome : EXTERNO, parlamentar == null ? null : fonte + ":" + parlamentar);
+    }
+
+    /**
+     * Matéria de cada votação, uma vez, pela identificação igual à do voto, com os autores dela. A identificação de duas
+     * matérias não liga nenhuma.
+     */
     static List<DadosDaVotacao> dados(Contexto ctx, String fonte, String fonteId, String site, Collection<List<Voto>> votos) {
+        Map<String, Autor> cadastro = autores(ctx, fonte);
         Map<String, Materia> materias = new HashMap<>();
+        Map<String, Autoria> autorias = new HashMap<>();
         Set<String> repetidas = new HashSet<>();
         for (Coleta.Arquivo arq : emCache(ctx, fonte, MATERIAS)) {
             for (JsonNode m : SaplMateria.resultados(Json.ler(Coleta.caminho(ctx, arq)))) {
                 String identificacao = String.valueOf(Json.texto(m, "__str__")).strip();
                 String pagina = site + "/materia/" + Json.texto(m, "id");
-                Materia outra = materias.put(identificacao, Materia.de(Json.texto(m, "ementa"), Prov.de(fonteId, pagina, arq)));
+                Prov prov = Prov.de(fonteId, pagina, arq);
+                Materia outra = materias.put(identificacao, Materia.de(Json.texto(m, "id"), Json.texto(m, "ementa"), prov));
+                autorias.put(identificacao, autoria(m, cadastro, prov));
                 if (outra != null && !outra.prov().urlOrigem().equals(pagina)) {
                     repetidas.add(identificacao);
                 }
@@ -148,11 +201,24 @@ final class SaplVotadas {
             for (Voto voto : doParlamentar) {
                 Materia materia = voto.proposicao() == null ? null : materias.get(voto.proposicao().strip());
                 if (materia != null) {
-                    porVotacao.put(voto.votacaoId(), new DadosDaVotacao(voto.votacaoId(), List.of(), materia));
+                    porVotacao.put(voto.votacaoId(), new DadosDaVotacao(voto.votacaoId(), materia, autorias.get(voto.proposicao().strip())));
                 }
             }
         }
         return List.copyOf(porVotacao.values());
+    }
+
+    /** Os autores da matéria. Se um deles não está no cadastro em cache, a autoria fica nula: sem um nome, ela diria menos do que a fonte. */
+    private static Autoria autoria(JsonNode materia, Map<String, Autor> cadastro, Prov prov) {
+        List<Autor> autores = new ArrayList<>();
+        for (JsonNode id : materia.path("autores")) {
+            Autor autor = cadastro.get(id.asString());
+            if (autor == null) {
+                return null;
+            }
+            autores.add(autor);
+        }
+        return Autoria.de(autores, 0, prov);
     }
 
     /** Trechos em cache, do mais antigo para o mais novo: da matéria que está em dois, vale a cópia mais nova. */

@@ -353,6 +353,23 @@ final class AlespPlenario {
                 + "; nomes sem perfil: " + semPerfil.size() + " " + semPerfil);
     }
 
+    /** Proposições votadas, pelas listas do cache. */
+    static Set<String> votadas(Contexto ctx, int anoInicial) {
+        Set<String> votadas = new HashSet<>();
+        for (int ano = anoInicial; ano <= ctx.hoje().getYear(); ano++) {
+            Coleta.Arquivo lista = Coleta.metadados(ctx, "alesp", arquivoDaLista(ano));
+            if (lista != null && Files.exists(Coleta.caminho(ctx, lista))) {
+                for (JsonNode v : Json.ler(Coleta.caminho(ctx, lista))) {
+                    String proposicao = proposicao(v);
+                    if (proposicao != null) {
+                        votadas.add(proposicao);
+                    }
+                }
+            }
+        }
+        return votadas;
+    }
+
     /** "PL 407/2026", pela natureza da propositura. Sem número ou sem ano, null. */
     static String proposicao(JsonNode votacao) {
         Integer numero = Json.inteiro(votacao, "numeroProposicao");

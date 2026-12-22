@@ -75,13 +75,16 @@ public final class Registros {
     public record Bancada(String bancada, String orientacao, @JsonInclude(JsonInclude.Include.NON_NULL) List<String> partidos) {
     }
 
-    /** Matéria votada (ADR-0150): do que ela trata, pela ementa da fonte, e a página dela. */
-    public record Materia(String ementa, @JsonUnwrapped Prov prov) {
+    /**
+     * Matéria votada (ADR-0150): do que ela trata, pela ementa da fonte, e a página dela. O id é o mesmo da proposição nos
+     * perfis da casa (ADR-0155).
+     */
+    public record Materia(String idFonte, String ementa, @JsonUnwrapped Prov prov) {
 
         /** A ementa sai em uma linha só, sem entidade HTML e sem dado pessoal. Sem ementa na fonte, null. */
-        public static Materia de(String ementa, Prov prov) {
+        public static Materia de(String idFonte, String ementa, Prov prov) {
             String texto = Guarda.sanitizar(Texto.semEntidades(ementa));
-            return texto == null ? null : new Materia(texto, prov);
+            return texto == null ? null : new Materia(idFonte, texto, prov);
         }
     }
 
@@ -89,11 +92,37 @@ public final class Registros {
     public record Temas(List<String> nomes, @JsonUnwrapped Prov prov) {
     }
 
-    /** O que a fonte diz da votação, e não de cada voto: todas as bancadas (ADR-0146), a matéria (ADR-0150) e os temas dela (ADR-0154). */
-    public record DadosDaVotacao(String votacaoId, List<Bancada> bancadas, Materia materia, Temas temas) {
+    /**
+     * Quem propôs a matéria. A pessoa vai como o perfil a identifica na casa ("camara:204554"), e o publicador a troca pelo id
+     * do perfil. Nula para órgão e para quem a fonte não identifica.
+     */
+    public record Autor(String nome, @JsonInclude(JsonInclude.Include.NON_NULL) String pessoa) {
+    }
 
-        public DadosDaVotacao(String votacaoId, List<Bancada> bancadas, Materia materia) {
-            this(votacaoId, bancadas, materia, null);
+    /** Autoria da matéria votada (ADR-0155), na ordem da fonte. Os apoiadores são os que assinam sem propor. */
+    public record Autoria(List<Autor> autores, int apoiadores, @JsonUnwrapped Prov prov) {
+
+        /** Sem dado pessoal no nome e sem autor repetido. Sem nenhum nome, null. */
+        public static Autoria de(List<Autor> autores, int apoiadores, Prov prov) {
+            Map<String, Autor> porNome = new LinkedHashMap<>();
+            for (Autor autor : autores) {
+                String nome = Guarda.sanitizar(Texto.semEntidades(autor.nome()));
+                if (nome != null) {
+                    porNome.putIfAbsent(nome, new Autor(nome, autor.pessoa()));
+                }
+            }
+            return porNome.isEmpty() ? null : new Autoria(List.copyOf(porNome.values()), apoiadores, prov);
+        }
+    }
+
+    /**
+     * O que a fonte diz da votação, e não de cada voto: todas as bancadas (ADR-0146), a matéria (ADR-0150), os temas (ADR-0154)
+     * e a autoria dela (ADR-0155).
+     */
+    public record DadosDaVotacao(String votacaoId, List<Bancada> bancadas, Materia materia, Temas temas, Autoria autoria) {
+
+        public DadosDaVotacao(String votacaoId, Materia materia, Autoria autoria) {
+            this(votacaoId, List.of(), materia, null, autoria);
         }
     }
 

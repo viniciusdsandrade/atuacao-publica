@@ -22,6 +22,8 @@ import etl.Coleta.Politica;
 import etl.Contexto;
 import etl.Guarda;
 import etl.Ligacao;
+import etl.Registros.Autor;
+import etl.Registros.Autoria;
 import etl.Registros.Materia;
 import etl.Registros.Proposicao;
 import etl.Registros.Prov;
@@ -184,15 +186,38 @@ final class AlepaProposicoes {
         return lida.tipo().sigla() + " " + lida.cartao().numero() + "/" + lida.cartao().ano();
     }
 
-    /** Matéria de cada proposição (ADR-0151), pelo id da fonte e também pela identificação, que a emenda votada cita. */
-    static Map<String, Materia> materias(Contexto ctx) {
-        Map<String, Materia> materias = new HashMap<>();
+    private static String idFonte(Lida lida) {
+        return lida.tipo().sigla() + "-" + lida.cartao().id();
+    }
+
+    /** O que os cartões dizem da matéria votada. */
+    record Votada(Materia materia, Autoria autoria) {
+    }
+
+    /**
+     * Matéria (ADR-0151) e autoria (ADR-0155) de cada proposição, pelo id da fonte e também pela identificação, que a emenda
+     * votada cita.
+     */
+    static Map<String, Votada> materias(Contexto ctx, AutoriaPorNome autoria) {
+        Map<String, Votada> materias = new HashMap<>();
         for (Lida lida : emCache(ctx)) {
-            Materia materia = Materia.de(lida.cartao().ementa(), Prov.de(FONTE, SITE + lida.cartao().detalhe(), lida.arquivo()));
-            materias.put(lida.cartao().id(), materia);
-            materias.put(identificacao(lida), materia);
+            Prov prov = Prov.de(FONTE, SITE + lida.cartao().detalhe(), lida.arquivo());
+            Materia materia = Materia.de(idFonte(lida), lida.cartao().ementa(), prov);
+            if (materia != null) {
+                List<Autor> autores = autores(lida.cartao(), autoria).stream().map(nome -> {
+                    String id = autoria.id(nome);
+                    return new Autor(nome, id == null ? null : "alepa:" + id);
+                }).toList();
+                Votada votada = new Votada(materia, Autoria.de(autores, 0, prov));
+                materias.put(lida.cartao().id(), votada);
+                materias.put(identificacao(lida), votada);
+            }
         }
         return materias;
+    }
+
+    private static List<String> autores(Cartao c, AutoriaPorNome autoria) {
+        return AlemaProposicoes.autores(c.autores(), autoria).stream().map(AlepaProposicoes::grafiaDoPerfil).toList();
     }
 
     static Map<String, List<Proposicao>> porDeputado(Contexto ctx, AutoriaPorNome autoria) {
@@ -205,14 +230,14 @@ final class AlepaProposicoes {
             Tipo tipo = lida.tipo();
             Cartao c = lida.cartao();
             Prov prov = Prov.de(FONTE, SITE + "/Legislativo/Proposicoes", lida.arquivo());
-            List<String> autores = AlemaProposicoes.autores(c.autores(), autoria).stream().map(AlepaProposicoes::grafiaDoPerfil).toList();
+            List<String> autores = autores(c, autoria);
             for (int i = 0; i < autores.size(); i++) {
                 String id = ligacao.contar(c.data(), autoria.id(autores.get(i)));
                 if (id == null) {
                     semPerfil.add(autores.get(i));
                     continue;
                 }
-                porDeputado.computeIfAbsent(id, k -> new ArrayList<>()).add(new Proposicao(tipo.sigla() + "-" + c.id(),
+                porDeputado.computeIfAbsent(id, k -> new ArrayList<>()).add(new Proposicao(idFonte(lida),
                         tipo.sigla(), c.numero(), c.ano(), identificacao(lida),
                         c.ementa() == null ? null : Guarda.sanitizar(c.ementa()), decisaoDoGoverno(c.detalhe()), null, c.data(), i + 1, i == 0,
                         SITE + c.detalhe(), prov));

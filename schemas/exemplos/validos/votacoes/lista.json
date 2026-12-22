@@ -11,6 +11,8 @@
       "descricao": "Aprovado o projeto.",
       "ementa": "Institui o Programa Exemplo de Leitura nas Escolas.",
       "temas": ["Arte, Cultura e Religião", "Educação"],
+      "materia_id": "9000001",
+      "autores": ["Bruno Exemplo", "Comissão Exemplo"],
       "por_voto": { "(vazio na fonte)": 1, "Não": 1, "Sim": 1 },
       "total": 3,
       "caminho": "votacoes/camara/9000001-10.json.gz"

@@ -17,7 +17,6 @@ import org.junit.jupiter.api.io.TempDir;
 import etl.Coleta;
 import etl.Contexto;
 import etl.Json;
-import etl.Registros.Materia;
 
 /** Painel de proposições da ALEPA (ADR-0087). Fixture minimizada da resposta de 2026-11-21. */
 class AlepaProposicoesTest {
@@ -52,11 +51,13 @@ class AlepaProposicoesTest {
         Contexto ctx = new Contexto(pasta, pasta.resolve("data"), null, null, Instant.parse("2026-12-22T12:00:00Z"), null);
         primeiraPagina(ctx, HTML);
 
-        Map<String, Materia> materias = AlepaProposicoes.materias(ctx);
-        assertEquals("Cria cargos.", materias.get("15511").ementa());
+        Map<String, AlepaProposicoes.Votada> materias = AlepaProposicoes.materias(ctx, new AutoriaPorNome(Map.of("77", "Fábio Freitas")));
+        assertEquals("Cria cargos.", materias.get("15511").materia().ementa());
+        assertEquals("PL-15511", materias.get("15511").materia().idFonte(), "o mesmo id da proposição no perfil");
         assertEquals(materias.get("15511"), materias.get("PL 882/2025"));
+        assertEquals("alepa:77", materias.get("15501").autoria().autores().getFirst().pessoa());
         assertEquals("https://www.alepa.pa.gov.br/Legislativo/DetalhesProposicao?IdProposicao=15511&tipo=PROJETO%20DE%20LEI%20ORDIN%C3%81RIA"
-                + "&situacao=0&decisao=0&veto=-1", materias.get("15511").prov().urlOrigem());
+                + "&situacao=0&decisao=0&veto=-1", materias.get("15511").materia().prov().urlOrigem());
     }
 
     @Test

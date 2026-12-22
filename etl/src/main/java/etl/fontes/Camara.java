@@ -30,6 +30,8 @@ import etl.Guarda;
 import etl.Json;
 import etl.Meta;
 import etl.Orientacao;
+import etl.Registros.Autor;
+import etl.Registros.Autoria;
 import etl.Registros.DadosDaVotacao;
 import etl.Registros.Despesa;
 import etl.Registros.Discurso;
@@ -169,6 +171,7 @@ public final class Camara implements Fonte {
         }
         coletarMaterias(ctx, coleta, cobertura);
         coletarTemasAntigos(ctx, coleta, cobertura);
+        coletarAutoresAntigos(ctx, coleta, cobertura);
         for (Legislatura leg : legislaturas) {
             doPeriodo(coleta, ARQUIVOS + "/orgaosDeputados/json/orgaosDeputados-L" + leg.id() + ".json",
                     "arquivos/orgaosDeputados-L" + leg.id() + ".json", JSON, leg == atual ? Politica.SEMPRE : Politica.SE_AUSENTE,
@@ -236,6 +239,31 @@ public final class Camara implements Fonte {
                         });
             }
         }
+    }
+
+    /**
+     * Autores de cada matéria votada que foi apresentada antes da cobertura (ADR-0155). O arquivo anual deles chega a cem
+     * megabytes, e a autoria antiga não muda: a consulta de cada matéria é pedida uma vez. Toda matéria tem autor.
+     */
+    static void coletarAutoresAntigos(Contexto ctx, Coleta coleta, Cobertura cobertura) throws IOException, InterruptedException {
+        List<String> antigas = new ArrayList<>();
+        paraCadaMateria(ctx, (p, arquivo) -> {
+            String apresentada = Json.texto(p, "dataApresentacao");
+            if (apresentada != null && Integer.parseInt(apresentada.substring(0, 4)) < cobertura.inicio().getYear()) {
+                antigas.add(Json.texto(p, "id"));
+            }
+        });
+        for (String id : antigas) {
+            coleta.obterConferido(API + "/proposicoes/" + id + "/autores", autores(id), JSON, Politica.SE_AUSENTE, baixado -> {
+                if (Json.ler(baixado).path("dados").isEmpty()) {
+                    throw new IOException("a matéria " + id + " veio sem autor");
+                }
+            });
+        }
+    }
+
+    private static String autores(String materia) {
+        return "autores/" + materia + ".json";
     }
 
     /** Id da matéria de cada votação com placar, em ordem crescente. A votação simbólica tem o placar zerado. */
@@ -599,9 +627,10 @@ public final class Camara implements Fonte {
         paraCadaMateria(ctx, (p, arquivo) -> {
             String id = Json.texto(p, "id");
             nomesDasMaterias.put(id, identificacao(p));
-            materiasPorId.put(id, Materia.de(Json.texto(p, "ementa"), Prov.de("camara-api", MATERIAS + id, arquivo)));
+            materiasPorId.put(id, Materia.de(id, Json.texto(p, "ementa"), Prov.de("camara-api", MATERIAS + id, arquivo)));
         });
         Map<String, Temas> temasPorId = temasDasMaterias(ctx, materiasPorId.keySet());
+        Map<String, Autoria> autoriasPorId = autoriasDasMaterias(ctx, cobertura, materiasPorId.keySet());
         List<FonteUsada> arquivosDosBlocos = new ArrayList<>();
         BlocosDaCamara blocos = new BlocosDaCamara();
         for (Legislatura leg : cobertura.legislaturas()) {
@@ -671,9 +700,12 @@ public final class Camara implements Fonte {
                         .put(idVotacao, voto == null ? "(vazio na fonte)" : voto);
             });
 
-            nominais.stream().sorted().forEach(id -> dadosDasVotacoes.add(new DadosDaVotacao(id,
-                    Orientacao.bancadas(orientacoes.getOrDefault(id, Map.of()), partidosDosBlocos.getOrDefault(id, Map.of())),
-                    materiasPorId.get(MateriaDaVotacao.idDaMateria(id)), temasPorId.get(MateriaDaVotacao.idDaMateria(id)))));
+            nominais.stream().sorted().forEach(id -> {
+                String materia = MateriaDaVotacao.idDaMateria(id);
+                dadosDasVotacoes.add(new DadosDaVotacao(id,
+                        Orientacao.bancadas(orientacoes.getOrDefault(id, Map.of()), partidosDosBlocos.getOrDefault(id, Map.of())),
+                        materiasPorId.get(materia), temasPorId.get(materia), autoriasPorId.get(materia)));
+            });
 
             String periodo = String.valueOf(ano);
             for (var item : acumulados.entrySet()) {
@@ -717,6 +749,52 @@ public final class Camara implements Fonte {
         dosVotos.addAll(arquivosDosBlocos);
         fontes.put("votos", dosVotos);
         return dadosDasVotacoes;
+    }
+
+    /** Assinatura de uma matéria, com o id do deputado quando é de um. */
+    private record Assinatura(String nome, String deputado, int ordem, boolean proponente) {
+    }
+
+    /** Autoria de cada matéria votada (ADR-0155): do arquivo anual e, para a apresentada antes da cobertura, da consulta dela. */
+    static Map<String, Autoria> autoriasDasMaterias(Contexto ctx, Cobertura cobertura, Set<String> materias) {
+        Map<String, Autoria> autorias = new HashMap<>();
+        for (int ano = cobertura.inicio().getYear(); ano <= ctx.hoje().getYear(); ano++) {
+            Coleta.Arquivo arquivo = doAno(ctx, "arquivos/proposicoesAutores-" + ano + ".json", ano);
+            Map<String, List<Assinatura>> doAno = new HashMap<>();
+            paraCada(ctx, arquivo, a -> {
+                String id = Json.texto(a, "idProposicao");
+                if (materias.contains(id)) {
+                    doAno.computeIfAbsent(id, k -> new ArrayList<>()).add(assinatura(a, "nomeAutor", Json.texto(a, "idDeputadoAutor")));
+                }
+            });
+            doAno.forEach((id, assinaturas) -> autorias.put(id, autoria(assinaturas, Prov.de("camara-arquivos", MATERIAS + id, arquivo))));
+        }
+        for (String id : materias) {
+            Coleta.Arquivo arquivo = autorias.containsKey(id) ? null : Coleta.doPeriodo(ctx, "camara", autores(id), true);
+            if (arquivo != null) {
+                List<Assinatura> assinaturas = new ArrayList<>();
+                for (JsonNode a : Json.ler(Coleta.caminho(ctx, arquivo)).path("dados")) {
+                    String uri = String.valueOf(Json.texto(a, "uri"));
+                    assinaturas.add(assinatura(a, "nome", uri.contains("/deputados/") ? uri.substring(uri.lastIndexOf('/') + 1) : null));
+                }
+                autorias.put(id, autoria(assinaturas, Prov.de("camara-api", MATERIAS + id, arquivo)));
+            }
+        }
+        return autorias;
+    }
+
+    private static Assinatura assinatura(JsonNode a, String campoDoNome, String deputado) {
+        Integer ordem = Json.inteiro(a, "ordemAssinatura");
+        return new Assinatura(Json.texto(a, campoDoNome), deputado, ordem == null ? Integer.MAX_VALUE : ordem, "1".equals(Json.texto(a, "proponente")));
+    }
+
+    /** Os proponentes, na ordem da assinatura. Os outros são apoiadores. Se a fonte não aponta nenhum proponente, todos são autores. */
+    private static Autoria autoria(List<Assinatura> assinaturas, Prov prov) {
+        List<Assinatura> emOrdem = assinaturas.stream().sorted(Comparator.comparingInt(Assinatura::ordem)).toList();
+        List<Assinatura> proponentes = emOrdem.stream().filter(Assinatura::proponente).toList();
+        List<Assinatura> autores = proponentes.isEmpty() ? emOrdem : proponentes;
+        return Autoria.de(autores.stream().map(a -> new Autor(a.nome(), a.deputado() == null ? null : "camara:" + a.deputado())).toList(),
+                emOrdem.size() - autores.size(), prov);
     }
 
     /** Temas de cada matéria votada (ADR-0154). A página da matéria não os mostra: o endereço é o da API. */
