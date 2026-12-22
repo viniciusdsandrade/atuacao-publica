@@ -1791,8 +1791,9 @@ A Câmara refez os arquivos da cota e trocou o sinal do valor líquido. A soma d
 | Repetidos | Todo registro do arquivo conta, como no portal da Câmara. A regra de duplicata tirava 95 | concluída |
 | Ano fechado | Renovação uma vez por semana. O arquivo de 2025 estava com parte das passagens | concluída |
 | Arquivo incompleto | O que encolhe é recusado, e vale a cópia anterior | concluída |
+| Conferência | Oito meses sorteados por execução, comparados com o portal da Câmara (ADR-0158) | concluída |
 
-A verificação está no ADR-0157. Em aberto: em 2019, o portal da Câmara traz menos que o arquivo.
+A verificação está nos ADR-0157 e ADR-0158.
 
 ## Página do fornecedor (ADR-0156)
 

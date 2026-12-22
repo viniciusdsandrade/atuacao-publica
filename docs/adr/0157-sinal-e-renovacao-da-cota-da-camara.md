@@ -49,5 +49,6 @@ O quarto é de renovação. O arquivo de ano fechado era baixado uma vez só. O 
 ## Verificação
 
 - `CamaraTest`: os dois sinais em quatro subcotas, o bilhete devolvido e o arquivo que encolheu.
-- **Contra o portal da Câmara**, com os oito arquivos de 2026-12-21 normalizados pelo ETL: em 148 de 150 pares de deputado e ano, sorteados entre 2020 e 2026, a soma é igual ao total do portal, até o centavo. Em 13 deles, de 2023, sem o mês de janeiro, que é da legislatura anterior. Nos outros dois, o portal tem R$ 885,75 e R$ 465,90 a mais.
-- **2019 fica em aberto.** Nos sete pares conferidos, o portal traz menos que o arquivo, também sem a legislatura anterior. A diferença não vem do sinal: a soma desse ano no site já era a mesma.
+- **Contra o portal da Câmara**, com os oito arquivos de 2026-12-21 normalizados pelo ETL: em 148 de 150 pares de deputado e ano, sorteados entre 2020 e 2026, a soma é igual ao total do portal, até o centavo. Em 13 deles, de 2023, sem o mês de janeiro, que é da legislatura anterior. Nos outros dois, o portal tem R$ 885,75 e R$ 465,90 a mais: são passagens devolvidas que ele não descontou.
+- **Em 2019, mês a mês.** O portal só mostra de fevereiro a novembro. Em sete deputados, os 62 meses que ele mostra são iguais.
+- A conferência passa a ser diária, por amostra (ADR-0158).

@@ -1,9 +1,13 @@
 package etl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 
 import org.junit.jupiter.api.Test;
@@ -83,5 +87,34 @@ class ConferenciaTest {
         assertEquals(List.of(new Conferencia.Divergencia("ano", "2022", "2023")), proposicao.comparador().comparar(json("""
                 {"tipo": "PL", "numero": 6231, "ano": 2022, "ementa": "Altera a Lei nº 11.664."}
                 """), resposta, json("{}")));
+    }
+
+    @Test
+    void gastoMensalVemSoDaTabelaDaCota() throws Exception {
+        String pagina = """
+                <table id="percentualgastocotaparlamentar"><tr><td>Gasto</td><td>24.887,64</td><td>91.08%</td></tr></table>
+                <table id="gastomensalcotaparlamentar" class="table">
+                  <tr>
+                    <td>FEV</td>
+                    <td>24.587,64</td>
+                    <td>56.6%</td>
+                  </tr><tr><td>MAR</td><td>300,00</td><td>1%</td></tr></table>
+                <table id="gastomensalverbagabinete"><tr><td>ABR</td><td>79.565,30</td><td>71.25%</td></tr></table>
+                """;
+        assertEquals(Map.of(2, new BigDecimal("24587.64"), 3, new BigDecimal("300.00")), Conferencia.gastoMensal(pagina));
+        assertThrows(IOException.class, () -> Conferencia.gastoMensal("<html>em manutenção</html>"));
+    }
+
+    @Test
+    void somaDoMesDaCotaConfereComOPortalComOuSemADevolucao() throws Exception {
+        List<JsonNode> registros = List.of(json("{\"mes\": 3, \"valor\": 350.5}"), json("{\"mes\": 3, \"valor\": -50.5}"),
+                json("{\"mes\": 4, \"valor\": 9}"));
+        for (String portal : List.of("300.00", "300.03", "350.50")) {
+            assertTrue(Conferencia.diferencasDaCota(registros, 2026, 3, new BigDecimal(portal)).isEmpty(), portal);
+        }
+        for (String portal : List.of("299.00", "360.00", "-300.00")) {
+            assertEquals(List.of(new Conferencia.Divergencia("soma de 2026-03", "300.0", portal)),
+                    Conferencia.diferencasDaCota(registros, 2026, 3, new BigDecimal(portal)));
+        }
     }
 }
