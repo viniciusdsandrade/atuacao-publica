@@ -1,6 +1,8 @@
 name: dados
 
-# Coleta, normaliza e publica os dados; monta o site com os JSON publicados.
+# Coleta, normaliza e publica os dados; monta o site com os JSON publicados; publica e confere o site no ar.
+# Cinco jobs em fila (ADR-0169): o CI do commit, a coleta, o site, o deploy e a conferência do site no ar.
+# Só a coleta recebe segredos. O job que monta o site não recebe nenhum.
 # O agendamento só roda com a variável ETL_AGENDADO = true, e o deploy só com PUBLICAR_PAGES = true
 # (docs/MAINTAINER_CHECKLIST.md). Sem as variáveis, só o disparo manual roda, e sem deploy.
 on:
@@ -14,23 +16,44 @@ on:
         options: [todas, camara, senado, tse, executivo, sapl, tcesp, cgu, agenda, contrib, alesp, executivosp, executivomg, executivogo, executivoes, executivors, executivoba, executivope, executivosc, executivoms, executivodf, executivoac, executivopr, executivose, executivorn, executivoro, executivoto, executivopi, almg, alep, alba, alerj, alrs, alece, alesc, alego, ales, alepa, alepe, cldf, almt, alems, alpb, aleam, aleal, alero, alepi, alrn, aleto, alese, alema, aleac, alerr, alap, cmsp, caraguatatuba, paulinia]
         default: todas
 
-permissions:
-  contents: read
+# Nenhuma permissão por padrão: cada job declara as suas.
+permissions: {}
 
 concurrency:
   group: dados
   cancel-in-progress: false
 
 jobs:
-  etl:
-    name: coleta, publicação e site
+  ci:
+    # Só coleta e só publica o commit que passou no workflow `ci` (ADR-0169). Com o push direto na main, o commit pode
+    # chegar aqui antes de o CI terminar: o job espera. Se o CI falhou, a execução para aqui, sem tocar no cache nem no site.
+    name: CI do commit
     if: github.event_name == 'workflow_dispatch' || vars.ETL_AGENDADO == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    permissions:
+      actions: read # lê as execuções do workflow `ci` neste commit
+      contents: read # baixa o script da conferência
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: confere o CI do commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CI_ESPERA_MINUTOS: '40'
+        run: scripts/ci-conferido.sh
+
+  coleta:
+    name: coleta e publicação
+    needs: ci
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     permissions:
-      actions: read
-      contents: read
-      issues: write
+      actions: read # lista os caches de dados brutos, para saber se a restauração falhou (ADR-0069)
+      contents: read # baixa o código e a semente da coleta local, guardada num release (ADR-0034)
+      issues: write # abre e fecha os alertas da coleta
     env:
       FONTE: ${{ inputs.fonte || 'todas' }}
     steps:
@@ -40,18 +63,14 @@ jobs:
       - name: prazo da coleta
         # A soma dos orçamentos dos passos de coleta passa do limite do job. Job que estoura o limite não grava o cache,
         # e a coleta do dia se perde. Depois deste instante, nenhum passo de coleta começa, e o passo em curso para.
-        # Sobram 30 min para normalizar, publicar, montar o site e guardar o cache: até 12 min nas execuções medidas.
+        # Sobram 30 min para normalizar, publicar, empacotar os dados e guardar o cache: até 12 min nas execuções medidas,
+        # ainda com a montagem do site neste job.
         run: echo "ETL_PRAZO_JOB=$(date -u -d '+150 minutes' +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
       - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:
           distribution: temurin
           java-version: '25'
           cache: maven
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: web/package-lock.json
       - name: baixa pacote cifrado do cache (se houver)
         id: pacote-cifrado
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -643,29 +662,18 @@ jobs:
           ALERTA_PUBLICACAO_DIAS: '3'
           PUBLISH_OUTCOME: ${{ steps.publish.outcome }}
         run: scripts/alerta-coleta.sh
-      - name: site com os dados publicados
-        # Depois do build e da cópia dos dados, o gerador grava uma página HTML por endereço, o mapa do site,
-        # robots.txt e llms.txt (ADR-0165). O endereço público vem da variável URL_DO_SITE, com a barra no fim.
-        # Sem ela, vale o endereço do GitHub Pages do repositório. O caminho do endereço é o --base-href do build.
-        working-directory: web
-        env:
-          REPOSITORIO: ${{ github.event.repository.name }}
-          URL_DO_SITE: ${{ vars.URL_DO_SITE }}
-          VERIFICACAO_GOOGLE: ${{ vars.VERIFICACAO_GOOGLE }}
-          VERIFICACAO_BING: ${{ vars.VERIFICACAO_BING }}
-        run: |
-          if [ -z "$URL_DO_SITE" ]; then
-            URL_DO_SITE="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${REPOSITORIO}/"
-          fi
-          export URL_DO_SITE
-          BASE="$(node -e 'console.log(new URL(process.env.URL_DO_SITE).pathname)')"
-          npm ci --no-audit --no-fund
-          npm run build -- --base-href "$BASE"
-          cp -R ../data/publicado dist/web/browser/dados
-          npm run paginas
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+      - name: empacota os dados publicados para o job do site
+        # O site é montado em outro job, sem os segredos deste (ADR-0169). O pacote leva data/publicado inteiro.
+        run: tar --zstd -cf "$RUNNER_TEMP/publicado.tar.zst" -C data publicado
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: web/dist/web/browser
+          name: dados-publicados
+          path: ${{ runner.temp }}/publicado.tar.zst
+          # O pacote já vem comprimido.
+          compression-level: 0
+          # Só serve a esta execução. Três dias cobrem a repetição de um job que falhou.
+          retention-days: 3
+          if-no-files-found: error
       - name: prepara cache cifrado (ADR-0061)
         if: always()
         id: prepara-cache
@@ -691,15 +699,97 @@ jobs:
             data/publicado/index.json
           key: dados-${{ github.run_id }}-${{ github.run_attempt }}
 
+  site:
+    # Monta o que vai ao ar. Roda sem segredo e sem cache de dependência (ADR-0169): entram o código do commit, os dados
+    # do job anterior e os pacotes do registro, conferidos pelo hash do package-lock.json.
+    name: site com os dados publicados
+    needs: coleta
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read # baixa o código do site
+    outputs:
+      url: ${{ steps.monta.outputs.url }}
+      arquivos: ${{ steps.mede.outputs.arquivos }}
+      bytes: ${{ steps.mede.outputs.bytes }}
+      sha_index: ${{ steps.mede.outputs.sha_index }}
+      sha_execucao: ${{ steps.mede.outputs.sha_execucao }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dados-publicados
+          path: ${{ runner.temp }}/dados
+      - name: site com os dados publicados
+        # Depois do build e da cópia dos dados, o gerador grava uma página HTML por endereço, o mapa do site,
+        # robots.txt e llms.txt (ADR-0165). O endereço público vem da variável URL_DO_SITE, com a barra no fim.
+        # Sem ela, vale o endereço do GitHub Pages do repositório. O caminho do endereço é o --base-href do build.
+        id: monta
+        working-directory: web
+        env:
+          REPOSITORIO: ${{ github.event.repository.name }}
+          URL_DO_SITE: ${{ vars.URL_DO_SITE }}
+          VERIFICACAO_GOOGLE: ${{ vars.VERIFICACAO_GOOGLE }}
+          VERIFICACAO_BING: ${{ vars.VERIFICACAO_BING }}
+        run: |
+          if [ -z "$URL_DO_SITE" ]; then
+            URL_DO_SITE="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${REPOSITORIO}/"
+          fi
+          export URL_DO_SITE
+          BASE="$(node -e 'console.log(new URL(process.env.URL_DO_SITE).pathname)')"
+          npm ci --no-audit --no-fund
+          npm run build -- --base-href "$BASE"
+          mkdir dist/web/browser/dados
+          tar --zstd -xf "$RUNNER_TEMP/dados/publicado.tar.zst" -C dist/web/browser/dados --strip-components=1
+          npm run paginas
+          echo "url=$URL_DO_SITE" >> "$GITHUB_OUTPUT"
+      - name: mede o site montado
+        # O GitHub Pages aceita até 1 GB por site. O alerta do tamanho sai no job da conferência (scripts/alerta-site.sh).
+        # Os dois hashes servem à conferência: provam que o site no ar é o que este job montou.
+        id: mede
+        working-directory: web/dist/web/browser
+        run: |
+          ARQUIVOS=$(find . -type f | wc -l)
+          BYTES=$(find . -type f -printf '%s\n' | awk '{ s += $1 } END { printf "%.0f", s }')
+          {
+            echo "arquivos=$ARQUIVOS"
+            echo "bytes=$BYTES"
+            echo "sha_index=$(sha256sum index.html | cut -d' ' -f1)"
+            echo "sha_execucao=$(sha256sum dados/_meta/execucao.json | cut -d' ' -f1)"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "## Site montado"
+            echo
+            echo "$ARQUIVOS arquivos, $((BYTES / 1000000)) MB. O GitHub Pages aceita até 1 GB por site."
+            echo
+            echo "| Pasta | MiB |"
+            echo "|---|---|"
+            # Duas chamadas: numa só, o du não conta de novo a pasta que já contou dentro de outra.
+            { du --apparent-size --block-size=1M -s -- */; du --apparent-size --block-size=1M -s -- dados/*/; } \
+              | sort -rn | head -12 | awk -F'\t' '{ print "| " $2 " | " $1 " |" }'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: web/dist/web/browser
+          # Sete dias: é a janela em que o workflow `reverter` consegue voltar a esta publicação.
+          retention-days: 7
+
   poda-cache:
     # Mantém os pacotes de dados mais novos e apaga os demais (ADR-0133). O limite do GitHub é de 10 GB por repositório,
     # e cada pacote tem cerca de 1,2 GB. Os anteriores ao mais novo são a reserva quando o último vem com defeito.
     name: poda do cache de dados
-    needs: etl
-    if: needs.etl.result == 'success'
+    needs: coleta
+    if: needs.coleta.result == 'success'
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
-      actions: write
+      actions: write # apaga os pacotes antigos do cache do repositório
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -720,15 +810,68 @@ jobs:
 
   deploy:
     name: deploy no GitHub Pages
-    needs: etl
+    needs: site
     if: vars.PUBLICAR_PAGES == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # Um deploy por vez: o do workflow `reverter` usa o mesmo grupo e espera este.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     permissions:
-      pages: write
-      id-token: write
+      pages: write # publica no GitHub Pages
+      id-token: write # prova ao GitHub Pages, por OIDC, que o deploy vem deste workflow e deste ramo
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  conferencia:
+    # Prova que o site no ar é o que esta execução montou e abre ou fecha os alertas do site (ADR-0169).
+    # Roda também quando um job anterior falha: é este job que avisa.
+    name: conferência do site no ar
+    needs: [ci, coleta, site, deploy]
+    if: ${{ !cancelled() && needs.ci.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read # baixa os scripts da conferência e do alerta
+      issues: write # abre e fecha os alertas do site
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: confere o site no ar
+        # A falha não derruba o passo seguinte: é ele que abre o alerta. O último passo devolve a falha ao job.
+        id: no-ar
+        if: needs.deploy.result == 'success'
+        continue-on-error: true
+        env:
+          SITE: ${{ needs.site.outputs.url }}
+          SHA_INDEX: ${{ needs.site.outputs.sha_index }}
+          SHA_EXECUCAO: ${{ needs.site.outputs.sha_execucao }}
+        run: node scripts/conferir-site.mjs
+      - name: alertas do site
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULTADO_CI: ${{ needs.ci.result }}
+          RESULTADO_COLETA: ${{ needs.coleta.result }}
+          RESULTADO_SITE: ${{ needs.site.result }}
+          RESULTADO_DEPLOY: ${{ needs.deploy.result }}
+          RESULTADO_NO_AR: ${{ steps.no-ar.outcome }}
+          SITE_BYTES: ${{ needs.site.outputs.bytes }}
+          SITE_ARQUIVOS: ${{ needs.site.outputs.arquivos }}
+          PUBLICAR: ${{ vars.PUBLICAR_PAGES }}
+        run: scripts/alerta-site.sh
+      - name: resultado da conferência
+        if: steps.no-ar.outcome == 'failure'
+        run: |
+          echo "::error::o site no ar não confere com o que esta execução montou"
+          exit 1

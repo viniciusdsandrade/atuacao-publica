@@ -1,0 +1,113 @@
+name: reverter
+
+# Volta o site no ar para a publicação de uma execução anterior do workflow `dados` (ADR-0169).
+# Serve quando a publicação nova sai com defeito. O artefato de cada publicação fica guardado por sete dias.
+# Só roda a partir da main: o ambiente github-pages recusa os outros ramos.
+# A execução seguinte do `dados` publica de novo. Para segurar o site revertido até a correção, ponha
+# PUBLICAR_PAGES = false (docs/MAINTAINER_CHECKLIST.md).
+on:
+  workflow_dispatch:
+    inputs:
+      execucao:
+        description: Número da execução do workflow dados cujo site volta ao ar. É o número no fim do endereço da execução.
+        required: true
+        type: string
+
+# Nenhuma permissão por padrão: o job declara as suas.
+permissions: {}
+
+jobs:
+  reverter:
+    name: volta o site para uma publicação anterior
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # Um deploy por vez: o do workflow `dados` usa o mesmo grupo.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      actions: read # lê a execução indicada e baixa o artefato dela
+      contents: read # baixa o script da conferência
+      pages: write # publica no GitHub Pages
+      id-token: write # prova ao GitHub Pages, por OIDC, que o deploy vem deste workflow e deste ramo
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: confere a execução indicada
+        # Só volta ao ar o site que o próprio workflow `dados` montou na main, numa execução que passou inteira.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EXECUCAO: ${{ inputs.execucao }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$EXECUCAO" =~ ^[0-9]{1,20}$ ]]; then
+            echo "::error::o número da execução só tem dígitos"
+            exit 1
+          fi
+          dados=$(gh api "repos/{owner}/{repo}/actions/runs/$EXECUCAO" --jq '{
+            workflow: .path, ramo: .head_branch, evento: .event, resultado: .conclusion,
+            repositorio: .repository.full_name, origem: .head_repository.full_name, commit: .head_sha, criada: .created_at}')
+          jq . <<< "$dados"
+          aceita=$(jq -r --arg repositorio "$GITHUB_REPOSITORY" '
+            .workflow == ".github/workflows/dados.yml" and .ramo == "main"
+            and (.evento == "schedule" or .evento == "workflow_dispatch")
+            and .resultado == "success" and .repositorio == $repositorio and .origem == $repositorio' <<< "$dados")
+          if [[ "$aceita" != true ]]; then
+            echo "::error::a execução $EXECUCAO não é do workflow dados, na main deste repositório, com sucesso"
+            exit 1
+          fi
+          {
+            echo "## Reversão"
+            echo
+            jq -r --arg execucao "$EXECUCAO" \
+              '"O site volta para a publicação da execução `\($execucao)`, criada em \(.criada), no commit `\(.commit)`."' <<< "$dados"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/pagina
+          run-id: ${{ inputs.execucao }}
+          github-token: ${{ github.token }}
+      - name: confere o artefato baixado
+        # O artefato do Pages é um tar com o site. Os dois hashes servem à conferência depois do deploy.
+        id: artefato
+        working-directory: ${{ runner.temp }}/pagina
+        run: |
+          set -euo pipefail
+          ls -l
+          tar -tf artifact.tar ./index.html ./dados/_meta/execucao.json
+          {
+            echo "sha_index=$(tar -xOf artifact.tar ./index.html | sha256sum | cut -d' ' -f1)"
+            echo "sha_execucao=$(tar -xOf artifact.tar ./dados/_meta/execucao.json | sha256sum | cut -d' ' -f1)"
+          } >> "$GITHUB_OUTPUT"
+          tar -xOf artifact.tar ./dados/_meta/execucao.json \
+            | jq -r '"Dados publicados em \(.terminado_em), com \(.publicados) perfis."' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/pagina/artifact.tar
+          retention-days: 7
+          if-no-files-found: error
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: confere o site no ar
+        # O endereço público segue a mesma regra do workflow `dados`: a variável URL_DO_SITE ou o endereço do GitHub Pages.
+        env:
+          REPOSITORIO: ${{ github.event.repository.name }}
+          URL_DO_SITE: ${{ vars.URL_DO_SITE }}
+          SHA_INDEX: ${{ steps.artefato.outputs.sha_index }}
+          SHA_EXECUCAO: ${{ steps.artefato.outputs.sha_execucao }}
+        run: |
+          if [ -z "$URL_DO_SITE" ]; then
+            URL_DO_SITE="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${REPOSITORIO}/"
+          fi
+          SITE="$URL_DO_SITE" node scripts/conferir-site.mjs
