@@ -74,7 +74,7 @@ final class AutoresNoTexto {
         return nomes;
     }
 
-    /** Os nomes das linhas "AUTOR - " de antes do assunto. No veto, a de depois é a do projeto vetado, e fica na descrição. */
+    /** Os nomes das linhas "AUTOR - " de antes do assunto. A de depois é de outro projeto, o vetado ou o apensado, e fica na descrição. */
     static List<String> dasLinhas(String texto) {
         List<String> nomes = new ArrayList<>();
         Matcher m = LINHA_DO_AUTOR.matcher(antesDoAssunto(texto == null ? "" : texto));

@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -44,6 +46,20 @@ class AlegoTest {
                      "data": "2024-03-02T00:00:00.000-03:00", "numero": "7", "valor_apresentado": "450.0",
                      "valor_indenizado": "450.0"}}]}]}]}
             """;
+
+    @Test
+    void desfazACodificacaoErradaQueAOrigemRepetiu() {
+        String original = "ENCAMINHA PROPOSTA DE INCORPORAÇÃO DO CONVÊNIO Nº 1 – ICMS.";
+        String corrompido = original;
+        for (int i = 0; i < 5; i++) {
+            corrompido = new String(corrompido.getBytes(StandardCharsets.UTF_8), Charset.forName("windows-1252"));
+        }
+        assertEquals(original, Alego.semCodificacaoRepetida(corrompido));
+        assertEquals("JUSTIÇA DE GOI\uFFFDS", Alego.semCodificacaoRepetida("JUSTIÃ‡A DE GOIÃ\uFFFDS"), "a letra perdida continua perdida");
+        for (String certo : List.of(original, "“ESPAÇO DO AMANHÃ”", "SEM ACENTO")) {
+            assertEquals(certo, Alego.semCodificacaoRepetida(certo));
+        }
+    }
 
     @Test
     void despesasDoMesUsamOValorIndenizadoESoGuardamCnpj() {

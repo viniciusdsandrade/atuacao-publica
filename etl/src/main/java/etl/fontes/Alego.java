@@ -1,6 +1,12 @@
 package etl.fontes;
 
+import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
+import java.nio.ByteBuffer;
+import java.nio.CharBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -353,7 +359,7 @@ public final class Alego implements Fonte {
                     } catch (Exception ignored) {
                     }
                     // O campo junta a autoria e o assunto ("AUTOR - ...", "ASSUNTO - ..."). Com o autor no lugar dele, fica o assunto (ADR-0167).
-                    String ementa = Json.texto(item, "ementa_projeto");
+                    String ementa = semCodificacaoRepetida(Json.texto(item, "ementa_projeto"));
                     Autoria autoria = AutoresNoTexto.autoria(AutoresNoTexto.dasLinhas(ementa), nome -> {
                         String chave = chaveDoNome(nome);
                         String autor = chave.equals("PAULO CEZAR") ? pauloCezar : idPorNome.get(chave);
@@ -411,6 +417,35 @@ public final class Alego implements Fonte {
         System.out.println("alego: " + totalVotos + " votos nominais em " + votos.size() + " deputados; "
                 + ligacao.semPerfil() + " linhas de quem não tem perfil em exercício");
         return new Votacoes(votos, participacao, List.copyOf(dados.values()));
+    }
+
+    /**
+     * Em alguns textos de 2023, a origem codificou errado a acentuação, até nove vezes seguidas, e "JUSTIÇA" virou uma linha de sinais.
+     * Desfaz o erro enquanto o texto inteiro voltar (ADR-0167). A letra que a origem perdeu continua marcada com U+FFFD.
+     */
+    static String semCodificacaoRepetida(String texto) {
+        if (texto == null) {
+            return null;
+        }
+        List<String> partes = new ArrayList<>();
+        try {
+            for (String parte : texto.split("Ã?\uFFFD", -1)) {
+                partes.add(StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(emWindows1252(parte))).toString());
+            }
+        } catch (CharacterCodingException e) {
+            return texto;
+        }
+        String anterior = String.join("\uFFFD", partes);
+        return anterior.equals(texto) ? texto : semCodificacaoRepetida(anterior);
+    }
+
+    private static byte[] emWindows1252(String texto) throws CharacterCodingException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        for (char c : texto.toCharArray()) {
+            // Os cinco códigos sem letra no Windows-1252 chegam como os controles de mesmo número.
+            bytes.write(c < 0x100 ? c : Charset.forName("windows-1252").newEncoder().encode(CharBuffer.wrap(new char[] {c})).get());
+        }
+        return bytes.toByteArray();
     }
 
     public static String formatarVoto(String voto) {
