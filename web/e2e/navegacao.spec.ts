@@ -39,6 +39,8 @@ test.describe('lista de políticos', () => {
   });
 
   test('"Ver todos" mostra os cartões do índice, e "Limpar tudo" volta ao ponto de partida', async ({ page }) => {
+    // Com a rolagem suave até os filtros ainda em curso, o clique em "Limpar tudo" pode cair fora do botão.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     await page.getByRole('link', { name: /Ver todos os \d+ em exercício/ }).click();
     await expect(page).toHaveURL(/lista=completa/);
