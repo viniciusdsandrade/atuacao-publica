@@ -243,6 +243,9 @@
           @if (filtros().situacao && segmentosSituacao()[3].total > 0) {
             <button type="button" class="botao botao--primario" (click)="alterar({ situacao: '' })">Ver em todas as situações</button>
           }
+          @if (filtros().busca.trim(); as q) {
+            <a class="botao" routerLink="/votacoes" [queryParams]="{ casa: 'todas', q }">Procurar nas votações</a>
+          }
           <button type="button" class="botao" (click)="limpar()">Limpar filtros</button>
         </div>
       </div>

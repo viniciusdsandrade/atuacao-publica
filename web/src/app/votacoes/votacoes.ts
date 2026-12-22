@@ -6,17 +6,38 @@ import { BehaviorSubject, Observable, catchError, combineLatest, distinctUntilCh
 
 import { Dados } from '../dados';
 import { Icone } from '../icone/icone';
-import { CasaComVotacoes, IndiceDeVotacoes, VotacaoNaLista } from '../modelo';
+import { CasaComVotacoes, IndiceDeVotacoes } from '../modelo';
 import { TODOS_OS_ANOS, chaveDeBusca, contemTermo, data, inteiro, periodoDosAnos, rotuloEsfera } from '../rotulos';
-import { ContagemDeVoto, nomeDaVotacao, resumoDosVotos, rotuloDoOrgao, siglasDaVotacao } from '../votacoes';
+import {
+  ContagemDeVoto,
+  TODAS_AS_CASAS,
+  VotacaoDaCasa,
+  anosDasCasas,
+  nomeCurtoDaCasa,
+  nomeDaVotacao,
+  resumoDosVotos,
+  rotuloDoOrgao,
+  siglasDaVotacao,
+} from '../votacoes';
 
 /** Quantas votações entram a cada "Mostrar mais". */
 const LOTE = 50;
 
+/** O que o seletor de casa escolhe: uma casa ou todas (ADR-0152). */
+interface OpcaoDeCasa {
+  /** Como vai no endereço. */
+  casa: string;
+  nome: string;
+  casas: CasaComVotacoes[];
+  total: number;
+  ementas: number;
+  anos: { ano: number; total: number }[];
+}
+
 /** Casa e ano que a página mostra. A lista chega depois. */
 interface Escolha {
   indice: IndiceDeVotacoes;
-  casa: CasaComVotacoes;
+  casa: OpcaoDeCasa;
   /** Como vai no endereço: um ano ou "todos". */
   ano: string;
   anos: number[];
@@ -24,21 +45,29 @@ interface Escolha {
 
 type Carga =
   | { estado: 'carregando' | 'erro'; escolha: Escolha | null }
-  | { estado: 'pronto'; escolha: Escolha; votacoes: VotacaoNaLista[] };
+  | { estado: 'pronto'; escolha: Escolha; votacoes: VotacaoDaCasa[] };
 
-interface Linha {
-  v: VotacaoNaLista;
+interface Linha extends VotacaoDaCasa {
+  nomeDaCasa: string;
   titulo: string;
   /** Vazia quando já é o título. */
   descricao: string | null;
-  orgao: string;
+  orgao: string | null;
   contagem: ContagemDeVoto[];
-  chave: string;
+}
+
+function opcaoDeCasa({ casas, total }: IndiceDeVotacoes, pedida: string | null): OpcaoDeCasa {
+  if (pedida === TODAS_AS_CASAS) {
+    const ementas = casas.reduce((soma, c) => soma + c.ementas, 0);
+    return { casa: TODAS_AS_CASAS, nome: 'Todas as casas', casas, total, ementas, anos: anosDasCasas(casas) };
+  }
+  const casa = casas.find((c) => c.casa === pedida) ?? casas[0];
+  return { ...casa, casas: [casa] };
 }
 
 /** A casa e o ano vêm do endereço. Valor que não existe no índice cai na primeira casa e no ano mais novo dela. */
 function escolher(indice: IndiceDeVotacoes, p: ParamMap): Escolha {
-  const casa = indice.casas.find((c) => c.casa === p.get('casa')) ?? indice.casas[0];
+  const casa = opcaoDeCasa(indice, p.get('casa'));
   const anos = casa.anos.map((a) => a.ano);
   if (p.get('ano') === TODOS_OS_ANOS && anos.length > 1) {
     return { indice, casa, ano: TODOS_OS_ANOS, anos };
@@ -47,7 +76,24 @@ function escolher(indice: IndiceDeVotacoes, p: ParamMap): Escolha {
   return { indice, casa, ano: String(ano), anos: [ano] };
 }
 
-/** Votações nominais de uma casa, em um ano ou em todos (ADR-0143 e ADR-0148). A escolha e a busca ficam no endereço. */
+function linha(item: VotacaoDaCasa): Linha {
+  const { casa, v } = item;
+  return {
+    ...item,
+    nomeDaCasa: nomeCurtoDaCasa(casa.nome),
+    titulo: nomeDaVotacao(v.proposicao, v.descricao) ?? `Votação de ${data(v.data)}`,
+    descricao: v.proposicao ? v.descricao : null,
+    orgao: rotuloDoOrgao(v.orgao),
+    contagem: resumoDosVotos(v.por_voto),
+  };
+}
+
+function textoDeBusca({ casa, v }: VotacaoDaCasa): string {
+  const siglas = siglasDaVotacao(casa.casa, v);
+  return chaveDeBusca([data(v.data), v.data, casa.nome, v.proposicao, v.descricao, v.ementa, ...siglas, v.orgao, rotuloDoOrgao(v.orgao)].join(' '));
+}
+
+/** Votações nominais de uma casa ou de todas, em um ano ou em todos (ADR-0143, ADR-0148 e ADR-0152). A escolha e a busca ficam no endereço. */
 @Component({
   selector: 'app-votacoes',
   imports: [RouterLink, Icone],
@@ -66,7 +112,7 @@ export class Votacoes {
       switchMap(() =>
         combineLatest([this.dados.votacoes$, this.rota.queryParamMap]).pipe(
           map(([indice, p]) => escolher(indice, p)),
-          distinctUntilChanged((a, b) => a.casa === b.casa && a.ano === b.ano),
+          distinctUntilChanged((a, b) => a.casa.casa === b.casa.casa && a.ano === b.ano),
           switchMap((escolha) => this.carregar(escolha)),
           startWith<Carga>({ estado: 'carregando', escolha: null }),
           catchError(() => of<Carga>({ estado: 'erro', escolha: null })),
@@ -97,25 +143,16 @@ export class Votacoes {
     return [...grupos].map(([esfera, casas]) => ({ rotulo: rotuloEsfera(esfera), casas }));
   });
 
-  private readonly linhas = computed((): Linha[] => {
-    const casa = this.lista()?.escolha.casa.casa ?? '';
-    return (this.lista()?.votacoes ?? []).map((v) => {
-      const orgao = rotuloDoOrgao(v.orgao) ?? '';
-      const dia = data(v.data);
-      return {
-        v,
-        titulo: nomeDaVotacao(v.proposicao, v.descricao) ?? `Votação de ${dia}`,
-        descricao: v.proposicao ? v.descricao : null,
-        orgao,
-        contagem: resumoDosVotos(v.por_voto),
-        chave: chaveDeBusca([dia, v.data, v.proposicao, v.descricao, v.ementa, ...siglasDaVotacao(casa, v), v.orgao, orgao].join(' ')),
-      };
-    });
-  });
+  private readonly votacoes = computed(() => this.lista()?.votacoes ?? []);
+  /** Só é montado quando alguém digita: as casas juntas somam dezenas de milhares de votações. */
+  private readonly textos = computed(() => this.votacoes().map(textoDeBusca));
 
-  protected readonly orgaos = computed(() =>
-    [...new Set(this.linhas().map((l) => l.orgao))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'pt-BR')),
-  );
+  protected readonly todasAsCasas = computed(() => this.escolha()?.casa.casa === TODAS_AS_CASAS);
+  /** Cada casa tem os seus: com todas juntas não há filtro. */
+  protected readonly orgaos = computed(() => {
+    const orgaos = this.todasAsCasas() ? [] : this.votacoes().map(({ v }) => rotuloDoOrgao(v.orgao));
+    return [...new Set(orgaos)].filter((o) => o !== null).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  });
   /** Órgão que não existe nesta casa e neste ano não filtra nada. */
   protected readonly orgaoValido = computed(() => (this.orgaos().includes(this.orgao()) ? this.orgao() : ''));
 
@@ -123,13 +160,17 @@ export class Votacoes {
   protected readonly filtradas = computed(() => {
     const orgao = this.orgaoValido();
     const termos = chaveDeBusca(this.filtro()).split(/\s+/).filter(Boolean);
-    return this.linhas().filter((l) => (!orgao || l.orgao === orgao) && termos.every((t) => contemTermo(l.chave, t)));
+    const textos = termos.length > 0 ? this.textos() : [];
+    return this.votacoes().filter(
+      ({ v }, i) => (!orgao || rotuloDoOrgao(v.orgao) === orgao) && termos.every((t) => contemTermo(textos[i], t)),
+    );
   });
-  protected readonly visiveis = computed(() => this.filtradas().slice(0, this.mostrar()));
+  protected readonly visiveis = computed(() => this.filtradas().slice(0, this.mostrar()).map(linha));
   protected readonly restantes = computed(() => this.filtradas().length - this.visiveis().length);
   protected readonly filtrando = computed(() => this.filtro().trim() !== '' || this.orgaoValido() !== '');
 
   protected readonly lote = LOTE;
+  protected readonly TODAS_AS_CASAS = TODAS_AS_CASAS;
   protected readonly TODOS_OS_ANOS = TODOS_OS_ANOS;
   protected readonly esqueletos = [1, 2, 3, 4, 5, 6];
   protected readonly data = data;
@@ -167,7 +208,7 @@ export class Votacoes {
   }
 
   private carregar(escolha: Escolha): Observable<Carga> {
-    return this.dados.votacoesDosAnos(escolha.casa.casa, escolha.anos).pipe(
+    return this.dados.votacoesDasCasas(escolha.casa.casas, escolha.anos).pipe(
       map((votacoes): Carga => ({ estado: 'pronto', escolha, votacoes })),
       startWith<Carga>({ estado: 'carregando', escolha }),
       catchError(() => of<Carga>({ estado: 'erro', escolha })),

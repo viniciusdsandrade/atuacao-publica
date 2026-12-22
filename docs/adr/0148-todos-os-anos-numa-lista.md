@@ -38,5 +38,5 @@ Em 2026-12-22, com os dados do ensaio de 2026-12-21:
 
 ## Limitações
 
-- A busca é de uma casa por vez. Não há busca em todas as casas.
+- A busca era de uma casa por vez. O ADR-0152 passa a buscar em todas.
 - Num celular com rede lenta, "Todos" espera o arquivo de cada ano.

@@ -4,6 +4,7 @@ import { Observable, catchError, defer, forkJoin, from, map, of, shareReplay, sw
 
 import {
   ArquivoAnual,
+  CasaComVotacoes,
   Detalhe,
   Execucao,
   Fonte,
@@ -13,9 +14,8 @@ import {
   ListaDeVotacoes,
   Perfil,
   Votacao,
-  VotacaoNaLista,
 } from './modelo';
-import { arquivoDaVotacao, chaveDaVotacao } from './votacoes';
+import { VotacaoDaCasa, arquivoDaVotacao, chaveDaVotacao, daMaisNova } from './votacoes';
 
 export interface ItemManifestDump {
   arquivo: string;
@@ -95,17 +95,22 @@ export class Dados {
   readonly votacoes$: Observable<IndiceDeVotacoes> = this.http.get<IndiceDeVotacoes>(this.base + 'votacoes/index.json').pipe(shareReplay(1));
 
   private readonly perfis = new Recentes<Perfil>(6, (id) => this.http.get<Perfil>(this.enderecoDoPerfil(id)));
-  /** Cabe uma casa com todos os anos. */
-  private readonly listasDeVotacoes = new Recentes<ListaDeVotacoes>(12, (nome) => this.compactado(`votacoes/${nome}.json.gz`));
+  /** Cabem todas as casas com todos os anos: quem volta de uma votação não baixa dezenas de listas de novo. */
+  private readonly listasDeVotacoes = new Recentes<ListaDeVotacoes>(160, (nome) => this.compactado(`votacoes/${nome}.json.gz`));
   private readonly listasDeEleitos = new Recentes<ListaDeEleitos>(2, (nome) => this.http.get<ListaDeEleitos>(this.enderecoDosEleitos(nome)));
 
   perfil(id: string): Observable<Perfil> {
     return this.perfis.obter(id);
   }
 
-  /** Votações de uma casa, sem os votos, na ordem dos anos dados. */
-  votacoesDosAnos(casa: string, anos: number[]): Observable<VotacaoNaLista[]> {
-    return forkJoin(anos.map((ano) => this.listasDeVotacoes.obter(`${casa}-${ano}`))).pipe(map((listas) => listas.flatMap((l) => l.votacoes)));
+  /** Votações das casas nos anos dados, sem os votos, da mais nova para a mais antiga. */
+  votacoesDasCasas(casas: CasaComVotacoes[], anos: number[]): Observable<VotacaoDaCasa[]> {
+    const listas = casas.flatMap((casa) =>
+      casa.anos
+        .filter((a) => anos.includes(a.ano))
+        .map((a) => this.listasDeVotacoes.obter(`${casa.casa}-${a.ano}`).pipe(map((l) => l.votacoes.map((v) => ({ casa, v }))))),
+    );
+    return forkJoin(listas).pipe(map((partes) => daMaisNova(partes.flat())));
   }
 
   /**

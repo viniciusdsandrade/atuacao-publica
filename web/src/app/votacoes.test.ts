@@ -2,11 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  anosDasCasas,
   arquivoDaVotacao,
   bancadasPorOrientacao,
   casaDaFonte,
   contagemDosVotos,
+  daMaisNova,
   materiasCitadas,
+  nomeCurtoDaCasa,
   nomeDaVotacao,
   resumoDosVotos,
   rotuloDaBancada,
@@ -149,4 +152,28 @@ test('votações em comum: mesma casa e mesmo id, e só voto aberto se compara',
       ['alesp', '5', null],
     ],
   );
+});
+
+const CAMARA = { casa: 'camara', nome: 'Câmara dos Deputados', esfera: 'federal', ente: 'BR', total: 5, ementas: 0, anos: [{ ano: 2026, caminho: '', total: 2 }, { ano: 2025, caminho: '', total: 3 }] };
+const ALEPB = { ...CAMARA, casa: 'alpb', nome: 'Assembleia Legislativa do Estado da Paraíba', anos: [{ ano: 2026, caminho: '', total: 4 }, { ano: 2023, caminho: '', total: 1 }] };
+
+function naLista(id: string, dia: string, porVoto: Record<string, number>) {
+  return { id, data: dia, orgao: 'PLEN', proposicao: `PL ${id}/2026`, descricao: null, ementa: null, por_voto: porVoto, total: 3, caminho: '' };
+}
+
+test('todas as casas: anos somados e votações da mais nova para a mais antiga, na ordem das casas no mesmo dia (ADR-0152)', () => {
+  assert.deepEqual(anosDasCasas([CAMARA, ALEPB]), [
+    { ano: 2026, total: 6 },
+    { ano: 2025, total: 3 },
+    { ano: 2023, total: 1 },
+  ]);
+  const juntas = daMaisNova([
+    { casa: CAMARA, v: naLista('1', '2026-03-10', {}) },
+    { casa: CAMARA, v: naLista('2', '2026-03-10', {}) },
+    { casa: ALEPB, v: naLista('1', '2026-05-02', {}) },
+    { casa: ALEPB, v: naLista('3', '2026-03-10', {}) },
+  ]);
+  assert.deepEqual(juntas.map(({ casa, v }) => `${casa.casa} ${v.id}`), ['alpb 1', 'camara 1', 'camara 2', 'alpb 3']);
+  assert.equal(nomeCurtoDaCasa(ALEPB.nome), 'Assembleia da Paraíba');
+  assert.equal(nomeCurtoDaCasa(CAMARA.nome), 'Câmara dos Deputados');
 });

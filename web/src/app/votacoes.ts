@@ -1,4 +1,4 @@
-import type { Bancada, Registro } from './modelo';
+import type { Bancada, CasaComVotacoes, Registro, VotacaoNaLista } from './modelo';
 
 // Regras das votações nominais (ADR-0143). `casaDaFonte` e `arquivoDaVotacao` repetem etl/Votacoes.java:
 // o endereço da votação sai do próprio voto do perfil, sem consultar o índice.
@@ -145,6 +145,34 @@ export function resumoDosVotos(porVoto: Record<string, number>): ContagemDeVoto[
   const votos = contagem.filter((c) => VOTOS.includes(c.voto));
   const outros = contagem.filter((c) => !VOTOS.includes(c.voto)).reduce((soma, c) => soma + c.total, 0);
   return outros > 0 ? [...votos, { voto: OUTROS_REGISTROS, total: outros }] : votos;
+}
+
+/** No endereço, no lugar da casa: todas numa lista só (ADR-0152). */
+export const TODAS_AS_CASAS = 'todas';
+
+/** "Assembleia Legislativa do Estado da Bahia" vira "Assembleia da Bahia", para caber numa coluna. */
+export function nomeCurtoDaCasa(nome: string): string {
+  return nome.replace(' Legislativa do Estado', '');
+}
+
+/** Anos com votação em alguma das casas, do mais novo para o mais antigo, com a soma delas. */
+export function anosDasCasas(casas: Pick<CasaComVotacoes, 'anos'>[]): { ano: number; total: number }[] {
+  const totais = new Map<number, number>();
+  for (const { ano, total } of casas.flatMap((c) => c.anos)) {
+    totais.set(ano, (totais.get(ano) ?? 0) + total);
+  }
+  return [...totais].map(([ano, total]) => ({ ano, total })).sort((a, b) => b.ano - a.ano);
+}
+
+/** Uma votação da lista com a casa dela: o mesmo id existe em casas diferentes. */
+export interface VotacaoDaCasa {
+  casa: CasaComVotacoes;
+  v: VotacaoNaLista;
+}
+
+/** Listas de várias casas numa só, da votação mais nova para a mais antiga. No mesmo dia, na ordem em que as casas vieram. */
+export function daMaisNova(votacoes: VotacaoDaCasa[]): VotacaoDaCasa[] {
+  return [...votacoes].sort((a, b) => (a.v.data === b.v.data ? 0 : a.v.data < b.v.data ? 1 : -1));
 }
 
 /** Rótulo da bancada na tela: a Câmara abrevia "Bloco" e "Federação". */

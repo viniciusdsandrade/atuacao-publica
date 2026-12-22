@@ -7,6 +7,7 @@
       <label for="casa">Casa legislativa</label>
       <div class="selecao">
         <select id="casa" class="controle" (change)="trocarCasa(valor($event), e.ano)">
+          <option [value]="TODAS_AS_CASAS" [selected]="todasAsCasas()">Todas as casas</option>
           @for (g of grupos(); track g.rotulo) {
             <optgroup [label]="g.rotulo">
               @for (c of g.casas; track c.casa) {
@@ -117,6 +118,9 @@
         @if (l.escolha.anos.length < l.escolha.casa.anos.length) {
           <a class="botao botao--primario" routerLink="/votacoes" [queryParams]="consulta(l.escolha.casa.casa, TODOS_OS_ANOS)">Procurar em todos os anos</a>
         }
+        @if (!todasAsCasas()) {
+          <a class="botao" routerLink="/votacoes" [queryParams]="consulta(TODAS_AS_CASAS, l.escolha.ano, '')">Procurar em todas as casas</a>
+        }
         <button type="button" class="botao" (click)="limparFiltros()">Limpar o filtro</button>
       </div>
     </div>
@@ -128,6 +132,9 @@
           <tr role="row">
             <th scope="col" role="columnheader">Data</th>
             <th scope="col" role="columnheader">Votação</th>
+            @if (todasAsCasas()) {
+              <th scope="col" role="columnheader">Casa</th>
+            }
             @if (orgaos().length > 1) {
               <th scope="col" role="columnheader">Órgão</th>
             }
@@ -135,12 +142,12 @@
           </tr>
         </thead>
         <tbody role="rowgroup">
-          @for (r of visiveis(); track r.v.id; let n = $index) {
+          @for (r of visiveis(); track r.casa.casa + r.v.id; let n = $index) {
             <tr role="row">
               <td role="cell" class="linha-inteira" data-label="Data"><span class="v">{{ data(r.v.data) }}</span></td>
               <td role="cell" class="longo linha-inteira" data-label="Votação">
                 <span class="v">
-                  <a [routerLink]="['/votacao', l.escolha.casa.casa, r.v.id]" [attr.aria-describedby]="r.descricao ? 'descricao-' + n : null">{{ r.titulo }}</a>
+                  <a [routerLink]="['/votacao', r.casa.casa, r.v.id]" [attr.aria-describedby]="r.descricao ? 'descricao-' + n : null">{{ r.titulo }}</a>
                   @if (r.descricao) {
                     <span class="descricao-do-registro votacoes-descricao" [id]="'descricao-' + n">{{ r.descricao }}</span>
                   }
@@ -149,6 +156,11 @@
                   }
                 </span>
               </td>
+              @if (todasAsCasas()) {
+                <td role="cell" class="linha-inteira" data-label="Casa">
+                  <span class="v">{{ r.nomeDaCasa }}@if (r.orgao) {<span class="descricao-do-registro">{{ r.orgao }}</span>}</span>
+                </td>
+              }
               @if (orgaos().length > 1) {
                 <td role="cell" data-label="Órgão"><span class="v">{{ r.orgao }}</span></td>
               }

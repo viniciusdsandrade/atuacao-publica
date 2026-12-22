@@ -67,6 +67,14 @@ test.describe('lista de políticos', () => {
     await expect(page.getByRole('heading', { level: 2, name: /de [\d.]+ políticos/ })).toBeFocused();
   });
 
+  test('a busca que não acha ninguém segue nas votações de todas as casas (ADR-0152)', async ({ page }) => {
+    await page.goto('/');
+    await page.getByLabel(/Buscar por nome/).fill('leitura');
+    await page.getByRole('link', { name: 'Procurar nas votações' }).click();
+    await expect(page).toHaveURL(/#\/votacoes\?casa=todas&ano=2026&q=leitura$/);
+    await expect(page.getByRole('link', { name: 'PL 1/2026' })).toBeVisible();
+  });
+
   test('filtra por UF no seletor', async ({ page }) => {
     await page.goto('/#/?lista=completa');
     const uf = page.getByLabel('UF', { exact: true });
@@ -268,6 +276,47 @@ test.describe('votações nominais (ADR-0143)', () => {
     await page.getByRole('button', { name: 'Limpar o filtro' }).first().click();
     await expect(linhas).toHaveCount(4);
     await expect(page.getByRole('link', { name: 'Procurar em todos os anos' })).toHaveCount(0);
+  });
+
+  test('todas as casas numa lista só, com a casa de cada votação e a mesma busca (ADR-0152)', async ({ page }) => {
+    await page.goto('/#/votacoes?casa=alesp&ano=2026&q=PL');
+    await expect(page.getByRole('link', { name: 'PL 2/2026' })).toBeVisible();
+    await page.getByLabel('Casa legislativa').selectOption({ label: 'Todas as casas' });
+    await expect(page).toHaveURL(/casa=todas&ano=2026&q=PL$/);
+    const linhas = page.getByRole('table', { name: 'Todas as casas, 2026' }).getByRole('row');
+    // No mesmo dia, a Câmara vem antes da assembleia.
+    await expect(linhas).toHaveCount(3);
+    await expect(linhas.nth(1)).toContainText('PL 1/2026');
+    await expect(linhas.nth(1)).toContainText('Câmara dos Deputados');
+    await expect(linhas.nth(2)).toContainText('PL 2/2026');
+    await expect(linhas.nth(2)).toContainText('Assembleia de São Paulo');
+    await expect(page.getByLabel('Órgão')).toHaveCount(0);
+
+    await page.getByRole('navigation', { name: 'Anos com votações' }).getByRole('link', { name: /^Todos/ }).click();
+    const todas = page.getByRole('table', { name: 'Todas as casas, 2025 a 2026' }).getByRole('row');
+    await expect(todas).toHaveCount(4);
+    await page.getByLabel('Filtrar nesta lista').fill('assembleia paulo');
+    await expect(todas).toHaveCount(2);
+    await todas.nth(1).getByRole('link').click();
+    await expect(page).toHaveURL(/#\/votacao\/alesp\/comissao-900-901$/);
+  });
+
+  test('sem resultado numa casa, a mesma busca segue em todas (ADR-0152)', async ({ page }) => {
+    await page.goto('/#/votacoes?casa=alesp&ano=2026&q=leitura');
+    await page.getByRole('link', { name: 'Procurar em todas as casas' }).click();
+    await expect(page).toHaveURL(/casa=todas&ano=2026&q=leitura$/);
+    await expect(page.getByRole('link', { name: 'PL 1/2026' })).toBeVisible();
+  });
+
+  test('se a lista de uma casa não vem, a página não mostra uma lista incompleta (ADR-0152)', async ({ page }) => {
+    await page.route('**/votacoes/alesp-2026.json.gz', (rota) => rota.abort());
+    await page.goto('/#/votacoes?casa=todas&ano=2026');
+    await expect(page.getByRole('heading', { name: 'Não foi possível carregar as votações' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'PL 1/2026' })).toHaveCount(0);
+
+    await page.unroute('**/votacoes/alesp-2026.json.gz');
+    await page.getByRole('button', { name: 'Tentar de novo' }).click();
+    await expect(page.getByRole('link', { name: 'PL 2/2026' })).toBeVisible();
   });
 
   test('id com maiúscula chega ao arquivo certo, e a votação sem proposição usa a data', async ({ page }) => {
