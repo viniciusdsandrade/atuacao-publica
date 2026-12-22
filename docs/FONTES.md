@@ -125,6 +125,10 @@ A descrição diz o que a fonte traz. Biografia citada na descrição não é ex
 - 555 registros de 2026 não têm `idDeputado`. São gastos de liderança partidária. Ficam fora dos perfis.
 - `cnpjCPF` vem formatado. Guardamos só os 14 dígitos de CNPJ.
 - Valores (`valorLiquido`, `valorDocumento`, `valorGlosa`) vêm como texto com ponto decimal.
+- O sinal de `valorLiquido` mudou entre 2026-12-14 e 2026-12-21, em todos os anos. O gasto comum passou de positivo a negativo, e o auxílio-moradia e a missão oficial, de negativo a positivo. Só as passagens emitidas pela Câmara (subcotas 998 e 999) ficaram como eram (ADR-0157).
+- No mesmo arquivo, `legislatura` passou a trazer o número da legislatura, e o ano dela foi para `anoLegislatura`. `codigoLegislatura` saiu, e `idDocumento` virou texto. O ETL não usa os três primeiros.
+- Há dias em que o arquivo vem sem parte das passagens emitidas pela Câmara. O de 2025 tinha 37.114 em 2026-10-30 e 64.683 em 2026-12-21.
+- Conferência: o total da cota na página do deputado (`https://www.camara.leg.br/deputados/{id}?ano={ano}`). Em 2023, ela conta só a legislatura que começou em fevereiro.
 - Escolhemos o JSON, e não o CSV: projetos de referência relatam aspas sem escape no CSV.
 
 ### `senado-api`: Senado Federal, dados abertos

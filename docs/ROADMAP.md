@@ -1781,6 +1781,19 @@ A página da votação dizia do que trata a matéria, e não de quem ela é nem 
 
 A verificação está no ADR-0155. Limitações: ALEGO, ALEP, ALESC, ALRN, ALRS e ALECE ficam sem autoria. A emenda e a proposição apensada levam os autores da matéria principal.
 
+## Sinal do valor e renovação da cota da Câmara (ADR-0157)
+
+A Câmara refez os arquivos da cota e trocou o sinal do valor líquido. A soma de 2026 dos deputados federais saiu negativa na publicação de 2026-12-22, no ar desde as 03:19 UTC.
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Sinal | O gasto entra pelo valor absoluto. Só a passagem devolvida fica negativa. O auxílio-moradia, que era subtraído, passa a somar | concluída |
+| Repetidos | Todo registro do arquivo conta, como no portal da Câmara. A regra de duplicata tirava 95 | concluída |
+| Ano fechado | Renovação uma vez por semana. O arquivo de 2025 estava com parte das passagens | concluída |
+| Arquivo incompleto | O que encolhe é recusado, e vale a cópia anterior | concluída |
+
+A verificação está no ADR-0157. Em aberto: em 2019, o portal da Câmara traz menos que o arquivo.
+
 ## Cache cifrado e padrões de privacidade no CI (ADR-0061 e ADR-0069)
 
 O workflow já cifrava o cache quando há o segredo `CACHE_CHAVE`, e o CI já lia o segredo `PRIVACY_PATTERNS`. Nenhum dos dois estava cadastrado.

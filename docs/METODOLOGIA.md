@@ -240,12 +240,14 @@ O botão `Baixar em CSV` leva para uma planilha a lista filtrada na tela, inteir
 ### Câmara (CEAP)
 
 - Fonte: arquivo anual `Ano-{ano}.json.zip`.
-- Valor: `valorLiquido` (valor do documento menos glosa).
+- Valor: `valorLiquido` (valor do documento menos glosa), sem o sinal. O sinal da fonte não separa gasto de devolução: ele já veio dos dois jeitos para o mesmo documento (ADR-0157).
 - Mês e ano: campos `mes` e `ano` da fonte.
 - Categoria: campo `descricao` da fonte, sem alteração.
 - Registros sem `idDeputado` (gastos de liderança) ficam fora dos perfis.
-- Valores negativos (compensação de passagem, por exemplo) entram na soma. O total é líquido.
-- Deduplicação: dois registros são o mesmo quando coincidem em deputado, documento (`idDocumento`), parcela, número, data de emissão, valor líquido, fornecedor, CNPJ, mês, ano e subcota.
+- O valor negativo só existe nas passagens que a Câmara emite (`SIGEPA` e `RPA`). É o bilhete devolvido, e entra na soma. O total é líquido.
+- O arquivo de ano fechado renova uma vez por semana. O que chega com menos registros que a cópia anterior é recusado.
+- Todo registro do arquivo conta, também o que se repete. É assim que o portal da Câmara soma: a passagem de dois trechos, por exemplo, pode vir em duas linhas quase iguais (ADR-0157).
+- Conferência: a soma do ano foi comparada com o total da cota na página do deputado no portal da Câmara. É igual, até o centavo, em 148 de 150 pares sorteados de deputado e ano, entre 2020 e 2026. Em 2023, o portal conta só a legislatura que começou em fevereiro. Em 2019, ele traz menos que o arquivo, e a diferença não está explicada.
 
 ### Senado (CEAPS)
 

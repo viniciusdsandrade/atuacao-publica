@@ -4,15 +4,24 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -34,12 +43,16 @@ class CamaraTest {
             Instant.parse("2026-10-30T03:00:00Z"));
 
     private static JsonNode cota(String fornecedor, String documento, String valor, String parcela) {
+        return cota(fornecedor, documento, valor, parcela, 3);
+    }
+
+    private static JsonNode cota(String fornecedor, String documento, String valor, String parcela, int subcota) {
         return Json.FONTE.readTree("""
                 {"idDeputado": 900001, "cpf": "12345678909", "passageiro": "PESSOA PASSAGEIRA", "ano": 2026, "mes": 3,
                  "descricao": "COMBUSTÍVEIS E LUBRIFICANTES.", "fornecedor": "%s", "cnpjCPF": "%s",
                  "numero": "288", "dataEmissao": "2026-03-26T00:00:00", "valorLiquido": "%s", "parcela": %s,
-                 "idDocumento": 9000001, "numeroSubCota": 3, "urlDocumento": ""}
-                """.formatted(fornecedor, documento, valor, parcela));
+                 "idDocumento": 9000001, "numeroSubCota": %d, "urlDocumento": ""}
+                """.formatted(fornecedor, documento, valor, parcela, subcota));
     }
 
     @Test
@@ -57,15 +70,6 @@ class CamaraTest {
     @Test
     void despesaGuardaCnpjComCatorzeDigitos() {
         assertEquals("12345678000195", Camara.despesa(cota("POSTO EXEMPLO LTDA", "12.345.678/0001-95 ", "100", "0"), PROV).fornecedorCnpj());
-    }
-
-    @Test
-    void deduplicaLancamentoRepetidoEMantemParcelasDiferentes() {
-        JsonNode a = cota("POSTO EXEMPLO LTDA", "12.345.678/0001-95", "100", "0");
-        JsonNode copia = cota("POSTO EXEMPLO LTDA", "12.345.678/0001-95", "100", "0");
-        JsonNode outraParcela = cota("POSTO EXEMPLO LTDA", "12.345.678/0001-95", "100", "1");
-        assertEquals(Camara.chaveDespesa(a), Camara.chaveDespesa(copia));
-        assertNotEquals(Camara.chaveDespesa(a), Camara.chaveDespesa(outraParcela));
     }
 
     @Test
@@ -144,8 +148,46 @@ class CamaraTest {
     }
 
     @Test
-    void valorNegativoDeCompensacaoEntra() {
-        assertEquals(-120, Camara.despesa(cota("CIA AEREA", "12.345.678/0001-95", "-120.00", "0"), PROV).valor().intValue());
+    void bilheteDevolvidoEntraNegativo() {
+        for (int passagem : new int[] {998, 999}) {
+            assertEquals(new BigDecimal("-120.00"), valorDaCota("-120.00", passagem));
+            assertEquals(new BigDecimal("985.18"), valorDaCota("985.18", passagem));
+        }
+    }
+
+    @Test
+    void gastoEntraPositivoComQualquerDosDoisSinaisDaFonte() {
+        // Combustível, correio, auxílio-moradia e passagem de missão oficial: os quatro já vieram com um sinal e com o outro.
+        for (int subcota : new int[] {3, 11, 40, 996}) {
+            assertEquals(new BigDecimal("400.04"), valorDaCota("400.04", subcota));
+            assertEquals(new BigDecimal("400.04"), valorDaCota("-400.04", subcota));
+        }
+    }
+
+    private static BigDecimal valorDaCota(String valor, int subcota) {
+        return Camara.despesa(cota("EMPRESA EXEMPLO", "12.345.678/0001-95", valor, "0", subcota), PROV).valor();
+    }
+
+    @Test
+    void arquivoDaCotaQueEncolheuERecusado(@TempDir Path pasta) throws IOException {
+        Path anterior = arquivoDaCota(pasta, "anterior.zip", 200);
+        Camara.conferirCota(arquivoDaCota(pasta, "primeiro.zip", 1), null);
+        Camara.conferirCota(arquivoDaCota(pasta, "maior.zip", 260), anterior);
+        Camara.conferirCota(arquivoDaCota(pasta, "corrigido.zip", 199), anterior);
+        Path semPassagens = arquivoDaCota(pasta, "sem-passagens.zip", 150);
+        assertThrows(IOException.class, () -> Camara.conferirCota(semPassagens, anterior));
+        Path cortado = Files.write(pasta.resolve("cortado.zip"), Arrays.copyOf(Files.readAllBytes(anterior), 60));
+        assertThrows(IOException.class, () -> Camara.conferirCota(cortado, anterior));
+    }
+
+    private static Path arquivoDaCota(Path pasta, String nome, int registros) throws IOException {
+        Path zip = pasta.resolve(nome);
+        try (ZipOutputStream saida = new ZipOutputStream(Files.newOutputStream(zip))) {
+            saida.putNextEntry(new ZipEntry("Ano-2026.json"));
+            String dados = String.join(",", Collections.nCopies(registros, "{\"numeroSubCota\": 3}"));
+            saida.write(("{\"dados\": [" + dados + "]}").getBytes(StandardCharsets.UTF_8));
+        }
+        return zip;
     }
 
     @Test

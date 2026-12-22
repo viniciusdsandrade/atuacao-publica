@@ -2,6 +2,7 @@ package etl.fontes;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -82,6 +83,10 @@ public final class Camara implements Fonte {
     /** A situação das proposições muda com a tramitação: esses arquivos são baixados de novo todo dia. */
     private static final Set<String> SEMPRE_ATUAIS = Set.of("proposicoes", "proposicoesTemas");
     private static final Set<String> VOTO_REGISTRADO = Set.of("Sim", "Não", "Abstenção", "Obstrução");
+    /** Subcotas das passagens que a Câmara emite. Só nelas o valor negativo é devolução: o bilhete que não foi usado. */
+    private static final Set<String> PASSAGENS_DA_CASA = Set.of("998", "999");
+    /** O arquivo da cota com menos que esta parte dos registros da cópia anterior veio incompleto. */
+    private static final int MINIMO_DA_COPIA_ANTERIOR = 99;
 
     record Legislatura(int id, LocalDate inicio, LocalDate fim) {
     }
@@ -166,8 +171,7 @@ public final class Camara implements Fonte {
                 doPeriodo(coleta, ARQUIVOS + "/" + nome + "/json/" + nome + "-" + ano + ".json",
                         "arquivos/" + nome + "-" + ano + ".json", JSON, politica, ano == anoAtual);
             }
-            doPeriodo(coleta, COTAS + "/Ano-" + ano + ".json.zip", "cotas/Ano-" + ano + ".json.zip", "application/zip", doAno,
-                    ano == anoAtual);
+            coletarCota(ctx, coleta, ano, doAno);
         }
         coletarMaterias(ctx, coleta, cobertura);
         coletarTemasAntigos(ctx, coleta, cobertura);
@@ -204,6 +208,44 @@ public final class Camara implements Fonte {
         } else {
             coleta.obter(url, caminho, accept, politica);
         }
+    }
+
+    /**
+     * Cota parlamentar de um ano (ADR-0157). A Câmara refaz também os arquivos de ano fechado, que por isso renovam uma vez
+     * por semana. Em alguns dias o arquivo vem sem parte das passagens: o que encolheu é recusado, e vale a cópia anterior.
+     */
+    private static void coletarCota(Contexto ctx, Coleta coleta, int ano, Politica doAno) throws IOException, InterruptedException {
+        String url = COTAS + "/Ano-" + ano + ".json.zip";
+        Politica politica = doAno == Politica.SEMPRE ? Politica.SEMPRE : Politica.SEMANAL;
+        Coleta.Arquivo copia = Coleta.metadados(ctx, "camara", cota(ano));
+        Path anterior = copia == null || copia.bytes() == 0 ? null : Coleta.caminho(ctx, copia);
+        if (ano == ctx.hoje().getYear()) {
+            coleta.obterOuVazioConferido(url, cota(ano), "application/zip", politica, baixado -> conferirCota(baixado, anterior));
+        } else {
+            coleta.obterConferido(url, cota(ano), "application/zip", politica, baixado -> conferirCota(baixado, anterior));
+        }
+    }
+
+    private static String cota(int ano) {
+        return "cotas/Ano-" + ano + ".json.zip";
+    }
+
+    static void conferirCota(Path baixado, Path anterior) throws IOException {
+        int registros = registrosDaCota(baixado);
+        int antes = anterior != null && Files.exists(anterior) ? registrosDaCota(anterior) : 0;
+        if (registros * 100L < antes * (long) MINIMO_DA_COPIA_ANTERIOR) {
+            throw new IOException("o arquivo da cota traz " + registros + " registros, e a cópia anterior, " + antes);
+        }
+    }
+
+    private static int registrosDaCota(Path zip) throws IOException {
+        int[] registros = {0};
+        try {
+            Json.paraCadaNoZip(zip, "dados", d -> registros[0]++);
+        } catch (RuntimeException e) {
+            throw new IOException("arquivo da cota ilegível: " + e.getMessage(), e);
+        }
+        return registros[0];
     }
 
     /**
@@ -424,7 +466,6 @@ public final class Camara implements Fonte {
     private static final class Acumulado {
         final List<Voto> votos = new ArrayList<>();
         final List<Despesa> despesas = new ArrayList<>();
-        final Set<String> chavesDespesa = new HashSet<>();
         final List<Proposicao> proposicoes = new ArrayList<>();
         final List<Evento> eventos = new ArrayList<>();
         final List<OrgaoOuFrente> orgaos = new ArrayList<>();
@@ -829,7 +870,7 @@ public final class Camara implements Fonte {
                                  Map<String, List<FonteUsada>> fontes) {
         List<FonteUsada> usadas = new ArrayList<>();
         for (int ano = cobertura.inicio().getYear(); ano <= ctx.hoje().getYear(); ano++) {
-            Coleta.Arquivo arq = doAno(ctx, "cotas/Ano-" + ano + ".json.zip", ano);
+            Coleta.Arquivo arq = doAno(ctx, cota(ano), ano);
             if (arq == null) {
                 continue;
             }
@@ -840,7 +881,7 @@ public final class Camara implements Fonte {
                     return;
                 }
                 Despesa despesa = despesa(d, prov);
-                if (despesa != null && a.chavesDespesa.add(chaveDespesa(d))) {
+                if (despesa != null) {
                     a.despesas.add(despesa);
                 }
             });
@@ -853,7 +894,7 @@ public final class Camara implements Fonte {
     static Despesa despesa(JsonNode d, Prov prov) {
         Integer ano = Json.inteiro(d, "ano");
         Integer mes = Json.inteiro(d, "mes");
-        BigDecimal valor = Texto.valor(Json.texto(d, "valorLiquido"));
+        BigDecimal valor = valorDaCota(d);
         if (ano == null || mes == null || mes < 1 || mes > 12 || valor == null) {
             return null;
         }
@@ -864,14 +905,13 @@ public final class Camara implements Fonte {
                 Json.texto(d, "numero"), Json.texto(d, "urlDocumento"), prov);
     }
 
-    /** Dois registros iguais nestes campos são o mesmo lançamento (docs/METODOLOGIA.md). */
-    static String chaveDespesa(JsonNode d) {
-        StringBuilder chave = new StringBuilder();
-        for (String campo : List.of("idDeputado", "idDocumento", "parcela", "numero", "dataEmissao", "valorLiquido",
-                "fornecedor", "cnpjCPF", "mes", "ano", "numeroSubCota")) {
-            chave.append(Json.texto(d, campo)).append('|');
-        }
-        return chave.toString();
+    /**
+     * Valor do gasto (ADR-0157). O sinal do arquivo não separa gasto de devolução: em 2026-12-21 a Câmara o trocou em tudo,
+     * menos nas passagens que emite. O portal dela soma todos os gastos e só desconta o bilhete devolvido.
+     */
+    private static BigDecimal valorDaCota(JsonNode d) {
+        BigDecimal valor = Texto.valor(Json.texto(d, "valorLiquido"));
+        return valor == null || PASSAGENS_DA_CASA.contains(Json.texto(d, "numeroSubCota")) ? valor : valor.abs();
     }
 
     private static void proposicoes(Contexto ctx, Cobertura cobertura, Map<String, Acumulado> acumulados,
