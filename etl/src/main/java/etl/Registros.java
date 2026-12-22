@@ -75,8 +75,18 @@ public final class Registros {
     public record Bancada(String bancada, String orientacao, @JsonInclude(JsonInclude.Include.NON_NULL) List<String> partidos) {
     }
 
-    /** Todas as bancadas que a fonte lista numa votação (ADR-0146). */
-    public record OrientacoesDaVotacao(String votacaoId, List<Bancada> bancadas) {
+    /** Matéria votada (ADR-0150): do que ela trata, pela ementa da fonte, e a página dela. */
+    public record Materia(String ementa, @JsonUnwrapped Prov prov) {
+
+        /** A ementa sai em uma linha só, sem entidade HTML e sem dado pessoal. Sem ementa na fonte, null. */
+        public static Materia de(String ementa, Prov prov) {
+            String texto = Guarda.sanitizar(Texto.semEntidades(ementa));
+            return texto == null ? null : new Materia(texto, prov);
+        }
+    }
+
+    /** O que a fonte diz da votação, e não de cada voto: todas as bancadas (ADR-0146) e a matéria (ADR-0150). */
+    public record DadosDaVotacao(String votacaoId, List<Bancada> bancadas, Materia materia) {
     }
 
     public record Participacao(String periodo, int votacoesNominais, int votosRegistrados, Integer semRegistro,

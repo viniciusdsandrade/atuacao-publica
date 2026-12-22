@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -30,11 +31,13 @@ import etl.Fonte;
 import etl.Guarda;
 import etl.Json;
 import etl.Meta;
+import etl.Registros.DadosDaVotacao;
 import etl.Registros.Despesa;
 import etl.Registros.Evento;
 import etl.Registros.FonteUsada;
 import etl.Registros.LinkOficial;
 import etl.Registros.Mandato;
+import etl.Registros.Materia;
 import etl.Registros.OrgaoOuFrente;
 import etl.Registros.Participacao;
 import etl.Registros.Pessoa;
@@ -74,6 +77,8 @@ public final class Alesp implements Fonte {
     static final String ARQ_PRESENCAS = "dados-abertos/presenca-comissoes.xml.gz";
     static final String ARQ_DESPESAS = "dados-abertos/despesas.xml.gz";
     static final String ARQ_PROPOSITURAS = "dados-abertos/proposituras.xml.gz";
+    /** Começo do id da votação em comissão, que segue com a reunião e o documento votado. */
+    private static final String EM_COMISSAO = "comissao-";
     static final String ARQ_AUTORES = "dados-abertos/autores.xml.gz";
     static final String ARQ_ANDAMENTOS = "dados-abertos/ultimo-andamento.json.gz";
     /** Avisos do sistema na tramitação. Não são andamento e não contam como o último. */
@@ -129,8 +134,9 @@ public final class Alesp implements Fonte {
                 Xml.recortar(baixado, destino, "presencasDeputadoReuniao", "presencaDeputadoReuniao", presenca -> presenca));
         coleta.obterDerivado(DADOS + "/despesas.xml", ARQ_DESPESAS, XML, semanal, (baixado, destino) ->
                 Xml.recortar(baixado, destino, "despesas", "despesa", Alesp::recortarDespesa));
+        Set<String> votadas = propositurasVotadas(ctx);
         coleta.obterDerivado(DADOS + "/proposituras.xml", ARQ_PROPOSITURAS, XML, semanal, (baixado, destino) ->
-                Xml.recortar(baixado, destino, "proposituras", "propositura", Alesp::recortarPropositura));
+                Xml.recortar(baixado, destino, "proposituras", "propositura", p -> recortarPropositura(p, votadas)));
         coleta.obterDerivado(DADOS + "/autores.xml", ARQ_AUTORES, XML, semanal, (baixado, destino) ->
                 Xml.recortar(baixado, destino, "autores", "autor", Alesp::recortarAutor));
 
@@ -305,6 +311,9 @@ public final class Alesp implements Fonte {
         Path pastaBlocos = saida.resolve("blocos");
         Files.createDirectories(pastaBlocos);
         Json.gravar(saida.resolve("pessoas.json"), Json.SAIDA.valueToTree(pessoas));
+        if (noCache(ctx, ARQ_PROPOSITURAS)) {
+            Json.gravar(saida.resolve("votacoes.json"), dadosDasVotacoes(ctx, acumulados.values()));
+        }
 
         for (var e : acumulados.entrySet()) {
             String matricula = e.getKey();
@@ -421,10 +430,10 @@ public final class Alesp implements Fonte {
     }
 
     /**
-     * Recorte de proposituras.xml para o cache. A ementa e a data ficam só de 2022 em diante, que é o que vai para o
-     * perfil. Da propositura anterior fica a identificação: o voto em comissão de hoje pode ser sobre um projeto antigo.
+     * Recorte de proposituras.xml para o cache. A data fica só de 2022 em diante, que é o que vai para o perfil. Da
+     * propositura anterior fica a identificação e, se foi votada em comissão, a ementa (ADR-0150).
      */
-    static Map<String, String> recortarPropositura(Map<String, String> p) {
+    static Map<String, String> recortarPropositura(Map<String, String> p, Set<String> votadas) {
         Integer ano = inteiro(p.get("anoLegislativo"));
         if (ano != null && ano >= INICIO_COBERTURA.getYear()) {
             return p;
@@ -433,7 +442,25 @@ public final class Alesp implements Fonte {
         for (String campo : List.of("idDocumento", "idNatureza", "nroLegislativo", "anoLegislativo")) {
             fica.put(campo, p.get(campo));
         }
+        if (votadas.contains(p.get("idDocumento"))) {
+            fica.put("ementa", p.get("ementa"));
+        }
         return fica;
+    }
+
+    /** Documentos votados em comissão desde 2022, pelos arquivos do cache. Sem eles, vazio. */
+    static Set<String> propositurasVotadas(Contexto ctx) throws IOException {
+        Set<String> ids = new HashSet<>();
+        if (noCache(ctx, ARQ_VOTACOES)) {
+            Map<String, Reuniao> reunioes = reunioes(ctx);
+            Xml.paraCada(Coleta.caminho(ctx, Coleta.metadados(ctx, "alesp", ARQ_VOTACOES)), "reuniaoVotacao", v -> {
+                String documento = Texto.vazioParaNulo(v.get("idProcesso"));
+                if (documento != null && reunioes.containsKey(v.get("idReuniao"))) {
+                    ids.add(documento);
+                }
+            });
+        }
+        return ids;
     }
 
     /** Recorte de autores.xml para o cache: só a autoria de deputado, que traz a matrícula, sem o nome. */
@@ -578,7 +605,7 @@ public final class Alesp implements Fonte {
                 return;
             }
             String processo = Texto.vazioParaNulo(v.get("idProcesso"));
-            String votacaoId = "comissao-" + reuniao + "-" + (processo == null ? "0" : processo);
+            String votacaoId = EM_COMISSAO + reuniao + "-" + (processo == null ? "0" : processo);
             if (!lidos.add(matricula + "|" + votacaoId)) {
                 return;
             }
@@ -593,6 +620,41 @@ public final class Alesp implements Fonte {
         for (Acumulado ac : acumulados.values()) {
             ac.votos.sort(Comparator.comparing(Voto::data).reversed());
         }
+    }
+
+    /**
+     * Matéria de cada votação (ADR-0150). O id da votação em comissão termina no documento votado. A de plenário só traz a
+     * identificação ("PL 407/2026").
+     */
+    static List<DadosDaVotacao> dadosDasVotacoes(Contexto ctx, Collection<Acumulado> acumulados) throws IOException {
+        Map<String, String> votada = new TreeMap<>();
+        for (Acumulado ac : acumulados) {
+            for (Voto v : ac.votos) {
+                String id = v.votacaoId();
+                String documento = id.startsWith(EM_COMISSAO) ? id.substring(id.lastIndexOf('-') + 1) : v.proposicao();
+                if (documento != null) {
+                    votada.put(id, documento);
+                }
+            }
+        }
+        Set<String> procuradas = new HashSet<>(votada.values());
+        Map<String, Materia> materias = new HashMap<>();
+        Coleta.Arquivo arq = Coleta.metadados(ctx, "alesp", ARQ_PROPOSITURAS);
+        Xml.paraCada(Coleta.caminho(ctx, arq), "propositura", p -> {
+            String documento = p.get("idDocumento");
+            for (String chave : new String[] {documento, identificacao(p)}) {
+                if (procuradas.contains(chave)) {
+                    materias.putIfAbsent(chave, Materia.de(p.get("ementa"), Prov.de(FONTE_PROPOSITURAS, SITE + "/propositura/" + documento, arq)));
+                }
+            }
+        });
+        List<DadosDaVotacao> dados = new ArrayList<>();
+        votada.forEach((id, documento) -> {
+            if (materias.get(documento) != null) {
+                dados.add(new DadosDaVotacao(id, List.of(), materias.get(documento)));
+            }
+        });
+        return dados;
     }
 
     /** Reunião de comissão na API: o dia, o título, a comissão (ou as comissões, na reunião conjunta) e a situação. */

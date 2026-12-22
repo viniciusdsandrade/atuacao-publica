@@ -26,13 +26,14 @@ import etl.Json;
 import etl.Ligacao;
 import etl.Meta;
 import etl.Orientacao;
+import etl.Registros.DadosDaVotacao;
 import etl.Registros.Despesa;
 import etl.Registros.Discurso;
 import etl.Registros.FonteUsada;
 import etl.Registros.LinkOficial;
 import etl.Registros.Mandato;
+import etl.Registros.Materia;
 import etl.Registros.OrgaoOuFrente;
-import etl.Registros.OrientacoesDaVotacao;
 import etl.Registros.Participacao;
 import etl.Registros.Pessoa;
 import etl.Registros.Proposicao;
@@ -46,6 +47,8 @@ public final class Senado implements Fonte {
 
     static final String API = "https://legis.senado.leg.br/dadosabertos";
     static final String CEAPS = "https://www.senado.leg.br/transparencia/LAI/verba";
+    /** Página da matéria no portal do Senado, pelo código. */
+    static final String MATERIAS = "https://www25.senado.leg.br/web/atividade/materias/-/materia/";
     private static final String JSON = "application/json";
     private static final int CADEIRAS = 81;
     private static final DateTimeFormatter COMPACTA = DateTimeFormatter.BASIC_ISO_DATE;
@@ -289,7 +292,7 @@ public final class Senado implements Fonte {
         }
 
         Map<String, List<FonteUsada>> fontes = new LinkedHashMap<>();
-        List<OrientacoesDaVotacao> orientacoes = votos(ctx, inicio, acumulados, fontes);
+        List<DadosDaVotacao> votacoes = votos(ctx, inicio, acumulados, fontes);
         despesas(ctx, inicio, acumulados, porNome, fontes);
 
         Path saida = ctx.normalizado().resolve("senado");
@@ -310,14 +313,14 @@ public final class Senado implements Fonte {
                     comissoes(ctx, codigo, inicio, fontesDoSenador), fontesDoSenador));
         }
         Json.gravar(saida.resolve("pessoas.json"), pessoas);
-        Json.gravar(saida.resolve("orientacoes.json"), orientacoes);
+        Json.gravar(saida.resolve("votacoes.json"), votacoes);
         System.out.println("senado: " + pessoas.size() + " senadores normalizados");
     }
 
-    private static List<OrientacoesDaVotacao> votos(Contexto ctx, LocalDate inicio, Map<String, Acumulado> acumulados,
-                                                    Map<String, List<FonteUsada>> fontes) {
+    private static List<DadosDaVotacao> votos(Contexto ctx, LocalDate inicio, Map<String, Acumulado> acumulados,
+                                              Map<String, List<FonteUsada>> fontes) {
         List<FonteUsada> usadas = new ArrayList<>();
-        List<OrientacoesDaVotacao> todasAsOrientacoes = new ArrayList<>();
+        List<DadosDaVotacao> votacoes = new ArrayList<>();
         YearMonth atual = YearMonth.from(ctx.hoje());
         for (YearMonth mes = YearMonth.from(inicio); !mes.isAfter(atual); mes = mes.plusMonths(1)) {
             Coleta.Arquivo arqVotacao = Coleta.doPeriodo(ctx, "senado", "votacao/" + mes + ".json", mes.equals(atual));
@@ -333,9 +336,8 @@ public final class Senado implements Fonte {
                 String id = Json.texto(v, "codigoSessao") + "-" + Json.texto(v, "codigoSessaoVotacao");
                 String data = Json.texto(v, "dataSessao");
                 Map<String, String> orientacao = orientacoesCasadas.get(i);
-                if (!orientacao.isEmpty()) {
-                    todasAsOrientacoes.add(new OrientacoesDaVotacao(id, Orientacao.bancadas(orientacao, Map.of())));
-                }
+                votacoes.add(new DadosDaVotacao(id, Orientacao.bancadas(orientacao, Map.of()), Materia.de(Json.texto(v, "ementa"),
+                        Prov.de("senado-api", MATERIAS + Json.texto(v, "codigoMateria"), arqVotacao))));
                 String periodo = data == null ? null : data.substring(0, 4);
                 for (JsonNode voto : Json.lista(v.path("votos"))) {
                     Acumulado a = acumulados.get(Json.texto(voto, "codigoParlamentar"));
@@ -363,7 +365,7 @@ public final class Senado implements Fonte {
         }
         fontes.put("votos", usadas);
         fontes.put("participacao_votacoes", usadas);
-        return todasAsOrientacoes;
+        return votacoes;
     }
 
     /**

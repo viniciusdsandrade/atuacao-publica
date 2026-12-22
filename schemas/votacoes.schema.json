@@ -12,13 +12,14 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "data", "orgao", "proposicao", "descricao", "por_voto", "total", "caminho"],
+        "required": ["id", "data", "orgao", "proposicao", "descricao", "ementa", "por_voto", "total", "caminho"],
         "properties": {
           "id": { "type": "string", "minLength": 1 },
           "data": { "$ref": "comum.schema.json#/$defs/data" },
           "orgao": { "$ref": "comum.schema.json#/$defs/texto_ou_nulo" },
           "proposicao": { "$ref": "comum.schema.json#/$defs/texto_ou_nulo" },
           "descricao": { "$ref": "comum.schema.json#/$defs/texto_ou_nulo" },
+          "ementa": { "description": "Da matéria votada (ADR-0150). A página dela na fonte está no arquivo da votação.", "$ref": "comum.schema.json#/$defs/texto_ou_nulo" },
           "por_voto": { "$ref": "votacao.schema.json#/$defs/por_voto" },
           "total": { "$ref": "comum.schema.json#/$defs/contagem" },
           "caminho": { "type": "string", "pattern": "^votacoes/[a-z0-9]+/[a-z0-9.~-]+\\.json\\.gz$" }

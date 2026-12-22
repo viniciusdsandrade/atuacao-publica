@@ -9,6 +9,7 @@
       "orgao": "PLEN",
       "proposicao": "PL 1/2026",
       "descricao": "Aprovado o projeto.",
+      "ementa": "Institui o Programa Exemplo de Leitura nas Escolas.",
       "por_voto": { "(vazio na fonte)": 1, "Não": 1, "Sim": 1 },
       "total": 3,
       "caminho": "votacoes/camara/9000001-10.json.gz"
@@ -19,6 +20,7 @@
       "orgao": "CCJC",
       "proposicao": null,
       "descricao": null,
+      "ementa": null,
       "por_voto": { "Sim": 2 },
       "total": 2,
       "caminho": "votacoes/camara/5~qg~l2.json.gz"

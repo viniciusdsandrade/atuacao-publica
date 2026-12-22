@@ -53,6 +53,8 @@ final class Votacoes {
     private final Contexto ctx;
     /** Casa, depois id da votação. */
     private final Map<String, Map<String, Votacao>> casas = new TreeMap<>();
+    /** O que a fonte diz de cada votação, por casa e id. */
+    private final Map<String, Map<String, JsonNode>> dados = new HashMap<>();
     /** Voto, partido, UF e endereço se repetem em mais de um milhão de registros: fica uma cópia de cada texto. */
     private final Map<String, String> textos = new HashMap<>();
 
@@ -154,7 +156,6 @@ final class Votacoes {
                 rejeitados.add(new Meta.Rejeitado("votacoes/" + casa.getKey(), "fonte " + fonteId + " fora de contrib/fontes.yaml"));
                 continue;
             }
-            Map<String, JsonNode> bancadas = bancadas(casa.getKey());
             Map<Integer, List<Votacao>> porAno = new TreeMap<>(Comparator.reverseOrder());
             for (Votacao v : casa.getValue().values()) {
                 v.votos.removeIf(voto -> !publicados.contains(voto.pessoa().id()));
@@ -165,6 +166,7 @@ final class Votacoes {
             }
             ArrayNode anos = Json.SAIDA.createArrayNode();
             int daCasa = 0;
+            int ementas = 0;
             for (var ano : porAno.entrySet()) {
                 ano.getValue().sort(Comparator.comparing((Votacao v) -> v.inicio).thenComparing(v -> v.id).reversed());
                 ObjectNode lista = Json.SAIDA.createObjectNode().put("casa", casa.getKey()).put("ano", ano.getKey())
@@ -173,8 +175,11 @@ final class Votacoes {
                 for (Votacao v : ano.getValue()) {
                     String caminho = casa.getKey() + "/" + arquivo(v.id) + ".json.gz";
                     ObjectNode porVoto = porVoto(v);
-                    if (gravarValidado("votacao", pasta, caminho, documento(casa.getKey(), v, porVoto, bancadas.get(v.id)), rejeitados)) {
-                        itens.add(cabecalho(v).put("total", v.votos.size()).put("caminho", "votacoes/" + caminho).set("por_voto", porVoto));
+                    if (gravarValidado("votacao", pasta, caminho, documento(casa.getKey(), v, porVoto), rejeitados)) {
+                        String ementa = ementa(casa.getKey(), v.id);
+                        itens.add(cabecalho(v).put("ementa", ementa).put("total", v.votos.size())
+                                .put("caminho", "votacoes/" + caminho).set("por_voto", porVoto));
+                        ementas += ementa == null ? 0 : 1;
                     }
                 }
                 String caminho = casa.getKey() + "-" + ano.getKey() + ".json.gz";
@@ -185,7 +190,7 @@ final class Votacoes {
             }
             if (!anos.isEmpty()) {
                 casasDoIndice.add(Json.SAIDA.createObjectNode().put("casa", casa.getKey()).put("nome", fonte.orgao())
-                        .put("esfera", fonte.esfera()).put("ente", fonte.ente()).put("total", daCasa).set("anos", anos));
+                        .put("esfera", fonte.esfera()).put("ente", fonte.ente()).put("total", daCasa).put("ementas", ementas).set("anos", anos));
                 total += daCasa;
             }
         }
@@ -203,14 +208,25 @@ final class Votacoes {
         return rejeitados;
     }
 
-    /** Todas as bancadas que a fonte lista em cada votação (ADR-0146). Só a Câmara e o Senado publicam orientação. */
-    private Map<String, JsonNode> bancadas(String casa) {
-        Path arquivo = ctx.normalizado().resolve(casa).resolve("orientacoes.json");
-        Map<String, JsonNode> porVotacao = new HashMap<>();
-        if (Files.exists(arquivo)) {
-            Json.ler(arquivo).forEach(o -> porVotacao.put(Json.texto(o, "votacao_id"), o.get("bancadas")));
-        }
-        return porVotacao;
+    /** As bancadas (ADR-0146) e a matéria (ADR-0150) de cada votação, nas casas em que a fonte as publica. */
+    private JsonNode dados(String casa, String votacaoId) {
+        return dados.computeIfAbsent(casa, k -> {
+            Map<String, JsonNode> porVotacao = new HashMap<>();
+            Path arquivo = ctx.normalizado().resolve(casa).resolve("votacoes.json");
+            if (Files.exists(arquivo)) {
+                Json.ler(arquivo).forEach(o -> porVotacao.put(Json.texto(o, "votacao_id"), o));
+            }
+            return porVotacao;
+        }).getOrDefault(votacaoId, Json.SAIDA.missingNode());
+    }
+
+    private String ementa(String casa, String votacaoId) {
+        return Json.texto(dados(casa, votacaoId).path("materia"), "ementa");
+    }
+
+    /** Cópia do voto com a ementa da matéria, para os votos recentes do perfil. Nos arquivos anuais ela pesaria demais. */
+    ObjectNode comEmenta(JsonNode voto) {
+        return ((ObjectNode) voto.deepCopy()).put("ementa", ementa(casa(Json.texto(voto, "fonte_id")), Json.texto(voto, "votacao_id")));
     }
 
     private boolean gravarValidado(String schema, Path pasta, String caminho, ObjectNode documento, List<Meta.Rejeitado> rejeitados) {
@@ -240,15 +256,18 @@ final class Votacoes {
         return porVoto;
     }
 
-    private ObjectNode documento(String casa, Votacao v, ObjectNode porVoto, JsonNode bancadas) {
+    private ObjectNode documento(String casa, Votacao v, ObjectNode porVoto) {
+        JsonNode dados = dados(casa, v.id);
         // Quando a fonte tem uma página por pessoa, o endereço vai em cada voto.
         String url = v.votos.getFirst().url();
         boolean umaUrl = v.votos.stream().allMatch(voto -> url.equals(voto.url()));
-        ObjectNode doc = cabecalho(v).put("casa", casa).put("orientacao_governo", v.orientacaoGoverno);
+        ObjectNode doc = cabecalho(v).put("casa", casa);
+        doc.set("materia", dados.path("materia").isObject() ? dados.get("materia") : Json.SAIDA.nullNode());
+        doc.put("orientacao_governo", v.orientacaoGoverno);
         ArrayNode orientacoes = doc.putArray("orientacoes");
         v.orientacoes.forEach((partido, o) -> orientacoes.addObject().put("partido", partido).put("orientacao", o.orientacao())
                 .put("bancada", o.bancada()));
-        doc.set("bancadas", bancadas == null ? Json.SAIDA.createArrayNode() : bancadas);
+        doc.set("bancadas", dados.path("bancadas").isArray() ? dados.get("bancadas") : Json.SAIDA.createArrayNode());
         doc.set("por_voto", porVoto);
         doc.put("total", v.votos.size());
         ArrayNode votos = doc.putArray("votos");

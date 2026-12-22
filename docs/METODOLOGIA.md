@@ -121,7 +121,9 @@ A página de votações junta, por votação, os votos que já estão nos perfis
 
 - **Quem entra.** Só quem tem perfil no site. Por isso a conta pode ser menor que o placar oficial, que é o da casa. Em 2022, a ALEPA e a ALRS só têm os votos de quem continuou na legislatura seguinte.
 - **Ordem.** Pessoas e partidos em ordem alfabética. O site não calcula percentual e não diz quem seguiu ou contrariou a orientação.
-- **Filtro.** Lê a data, o órgão, a proposição e a descrição. A matéria escrita por extenso na descrição também responde pela sigla: "Proposta de Emenda à Constituição nº 26, de 2026" aparece em `PEC 26/2026`.
+- **Filtro.** Lê a data, o órgão, a proposição, a descrição e a ementa. A matéria escrita por extenso na descrição também responde pela sigla: "Proposta de Emenda à Constituição nº 26, de 2026" aparece em `PEC 26/2026`.
+- **Ementa.** Diz do que trata a matéria votada, e não o que a votação decidiu (ADR-0150). É o texto da fonte, com o link da matéria na página da votação. Na Câmara, vem da consulta de proposições; no Senado, da própria votação; na ALESP, do arquivo de proposituras. A emenda e a proposição apensada levam a ementa da matéria principal. Quando a Câmara troca a ementa, o texto traz a antiga e a nova.
+- **Casas sem ementa.** Na ALESC, na ALEP, na ALRN, na ALRS, na ALECE e na ALEGO, a descrição já é a ementa ou o assunto. Nas outras, a votação só traz a sigla da matéria e o resultado.
 - **Partido.** É o partido na data da votação, como a fonte informa. A ALESC, a ALRS e as comissões da ALESP não informam, e ali não há tabela por partido.
 - **Orientação das bancadas.** Todas as que a Câmara e o Senado listam na votação, juntas pela orientação (ADR-0146). Em cada grupo vêm primeiro governo, maioria, minoria e oposição, e depois as outras em ordem alfabética. "Sem orientação na fonte" é a bancada que a fonte lista sem dizer como orientou.
 - **Outros registros.** Soma do que a fonte registra e não é voto: ausência, licença, missão, presidência da sessão. A lista de votos mostra cada um.
@@ -137,7 +139,7 @@ A Câmara não diz qual proposição foi votada. Ela lista os objetos possíveis
 - O site mostra a matéria em cuja tramitação a votação foi registrada (ADR-0144). Ela vem do id da votação e dos títulos da própria Câmara.
 - O que se votou em cada caso (o texto, uma emenda, um destaque, um requerimento) está na descrição, copiada da fonte.
 - Proposição apensada é votada na matéria principal. A PEC 45/2019, por exemplo, aparece na PEC 293/2004, e a descrição diz qual foi votada.
-- Sem objeto na fonte e com matéria anterior a 2019, a votação fica sem proposição.
+- O nome e a ementa vêm da consulta de proposições da Câmara, também para a matéria anterior a 2019 (ADR-0150).
 
 ## Lista dos eleitos
 

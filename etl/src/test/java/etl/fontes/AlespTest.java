@@ -10,6 +10,7 @@ import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
@@ -210,12 +211,16 @@ class AlespTest {
                 + "\"colegiadosRelacionados\":[{\"id\":12447,\"nome\":\"Comissão de Educação e Cultura\",\"sigla\":\"CEC\"}]}],\"last\":true}");
         noCache(ctx, Alesp.ARQ_VOTACOES, "<reunioesVotacao><reuniaoVotacao><idReuniao>1100000038</idReuniao><idProcesso>777</idProcesso>"
                 + "<idDeputado>300608</idDeputado><voto>Contrário ao projeto</voto></reuniaoVotacao></reunioesVotacao>");
-        // O recorte do cache guarda a identificação do projeto antigo, sem a ementa.
-        Map<String, String> antiga = Alesp.recortarPropositura(Map.of("idDocumento", "777", "idNatureza", "1", "nroLegislativo", "45",
-                "anoLegislativo", "2019", "ementa", "Dispõe sobre o transporte.", "dtPublicacao", "12/02/2019"));
-        assertEquals(Map.of("idDocumento", "777", "idNatureza", "1", "nroLegislativo", "45", "anoLegislativo", "2019"), antiga);
+        // Do projeto antigo, o recorte do cache guarda a identificação e, se ele foi votado, a ementa (ADR-0150).
+        Map<String, String> antiga = Map.of("idDocumento", "777", "idNatureza", "1", "nroLegislativo", "45",
+                "anoLegislativo", "2019", "ementa", "Dispõe sobre o transporte.", "dtPublicacao", "12/02/2019");
+        assertEquals(Map.of("idDocumento", "777", "idNatureza", "1", "nroLegislativo", "45", "anoLegislativo", "2019"),
+                Alesp.recortarPropositura(antiga, Set.of()));
+        assertEquals("Dispõe sobre o transporte.", Alesp.recortarPropositura(antiga, Alesp.propositurasVotadas(ctx)).get("ementa"));
         noCache(ctx, Alesp.ARQ_PROPOSITURAS, "<proposituras><propositura><idDocumento>777</idDocumento><idNatureza>1</idNatureza>"
-                + "<nroLegislativo>45</nroLegislativo><anoLegislativo>2019</anoLegislativo></propositura></proposituras>");
+                + "<nroLegislativo>45</nroLegislativo><anoLegislativo>2019</anoLegislativo><ementa>Dispõe sobre o transporte.</ementa></propositura>"
+                + "<propositura><idDocumento>888</idDocumento><idNatureza>1</idNatureza><nroLegislativo>9</nroLegislativo>"
+                + "<anoLegislativo>2026</anoLegislativo><ementa>Cria o programa.</ementa></propositura></proposituras>");
         Map<String, Alesp.Acumulado> acumulados = new HashMap<>();
         acumulados.put("300608", new Alesp.Acumulado());
 
@@ -224,6 +229,16 @@ class AlespTest {
         assertEquals("PL 45/2019", acumulados.get("300608").votos.getFirst().proposicao());
         assertEquals("Comissão de Educação e Cultura", acumulados.get("300608").votos.getFirst().orgao());
         assertEquals("Contrário", acumulados.get("300608").votos.getFirst().voto());
+
+        // A votação de plenário não traz o documento: a matéria sai pela identificação.
+        acumulados.get("300608").votos.add(new Registros.Voto("plenario-1", "2026-10-28", "Plenário", "PL 9/2026", null, "Sim", null, null, null,
+                null, null));
+        acumulados.get("300608").votos.add(new Registros.Voto("plenario-2", "2026-10-28", "Plenário", null, "Requerimento", "Sim", null, null, null,
+                null, null));
+        List<Registros.DadosDaVotacao> dados = Alesp.dadosDasVotacoes(ctx, acumulados.values());
+        assertEquals(List.of("comissao-1100000038-777", "plenario-1"), dados.stream().map(Registros.DadosDaVotacao::votacaoId).toList());
+        assertEquals("Dispõe sobre o transporte.", dados.getFirst().materia().ementa());
+        assertEquals("https://www.al.sp.gov.br/propositura/888", dados.getLast().materia().prov().urlOrigem());
     }
 
     @Test

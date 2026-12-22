@@ -6,13 +6,17 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import etl.Coleta;
+import etl.Contexto;
 import etl.Json;
 import etl.Registros.Despesa;
 import etl.Registros.Prov;
@@ -70,6 +74,22 @@ class CamaraTest {
         JsonNode outroPeriodo = Json.FONTE.readTree(linha.formatted("2022-12-31"));
         assertEquals(Camara.chaveOrgao(l56), Camara.chaveOrgao(l57));
         assertNotEquals(Camara.chaveOrgao(l56), Camara.chaveOrgao(outroPeriodo));
+    }
+
+    @Test
+    void soAMateriaComVotacaoNominalEPedida(@TempDir Path tmp) {
+        Contexto ctx = new Contexto(tmp, tmp, null, null, Instant.parse("2026-11-06T03:10:00Z"), null);
+        String votacao = "{\"id\": \"%s\", \"votosSim\": %d, \"votosNao\": 0, \"votosOutros\": %d}";
+        String votacoes = String.join(",", votacao.formatted("2340000-7", 300, 0), votacao.formatted("259094-12", 0, 1),
+                votacao.formatted("2340000-9", 10, 2), votacao.formatted("2400000-1", 0, 0));
+        Path arquivo = tmp.resolve("raw/camara/arquivos/votacoes-2026.json");
+        Json.gravar(arquivo, Json.FONTE.readTree("{\"dados\": [" + votacoes + "]}"));
+        Json.gravar(arquivo.resolveSibling("votacoes-2026.json.meta.json"), new Coleta.Arquivo("https://exemplo.invalid/votacoes-2026.json",
+                "raw/camara/arquivos/votacoes-2026.json", "hash", 1, ctx.agora()));
+        var legislatura = new Camara.Legislatura(58, LocalDate.of(2026, 2, 1), LocalDate.of(2030, 1, 31));
+
+        assertEquals(List.of("259094", "2340000"), Camara.materiasComVotacaoNominal(ctx, new Camara.Cobertura(List.of(legislatura))),
+                "cada matéria uma vez, pelo número, sem a votação simbólica");
     }
 
     @Test

@@ -10,13 +10,14 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["casa", "nome", "esfera", "ente", "total", "anos"],
+        "required": ["casa", "nome", "esfera", "ente", "total", "ementas", "anos"],
         "properties": {
           "casa": { "$ref": "votacao.schema.json#/$defs/casa" },
           "nome": { "$ref": "comum.schema.json#/$defs/texto" },
           "esfera": { "$ref": "comum.schema.json#/$defs/esfera" },
           "ente": { "$ref": "comum.schema.json#/$defs/ente" },
           "total": { "$ref": "comum.schema.json#/$defs/contagem" },
+          "ementas": { "description": "Quantas delas trazem a ementa da matéria (ADR-0150).", "$ref": "comum.schema.json#/$defs/contagem" },
           "anos": {
             "description": "Do mais novo para o mais antigo.",
             "type": "array",

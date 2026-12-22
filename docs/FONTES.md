@@ -60,6 +60,7 @@ A descrição diz o que a fonte traz. Biografia citada na descrição não é ex
   - `/deputados/{id}/eventos`, `/deputados/{id}/frentes`, `/deputados/{id}/orgaos`, `/deputados/{id}/ocupacoes`.
   - `/votacoes/{id}/votos`, `/votacoes/{id}/orientacoes`, `/proposicoes/{id}/temas`, `/eventos/{id}/deputados`.
   - `/legislaturas/57`: início em 2023-02-01 e fim em 2027-01-31.
+  - `/proposicoes?id={ids, separados por vírgula}&itens=100`: sigla, número, ano e ementa de até cem proposições por consulta, de qualquer ano. Em 2026-12-22, 17 consultas trouxeram as 1.606 matérias com votação nominal desde 2019, e só uma sem ementa (ADR-0150).
 - Limitações e armadilhas:
   - `/deputados/{id}/despesas` responde 200 com lista vazia para todos os deputados testados, em 2025 e 2026. Usamos `camara-cotas`.
   - Não há endpoint de presença em sessão de plenário. Publicamos "participação em votações nominais". Nunca chamamos isso de presença.
@@ -133,7 +134,7 @@ A descrição diz o que a fonte traz. Biografia citada na descrição não é ex
   - `/senador/lista/atual`: 81 senadores com mandato, legislaturas e exercícios.
   - `/senador/lista/legislatura/{numero}`: titulares e suplentes da legislatura, com os períodos de exercício (`Exercicios`: início, fim e causa do afastamento). Na 57ª, 246 mandatos; 107 pessoas exerceram mandato desde 2023-02-01 (validado em 2026-10-31).
   - `/senador/{codigo}`, `/senador/{codigo}/mandatos`, `/senador/{codigo}/discursos`, `/senador/{codigo}/comissoes`, `/senador/{codigo}/licencas`, `/senador/{codigo}/cargos`.
-  - `/votacao?dataInicio=AAAA-MM-DD&dataFim=AAAA-MM-DD`: array na raiz, com `votos[]` embutido (81 votos por votação).
+  - `/votacao?dataInicio=AAAA-MM-DD&dataFim=AAAA-MM-DD`: array na raiz, com `votos[]` embutido (81 votos por votação) e com o código e a ementa da matéria (`codigoMateria` e `ementa`).
   - `/processo?codigoParlamentarAutor={codigo}`: todos os processos do autor, com `identificacao`, `ementa`, `situacaoAtual`, `dataApresentacao`, `urlDocumento`. O ETL filtra pela data de apresentação.
   - `/plenario/votacao/orientacaoBancada/{AAAAMMDD}/{AAAAMMDD}`: orientação por liderança. Liga com `/votacao` por `sequencialVotacao`.
   - `/legislacao/lista?tipo={LEI|DEC|MPV|LCP}&ano={ano}`: normas federais. Em 2026: 204 leis, 332 decretos, 66 medidas provisórias, 14 leis complementares.
@@ -579,7 +580,7 @@ Em 2026-11-28, os arquivos de dados abertos passaram ao portal novo da ALESP, co
   - `https://www3.al.sp.gov.br/repositorio/dados-abertos/output/xml/tramitacao.xml` (603 MB, 2.467.091 andamentos)
   - `https://legis-api-portal-prd.al.sp.gov.br/votacao/{ano}`
   - `https://legis-api-portal-prd.al.sp.gov.br/sessoes-plenarias/`
-- Campos de `proposituras.xml`: `idDocumento`, `ementa`, `nroLegislativo`, `anoLegislativo`, `idNatureza` e `dtPublicacao` (dd/mm/aaaa).
+- Campos de `proposituras.xml`: `idDocumento`, `ementa`, `nroLegislativo`, `anoLegislativo`, `idNatureza` e `dtPublicacao` (dd/mm/aaaa). O recorte guarda a ementa das proposituras de 2022 em diante e das que foram votadas em comissão, de qualquer ano (ADR-0150).
 - Campos de `autores.xml`: `idProcesso`, `idAutor`, `idAutoria`, `nomeAutor`, `tipoAutor` e `tipoAutoria`. O `idAutor` do deputado é a matrícula.
 - Nos dados de 2022 em diante, `tipoAutor` vem "D" nos deputados, "P" em Governador, Mesa Diretora, Tribunal de Justiça e outros órgãos, e "C" nas comissões. Só o deputado tem `idAutor`.
 - Campos de `tramitacao.xml`: `idTramitacao`, `idProcesso`, `descricao`, `data` (em UTC) e `nrOrdem`. A situação da proposição é o texto do último andamento, pelo `nrOrdem` (ADR-0100).

@@ -3,7 +3,7 @@
   "title": "Votação nominal (votacoes/{casa}/{arquivo}.json.gz, conteúdo descompactado)",
   "description": "Os votos que os perfis publicam, juntados por votação (ADR-0143). Só entra quem tem perfil no site: o placar oficial é o da fonte.",
   "type": "object",
-  "required": ["id", "casa", "data", "orgao", "proposicao", "descricao", "orientacao_governo", "orientacoes", "bancadas", "por_voto", "total", "votos", "fonte_id", "url_origem", "capturado_em", "gerado_em"],
+  "required": ["id", "casa", "data", "orgao", "proposicao", "descricao", "materia", "orientacao_governo", "orientacoes", "bancadas", "por_voto", "total", "votos", "fonte_id", "url_origem", "capturado_em", "gerado_em"],
   "properties": {
     "id": { "description": "O votacao_id dos votos do perfil.", "type": "string", "minLength": 1 },
     "casa": { "$ref": "#/$defs/casa" },
@@ -11,6 +11,18 @@
     "orgao": { "$ref": "comum.schema.json#/$defs/texto_ou_nulo" },
     "proposicao": { "$ref": "comum.schema.json#/$defs/texto_ou_nulo" },
     "descricao": { "$ref": "comum.schema.json#/$defs/texto_ou_nulo" },
+    "materia": {
+      "description": "Matéria votada (ADR-0150): do que ela trata, e não o que foi decidido. null quando a fonte não publica a ementa.",
+      "type": ["object", "null"],
+      "required": ["ementa", "fonte_id", "url_origem", "capturado_em"],
+      "properties": {
+        "ementa": { "description": "Texto da fonte, em uma linha.", "$ref": "comum.schema.json#/$defs/texto" },
+        "fonte_id": { "$ref": "comum.schema.json#/$defs/fonte_id" },
+        "url_origem": { "description": "Página da matéria na fonte.", "$ref": "comum.schema.json#/$defs/url" },
+        "capturado_em": { "$ref": "comum.schema.json#/$defs/instante" }
+      },
+      "additionalProperties": false
+    },
     "orientacao_governo": { "$ref": "comum.schema.json#/$defs/texto_ou_nulo" },
     "orientacoes": {
       "description": "Orientação de cada partido, só nas casas que a publicam.",

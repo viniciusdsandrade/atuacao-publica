@@ -5,6 +5,12 @@
   "proposicao": "PL 1/2026",
   "descricao": "Aprovado o projeto.",
   "casa": "camara",
+  "materia": {
+    "ementa": "Institui o Programa Exemplo de Leitura nas Escolas.",
+    "fonte_id": "camara-api",
+    "url_origem": "https://www.camara.leg.br/propostas-legislativas/9000001",
+    "capturado_em": "2026-10-29T03:00:00Z"
+  },
   "orientacao_governo": "Sim",
   "orientacoes": [
     { "partido": "MDB", "orientacao": "Sim", "bancada": "MDB" },

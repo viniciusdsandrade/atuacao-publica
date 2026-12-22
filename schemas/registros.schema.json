@@ -32,6 +32,7 @@
         "orgao": { "$ref": "comum.schema.json#/$defs/texto_ou_nulo" },
         "proposicao": { "$ref": "comum.schema.json#/$defs/texto_ou_nulo" },
         "descricao": { "$ref": "comum.schema.json#/$defs/texto_ou_nulo" },
+        "ementa": { "description": "Da matéria votada (ADR-0150). Só nos votos recentes do perfil; a de todas as votações está na lista da casa.", "$ref": "comum.schema.json#/$defs/texto_ou_nulo" },
         "voto": { "description": "Valor da fonte. null quando a fonte traz o campo vazio.", "type": ["string", "null"] },
         "partido_na_data": { "$ref": "comum.schema.json#/$defs/texto_ou_nulo" },
         "orientacao_partido": { "$ref": "comum.schema.json#/$defs/texto_ou_nulo" },
