@@ -1808,6 +1808,20 @@ O perfil mostrava a empresa de cada despesa, e não quem mais registrou despesa 
 
 A verificação está no ADR-0156. Limitações: só há CNPJ em nove casas, e a despesa de campanha fica fora.
 
+## Emendas por lugar (ADR-0159)
+
+O perfil mostrava os valores de cada emenda, e não quem recebeu o dinheiro.
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Lugar | Página por município e por governo de estado, com quem propôs, quem recebeu, a soma e o aviso de soma parcial até 2024 | concluída |
+| Busca | `/emendas`, por município e por estado, também a partir da página inicial | concluída |
+| Emenda | Página por emenda, com os valores, a finalidade no orçamento e todos os recebedores | concluída |
+| Perfil | Lista dos lugares que receberam as emendas da pessoa, com o que fica fora | concluída |
+| CSV | As três listas | concluída |
+
+A verificação está no ADR-0159. Limitações: até o orçamento de 2024, a maior parte do dinheiro da saúde não tem lugar na fonte, e as emendas de bancada, de comissão e de relator ficam fora.
+
 ## Cache cifrado e padrões de privacidade no CI (ADR-0061 e ADR-0069)
 
 O workflow já cifrava o cache quando há o segredo `CACHE_CHAVE`, e o CI já lia o segredo `PRIVACY_PATTERNS`. Nenhum dos dois estava cadastrado.

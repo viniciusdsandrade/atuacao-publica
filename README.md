@@ -16,6 +16,7 @@ Estado: no ar com a esfera federal, as 27 unidades da federação e quatro munic
 - Uma página por fornecedor com CNPJ, com quem registrou despesa com a empresa, por casa e por ano.
 - Proposições de autoria, discursos, eventos com presença registrada, órgãos, comissões e frentes.
 - Emendas individuais ao Orçamento da União de deputados federais e senadores, com os valores do Portal da Transparência.
+- Uma página por município e por governo de estado, com quem propôs cada emenda e quem recebeu o dinheiro.
 - Candidaturas no TSE: resultado, total de bens declarados, plano de governo e endereços de redes e sites declarados pelo candidato.
 - Financiamento de campanha no TSE: receitas por fonte e por origem, despesas contratadas por tipo e os maiores fornecedores com CNPJ.
 - Atos do Poder Executivo federal e agenda oficial da Presidência.

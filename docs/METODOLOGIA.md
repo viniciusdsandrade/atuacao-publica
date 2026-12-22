@@ -332,7 +332,23 @@ A proposição que foi a voto diz quantas votações nominais teve na casa e lev
 - Vínculo com o perfil: pelo código do autor na fonte. O código liga ao deputado ou senador cujo nome parlamentar é um dos nomes do autor na fonte, sem acento e sem pontuação, desde que o perfil tenha mandato federal em pelo menos um dos anos de orçamento das emendas do código (ADR-0140). Sem perfil com esse nome, valem, nesta ordem, o nome de urna de uma candidatura do perfil, o nome civil que a Câmara ou o Senado publica e o nome sem título (ADR-0052).
 - Código com mais de um perfil possível só entra se um único deles teve mandato federal em todos os anos de orçamento das emendas do código. Senão, fica fora.
 - Quando o nome do autor na linha difere do nome mais frequente do código, a emenda mostra o texto da fonte como "Autor na fonte". É o caso da emenda de ex-parlamentar indicada por outro.
-- Favorecidos e convênios não entram: o arquivo de favorecidos traz nome de pessoa física.
+- Convênios não entram.
+
+### Emendas por lugar
+
+As páginas de município, de governo de estado e de emenda dizem quem recebeu o dinheiro (ADR-0159). Usam `EmendasParlamentares_PorFavorecido.csv`, do mesmo ZIP: um registro por mês, emenda e recebedor.
+
+- **Lugar.** Vem de quem recebeu, pela natureza jurídica do CNPJ, e não da localidade da emenda, que muitas vezes é "MÚLTIPLO". Prefeitura, fundo e órgão municipal vão para o município. Governo, fundo e órgão estadual, para o governo do estado.
+- **Entidade.** Associação, fundação privada, organização religiosa ou social, serviço social autônomo, entidade sindical e consórcio público vão para o município da sede, com a marca de entidade. Podem atuar em outro lugar.
+- **Sem lugar.** Empresa, cooperativa, órgão federal e organização internacional aparecem só na página da emenda. A sede de quem vendeu não é onde o dinheiro foi aplicado.
+- **Soma parcial até 2024.** Nos orçamentos de 2019 a 2024, a maior parte do dinheiro da saúde saiu em nome do Banco do Brasil. A fonte não diz para qual município ou estado foi, e o site não estima. A página da busca mostra essa parte, orçamento por orçamento.
+- **Valor recebido.** É a soma dos pagamentos da emenda a cada CNPJ, com as devoluções. Costuma ser igual ao pago mais os restos a pagar pagos. Quando não é, a página da emenda diz: são dois arquivos da fonte.
+- **Ano.** É o do orçamento da emenda. O pagamento pode sair em anos seguintes, e a página traz o mês do último.
+- **Pessoa física.** Pessoa, empresário individual e produtor rural entram só na contagem e na soma da emenda, sem nome. Quem a fonte não identifica por CNPJ entra só na soma.
+- **Nome do município.** Em 27 casos, a fonte usa um nome que não é o da lista do IBGE, como "EMBU" para Embu das Artes. O site mostra o do IBGE e diz o da fonte.
+- **Ordem.** Alfabética, de lugar e de quem propôs. O site não lista quem mais recebeu nem quem mais destinou.
+- **Arquivo incompleto.** O ZIP que vem com menos emendas ou menos recebedores que o anterior é recusado, e o site segue com a cópia que tem.
+- **O que fica fora.** Emendas de bancada, de comissão e de relator, e os orçamentos anteriores a 2019.
 
 ## Discursos
 
