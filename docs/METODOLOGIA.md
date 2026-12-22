@@ -223,7 +223,7 @@ O bloco `Votos nas mesmas votações` junta os votos das duas pessoas pela casa 
 O botão `Baixar em CSV` leva para uma planilha a lista filtrada na tela, inteira (ADR-0153). O arquivo é montado no navegador, com os mesmos dados da página.
 
 - **Formato.** Ponto e vírgula entre as colunas, vírgula decimal e UTF-8. Os CSV da página de dados abertos usam vírgula entre as colunas.
-- **Origem de cada linha.** Nos registros do perfil e nos votos de uma votação: a fonte, o endereço na fonte e a data de captura. Nas listas de votações: o endereço da página da votação, que traz os três.
+- **Origem de cada linha.** Nos registros do perfil e nos votos de uma votação: a fonte, o endereço na fonte e a data de captura. Nas listas de votações: o endereço da página da votação, que traz os três. No fornecedor, cada linha é a soma de uma pessoa em uma casa e em um ano: leva o endereço e a data do registro capturado por último e o endereço da página com todos.
 - **O que muda de forma.** O CNPJ sai com a pontuação, para a planilha não cortar o zero da frente. A data com hora perde o `T`. O texto que começa com `=`, `+`, `-` ou `@` ganha um apóstrofo, para a planilha não o ler como fórmula.
 - **O que a planilha pode mudar sozinha.** Um documento `00123` vira 123, e `12/2025` vira data. Para o valor exato, importe a coluna como texto.
 
@@ -291,6 +291,20 @@ O botão `Baixar em CSV` leva para uma planilha a lista filtrada na tela, inteir
 - CPF de fornecedor pessoa física é descartado. Só CNPJ (14 dígitos) é publicado.
 - O CPF no nome do fornecedor (caso do MEI) é removido, também quando a fonte o corta ou tira o zero da frente: sai a sequência de 9 a 11 dígitos e, no fim do nome, a de 7 ou 8.
 - Nome de passageiro é descartado.
+
+### Página do fornecedor
+
+A página junta, por empresa, as despesas com CNPJ que já estão nos perfis (ADR-0156). Não há coleta separada.
+
+- **Quem é o fornecedor.** A empresa, pela raiz do CNPJ: os oito primeiros dígitos, iguais na matriz e nas filiais. Empresas do mesmo grupo com raízes diferentes têm páginas separadas.
+- **Nome.** É a grafia mais frequente na fonte, que pode ser a razão social ou a marca. A companhia aérea Latam, por exemplo, aparece como "TAM". Para o nome oficial, a página abre o cadastro da Receita Federal com o CNPJ preenchido. Às vezes a fonte escreve a despesa no lugar da empresa: o auxílio-moradia dos deputados federais traz o CNPJ da própria Câmara, com o nome "COMPLEMENTAÇÃO DO AUXÍLIO-MORADIA".
+- **Outras grafias.** Entram na página e na busca as que trazem alguma palavra nova, foram registradas por mais de uma pessoa e passam de um registro a cada 500. São até três. Na conta de telefone, é comum a fonte trazer o titular da linha no lugar da empresa, e por isso a grafia de uma pessoa só fica fora.
+- **Busca.** Lê o nome, as outras grafias e o CNPJ, com ou sem pontuação. Primeiro vêm as empresas com a palavra inteira, depois as com palavra que começa assim. O meio da palavra não conta.
+- **Casas.** Só as que publicam o CNPJ de quem recebeu. A página de busca diz quais são, desde quando e a data da captura.
+- **Soma.** Junta os valores que cada casa publica, com os estornos. Cobre só quem tem perfil no site: não é o total que a casa gastou com a empresa.
+- **Registro.** A despesa é da cota ou da verba do mandato. Registrar despesa não quer dizer que a pessoa pagou do próprio bolso.
+- **Ordem.** Pessoas em ordem alfabética. O site não lista os fornecedores com mais despesas nem quem mais gastou.
+- **O que fica fora.** Despesa sem CNPJ, CNPJ com dígito verificador errado e a raiz `00000000`. A Câmara usa essa raiz para ramal, celular funcional e correio, e a ALESP, para empresa estrangeira sem CNPJ. Esses registros continuam no perfil. A despesa de campanha também não entra: o perfil traz só os até 10 maiores fornecedores de cada candidatura.
 
 ## Proposições
 

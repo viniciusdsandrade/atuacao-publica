@@ -1794,6 +1794,19 @@ A Câmara refez os arquivos da cota e trocou o sinal do valor líquido. A soma d
 
 A verificação está no ADR-0157. Em aberto: em 2019, o portal da Câmara traz menos que o arquivo.
 
+## Página do fornecedor (ADR-0156)
+
+O perfil mostrava a empresa de cada despesa, e não quem mais registrou despesa com ela.
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Fornecedor | Página por empresa, com quem registrou despesa, por casa e por ano, os CNPJs, as outras grafias do nome e o cadastro oficial | concluída |
+| Busca | `/fornecedores`, por nome ou CNPJ, também a partir da página inicial | concluída |
+| Perfil | O CNPJ de cada despesa leva à página da empresa, e ela, aos registros da pessoa | concluída |
+| CSV | Uma linha por pessoa, casa e ano | concluída |
+
+A verificação está no ADR-0156. Limitações: só há CNPJ em nove casas, e a despesa de campanha fica fora.
+
 ## Cache cifrado e padrões de privacidade no CI (ADR-0061 e ADR-0069)
 
 O workflow já cifrava o cache quando há o segredo `CACHE_CHAVE`, e o CI já lia o segredo `PRIVACY_PATTERNS`. Nenhum dos dois estava cadastrado.
