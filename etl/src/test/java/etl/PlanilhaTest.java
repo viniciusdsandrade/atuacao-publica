@@ -2,16 +2,20 @@ package etl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /** XLSX mínimo montado em memória: texto compartilhado, texto na célula e número. */
 class PlanilhaTest {
@@ -34,6 +38,18 @@ class PlanilhaTest {
         assertEquals("PT", linhas.get(1).get("C"));
         // Célula vazia não entra.
         assertFalse(linhas.get(1).containsKey("D"));
+    }
+
+    /** Planilha de terceiros: o DOCTYPE que manda ler um arquivo da máquina é recusado. */
+    @Test
+    void recusaEntidadeExterna(@TempDir Path pasta) throws IOException {
+        Path fora = Files.writeString(pasta.resolve("fora.txt"), "CONTEUDO-DE-FORA");
+        String compartilhados = "<?xml version=\"1.0\"?><!DOCTYPE sst [<!ENTITY fora SYSTEM \"" + fora.toUri() + "\">]>"
+                + "<sst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><si><t>&fora;</t></si></sst>";
+        String planilha = "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>"
+                + "<row r=\"1\"><c r=\"A1\" t=\"s\"><v>0</v></c></row></sheetData></worksheet>";
+
+        assertThrows(IOException.class, () -> Planilha.linhas(xlsx(compartilhados, planilha)));
     }
 
     private static byte[] xlsx(String compartilhados, String planilha) throws IOException {

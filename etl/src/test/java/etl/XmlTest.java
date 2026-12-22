@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -33,6 +34,18 @@ class XmlTest {
         assertEquals("166", lidos.getFirst().get("numero"));
         assertFalse(lidos.getFirst().containsKey("idsTemas"), "lista de elementos não é campo de texto");
         assertEquals(Map.of("numero", "167"), lidos.get(1));
+    }
+
+    /** XML de terceiros: o DOCTYPE que manda ler um arquivo da máquina é recusado, e o conteúdo do arquivo não entra. */
+    @Test
+    void recusaEntidadeExterna(@TempDir Path pasta) throws Exception {
+        Path fora = Files.writeString(pasta.resolve("fora.txt"), "CONTEUDO-DE-FORA");
+        String xml = "<?xml version=\"1.0\"?><!DOCTYPE normas [<!ENTITY fora SYSTEM \"" + fora.toUri() + "\">]>"
+                + "<normas><norma><ementa>&fora;</ementa></norma></normas>";
+        List<Map<String, String>> lidos = new ArrayList<>();
+
+        assertThrows(IOException.class, () -> Xml.paraCada(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)), "norma", lidos::add));
+        assertEquals(List.of(), lidos);
     }
 
     @Test

@@ -38,6 +38,17 @@ class BlocosDaCamaraTest {
         blocos.ler(arquivo);
     }
 
+    /** Resposta de terceiros: o DOCTYPE que manda ler um arquivo da máquina é recusado. */
+    @Test
+    void respostaComDoctypeERecusada() throws IOException {
+        Path fora = Files.writeString(tmp.resolve("fora.txt"), "CONTEUDO-DE-FORA");
+        Path arquivo = tmp.resolve("com-doctype.xml");
+        Files.writeString(arquivo, "<?xml version=\"1.0\" encoding=\"utf-8\"?><!DOCTYPE blocos [<!ENTITY fora SYSTEM \"" + fora.toUri() + "\">]>"
+                + "<blocos><bloco><codTipoBloco>&fora;</codTipoBloco></bloco></blocos>");
+
+        assertThrows(IllegalStateException.class, () -> new BlocosDaCamara().ler(arquivo));
+    }
+
     @Test
     void rotuloTruncadoTrazOsPartidosDoBlocoNaData() {
         assertEquals(List.of("CIDADANIA", "PP", "PSB", "PSDB", "UNIÃO"), partidos("Bl UniPpFdrPsdbCid...", "2023-08-22"));

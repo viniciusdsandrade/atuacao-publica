@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
@@ -50,6 +51,17 @@ class AlepeTest {
     private static Map<String, List<Proposicao>> ler(String xml, Alepe.ListaDeProposicoes lista) throws XMLStreamException {
         return Alepe.proposicoesDaLista(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)), lista, slugsDeExemplo(), PROV,
                 new Ligacao(Alepe.FONTE_PROPOSICOES, "proposicoes"));
+    }
+
+    /** Resposta de terceiros: o DOCTYPE que manda ler um arquivo da máquina é recusado. */
+    @Test
+    void listaComEntidadeExternaERecusada(@TempDir Path pasta) throws IOException {
+        Path fora = Files.writeString(pasta.resolve("fora.txt"), "CONTEUDO-DE-FORA");
+        String xml = "<?xml version='1.0' encoding='utf-8'?><!DOCTYPE requerimentos [<!ENTITY fora SYSTEM \"" + fora.toUri() + "\">]>"
+                + "<requerimentos><requerimento docid=\"1\" numero=\"10\" ano=\"2025\" tipo=\"requerimento\" subtipo=\"Diversos\" ementa=\"x\""
+                + " dataPublicacao=\"03/02/2025\">&fora;</requerimento></requerimentos>";
+
+        assertThrows(XMLStreamException.class, () -> ler(xml, Alepe.LISTAS.get(2)));
     }
 
     @Test
