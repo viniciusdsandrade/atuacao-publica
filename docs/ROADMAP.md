@@ -1386,27 +1386,27 @@ Limitações: as do ADR-0131.
 ## Checklist da virada de legislatura de 2027
 
 Preparado em 2026-11-21 e ensaiado em 2026-12-03 (seção anterior). O código de transição já está pronto: o mandato da casa sai de exercício quando acaba ou quando os sucessores tomam posse (ADR-0071 e ADR-0073), e os eleitos em 2026 aparecem com posse prevista (ADR-0070 e ADR-0072).
-Falta, em cada adaptador, apontar a legislatura nova quando a fonte a publicar. Até lá, o deputado reeleito e o estreante saem como "Eleito em 2026; sem registro de exercício".
+As 27 casas passam sozinhas para a legislatura nova quando a fonte a publica (ADR-0134 e ADR-0166). Até lá, o deputado reeleito e o estreante saem como "Eleito em 2026; sem registro de exercício".
 
 Datas de posse: Presidente e vice em 2027-01-05; governadores e vices em 2027-01-06; CLDF em 2027-01-06; RR em 2027-01-05; RS em 2027-01-31; as demais assembleias em 2027-02-01; Câmara e Senado em 2027-02-01.
 
 | Casa | O que muda no adaptador | Onde a legislatura nova deve aparecer (não validado) |
 |---|---|---|
 | ALEAC, ALEAL, ALEAM, ALEPI, ALERO, ALERR, ALETO, ALPB (SAPL) | Constantes `INICIO_LEG`/`FIM_LEG` e o id da legislatura no SAPL (`LEGISLATURA_*`, que não é o número ordinal em ALEAC, ALEAL e ALETO). A composição da Mesa filtra pelo texto da legislatura ("10ª", "20ª" ou os anos de 2023 a 2026) e muda junto. O `FIM_LEG` também marca a legislatura nova no aviso do ADR-0132 | `/api/parlamentares/legislatura/` de cada SAPL (validado em 2026-12-13, ADR-0132) |
-| ALBA, ALEP, ALERJ, ALESP, ALMG | Constantes da legislatura nova, ao lado das duas que já existem | listagem de deputados de cada portal |
+| ALESP, ALMG | Nenhuma: a 21ª entra na posse (ADR-0166) | o número da legislatura na API de cada uma |
 | ALERJ, proposições | Base `scpro2327.nsf` é da legislatura 2023-2027: a nova terá outro nome e outras visões | índice do processo legislativo em `alerjln1.alerj.rj.gov.br` |
 | ALERJ, verba de gabinete | `AlerjDespesas.LEGISLATURA = 2`. Quem sai segue acompanhado por um ano (ADR-0114) | `legislature_id` de cada mês, na lista do DOCIGP. `/legislatures` responde 404 (2026-12-03) |
-| ALMT | `legislatura/21` na URL da Mesa Diretora | página da Mesa Diretora |
+| ALMT, Mesa Diretora | `legislatura/21` na URL da Mesa Diretora | página da Mesa Diretora |
 | ALEAL, lista do portal (ADR-0118) | A URL traz a legislatura: `processo-legislativo/20-a-legislatura` | página da legislatura nova no portal da ALEAL |
 | ALETO, lista do portal (ADR-0118) | A página não traz a legislatura. Depois de `FIM_LEG_10`, a coleta não confere a lista. Ao apontar a legislatura nova, conferir se a página já é a dela | `https://www.al.to.leg.br/perfil` |
-| ALEMA, Mesa Diretora (ADR-0119) | `Alema.NUMERO_LEGISLATURA` entra no endereço das sessões legislativas | `legislative-session/filter/legislature/21` na API pública |
+| ALEMA, Mesa Diretora (ADR-0119) | Nenhuma: da posse em diante, a coleta pede também a 21ª (ADR-0166) | `legislative-session/filter/legislature/21` na API pública |
 | ALESE, Mesa Diretora (ADR-0119) | Nenhuma no código: o período vem do título de cada coluna | página da Mesa Diretora |
-| ALAP, ALECE, ALEGO, ALEMA, ALEMS, ALEPA, ALEPE, ALES, ALESC, ALESE, ALRN, ALRS, CLDF | Constantes da legislatura | listagem de deputados de cada portal |
+| ALAP, ALBA, ALECE, ALEGO, ALEMA, ALEMS, ALEP, ALEPA, ALEPE, ALERJ, ALES, ALESC, ALESE, ALMT, ALRN, ALRS, CLDF | Nenhuma: a lista com vários estreantes, da posse em diante, é a da legislatura nova (ADR-0166) | listagem de deputados de cada portal |
 | ALEMA, ALRN, ALMT (proposições) | Nenhuma: a pesquisa é por data ou ano; o autor se liga pelo nome do perfil | as mesmas APIs |
-| CLDF | O adaptador só aceita a lista da 9ª legislatura. A de outra conta como vazia, e a fonte fica parcial (ADR-0104) | `https://www.cl.df.gov.br/deputados` |
+| CLDF, página da lista | Nenhuma: da posse em diante, vale também a lista da 10ª (ADR-0166). A de outra conta como vazia, e a fonte fica parcial (ADR-0104) | `https://www.cl.df.gov.br/deputados` |
 | Câmara e Senado | Nenhuma: a legislatura corrente vem da API. `PRIMEIRA_LEGISLATURA = 56` é a primeira coberta, e não muda | APIs de dados abertos |
 | TSE | Em janeiro de 2028, `consulta_cand_2028.zip` pode não existir, e a coleta falharia até ele aparecer (ADR-0105) | dados abertos do TSE |
-| Histórico do ADR-0059 | `FIM_DA_LEGISLATURA` em `HistoricoDeputados`, a partir das constantes novas | código |
+| Histórico do ADR-0059 | `COBERTAS` em `HistoricoDeputados`, só para a legislatura de 2031 | código |
 
 Conferido em 2026-12-04: nenhum dos oito SAPL tem ainda a legislatura de 2027 em `/api/parlamentares/legislatura/`. A última termina em 2026-12-31 na ALEPI e na ALERR, e em 2027-01-31 nas outras seis.
 
@@ -1455,10 +1455,17 @@ Reconferido e ensaiado em 2026-12-22, com a trava do ADR-0160:
 - O zero depois da posse é o esperado com os dados de hoje: quem assume só sai em exercício quando a casa publica a lista nova.
 - Em 2027-02-01, a primeira tentativa parou no Senado, por falta do arquivo de votações de janeiro. É efeito do salto de data: na operação, a coleta de janeiro o traz. Com um janeiro vazio, sem votação, o ensaio passou. Se o Senado não responder em nenhum dia de janeiro, nem no CI nem na coleta local, a normalização para nesse dia.
 
+Virada automática fora do SAPL (ADR-0166), em 2026-12-22:
+
+- As outras 19 casas passam a reconhecer sozinhas a lista da legislatura nova, da posse em diante.
+- Ensaio de 2027-01-06 com a página da CLDF na 10ª: 24 distritais em exercício, com os sete estreantes no perfil de eleito. Ensaio de 2027-02-02 com um terço de estreantes em cada lista: as 17 casas do histórico viram.
+- Da posse até a lista nova, a listagem renova a cada execução, e o cursor da fonte mostra a legislatura que falta.
+- Seguem à mão: verba e proposições da ALERJ e Mesa da ALMT.
+
 O que falta:
 
 - Em 2027-01-05, 2027-01-06 e 2027-02-01: conferir no site Presidente, governadores, vices, CLDF, ALERR, Câmara e Senado. O `scripts/virada-conferir.sh` dá as contagens da publicação do dia.
-- Primeira semana de fevereiro de 2027: conferir, casa por casa, se a listagem já traz a legislatura nova, e atualizar o adaptador com a fonte validada. Nas casas em SAPL, a virada é automática (ADR-0134), e falta só conferir o site.
+- Primeira semana de fevereiro de 2027: conferir no site, casa por casa, se a legislatura nova entrou. A casa que seguir sem deputado em exercício está com a lista antiga no portal ou mudou de formato.
 - Nos mesmos dias: conferir no site se os gastos e os votos do RS e as cotas do ES seguem nos perfis de quem saiu, e se a ALRS ficou parcial (ADR-0114).
 - Amapá: resolvido. O arquivo do TSE capturado em 2026-12-20 já traz o resultado das 285 candidaturas proporcionais de 2026, e os 8 eleitos à Câmara e os 24 à Assembleia estão no site com posse prevista.
 
