@@ -262,8 +262,8 @@ public final class Cgu implements Fonte {
             return autores.stream().mapToInt(a -> a.emendas().size()).sum();
         }
 
-        int recebedoresComMunicipio() {
-            int total = 0;
+        long recebedoresComMunicipio() {
+            long total = 0;
             for (RecebedoresDoAutor autor : recebedores) {
                 for (RecebedoresDaEmenda emenda : autor.emendas()) {
                     total += emenda.recebedores().stream().filter(r -> r.natureza() != null && r.uf() != null && r.municipio() != null).count();
@@ -302,7 +302,7 @@ public final class Cgu implements Fonte {
         conferirTotal("recebedores com município", novas.recebedoresComMunicipio(), antes.recebedoresComMunicipio());
     }
 
-    private static void conferirTotal(String oQue, int total, int antes) throws IOException {
+    private static void conferirTotal(String oQue, long total, long antes) throws IOException {
         if (total == 0 || total * 100L < antes * (long) Camara.MINIMO_DA_COPIA_ANTERIOR) {
             throw new IOException("o arquivo de emendas traz " + total + " " + oQue + ", e a cópia anterior, " + antes);
         }

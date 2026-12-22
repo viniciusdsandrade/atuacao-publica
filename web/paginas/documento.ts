@@ -29,10 +29,24 @@ function identificador(texto: string): string {
   return 'doc-' + (base || 'secao');
 }
 
-/** O texto que o navegador leria no título: sem as marcas e com as entidades desfeitas. */
+/**
+ * O texto que o navegador leria no título: sem as marcas e com as entidades desfeitas.
+ * As marcas saem num laço, caractere a caractere, e não por substituição: do "<" até o ">" seguinte nada passa,
+ * e uma marca sem fecho leva o resto junto.
+ */
 function textoDe(marcacao: string): string {
-  return marcacao
-    .replace(/<[^>]*>/g, '')
+  let texto = '';
+  let dentroDeMarca = false;
+  for (const caractere of marcacao) {
+    if (caractere === '<') {
+      dentroDeMarca = true;
+    } else if (dentroDeMarca) {
+      dentroDeMarca = caractere !== '>';
+    } else {
+      texto += caractere;
+    }
+  }
+  return texto
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
