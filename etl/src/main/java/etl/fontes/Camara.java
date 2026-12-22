@@ -35,6 +35,7 @@ import etl.Registros.FonteUsada;
 import etl.Registros.LinkOficial;
 import etl.Registros.Mandato;
 import etl.Registros.OrgaoOuFrente;
+import etl.Registros.OrientacoesDaVotacao;
 import etl.Registros.Participacao;
 import etl.Registros.Pessoa;
 import etl.Registros.Proposicao;
@@ -62,6 +63,8 @@ public final class Camara implements Fonte {
     static final String API = "https://dadosabertos.camara.leg.br/api/v2";
     static final String ARQUIVOS = "https://dadosabertos.camara.leg.br/arquivos";
     static final String COTAS = "https://www.camara.leg.br/cotas";
+    /** Serviço antigo da Câmara. É o único que dá a data de entrada e de saída de cada partido no bloco (ADR-0146). */
+    static final String BLOCOS = "https://www.camara.leg.br/SitCamaraWS/Deputados.asmx/ObterPartidosBlocoCD?idBloco=&numLegislatura=";
     private static final String JSON = "application/json";
     private static final List<String> ANUAIS = List.of("votacoes", "votacoesVotos", "votacoesOrientacoes",
             "votacoesObjetos", "proposicoes", "proposicoesAutores", "proposicoesTemas", "eventos", "eventosOrgaos",
@@ -160,6 +163,13 @@ public final class Camara implements Fonte {
             doPeriodo(coleta, ARQUIVOS + "/orgaosDeputados/json/orgaosDeputados-L" + leg.id() + ".json",
                     "arquivos/orgaosDeputados-L" + leg.id() + ".json", JSON, leg == atual ? Politica.SEMPRE : Politica.SE_AUSENTE,
                     leg == atual);
+            // Dado complementar: sem ele, a orientação do bloco fica nula, e o resto da Câmara segue.
+            if (leg == atual) {
+                // O 404 é a resposta da legislatura que ainda não tem bloco.
+                coleta.obterOuVazioConferido(BLOCOS + leg.id(), blocos(leg), "text/xml", Politica.SEMPRE, BlocosDaCamara::conferir);
+            } else {
+                coleta.obterConferido(BLOCOS + leg.id(), blocos(leg), "text/xml", Politica.SE_AUSENTE, BlocosDaCamara::conferir);
+            }
         }
 
         List<String> falhas = paraCadaDeputado(new ArrayList<>(ids),
@@ -181,6 +191,10 @@ public final class Camara implements Fonte {
         } else {
             coleta.obter(url, caminho, accept, politica);
         }
+    }
+
+    private static String blocos(Legislatura leg) {
+        return "blocos/L" + leg.id() + ".xml";
     }
 
     private static String membrosDaLegislatura(int numero, int pagina) {
@@ -388,7 +402,7 @@ public final class Camara implements Fonte {
 
         // As proposições vêm antes: o mesmo arquivo dá o nome da matéria de cada votação.
         Map<String, String> nomesDasMaterias = proposicoes(ctx, cobertura, acumulados, idsDasMaterias(ctx, cobertura), fontes);
-        votos(ctx, cobertura, acumulados, exercicio, nomesDasMaterias, fontes);
+        List<OrientacoesDaVotacao> orientacoes = votos(ctx, cobertura, acumulados, exercicio, nomesDasMaterias, fontes);
         despesas(ctx, cobertura, acumulados, fontes);
         eventos(ctx, cobertura, acumulados, fontes);
         orgaos(ctx, cobertura, acumulados, fontes);
@@ -417,6 +431,7 @@ public final class Camara implements Fonte {
                     a.votos, a.despesas, a.proposicoes, discursos, a.eventos, a.orgaos, fontesDoDeputado));
         }
         Json.gravar(saida.resolve("pessoas.json"), pessoas);
+        Json.gravar(saida.resolve("orientacoes.json"), orientacoes);
         System.out.println("camara: " + pessoas.size() + " deputados normalizados");
     }
 
@@ -500,10 +515,20 @@ public final class Camara implements Fonte {
         return ids;
     }
 
-    private static void votos(Contexto ctx, Cobertura cobertura, Map<String, Acumulado> acumulados,
-                              Map<String, List<Intervalo>> exercicio, Map<String, String> nomesDasMaterias,
-                              Map<String, List<FonteUsada>> fontes) {
+    private static List<OrientacoesDaVotacao> votos(Contexto ctx, Cobertura cobertura, Map<String, Acumulado> acumulados,
+                                                    Map<String, List<Intervalo>> exercicio, Map<String, String> nomesDasMaterias,
+                                                    Map<String, List<FonteUsada>> fontes) {
         List<FonteUsada> usadas = new ArrayList<>();
+        List<OrientacoesDaVotacao> todasAsOrientacoes = new ArrayList<>();
+        List<FonteUsada> arquivosDosBlocos = new ArrayList<>();
+        BlocosDaCamara blocos = new BlocosDaCamara();
+        for (Legislatura leg : cobertura.legislaturas()) {
+            Coleta.Arquivo arquivo = Coleta.doPeriodo(ctx, "camara", blocos(leg), true);
+            if (arquivo != null) {
+                blocos.ler(Coleta.caminho(ctx, arquivo));
+                arquivosDosBlocos.add(FonteUsada.de("camara-blocos", arquivo));
+            }
+        }
         for (int ano = cobertura.inicio().getYear(); ano <= ctx.hoje().getYear(); ano++) {
             Map<String, Votacao> votacoes = new HashMap<>();
             Coleta.Arquivo arqVotacoes = doAno(ctx, "arquivos/votacoes-" + ano + ".json", ano);
@@ -524,6 +549,22 @@ public final class Camara implements Fonte {
                     .computeIfAbsent(Json.texto(o, "idVotacao"), k -> new LinkedHashMap<>())
                     .put(Json.texto(o, "siglaBancada"), primeiro(Json.texto(o, "orientacao"), "")));
 
+            Map<String, Map<String, List<String>>> partidosDosBlocos = new HashMap<>();
+            orientacoes.forEach((id, porBancada) -> {
+                Votacao votacao = votacoes.get(id);
+                if (votacao != null && votacao.dataHora() != null) {
+                    LocalDate dia = LocalDate.parse(votacao.dataHora().substring(0, 10));
+                    Map<String, List<String>> daVotacao = new LinkedHashMap<>();
+                    for (String bancada : porBancada.keySet()) {
+                        List<String> partidos = blocos.partidos(bancada, dia);
+                        if (!partidos.isEmpty()) {
+                            daVotacao.put(bancada, partidos);
+                        }
+                    }
+                    partidosDosBlocos.put(id, daVotacao);
+                }
+            });
+
             Map<String, Map<String, String>> votoPorDeputado = new HashMap<>();
             Set<String> nominais = new HashSet<>();
             Json.paraCada(Coleta.caminho(ctx, arqVotos), "dados", registro -> {
@@ -538,7 +579,7 @@ public final class Camara implements Fonte {
                 String voto = Json.texto(registro, "voto");
                 String partido = Json.texto(deputado, "siglaPartido");
                 Map<String, String> orientacao = orientacoes.getOrDefault(idVotacao, Map.of());
-                Orientacao.Casamento doPartido = Orientacao.doPartido(partido, orientacao);
+                Orientacao.Casamento doPartido = Orientacao.doPartido(partido, orientacao, partidosDosBlocos.getOrDefault(idVotacao, Map.of()));
                 a.votos.add(new Voto(idVotacao, primeiro(Json.texto(registro, "dataHoraVoto"), votacao == null ? null : votacao.dataHora()),
                         votacao == null ? null : votacao.orgao(), materias.de(idVotacao), votacao == null ? null : votacao.descricao(),
                         voto, partido, doPartido == null ? null : doPartido.orientacao(),
@@ -547,6 +588,9 @@ public final class Camara implements Fonte {
                 votoPorDeputado.computeIfAbsent(Json.texto(deputado, "id"), k -> new HashMap<>())
                         .put(idVotacao, voto == null ? "(vazio na fonte)" : voto);
             });
+
+            nominais.stream().filter(orientacoes::containsKey).sorted().forEach(id -> todasAsOrientacoes.add(new OrientacoesDaVotacao(id,
+                    Orientacao.bancadas(orientacoes.get(id), partidosDosBlocos.getOrDefault(id, Map.of())))));
 
             String periodo = String.valueOf(ano);
             for (var item : acumulados.entrySet()) {
@@ -585,8 +629,11 @@ public final class Camara implements Fonte {
                 usadas.add(FonteUsada.de("camara-arquivos", arqOrientacoes));
             }
         }
-        fontes.put("votos", usadas);
         fontes.put("participacao_votacoes", usadas);
+        List<FonteUsada> dosVotos = new ArrayList<>(usadas);
+        dosVotos.addAll(arquivosDosBlocos);
+        fontes.put("votos", dosVotos);
+        return todasAsOrientacoes;
     }
 
     private static void despesas(Contexto ctx, Cobertura cobertura, Map<String, Acumulado> acumulados,

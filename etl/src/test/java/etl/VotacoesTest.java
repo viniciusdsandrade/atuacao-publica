@@ -53,6 +53,9 @@ class VotacoesTest {
         votacoes.ler(perfil("cam-3", "Carla", "RJ"), List.of(), List.of(
                 voto("10-1", "2026-06-10T14:40:00", "Sim", "PL", null, "camara-arquivos", "https://exemplo.invalid/10-1")));
 
+        Json.gravar(ctx.normalizado().resolve("camara/orientacoes.json"), List.of(new Registros.OrientacoesDaVotacao("10-1",
+                List.of(new Registros.Bancada("Oposição", null, null), new Registros.Bancada("Bl MdbPp...", "Sim", List.of("MDB", "PP"))))));
+
         // O perfil recusado pelo schema (cam-3) não entra em votação nenhuma.
         assertEquals(List.of(), votacoes.gravar(tmp, Set.of("cam-1", "cam-2"), catalogo));
 
@@ -60,6 +63,8 @@ class VotacoesTest {
         assertEquals("2026-06-10", votacao.get("data").stringValue());
         assertEquals("{\"Não\":1,\"Sim\":1}", votacao.get("por_voto").toString());
         assertEquals("[{\"partido\":\"MDB\",\"orientacao\":\"Sim\",\"bancada\":\"Bancada MDB\"}]", votacao.get("orientacoes").toString());
+        assertEquals("[{\"bancada\":\"Oposição\",\"orientacao\":null},"
+                + "{\"bancada\":\"Bl MdbPp...\",\"orientacao\":\"Sim\",\"partidos\":[\"MDB\",\"PP\"]}]", votacao.get("bancadas").toString());
         assertEquals("[{\"politico_id\":\"cam-1\",\"nome\":\"Ana\",\"uf\":\"SP\",\"partido\":\"PL\",\"voto\":\"Não\"},"
                 + "{\"politico_id\":\"cam-2\",\"nome\":\"Bruno\",\"uf\":\"SP\",\"partido\":\"MDB\",\"voto\":\"Sim\"}]", votacao.get("votos").toString());
         assertEquals("https://exemplo.invalid/10-1", votacao.get("url_origem").stringValue());
@@ -70,6 +75,7 @@ class VotacoesTest {
         assertEquals(2026, camara.get("anos").get(0).get("ano").asInt());
         JsonNode de2025 = Json.ler(tmp.resolve("camara-2025.json.gz")).get("votacoes").get(0);
         assertEquals("{\"(vazio na fonte)\":1}", de2025.get("por_voto").toString());
+        assertTrue(Json.ler(tmp.resolve("camara/11-1.json.gz")).get("bancadas").isEmpty());
         assertEquals("votacoes/camara/11-1.json.gz", de2025.get("caminho").stringValue());
     }
 

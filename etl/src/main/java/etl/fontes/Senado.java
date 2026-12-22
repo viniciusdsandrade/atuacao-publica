@@ -32,6 +32,7 @@ import etl.Registros.FonteUsada;
 import etl.Registros.LinkOficial;
 import etl.Registros.Mandato;
 import etl.Registros.OrgaoOuFrente;
+import etl.Registros.OrientacoesDaVotacao;
 import etl.Registros.Participacao;
 import etl.Registros.Pessoa;
 import etl.Registros.Proposicao;
@@ -288,7 +289,7 @@ public final class Senado implements Fonte {
         }
 
         Map<String, List<FonteUsada>> fontes = new LinkedHashMap<>();
-        votos(ctx, inicio, acumulados, fontes);
+        List<OrientacoesDaVotacao> orientacoes = votos(ctx, inicio, acumulados, fontes);
         despesas(ctx, inicio, acumulados, porNome, fontes);
 
         Path saida = ctx.normalizado().resolve("senado");
@@ -309,11 +310,14 @@ public final class Senado implements Fonte {
                     comissoes(ctx, codigo, inicio, fontesDoSenador), fontesDoSenador));
         }
         Json.gravar(saida.resolve("pessoas.json"), pessoas);
+        Json.gravar(saida.resolve("orientacoes.json"), orientacoes);
         System.out.println("senado: " + pessoas.size() + " senadores normalizados");
     }
 
-    private static void votos(Contexto ctx, LocalDate inicio, Map<String, Acumulado> acumulados, Map<String, List<FonteUsada>> fontes) {
+    private static List<OrientacoesDaVotacao> votos(Contexto ctx, LocalDate inicio, Map<String, Acumulado> acumulados,
+                                                    Map<String, List<FonteUsada>> fontes) {
         List<FonteUsada> usadas = new ArrayList<>();
+        List<OrientacoesDaVotacao> todasAsOrientacoes = new ArrayList<>();
         YearMonth atual = YearMonth.from(ctx.hoje());
         for (YearMonth mes = YearMonth.from(inicio); !mes.isAfter(atual); mes = mes.plusMonths(1)) {
             Coleta.Arquivo arqVotacao = Coleta.doPeriodo(ctx, "senado", "votacao/" + mes + ".json", mes.equals(atual));
@@ -329,6 +333,9 @@ public final class Senado implements Fonte {
                 String id = Json.texto(v, "codigoSessao") + "-" + Json.texto(v, "codigoSessaoVotacao");
                 String data = Json.texto(v, "dataSessao");
                 Map<String, String> orientacao = orientacoesCasadas.get(i);
+                if (!orientacao.isEmpty()) {
+                    todasAsOrientacoes.add(new OrientacoesDaVotacao(id, Orientacao.bancadas(orientacao, Map.of())));
+                }
                 String periodo = data == null ? null : data.substring(0, 4);
                 for (JsonNode voto : Json.lista(v.path("votos"))) {
                     Acumulado a = acumulados.get(Json.texto(voto, "codigoParlamentar"));
@@ -356,6 +363,7 @@ public final class Senado implements Fonte {
         }
         fontes.put("votos", usadas);
         fontes.put("participacao_votacoes", usadas);
+        return todasAsOrientacoes;
     }
 
     /**

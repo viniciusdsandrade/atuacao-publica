@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -48,9 +49,33 @@ class OrientacaoTest {
     }
 
     @Test
-    void blocoComNomeTruncadoNaoDefinePartido() {
+    void blocoSemComposicaoConhecidaNaoDefinePartido() {
         assertNull(Orientacao.doPartido("PSD", BANCADAS));
-        assertNull(Orientacao.doPartido("UNIÃO", BANCADAS));
+        assertNull(Orientacao.doPartido("UNIÃO", BANCADAS, Map.of()));
+    }
+
+    @Test
+    void orientacaoDoBlocoValeParaOsPartidosDeleDepoisDaPropria() {
+        Map<String, List<String>> blocos = Map.of("Bl UniPpPsd...", List.of("PODE", "PP", "PSD", "UNIÃO"));
+        assertEquals(new Orientacao.Casamento("Bl UniPpPsd...", "Sim"), Orientacao.doPartido("UNIÃO", BANCADAS, blocos));
+        assertEquals("Obstrução", Orientacao.doPartido("PP", BANCADAS, blocos).orientacao(), "a do próprio partido vem antes");
+        assertNull(Orientacao.doPartido("MDB", BANCADAS, blocos));
+        assertEquals(new Orientacao.Casamento("Bl UniPpPsd...", null),
+                Orientacao.doPartido("PSD", Map.of("Bl UniPpPsd...", ""), blocos), "bloco listado sem orientação");
+    }
+
+    @Test
+    void bancadasSaemComGovernoEOposicaoAntesDasOutrasEmOrdemAlfabetica() {
+        Map<String, String> daFonte = new LinkedHashMap<>();
+        daFonte.put("PSB", "");
+        daFonte.put("Oposição", "Não");
+        daFonte.put("Bl UniPpPsd...", "Sim");
+        daFonte.put("Avante", "Sim");
+        daFonte.put("GOV.", "Sim");
+        assertEquals(List.of(new Registros.Bancada("GOV.", "Sim", null), new Registros.Bancada("Oposição", "Não", null),
+                        new Registros.Bancada("Avante", "Sim", null), new Registros.Bancada("Bl UniPpPsd...", "Sim", List.of("PP", "PSD", "UNIÃO")),
+                        new Registros.Bancada("PSB", null, null)),
+                Orientacao.bancadas(daFonte, Map.of("Bl UniPpPsd...", List.of("PP", "PSD", "UNIÃO"))));
     }
 
     @Test

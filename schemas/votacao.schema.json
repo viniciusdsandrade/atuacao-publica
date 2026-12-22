@@ -3,7 +3,7 @@
   "title": "Votação nominal (votacoes/{casa}/{arquivo}.json.gz, conteúdo descompactado)",
   "description": "Os votos que os perfis publicam, juntados por votação (ADR-0143). Só entra quem tem perfil no site: o placar oficial é o da fonte.",
   "type": "object",
-  "required": ["id", "casa", "data", "orgao", "proposicao", "descricao", "orientacao_governo", "orientacoes", "por_voto", "total", "votos", "fonte_id", "url_origem", "capturado_em", "gerado_em"],
+  "required": ["id", "casa", "data", "orgao", "proposicao", "descricao", "orientacao_governo", "orientacoes", "bancadas", "por_voto", "total", "votos", "fonte_id", "url_origem", "capturado_em", "gerado_em"],
   "properties": {
     "id": { "description": "O votacao_id dos votos do perfil.", "type": "string", "minLength": 1 },
     "casa": { "$ref": "#/$defs/casa" },
@@ -22,6 +22,20 @@
           "partido": { "$ref": "comum.schema.json#/$defs/texto" },
           "orientacao": { "$ref": "comum.schema.json#/$defs/texto" },
           "bancada": { "description": "Bancada da orientação, como na fonte: o partido, o bloco ou a federação.", "$ref": "comum.schema.json#/$defs/texto_ou_nulo" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "bancadas": {
+      "description": "Todas as bancadas que a fonte lista na votação (ADR-0146): governo, maioria, minoria e oposição, e depois as outras em ordem alfabética. Vazia nas casas que não publicam orientação.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["bancada", "orientacao"],
+        "properties": {
+          "bancada": { "description": "Rótulo da fonte.", "$ref": "comum.schema.json#/$defs/texto" },
+          "orientacao": { "description": "null quando a fonte lista a bancada sem orientação.", "$ref": "comum.schema.json#/$defs/texto_ou_nulo" },
+          "partidos": { "description": "Só no bloco parlamentar com a composição conhecida: os partidos dele na data.", "type": "array", "minItems": 1, "items": { "$ref": "comum.schema.json#/$defs/texto" } }
         },
         "additionalProperties": false
       }

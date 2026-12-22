@@ -252,17 +252,23 @@ public final class Coleta {
 
     public Arquivo obterOuVazio(String url, String caminho, String accept, Politica politica, Map<String, String> cabecalhos)
             throws IOException, InterruptedException {
-        return obterOuVazio(url, caminho, accept, politica, cabecalhos, null);
+        return obterOuVazio(url, caminho, accept, politica, cabecalhos, null, null);
     }
 
     /** Como obterOuVazio, com a regra de obterSemPerder para a resposta 200 sem dado. */
     public Arquivo obterOuVazioSemPerder(String url, String caminho, String accept, Politica politica, SemDado semDado)
             throws IOException, InterruptedException {
-        return obterOuVazio(url, caminho, accept, politica, Map.of(), semDado);
+        return obterOuVazio(url, caminho, accept, politica, Map.of(), semDado, null);
+    }
+
+    /** Como obterOuVazio, com a conferência de obterConferido para a resposta 200. Devolve null se ela for recusada e não houver cópia. */
+    public Arquivo obterOuVazioConferido(String url, String caminho, String accept, Politica politica, Conferencia conferencia)
+            throws IOException, InterruptedException {
+        return obterOuVazio(url, caminho, accept, politica, Map.of(), null, conferencia);
     }
 
     private Arquivo obterOuVazio(String url, String caminho, String accept, Politica politica, Map<String, String> cabecalhos,
-                                 SemDado semDado) throws IOException, InterruptedException {
+                                 SemDado semDado, Conferencia conferencia) throws IOException, InterruptedException {
         Path destino = ctx.raw().resolve(fonte).resolve(caminho);
         Path meta = lateral(destino);
         Arquivo emCache = emCache(meta);
@@ -272,7 +278,7 @@ public final class Coleta {
             return emCache;
         }
         try {
-            return obter(url, caminho, accept, politica, true, null, semDado, null, true, cabecalhos, null);
+            return obter(url, caminho, accept, politica, true, null, semDado, conferencia, true, cabecalhos, null);
         } catch (Http.NaoEncontrado e) {
             Files.createDirectories(destino.getParent());
             Files.write(destino, new byte[0]);

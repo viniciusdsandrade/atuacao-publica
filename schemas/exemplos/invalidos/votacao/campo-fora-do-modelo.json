@@ -18,6 +18,7 @@
       "bancada": "Bloco PL"
     }
   ],
+  "bancadas": [],
   "por_voto": {
     "(vazio na fonte)": 1,
     "Não": 1,

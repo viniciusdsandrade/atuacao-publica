@@ -428,6 +428,40 @@ class ColetaTest {
         }
     }
 
+    @Test
+    void recursoQuePodeNaoExistirTambemTemConferencia() throws Exception {
+        AtomicReference<String> resposta = new AtomicReference<>();
+        HttpServer servidor = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        servidor.createContext("/", troca -> {
+            byte[] corpo = resposta.get().getBytes(StandardCharsets.UTF_8);
+            troca.sendResponseHeaders(resposta.get().equals("Blocos não encontrados.") ? 404 : 200, corpo.length);
+            troca.getResponseBody().write(corpo);
+            troca.close();
+        });
+        servidor.start();
+        try {
+            String url = "http://localhost:" + servidor.getAddress().getPort() + "/blocos?legislatura=58";
+            // Legislatura sem bloco, página de erro, lista de blocos e um 404 depois dela (ADR-0146).
+            List<String> respostas = List.of("Blocos não encontrados.", "<html>manutenção</html>", "<blocos/>", "Blocos não encontrados.");
+            List<String> guardadas = List.of("", "", "<blocos/>", "<blocos/>");
+            List<Boolean> parciais = List.of(false, true, false, true);
+            for (int dia = 0; dia < respostas.size(); dia++) {
+                resposta.set(respostas.get(dia));
+                Contexto ctx = new Contexto(tmp, tmp.resolve("data"), new Http("teste/0", 1), null, Instant.now(), null);
+                Coleta coleta = new Coleta(ctx, "camara", null);
+                Coleta.Arquivo arquivo = coleta.obterOuVazioConferido(url, "blocos/L58.xml", "text/xml", Politica.SEMPRE, baixado -> {
+                    if (!Texto.lerArquivo(baixado).startsWith("<blocos")) {
+                        throw new IOException("a resposta não é a lista de blocos");
+                    }
+                });
+                assertEquals(guardadas.get(dia), Texto.lerArquivo(Coleta.caminho(ctx, arquivo)), "dia " + dia);
+                assertEquals(parciais.get(dia), !coleta.reservasUsadas().isEmpty(), "dia " + dia);
+            }
+        } finally {
+            servidor.stop(0);
+        }
+    }
+
     private static Coleta.Arquivo obterTramitacao(Coleta coleta, String url, int id) throws Exception {
         return coleta.obterConferido(url + id, "tramitacoes/" + id + ".html", "text/html", Politica.SEMPRE, arquivo -> {
             if (!Texto.lerArquivo(arquivo).contains("tramitação:")) {

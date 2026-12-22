@@ -71,6 +71,14 @@ public final class Registros {
                        String orientacaoGoverno, @JsonUnwrapped Prov prov) {
     }
 
+    /** Uma bancada na votação. A orientação é nula quando a fonte lista a bancada sem ela, e os partidos só saem no bloco conhecido. */
+    public record Bancada(String bancada, String orientacao, @JsonInclude(JsonInclude.Include.NON_NULL) List<String> partidos) {
+    }
+
+    /** Todas as bancadas que a fonte lista numa votação (ADR-0146). */
+    public record OrientacoesDaVotacao(String votacaoId, List<Bancada> bancadas) {
+    }
+
     public record Participacao(String periodo, int votacoesNominais, int votosRegistrados, Integer semRegistro,
                                Map<String, Integer> porTipo, @JsonUnwrapped Prov prov) {
     }

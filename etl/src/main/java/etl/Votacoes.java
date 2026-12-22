@@ -1,5 +1,6 @@
 package etl;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -153,6 +154,7 @@ final class Votacoes {
                 rejeitados.add(new Meta.Rejeitado("votacoes/" + casa.getKey(), "fonte " + fonteId + " fora de contrib/fontes.yaml"));
                 continue;
             }
+            Map<String, JsonNode> bancadas = bancadas(casa.getKey());
             Map<Integer, List<Votacao>> porAno = new TreeMap<>(Comparator.reverseOrder());
             for (Votacao v : casa.getValue().values()) {
                 v.votos.removeIf(voto -> !publicados.contains(voto.pessoa().id()));
@@ -171,7 +173,7 @@ final class Votacoes {
                 for (Votacao v : ano.getValue()) {
                     String caminho = casa.getKey() + "/" + arquivo(v.id) + ".json.gz";
                     ObjectNode porVoto = porVoto(v);
-                    if (gravarValidado("votacao", pasta, caminho, documento(casa.getKey(), v, porVoto), rejeitados)) {
+                    if (gravarValidado("votacao", pasta, caminho, documento(casa.getKey(), v, porVoto, bancadas.get(v.id)), rejeitados)) {
                         itens.add(cabecalho(v).put("total", v.votos.size()).put("caminho", "votacoes/" + caminho).set("por_voto", porVoto));
                     }
                 }
@@ -201,6 +203,16 @@ final class Votacoes {
         return rejeitados;
     }
 
+    /** Todas as bancadas que a fonte lista em cada votação (ADR-0146). Só a Câmara e o Senado publicam orientação. */
+    private Map<String, JsonNode> bancadas(String casa) {
+        Path arquivo = ctx.normalizado().resolve(casa).resolve("orientacoes.json");
+        Map<String, JsonNode> porVotacao = new HashMap<>();
+        if (Files.exists(arquivo)) {
+            Json.ler(arquivo).forEach(o -> porVotacao.put(Json.texto(o, "votacao_id"), o.get("bancadas")));
+        }
+        return porVotacao;
+    }
+
     private boolean gravarValidado(String schema, Path pasta, String caminho, ObjectNode documento, List<Meta.Rejeitado> rejeitados) {
         List<String> erros = ctx.validador().validar(schema, documento);
         if (erros.isEmpty()) {
@@ -228,7 +240,7 @@ final class Votacoes {
         return porVoto;
     }
 
-    private ObjectNode documento(String casa, Votacao v, ObjectNode porVoto) {
+    private ObjectNode documento(String casa, Votacao v, ObjectNode porVoto, JsonNode bancadas) {
         // Quando a fonte tem uma página por pessoa, o endereço vai em cada voto.
         String url = v.votos.getFirst().url();
         boolean umaUrl = v.votos.stream().allMatch(voto -> url.equals(voto.url()));
@@ -236,6 +248,7 @@ final class Votacoes {
         ArrayNode orientacoes = doc.putArray("orientacoes");
         v.orientacoes.forEach((partido, o) -> orientacoes.addObject().put("partido", partido).put("orientacao", o.orientacao())
                 .put("bancada", o.bancada()));
+        doc.set("bancadas", bancadas == null ? Json.SAIDA.createArrayNode() : bancadas);
         doc.set("por_voto", porVoto);
         doc.put("total", v.votos.size());
         ArrayNode votos = doc.putArray("votos");

@@ -31,6 +31,21 @@
   status: validado
   validado_em: 2026-10-30
 
+- id: camara-blocos
+  nome: Câmara dos Deputados, composição dos blocos parlamentares
+  orgao: Câmara dos Deputados
+  esfera: federal
+  ente: BR
+  categoria: dados
+  nivel_confianca: T0
+  url_base: https://www.camara.leg.br/SitCamaraWS/Deputados.asmx
+  formato: XML
+  autenticacao: nenhuma
+  licenca: null
+  limitacoes: "Serviço antigo. Não lista a federação entre os partidos do bloco. Legislatura sem bloco responde 404."
+  status: validado
+  validado_em: 2026-12-21
+
 - id: camara-cotas
   nome: Câmara dos Deputados, cota para o exercício da atividade parlamentar (CEAP)
   orgao: Câmara dos Deputados

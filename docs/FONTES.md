@@ -96,10 +96,21 @@ A descrição diz o que a fonte traz. Biografia citada na descrição não é ex
 - Observações:
   - Em 2026, 155 votações tiveram voto nominal, 126 delas no Plenário (`siglaOrgao = PLEN`).
   - Valores de `voto`: `Sim`, `Não`, `Abstenção`, `Obstrução`, `Artigo 17` e vazio (466 registros em 2026).
-  - `siglaBancada` mistura partido (`PL`), federação (`Fdr PT-PCdoB-PV`), bloco truncado (`Bl UniPpPsd...`), `Governo`, `Maioria`, `Minoria` e `Oposição`. Há rótulos truncados (`Solidaried`).
+  - `siglaBancada` mistura partido (`PL`), federação (`Fdr PT-PCdoB-PV`), bloco truncado (`Bl UniPpPsd...`), `Governo`, `Maioria`, `Minoria` e `Oposição`. Há rótulos truncados (`Solidaried`). Os partidos do bloco vêm de `camara-blocos`.
   - `orgaosDeputados` e `proposicoesTemas` identificam deputado e proposição só pela URI.
   - `votacoesObjetos` lista os objetos possíveis de cada votação, e não o que foi votado. Uma votação chega a ter 885. O começo do id da votação é o id da matéria em tramitação (ADR-0144).
   - `frentesDeputados` é grande. Usamos `/deputados/{id}/frentes` da `camara-api`.
+
+### `camara-blocos`: composição dos blocos parlamentares
+
+- URL: `https://www.camara.leg.br/SitCamaraWS/Deputados.asmx/ObterPartidosBlocoCD?idBloco=&numLegislatura={legislatura}`
+- XML, cerca de 20 KB por legislatura. Validado em 2026-12-21 com a 56ª (8 blocos) e a 57ª (4 blocos e 3 federações).
+- Traz a data de criação e de extinção de cada bloco, e a data de entrada e de saída de cada partido. `codTipoBloco` 1 é bloco, e 2 é federação.
+- Observações:
+  - É o serviço antigo da Câmara. Na API nova, `/blocos` e `/blocos/{id}/partidos` só dizem a composição de hoje.
+  - `nomeBloco` é o nome atual. No bloco extinto, sobra o último partido (`REPUBLICANOS`).
+  - A federação que entra num bloco não aparece na lista de partidos dele. Só o nome a cita.
+  - Legislatura sem bloco responde 404, com o texto "Blocos não encontrados.".
 
 ### `camara-cotas`: cota parlamentar (CEAP)
 
