@@ -1814,7 +1814,7 @@ Publicado na execução diária de 2026-12-22 (50990100059). No ar, têm autoria
 
 Falta carregar: o Senado tem autoria em 284 das 1.171, e a ALERO, a ALEAC, a ALEAM e a ALEPI, em nenhuma. Os servidores do Senado, da ALERO, da ALEAC, da ALEAM e da ALEPI não responderam ao runner nessa execução. A coleta tenta de novo a cada dia.
 
-Na ALEPA, a página das votações 8888 e 8900, de 2026-12-01, está sem os votos na própria fonte. A 8900 segue no site pela cópia guardada. A 8888 só volta se a casa publicar os votos de novo.
+Na ALEPA, a página das votações 8888 e 8900, de 2026-12-01, ficou sem os votos na própria fonte durante a coleta de 2026-12-22. Eles voltaram no mesmo dia, e as duas estão no site.
 
 
 ## Sinal do valor e renovação da cota da Câmara (ADR-0157)
@@ -1910,6 +1910,13 @@ Adiado: um arquivo RSS por pessoa. O motivo está no ADR-0162.
 
 As três casas passam a ter matéria e autoria na votação. No ar desde a publicação 51109249752, de 2026-12-22: ALRS, 941 de 941 votações com autoria; ALRN, 904 de 905; ALESC, 331 de 331.
 Falta: ALEGO, ALEP e ALECE. Não foram sondadas nesta fase.
+
+## Segunda página das votações da ALEPA (atualização do ADR-0087)
+
+A lista mensal de votações mostra 12 por vez e só carrega as outras quando a pessoa rola a tela. A coleta lia as 12 primeiras. Faltavam cinco votações, de 2022 a 2024, e duas de dezembro de 2026 sairiam do site na semana seguinte.
+
+Em 2026-12-22, a coleta passou a ler todas as páginas e a conferir a conta. Se ela não bate, a fonte sai parcial. No ensaio com a fonte, são 217 votações, contra 204 no site.
+Falta: conferir no ar, depois da primeira coleta com a correção. Mês com mais de 24 votações ainda não existiu.
 
 ## Mandato anterior na CLDF (ADR-0164)
 
@@ -2389,7 +2396,7 @@ Conferência no site em 2026-12-03, na publicação das 08:34 UTC (execução 47
     | ALES | implementado em 2026-11-08, pela coleta local cifrada | implementado em 2026-11-07, pela coleta local cifrada | boletins em PDF |
     | ALRS | implementado em 2026-11-08, pela coleta local cifrada | implementado em 2026-11-08, pela coleta local cifrada | implementado em 2026-11-07, pela coleta local cifrada |
     | ALESC | implementado em 2026-11-06 | implementado em 2026-11-08 | implementado em 2026-11-10, pelo extrato de votação do e-Legis; lista só quem votou; no site desde 2026-11-10 |
-    | ALEPA | painel interno de BI, sem fornecedor | callback de componente, paginação não validada | implementado em 2026-11-10, por HTML por GET: lista mensal (`/Legislativo/VotacoesNominais?ano={ano}&mes={mês}`, sem paginação) e detalhe por votação com as seções SIM, NÃO, ABSTENÇÃO e NÃO VOTARAM, nome e partido; 198 votações de 2022 a 2026, no site desde 2026-11-10 |
+    | ALEPA | painel interno de BI, sem fornecedor | callback de componente, paginação não validada | implementado em 2026-11-10, por HTML por GET: lista mensal (`/Legislativo/VotacoesNominais?ano={ano}&mes={mês}`, 12 por página) e detalhe por votação com as seções SIM, NÃO, ABSTENÇÃO e NÃO VOTARAM, nome e partido; 198 votações de 2022 a 2026, no site desde 2026-11-10 |
     | ALMT | não implementado | não implementado | não implementado (Mesa Diretora integrada em orgaos_e_frentes) |
     | ALEMS | não implementado | não implementado | não implementado (Mesa Diretora integrada em orgaos_e_frentes) |
     | ALPB | não implementado | implementado via SAPL (ADR-0045) | implementado em 2026-11-14 via SAPL (ADR-0063), com presença em sessão plenária; só quem tem voto registrado; publicado em 2026-11-15 |

@@ -1,6 +1,7 @@
 package etl.fontes;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -39,6 +40,25 @@ class AlepaTest {
         assertEquals("8559", votacoes.get(0).idVotacao());
         assertEquals("/Legislativo/DetalhesVotacaoNominal?IdProposicao=15090&IdVotacao=8559", votacoes.get(0).caminho());
         assertEquals("https://www.alepa.pa.gov.br/Legislativo/VotacoesNominais?ano=2025&mes=9", Alepa.urlDaLista(2025, 9));
+    }
+
+    @Test
+    void listaComMaisDeDozeVotacoesContinuaNaPaginaSeguinte() {
+        // Trechos no formato de dezembro de 2023: a segunda página vem dentro de um texto em JavaScript, com as aspas escapadas.
+        String primeira = "'callBacksEnabled':true,'pageRowCount':12,'pageRowSize':12,'pageIndex':0,'pageCount':2,'useEndlessPaging':true";
+        String segunda = "/*DX*/({'id':0,'result':{'stateObject':{'callbackState':'abc=','selection':''},'html':'EP|({\\'pageKeys\\':[-1,0,12,"
+                + "[\\'8038\\']],\\'x\\':\\'<a class=\\\\\\'pauta-item-title\\\\\\' href=\\\\\\'/Legislativo/DetalhesVotacaoNominal?IdProposicao=13206&IdVotacao=8038"
+                + "\\\\\\'>12/12/2023 - PROJETO DE LEI COMPLEMENTAR N º 17/2023 - 2º TURNO</a>\\'})'}})";
+
+        assertEquals(2, Alepa.paginasDaLista(primeira));
+        assertEquals(0, Alepa.paginasDaLista("<div class='pauta-container'></div>"));
+        assertTrue(Alepa.cabeEm(13, 2));
+        assertFalse(Alepa.cabeEm(12, 2), "faltou a segunda página");
+        assertFalse(Alepa.cabeEm(12, 0), "a lista deixou de declarar as páginas");
+        assertTrue(Alepa.cabeEm(0, 0), "mês sem votação");
+        assertEquals(List.of(new Alepa.VotacaoListada("/Legislativo/DetalhesVotacaoNominal?IdProposicao=13206&IdVotacao=8038", "13206", "8038")),
+                Alepa.votacoesDaLista(segunda));
+        assertEquals("{\"callbackState\":\"abc=\",\"selection\":\"\"}", AlepaProposicoes.estado(segunda));
     }
 
     @Test

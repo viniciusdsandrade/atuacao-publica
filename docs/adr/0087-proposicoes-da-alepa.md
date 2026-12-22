@@ -34,3 +34,17 @@ O cliente HTTP do ETL não guardava cookie.
 
 - A situação passa a trazer a decisão do Governo sobre o projeto (sanção, veto total ou veto parcial), pelos códigos que o link de cada cartão traz, sem chamada nova (ADR-0092).
 - A situação da página de detalhe segue sem coleta: a página leva cerca de 7 s no servidor.
+
+## Atualização em 2026-12-22: as votações também têm páginas
+
+A lista mensal de votações nominais usa o mesmo componente das proposições. O HTML traz até 12 votações, e o portal só carrega as outras quando a pessoa rola a tela. A coleta lia as 12 primeiras e dava a lista como completa.
+
+Quatro dos 60 meses, de janeiro de 2022 a dezembro de 2026, passam de 12. Cinco votações nunca entraram no site: a 7011, de junho de 2022, a 8038, de dezembro de 2023, e as 8281, 8286 e 8287, de outubro de 2024. Em dezembro de 2026, a 8889 e a 8901 passaram para a segunda página e sairiam do site na renovação semanal da lista.
+
+1. A primeira página declara quantas páginas a lista tem. As seguintes vêm por POST de `/Legislativo/CardViewVotacoesNominais`, com o estado da página anterior, na mesma sessão.
+2. Quando falta uma página, ou quando ela é mais velha que a primeira, a cadeia recomeça da primeira. Vale também para o ano fechado, que não seria pedido de novo.
+3. O número de votações lidas é conferido com o de páginas declaradas. Se não bate, a fonte sai parcial, com o mês no motivo.
+
+Coleta real em 2026-12-22: as quatro segundas páginas responderam. São 217 votações com voto: as 204 que estavam no site, as 5 que faltavam e as 8 de 2026-12-16. As 217 têm matéria e autoria.
+
+Limitação: nenhum mês passou de 24 votações. A terceira página usa o mesmo pedido, mas não foi validada com a fonte.

@@ -1704,7 +1704,8 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 ### `alepa-votacoes`: votações nominais em plenário
 
 - URL base: `https://www.alepa.pa.gov.br/Legislativo/VotacoesNominais`. HTML por GET, sem autenticação. Validação em 2026-11-09.
-- Lista do mês: `?ano={ano}&mes={mes}`, sem paginação. Cada item leva ao detalhe `/Legislativo/DetalhesVotacaoNominal?IdProposicao={id}&IdVotacao={id}`.
+- Lista do mês: `?ano={ano}&mes={mes}`, 12 votações por página. Cada item leva ao detalhe `/Legislativo/DetalhesVotacaoNominal?IdProposicao={id}&IdVotacao={id}`.
+- A primeira página declara quantas há (`pageCount`). As seguintes vêm por POST de `/Legislativo/CardViewVotacoesNominais`, com o comando `NEXTPAGE`, o estado da página anterior e o cookie da sessão (ADR-0087). Validação em 2026-12-22, com os quatro meses que têm duas páginas. Nenhum tem três.
 - Detalhe: cabeçalho com sessão, projeto, data, autor, turno e resultado. Depois vêm as seções SIM, NÃO, ABSTENÇÃO e NÃO VOTARAM, com o nome e o partido de cada deputado.
 - Cada detalhe lista os 41 deputados em exercício na data. Quem não votou fica na seção NÃO VOTARAM.
 - Não há ementa. O projeto aparece pelo tipo e pelo número.
@@ -1713,7 +1714,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - Votos de quem não tem perfil em exercício ficam fora. Na coleta de 2026-11-10, foram 21 nomes: 18 da legislatura anterior, com votos só em 2022, e 3 que deixaram a Casa depois, com o último voto em dezembro de 2024 ou em março de 2026.
 - O partido é o da página de votos, às vezes como federação (`FE PT PV PCdoB`).
 - Lista vazia e detalhe sem voto são confirmados com novas consultas quando baixados, e não trocam a cópia que tem dado (ADR-0131). O servidor responde 200 sem os votos quando falha.
-- Na coleta de 2026-11-10, 198 votações de 2022-03-22 a 2026-11-03. Em 22 dos 59 meses não houve votação nominal, entre eles janeiro e julho de todos os anos.
+- Na coleta de 2026-12-22, 217 votações de 2022-03-22 a 2026-12-16. Em 22 dos 60 meses não houve votação nominal, entre eles janeiro e julho de todos os anos.
 - Mesmo host dos perfis, que o CI coleta desde 2026-11-06.
 
 ### `alepa-proposicoes`: proposições (ADR-0087)

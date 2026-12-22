@@ -48,9 +48,15 @@ public final class Alepa implements Fonte {
     public static final String FONTE_VOTACOES = "alepa-votacoes";
 
     public static final String URL_VOTACOES = "https://www.alepa.pa.gov.br/Legislativo/VotacoesNominais";
+    static final String CARTOES_DE_VOTACOES = "https://www.alepa.pa.gov.br/Legislativo/CardViewVotacoesNominais";
     static final int PRIMEIRO_ANO_VOTACOES = 2022;
-    private static final Pattern ITEM_DA_LISTA = Pattern.compile(
-            "class='pauta-item-title' href='(/Legislativo/DetalhesVotacaoNominal\\?IdProposicao=([0-9]+)&(?:amp;)?IdVotacao=([0-9]+))'");
+    /** O componente da lista carrega a página seguinte com este comando. Cada parte leva o tamanho na frente (ADR-0087). */
+    private static final String PAGINA_SEGUINTE = "c0:GB|10;8|NEXTPAGE;";
+    private static final Pattern PAGINAS_DA_LISTA = Pattern.compile("'pageIndex':0,'pageCount':(\\d+)");
+    private static final int VOTACOES_POR_PAGINA = 12;
+    /** Da segunda página em diante, a lista vem dentro de um texto em JavaScript, com as aspas escapadas. */
+    private static final Pattern ITEM_DA_LISTA = Pattern.compile("class=\\\\*'pauta-item-title\\\\*' "
+            + "href=\\\\*'(/Legislativo/DetalhesVotacaoNominal\\?IdProposicao=([0-9]+)&(?:amp;)?IdVotacao=([0-9]+))\\\\*'");
     private static final Pattern CAMPO_DO_CABECALHO = Pattern.compile("<strong>([^<:]+):</strong>\\s*([^<]*?)\\s*</td>");
     private static final Pattern PROJETO_DA_EMENDA = Pattern.compile("^EMENDA\\b.*\\b(PLC|PEC|PL|PDL|PR) (?:N ?[°ºo] ?)?(\\d{1,5})/(\\d{4})$");
     private static final Pattern SECAO_DE_VOTO = Pattern.compile("<div class=\"section-title\">([^<]+)</div>");
@@ -143,9 +149,10 @@ public final class Alepa implements Fonte {
 
         coleta.obterOuVazio(URL_COMISSOES, "comissoes.html", "text/html", Politica.SEMANAL);
 
-        // Votações nominais: uma lista por mês, sem paginação, e um detalhe por votação. Lista vazia é comum (recesso)
+        // Votações nominais: uma lista por mês, de 12 em 12, e um detalhe por votação. Lista vazia é comum (recesso)
         // e detalhe sem voto não deveria existir: os dois são confirmados quando baixados, e nenhum troca a cópia que tem
         // dado (ADR-0131). O detalhe guardado sem voto é de uma falha da fonte: é pedido de novo a cada coleta.
+        ctx.http().manterSessao("www.alepa.pa.gov.br");
         for (int ano = PRIMEIRO_ANO_VOTACOES; ano <= ctx.hoje().getYear(); ano++) {
             Politica politica = Politica.porAnoSemanal(ano, ctx.hoje());
             int ultimoMes = ano == ctx.hoje().getYear() ? ctx.hoje().getMonthValue() : 12;
@@ -159,7 +166,8 @@ public final class Alepa implements Fonte {
                 if (lista == null || !Files.exists(Coleta.caminho(ctx, lista))) {
                     continue;
                 }
-                for (VotacaoListada v : votacoesDaLista(Texto.lerArquivo(Coleta.caminho(ctx, lista)))) {
+                paginasSeguintes(ctx, coleta, lista, ano, mes);
+                for (VotacaoListada v : votacoesDoMes(ctx, ano, mes)) {
                     String urlDetalhe = SITE + v.caminho();
                     String arquivo = arquivoDoDetalhe(v.idVotacao());
                     Politica doDetalhe = semDado(ctx, Coleta.metadados(ctx, nome(), arquivo), Alepa::semVotos) ? Politica.SEMPRE : politica;
@@ -179,6 +187,75 @@ public final class Alepa implements Fonte {
 
     private static String arquivoDaLista(int ano, int mes) {
         return String.format(Locale.ROOT, "votacoes/%d-%02d.html", ano, mes);
+    }
+
+    private static String arquivoDaPagina(int ano, int mes, int pagina) {
+        return String.format(Locale.ROOT, "votacoes/%d-%02d-pagina-%d.html", ano, mes, pagina);
+    }
+
+    /**
+     * As páginas seguintes da lista do mês, que o portal só carrega quando a pessoa rola a tela. O estado que pede a próxima
+     * só vale na sessão em que a página foi criada: quando falta alguma, a cadeia recomeça da primeira.
+     */
+    private void paginasSeguintes(Contexto ctx, Coleta coleta, Coleta.Arquivo primeira, int ano, int mes) throws Exception {
+        int paginas = paginasDaLista(Texto.lerArquivo(Coleta.caminho(ctx, primeira)));
+        boolean completa = true;
+        for (int p = 2; p <= paginas; p++) {
+            Coleta.Arquivo arq = Coleta.metadados(ctx, nome(), arquivoDaPagina(ano, mes, p));
+            completa &= arq != null && Files.exists(Coleta.caminho(ctx, arq)) && !arq.capturadoEm().isBefore(primeira.capturadoEm());
+        }
+        if (!completa) {
+            Coleta.Arquivo pagina = primeira;
+            if (!baixadoAgora(ctx, primeira)) {
+                pagina = coleta.obterSemPerder(urlDaLista(ano, mes), arquivoDaLista(ano, mes), "text/html", Politica.SEMPRE, Alepa::semVotacoes);
+                paginas = paginasDaLista(Texto.lerArquivo(Coleta.caminho(ctx, pagina)));
+            }
+            for (int p = 2; p <= paginas && baixadoAgora(ctx, pagina); p++) {
+                String estado = AlepaProposicoes.estado(Texto.lerArquivo(Coleta.caminho(ctx, pagina)));
+                if (estado == null) {
+                    break;
+                }
+                Map<String, String> campos = new LinkedHashMap<>();
+                campos.put("DXCallbackName", "cardView");
+                campos.put("__DXCallbackArgument", PAGINA_SEGUINTE);
+                campos.put("cardView", estado);
+                pagina = coleta.obterFormularioSemPerder(CARTOES_DE_VOTACOES, campos, arquivoDaPagina(ano, mes, p), "text/html",
+                        Politica.SEMPRE, Alepa::semVotacoes);
+            }
+        }
+        int listadas = votacoesDoMes(ctx, ano, mes).size();
+        if (!cabeEm(listadas, paginas)) {
+            coleta.falhaParcial("votacoes", String.format(Locale.ROOT, "a lista de %d-%02d declara %d página(s), e vieram %d votações",
+                    ano, mes, paginas, listadas));
+        }
+    }
+
+    /** Confere o que foi lido com o número de páginas que a lista declara. O mês sem votação declara zero. */
+    static boolean cabeEm(int votacoes, int paginas) {
+        return votacoes > VOTACOES_POR_PAGINA * (paginas - 1) && votacoes <= VOTACOES_POR_PAGINA * paginas;
+    }
+
+    /** Votações do mês em todas as páginas guardadas, sem repetição. */
+    private static List<VotacaoListada> votacoesDoMes(Contexto ctx, int ano, int mes) throws java.io.IOException {
+        Coleta.Arquivo primeira = Coleta.metadados(ctx, "alepa", arquivoDaLista(ano, mes));
+        if (primeira == null || primeira.bytes() == 0 || !Files.exists(Coleta.caminho(ctx, primeira))) {
+            return List.of();
+        }
+        String html = Texto.lerArquivo(Coleta.caminho(ctx, primeira));
+        StringBuilder paginas = new StringBuilder(html);
+        for (int p = 2; p <= paginasDaLista(html); p++) {
+            Coleta.Arquivo arq = Coleta.metadados(ctx, "alepa", arquivoDaPagina(ano, mes, p));
+            if (arq != null && Files.exists(Coleta.caminho(ctx, arq))) {
+                paginas.append(Texto.lerArquivo(Coleta.caminho(ctx, arq)));
+            }
+        }
+        return votacoesDaLista(paginas.toString());
+    }
+
+    /** Número de páginas que a primeira página da lista declara. */
+    static int paginasDaLista(String html) {
+        Matcher m = PAGINAS_DA_LISTA.matcher(html);
+        return m.find() ? Integer.parseInt(m.group(1)) : 0;
     }
 
     private static String arquivoDoDetalhe(String idVotacao) {
@@ -356,7 +433,7 @@ public final class Alepa implements Fonte {
                 }
                 ultimaLista = lista;
                 try {
-                    for (VotacaoListada v : votacoesDaLista(Texto.lerArquivo(Coleta.caminho(ctx, lista)))) {
+                    for (VotacaoListada v : votacoesDoMes(ctx, ano, mes)) {
                         Coleta.Arquivo arq = Coleta.metadados(ctx, nome(), arquivoDoDetalhe(v.idVotacao()));
                         if (arq == null || arq.bytes() == 0 || !Files.exists(Coleta.caminho(ctx, arq))) {
                             continue;
