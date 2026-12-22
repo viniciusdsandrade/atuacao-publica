@@ -2,6 +2,7 @@ package etl.fontes;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -73,6 +74,15 @@ class AlepaTest {
         assertEquals("Não", detalhe.votos().get(2).voto());
         assertEquals(Alepa.NAO_VOTOU, detalhe.votos().get(3).voto());
         assertEquals(Alepa.chaveDoNome("Ângelo Exemplo"), Alepa.chaveDoNome("ÂNGELO EXEMPLO"));
+    }
+
+    @Test
+    void emendaCitaOProjetoNoTexto() {
+        assertEquals("PLC 16/2023", Alepa.projetoDaEmenda("EMENDA N° 8 AO PLC N° 16/2023"));
+        assertEquals("PLC 2/2026", Alepa.projetoDaEmenda("EMENDA MODIFICATIVA Nº 1 PLC 02/2026"));
+        assertEquals("PEC 6/2023", Alepa.projetoDaEmenda("EMENDA SUPRESSIVA A PEC 6/2023"));
+        assertNull(Alepa.projetoDaEmenda("PROJETO DE LEI COMPLEMENTAR N º 12/2021"));
+        assertNull(Alepa.projetoDaEmenda(null));
     }
 
     @Test

@@ -25,8 +25,10 @@ import etl.Fonte;
 import etl.Json;
 import etl.Ligacao;
 import etl.Registros;
+import etl.Registros.DadosDaVotacao;
 import etl.Registros.LinkOficial;
 import etl.Registros.Mandato;
+import etl.Registros.Materia;
 import etl.Registros.OrgaoOuFrente;
 import etl.Registros.Participacao;
 import etl.Registros.Pessoa;
@@ -51,6 +53,7 @@ public final class Alepa implements Fonte {
     private static final Pattern ITEM_DA_LISTA = Pattern.compile(
             "class='pauta-item-title' href='(/Legislativo/DetalhesVotacaoNominal\\?IdProposicao=([0-9]+)&(?:amp;)?IdVotacao=([0-9]+))'");
     private static final Pattern CAMPO_DO_CABECALHO = Pattern.compile("<strong>([^<:]+):</strong>\\s*([^<]*?)\\s*</td>");
+    private static final Pattern PROJETO_DA_EMENDA = Pattern.compile("^EMENDA\\b.*\\b(PLC|PEC|PL|PDL|PR) (?:N ?[°ºo] ?)?(\\d{1,5})/(\\d{4})$");
     private static final Pattern SECAO_DE_VOTO = Pattern.compile("<div class=\"section-title\">([^<]+)</div>");
     private static final Pattern ITEM_DE_VOTO = Pattern.compile("<div class=\"voto-item\">\\s*([^<]*?)\\s*</div>");
     /** A seção de quem não votou: entra na participação como votação sem voto registrado. */
@@ -318,6 +321,12 @@ public final class Alepa implements Fonte {
         return lista;
     }
 
+    /** "EMENDA N° 8 AO PLC N° 16/2023" é emenda ao "PLC 16/2023". Nulo quando o texto não cita um projeto. */
+    static String projetoDaEmenda(String texto) {
+        Matcher m = PROJETO_DA_EMENDA.matcher(texto == null ? "" : texto);
+        return m.find() ? m.group(1) + " " + Integer.parseInt(m.group(2)) + "/" + m.group(3) : null;
+    }
+
     /** Votos de cada deputado em exercício, pelas listas e detalhes em cache, ligados pelo nome do perfil. */
     private Map<String, List<Voto>> votosPorDeputado(Contexto ctx, List<DeputadoBruto> deputados, Map<String, Prov> provDaParticipacao) {
         Map<String, List<String>> idsPorChave = new HashMap<>();
@@ -327,6 +336,8 @@ public final class Alepa implements Fonte {
         Map<String, List<Voto>> porDeputado = new HashMap<>();
         Map<String, Integer> semPerfil = new TreeMap<>();
         Ligacao ligacao = new Ligacao(FONTE_VOTACOES, "votos");
+        Map<String, Materia> materias = AlepaProposicoes.materias(ctx);
+        List<DadosDaVotacao> dados = new ArrayList<>();
         int votacoes = 0;
         Coleta.Arquivo ultimaLista = null;
         for (int ano = PRIMEIRO_ANO_VOTACOES; ano <= ctx.hoje().getYear(); ano++) {
@@ -347,6 +358,10 @@ public final class Alepa implements Fonte {
                             continue;
                         }
                         votacoes++;
+                        Materia materia = materias.getOrDefault(v.idProposicao(), materias.get(projetoDaEmenda(detalhe.projeto())));
+                        if (materia != null) {
+                            dados.add(new DadosDaVotacao(v.idVotacao(), List.of(), materia));
+                        }
                         Prov prov = Prov.de(FONTE_VOTACOES, arq.url(), arq);
                         String descricao = detalhe.turno() == null ? detalhe.resultado()
                                 : detalhe.resultado() == null ? detalhe.turno() : detalhe.turno() + " (" + detalhe.resultado() + ")";
@@ -382,6 +397,7 @@ public final class Alepa implements Fonte {
             }
         }
         ligacao.gravar(ctx, nome());
+        Json.gravar(ctx.normalizado().resolve("alepa/votacoes.json"), dados);
         System.out.println("alepa: " + votacoes + " votações nominais, " + total + " votos em " + porDeputado.size()
                 + " deputados; em exercício sem voto: " + semVoto.size() + " " + semVoto
                 + "; nomes sem perfil em exercício: " + semPerfil.size() + " " + semPerfil.keySet());

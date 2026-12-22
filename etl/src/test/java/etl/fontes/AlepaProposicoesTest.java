@@ -3,9 +3,19 @@ package etl.fontes;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import etl.Coleta;
+import etl.Contexto;
+import etl.Json;
+import etl.Registros.Materia;
 
 /** Painel de proposições da ALEPA (ADR-0087). Fixture minimizada da resposta de 2026-11-21. */
 class AlepaProposicoesTest {
@@ -33,6 +43,22 @@ class AlepaProposicoesTest {
                 c.detalhe());
         assertEquals(89, AlepaProposicoes.paginas(HTML));
         assertEquals(88, AlepaProposicoes.paginas("<b class=\"dxp-lead dxp-summary\">P&#225;gina 1 de 88 (880 itens)</b>"));
+    }
+
+    @Test
+    void materiaPeloIdDaFonteEPelaIdentificacao(@TempDir Path pasta) throws Exception {
+        Contexto ctx = new Contexto(pasta, pasta.resolve("data"), null, null, Instant.parse("2026-12-22T12:00:00Z"), null);
+        Path pagina = ctx.raw().resolve("alepa/proposicoes/PL-2025-1.html");
+        Files.createDirectories(pagina.getParent());
+        Files.writeString(pagina, HTML);
+        Json.gravar(pagina.resolveSibling("PL-2025-1.html.meta.json"),
+                new Coleta.Arquivo(AlepaProposicoes.PAINEL, "raw/alepa/proposicoes/PL-2025-1.html", "hash", 1, ctx.agora()));
+
+        Map<String, Materia> materias = AlepaProposicoes.materias(ctx);
+        assertEquals("Cria cargos.", materias.get("15511").ementa());
+        assertEquals(materias.get("15511"), materias.get("PL 882/2025"));
+        assertEquals("https://www.alepa.pa.gov.br/Legislativo/DetalhesProposicao?IdProposicao=15511&tipo=PROJETO%20DE%20LEI%20ORDIN%C3%81RIA"
+                + "&situacao=0&decisao=0&veto=-1", materias.get("15511").prov().urlOrigem());
     }
 
     @Test

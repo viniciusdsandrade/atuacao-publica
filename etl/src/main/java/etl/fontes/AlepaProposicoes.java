@@ -7,6 +7,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -20,6 +22,7 @@ import etl.Coleta.Politica;
 import etl.Contexto;
 import etl.Guarda;
 import etl.Ligacao;
+import etl.Registros.Materia;
 import etl.Registros.Proposicao;
 import etl.Registros.Prov;
 import etl.Texto;
@@ -36,15 +39,19 @@ final class AlepaProposicoes {
     static final String SITE = "https://www.alepa.pa.gov.br";
     static final String PAINEL = SITE + "/Legislativo/CallbackPanelProposicoes";
     static final String CARTOES = SITE + "/Legislativo/CardViewProposicoes";
+    /** Primeiro ano das proposições de cada deputado. */
     static final int ANO_INICIAL = 2023;
     static final int MAX_PAGINAS = 400;
 
-    /** Tipo no filtro do painel (/Legislativo/GetTipoProposicoes), com a sigla publicada. */
-    record Tipo(String sigla, int codigo) {
+    /**
+     * Tipo no filtro do painel (/Legislativo/GetTipoProposicoes), com a sigla publicada e o primeiro ano coletado. As
+     * votações nominais começam em 2022 e são de PEC e PLC, também do ano anterior: esses dois dão a ementa delas (ADR-0151).
+     */
+    record Tipo(String sigla, int codigo, int desde) {
     }
 
-    static final List<Tipo> TIPOS = List.of(new Tipo("PEC", 2), new Tipo("PLC", 4), new Tipo("PL", 3), new Tipo("PDL", 1),
-            new Tipo("PR", 5));
+    static final List<Tipo> TIPOS = List.of(new Tipo("PEC", 2, 2021), new Tipo("PLC", 4, 2021), new Tipo("PL", 3, ANO_INICIAL),
+            new Tipo("PDL", 1, ANO_INICIAL), new Tipo("PR", 5, ANO_INICIAL));
 
     private static final Pattern CARTAO = Pattern.compile("(?s)onCardClick\\(\"(/Legislativo/DetalhesProposicao\\?IdProposicao=(\\d+)[^\"]*)\"\\)"
             + "[^>]*>\\s*<h3[^>]*>(.*?)</h3>\\s*<span>(.*?)</span>\\s*<p>(.*?)</p>");
@@ -65,7 +72,7 @@ final class AlepaProposicoes {
     static void coletar(Contexto ctx, Coleta coleta) throws Exception {
         ctx.http().manterSessao("www.alepa.pa.gov.br");
         for (Tipo tipo : TIPOS) {
-            for (int ano = ANO_INICIAL; ano <= ctx.hoje().getYear() && !coleta.orcamentoExaurido(); ano++) {
+            for (int ano = tipo.desde(); ano <= ctx.hoje().getYear() && !coleta.orcamentoExaurido(); ano++) {
                 if (!precisaRenovar(ctx, tipo, ano)) {
                     continue;
                 }
@@ -129,14 +136,16 @@ final class AlepaProposicoes {
         return cartoes(Texto.lerArquivo(arquivo)).isEmpty();
     }
 
-    static Map<String, List<Proposicao>> porDeputado(Contexto ctx, AutoriaPorNome autoria) {
-        Map<String, List<Proposicao>> porDeputado = new LinkedHashMap<>();
-        Set<String> vistas = new LinkedHashSet<>();
-        Set<String> semPerfil = new LinkedHashSet<>();
-        Ligacao ligacao = new Ligacao(FONTE, "proposicoes");
-        int autorias = 0;
+    /** Cartão de uma proposição, com o tipo da cadeia e o arquivo em que veio. */
+    private record Lida(Tipo tipo, Cartao cartao, Coleta.Arquivo arquivo) {
+    }
+
+    /** Todas as proposições em cache, de qualquer autor, uma vez cada. */
+    private static List<Lida> emCache(Contexto ctx) {
+        List<Lida> lidas = new ArrayList<>();
+        Set<String> vistas = new HashSet<>();
         for (Tipo tipo : TIPOS) {
-            for (int ano = ANO_INICIAL; ano <= ctx.hoje().getYear(); ano++) {
+            for (int ano = tipo.desde(); ano <= ctx.hoje().getYear(); ano++) {
                 Instant inicioDaCadeia = null;
                 for (int p = 1; p <= MAX_PAGINAS; p++) {
                     Coleta.Arquivo arq = Coleta.metadados(ctx, "alepa", caminho(tipo, ano, p));
@@ -155,32 +164,60 @@ final class AlepaProposicoes {
                         System.err.println("alepa: erro ao ler " + caminho(tipo, ano, p) + ": " + e.getMessage());
                         break;
                     }
-                    Prov prov = Prov.de(FONTE, SITE + "/Legislativo/Proposicoes", arq);
                     for (Cartao c : cartoes) {
-                        if (!vistas.add(tipo.sigla() + "|" + c.id())) {
-                            continue;
-                        }
-                        List<String> autores = AlemaProposicoes.autores(c.autores(), autoria).stream().map(AlepaProposicoes::grafiaDoPerfil).toList();
-                        for (int i = 0; i < autores.size(); i++) {
-                            String id = ligacao.contar(c.data(), autoria.id(autores.get(i)));
-                            if (id == null) {
-                                semPerfil.add(autores.get(i));
-                                continue;
-                            }
-                            porDeputado.computeIfAbsent(id, k -> new ArrayList<>()).add(new Proposicao(tipo.sigla() + "-" + c.id(),
-                                    tipo.sigla(), c.numero(), c.ano(), tipo.sigla() + " " + c.numero() + "/" + c.ano(),
-                                    c.ementa() == null ? null : Guarda.sanitizar(c.ementa()), decisaoDoGoverno(c.detalhe()), null, c.data(), i + 1, i == 0,
-                                    SITE + c.detalhe(), prov));
-                            autorias++;
+                        if (vistas.add(tipo.sigla() + "|" + c.id())) {
+                            lidas.add(new Lida(tipo, c, arq));
                         }
                     }
                 }
             }
         }
+        return lidas;
+    }
+
+    private static String identificacao(Lida lida) {
+        return lida.tipo().sigla() + " " + lida.cartao().numero() + "/" + lida.cartao().ano();
+    }
+
+    /** Matéria de cada proposição (ADR-0151), pelo id da fonte e também pela identificação, que a emenda votada cita. */
+    static Map<String, Materia> materias(Contexto ctx) {
+        Map<String, Materia> materias = new HashMap<>();
+        for (Lida lida : emCache(ctx)) {
+            Materia materia = Materia.de(lida.cartao().ementa(), Prov.de(FONTE, SITE + lida.cartao().detalhe(), lida.arquivo()));
+            materias.put(lida.cartao().id(), materia);
+            materias.put(identificacao(lida), materia);
+        }
+        return materias;
+    }
+
+    static Map<String, List<Proposicao>> porDeputado(Contexto ctx, AutoriaPorNome autoria) {
+        Map<String, List<Proposicao>> porDeputado = new LinkedHashMap<>();
+        Set<String> semPerfil = new LinkedHashSet<>();
+        Ligacao ligacao = new Ligacao(FONTE, "proposicoes");
+        int autorias = 0;
+        List<Lida> lidas = emCache(ctx).stream().filter(l -> l.cartao().ano() >= ANO_INICIAL).toList();
+        for (Lida lida : lidas) {
+            Tipo tipo = lida.tipo();
+            Cartao c = lida.cartao();
+            Prov prov = Prov.de(FONTE, SITE + "/Legislativo/Proposicoes", lida.arquivo());
+            List<String> autores = AlemaProposicoes.autores(c.autores(), autoria).stream().map(AlepaProposicoes::grafiaDoPerfil).toList();
+            for (int i = 0; i < autores.size(); i++) {
+                String id = ligacao.contar(c.data(), autoria.id(autores.get(i)));
+                if (id == null) {
+                    semPerfil.add(autores.get(i));
+                    continue;
+                }
+                porDeputado.computeIfAbsent(id, k -> new ArrayList<>()).add(new Proposicao(tipo.sigla() + "-" + c.id(),
+                        tipo.sigla(), c.numero(), c.ano(), identificacao(lida),
+                        c.ementa() == null ? null : Guarda.sanitizar(c.ementa()), decisaoDoGoverno(c.detalhe()), null, c.data(), i + 1, i == 0,
+                        SITE + c.detalhe(), prov));
+                autorias++;
+            }
+        }
         porDeputado.values().forEach(l -> l.sort(Comparator.comparing(
                 (Proposicao p) -> p.dataApresentacao() == null ? "" : p.dataApresentacao()).reversed().thenComparing(Proposicao::idFonte)));
         ligacao.gravar(ctx, "alepa");
-        System.out.println("alepa: " + vistas.size() + " proposições e " + autorias + " autorias em " + porDeputado.size()
+        System.out.println("alepa: " + lidas.size() + " proposições e " + autorias + " autorias em " + porDeputado.size()
                 + " deputados; " + semPerfil.size() + " nome(s) de autor sem perfil de deputado");
         return porDeputado;
     }
