@@ -73,8 +73,41 @@
   justify-content: space-between;
 }
 
-.votacao-governo {
-  margin: 0 0 1rem;
+/* Uma linha por orientação: à esquerda o que foi orientado, à direita quem orientou. */
+.votacao-bancadas {
+  margin: 0;
+  border-bottom: 1px solid var(--borda);
+}
+
+.votacao-bancadas > div {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  gap: 0.125rem 1rem;
+  padding: 0.625rem 0;
+  border-top: 1px solid var(--borda);
+}
+
+.votacao-bancadas dt {
+  font-weight: 650;
+}
+
+.votacao-bancadas dd {
+  margin: 0;
+}
+
+.votacao-bancadas ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 40rem) {
+  .votacao-bancadas > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* No celular, um cartão com um rótulo por linha não se percorre em 500 votos: a primeira célula abre a linha

@@ -193,7 +193,10 @@ test.describe('votações nominais (ADR-0143)', () => {
 
     const partidos = page.getByRole('table', { name: 'Votos por partido na data da votação' });
     await expect(partidos.getByRole('row').nth(1)).toContainText('MDB');
-    await expect(partidos.getByRole('row').nth(2)).toContainText('Não (Bloco PL)');
+    await expect(partidos.getByRole('row').nth(2)).toContainText('Não (Bloco PlPp...)');
+    const bancadas = page.getByRole('region', { name: 'Orientação das bancadas' });
+    await expect(bancadas.getByRole('term')).toHaveText(['Sim', 'Não', 'Liberado', 'Sem orientação na fonte']);
+    await expect(bancadas.getByRole('definition').nth(1).getByRole('listitem')).toHaveText(['Oposição', 'Bloco PlPp... (PL, PP)']);
 
     await page.getByRole('link', { name: 'Ana Exemplo' }).click();
     await expect(page).toHaveURL(/#\/politico\/cam-900001$/);

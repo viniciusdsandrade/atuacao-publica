@@ -15,7 +15,7 @@ import {
   rotuloTipoOrgao,
   SEM_REGISTRO,
 } from '../rotulos';
-import { casaDaFonte, nomeDaVotacao } from '../votacoes';
+import { casaDaFonte, nomeDaVotacao, rotuloDaBancada } from '../votacoes';
 
 /** Tabela de registros de um bloco. Usada no perfil (mais recentes) e no detalhe anual (todos). */
 @Component({
@@ -94,6 +94,7 @@ export class Tabela {
   protected readonly ePapelLideranca = ePapelLideranca;
   protected readonly semRegistro = SEM_REGISTRO;
   protected readonly casaDaFonte = casaDaFonte;
+  protected readonly rotuloDaBancada = rotuloDaBancada;
 
   protected definirFiltroOrgao(filtro: string): void {
     this.filtroOrgao.set(filtro);

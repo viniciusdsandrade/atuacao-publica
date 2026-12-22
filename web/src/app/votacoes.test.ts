@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 
 import {
   arquivoDaVotacao,
+  bancadasPorOrientacao,
   casaDaFonte,
   contagemDosVotos,
   materiasCitadas,
   nomeDaVotacao,
   resumoDosVotos,
+  rotuloDaBancada,
   rotuloDoOrgao,
   votoPorExtenso,
   votosPorPartido,
@@ -28,6 +30,24 @@ test('sem proposição, a votação leva o começo da descrição', () => {
   const longo = nomeDaVotacao(null, 'palavra '.repeat(40));
   assert.ok(longo?.endsWith('palavra…') && longo.length <= 161, longo ?? '');
   assert.equal(nomeDaVotacao(null, null), null);
+});
+
+test('as bancadas ficam juntas pela orientação, e a sem orientação vai no fim', () => {
+  const b = (bancada: string, orientacao: string | null) => ({ bancada, orientacao });
+  const grupos = bancadasPorOrientacao([b('Governo', 'NÃO'), b('Minoria', null), b('Avante', 'Obstrução'), b('PL', 'Liberado'), b('PT', 'Sim'), b('PV', 'NÃO')]);
+  assert.deepEqual(
+    grupos.map((g) => [g.orientacao, g.bancadas.map((x) => x.bancada)]),
+    [
+      ['Sim', ['PT']],
+      ['NÃO', ['Governo', 'PV']],
+      ['Liberado', ['PL']],
+      ['Obstrução', ['Avante']],
+      [null, ['Minoria']],
+    ],
+  );
+  assert.equal(rotuloDaBancada('Bl UniPpPsd...'), 'Bloco UniPpPsd...');
+  assert.equal(rotuloDaBancada('Fdr PSOL-REDE'), 'Federação PSOL-REDE');
+  assert.equal(rotuloDaBancada('PSB'), 'PSB');
 });
 
 test('a matéria escrita por extenso na descrição ganha a sigla, para a busca', () => {

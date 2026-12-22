@@ -123,6 +123,7 @@ A página de votações junta, por votação, os votos que já estão nos perfis
 - **Ordem.** Pessoas e partidos em ordem alfabética. O site não calcula percentual e não diz quem seguiu ou contrariou a orientação.
 - **Filtro.** Lê a data, o órgão, a proposição e a descrição. A matéria escrita por extenso na descrição também responde pela sigla: "Proposta de Emenda à Constituição nº 26, de 2026" aparece em `PEC 26/2026`.
 - **Partido.** É o partido na data da votação, como a fonte informa. A ALESC, a ALRS e as comissões da ALESP não informam, e ali não há tabela por partido.
+- **Orientação das bancadas.** Todas as que a Câmara e o Senado listam na votação, juntas pela orientação (ADR-0146). Em cada grupo vêm primeiro governo, maioria, minoria e oposição, e depois as outras em ordem alfabética. "Sem orientação na fonte" é a bancada que a fonte lista sem dizer como orientou.
 - **Outros registros.** Soma do que a fonte registra e não é voto: ausência, licença, missão, presidência da sessão. A lista de votos mostra cada um.
 - **Voto secreto.** A fonte diz quem votou e não como. A Câmara deixa o voto vazio, o Senado escreve `Votou`, e a ALEGO, `Secreto`.
 - **Placar na descrição.** Em algumas votações da Câmara, o placar escrito na descrição não é o dos votos do arquivo da própria Câmara. Na votação `2165194-100`, a descrição diz 71 a 224, e os votos somam 343 a 6. O site mostra os dois como vieram.
@@ -152,9 +153,10 @@ A página `Eleitos em 2026` liga o resultado do TSE aos perfis do site (ADR-0145
 ## Orientação de voto
 
 - **Partido.** A orientação vale quando a sigla da bancada é a sigla do partido do parlamentar na data do voto. Também vale quando a bancada é uma federação (`Fdr PT-PCdoB-PV`) e o partido está no nome da federação. Comparação sem acento e sem diferença de maiúsculas. Rótulo truncado pela fonte (`Solidaried`) vale como prefixo de ao menos 6 letras. Apelidos fixos: `Progressistas` = `PP`, `PROGRES` = `PP`, `Podemos` = `PODE`, `Republica` = `REPUBLICANOS`, `União Brasil` = `UNIÃO`.
-- **Bloco.** Bloco parlamentar com nome truncado (`Bl UniPpPsd...`) não permite saber os partidos. Nesse caso a orientação do partido fica `null`.
+- **Bloco (ADR-0146).** Desde 2023, muitos partidos da Câmara orientam em bloco, e a fonte trunca o nome dele (`Bl UniPpPsd...`). Os partidos vêm de outro serviço da Câmara, com a data de entrada e de saída de cada um. A orientação do bloco vale para os partidos dele na data da votação, quando o partido não tem orientação própria nem de federação. O perfil mostra o nome do bloco ao lado da orientação.
+- **Quando o bloco não resolve.** O rótulo precisa combinar com um só bloco da data. A federação só recebe a orientação do bloco se o rótulo a cita. Por isso, PSDB e Cidadania ficam sem orientação em boa parte de 2025 e 2026. Se a fonte lista o bloco sem dizer a orientação, ela fica vazia, como na metade dos votos de 2025.
 - **Governo.** Bancada `Governo` ou `GOV.` (grafia usada pela Câmara de 2019 a 2022, ADR-0139). No Senado, quando `/votacao` traz `sequencialVotacao` nulo, a ligação com `/plenario/votacao/orientacaoBancada` usa data e placar Sim/Não apenas quando a correspondência é única nos dois lados; meses sem registro na API oficial (como março a setembro de 2020) seguem sem orientação.
-- O campo `orientacao_partido_bancada` guarda o rótulo da bancada usada.
+- O campo `orientacao_partido_bancada` guarda o rótulo da bancada usada, como a fonte escreve. Na tela, `Bl` sai como "Bloco", e `Fdr`, como "Federação".
 
 ## Despesas
 

@@ -182,11 +182,19 @@ export interface VotoNaVotacao {
   url_origem?: string;
 }
 
+/** Uma bancada na votação (ADR-0146). `partidos` só vem no bloco parlamentar com a composição conhecida. */
+export interface Bancada {
+  bancada: string;
+  orientacao: string | null;
+  partidos?: string[];
+}
+
 /** votacoes/{casa}/{arquivo}.json.gz: uma votação com o voto de cada pessoa com perfil no site. */
 export interface Votacao extends CabecalhoDeVotacao {
   casa: string;
   orientacao_governo: string | null;
   orientacoes: { partido: string; orientacao: string; bancada: string | null }[];
+  bancadas: Bancada[];
   votos: VotoNaVotacao[];
   fonte_id: string;
   url_origem: string | null;

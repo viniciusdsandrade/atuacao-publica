@@ -1,3 +1,5 @@
+import type { Bancada } from './modelo';
+
 // Regras das votações nominais (ADR-0143). `casaDaFonte` e `arquivoDaVotacao` repetem etl/Votacoes.java:
 // o endereço da votação sai do próprio voto do perfil, sem consultar o índice.
 
@@ -119,6 +121,39 @@ export function resumoDosVotos(porVoto: Record<string, number>): ContagemDeVoto[
   const votos = contagem.filter((c) => VOTOS.includes(c.voto));
   const outros = contagem.filter((c) => !VOTOS.includes(c.voto)).reduce((soma, c) => soma + c.total, 0);
   return outros > 0 ? [...votos, { voto: OUTROS_REGISTROS, total: outros }] : votos;
+}
+
+/** Rótulo da bancada na tela: a Câmara abrevia "Bloco" e "Federação". */
+export function rotuloDaBancada(bancada: string): string {
+  return bancada.replace(/^Bl /, 'Bloco ').replace(/^Fdr /, 'Federação ');
+}
+
+export interface GrupoDeBancadas {
+  /** null: a fonte lista a bancada sem dizer a orientação. */
+  orientacao: string | null;
+  bancadas: Bancada[];
+}
+
+function lugarDaOrientacao(orientacao: string | null): number {
+  if (orientacao === null) {
+    return 3;
+  }
+  // A Câmara escreve "Sim", e o Senado, "SIM".
+  const i = ['sim', 'não'].indexOf(orientacao.toLowerCase());
+  return i === -1 ? 2 : i;
+}
+
+/** Bancadas juntas pela orientação: "Sim" e "Não" primeiro, as outras em ordem alfabética e, por último, as sem orientação. */
+export function bancadasPorOrientacao(bancadas: Bancada[]): GrupoDeBancadas[] {
+  const grupos = new Map<string | null, Bancada[]>();
+  for (const b of bancadas) {
+    grupos.set(b.orientacao, [...(grupos.get(b.orientacao) ?? []), b]);
+  }
+  return [...grupos]
+    .map(([orientacao, delas]) => ({ orientacao, bancadas: delas }))
+    .sort(
+      (a, b) => lugarDaOrientacao(a.orientacao) - lugarDaOrientacao(b.orientacao) || (a.orientacao ?? '').localeCompare(b.orientacao ?? '', 'pt-BR'),
+    );
 }
 
 export interface LinhaDePartido {

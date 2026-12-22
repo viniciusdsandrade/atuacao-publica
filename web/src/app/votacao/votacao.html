@@ -53,12 +53,27 @@
         <dd class="numero">{{ inteiro(v.total) }}</dd>
       </div>
     </dl>
-    @if (temOrientacao()) {
-      <p class="votacao-governo">
-        Orientação do governo: <strong [class.ausente]="!v.orientacao_governo">{{ v.orientacao_governo ?? 'sem registro na fonte' }}</strong>
-      </p>
-    }
   </section>
+
+  @if (bancadas().length) {
+    <section aria-labelledby="titulo-bancadas">
+      <h2 id="titulo-bancadas" class="votacao-subtitulo">Orientação das bancadas</h2>
+      <dl class="votacao-bancadas">
+        @for (g of bancadas(); track g.orientacao) {
+          <div>
+            <dt [class.ausente]="g.orientacao === null">{{ g.orientacao ?? 'Sem orientação na fonte' }}</dt>
+            <dd>
+              <ul>
+                @for (b of g.bancadas; track b.bancada) {
+                  <li>{{ rotuloDaBancada(b.bancada) }} @if (b.partidos) {<small>({{ b.partidos.join(', ') }})</small>}</li>
+                }
+              </ul>
+            </dd>
+          </div>
+        }
+      </dl>
+    </section>
+  }
 
   @if (porPartido().linhas.length) {
     <section aria-labelledby="titulo-partidos">
@@ -93,7 +108,7 @@
                       @if (l.orientacao; as o) {
                         {{ o.orientacao }}
                         @if (o.bancada && o.bancada.toUpperCase() !== l.partido.toUpperCase()) {
-                          ({{ o.bancada }})
+                          ({{ rotuloDaBancada(o.bancada) }})
                         }
                       } @else {
                         {{ semRegistro }}

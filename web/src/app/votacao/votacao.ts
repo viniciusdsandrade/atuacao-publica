@@ -8,7 +8,15 @@ import { Dados } from '../dados';
 import { Icone } from '../icone/icone';
 import { Votacao as VotacaoPublicada } from '../modelo';
 import { SEM_REGISTRO, chaveDeBusca, data, inteiro, nomeDoPartido, rotuloAcessivelPartido } from '../rotulos';
-import { VAZIO_NA_FONTE, contagemDosVotos, rotuloDoOrgao, votoPorExtenso, votosPorPartido } from '../votacoes';
+import {
+  VAZIO_NA_FONTE,
+  bancadasPorOrientacao,
+  contagemDosVotos,
+  rotuloDaBancada,
+  rotuloDoOrgao,
+  votoPorExtenso,
+  votosPorPartido,
+} from '../votacoes';
 
 /** Quantos votos entram a cada "Mostrar mais". */
 const LOTE = 100;
@@ -74,10 +82,7 @@ export class Votacao {
       linhas: tabela.linhas.map((l) => ({ ...l, nome: nomeDoPartido(l.partido), orientacao: orientacoes.get(l.partido) ?? null })),
     };
   });
-  protected readonly temOrientacao = computed(() => {
-    const v = this.votacao();
-    return !!v && (v.orientacoes.length > 0 || v.orientacao_governo !== null);
-  });
+  protected readonly bancadas = computed(() => bancadasPorOrientacao(this.votacao()?.bancadas ?? []));
 
   /** Colunas que só existem em algumas casas. */
   protected readonly colunas = computed(() => {
@@ -118,6 +123,7 @@ export class Votacao {
   protected readonly data = data;
   protected readonly inteiro = inteiro;
   protected readonly rotuloAcessivelPartido = rotuloAcessivelPartido;
+  protected readonly rotuloDaBancada = rotuloDaBancada;
 
   constructor() {
     effect(() => {

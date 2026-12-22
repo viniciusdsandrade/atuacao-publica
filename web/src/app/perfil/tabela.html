@@ -58,7 +58,7 @@
                 </span>
               </td>
               <td role="cell" data-label="Voto"><span class="v" [class.ausente]="ausente(r['voto'])">{{ r['voto'] ?? '(vazio na fonte)' }}</span></td>
-              <td role="cell" data-label="Orientação do partido"><span class="v" [class.ausente]="ausente(r['orientacao_partido'])">{{ texto(r['orientacao_partido']) }}{{ r['orientacao_partido_bancada'] ? ' (' + r['orientacao_partido_bancada'] + ')' : '' }}</span></td>
+              <td role="cell" data-label="Orientação do partido"><span class="v" [class.ausente]="ausente(r['orientacao_partido'])">{{ texto(r['orientacao_partido']) }}{{ r['orientacao_partido_bancada'] ? ' (' + rotuloDaBancada(texto(r['orientacao_partido_bancada'])) + ')' : '' }}</span></td>
               <td role="cell" data-label="Orientação do governo"><span class="v" [class.ausente]="ausente(r['orientacao_governo'])">{{ texto(r['orientacao_governo']) }}</span></td>
               <td role="cell" data-label="Fonte"><span class="v"><a [href]="r.url_origem" rel="noopener noreferrer" target="_blank">ver na fonte<span class="sr-only">: votação de {{ data(r['data']) }}, {{ texto(r['proposicao']) }}</span></a></span></td>
             </tr>
