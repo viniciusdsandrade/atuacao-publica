@@ -31,6 +31,9 @@
         </select>
       </div>
     </div>
+    @if (temas().length) {
+      <app-filtro-de-tema campo="votos-tema" [temas]="temas()" [tema]="tema()" (escolher)="trocarTema($event)" />
+    }
     <div class="campo lado-filtro-texto">
       <label for="votos-filtro">Filtrar nesta lista</label>
       <div class="busca">
@@ -56,6 +59,12 @@
     </div>
   </div>
   <p class="sr-only" role="status">{{ anuncio() }}</p>
+  @if (tema() && semTema(); as fora) {
+    <p class="nota-bloco">
+      Fora deste filtro, por não ter tema na fonte: {{ inteiro(fora) }} de {{ inteiro(total()) }}.
+      <a routerLink="/metodologia" fragment="doc-tema-da-materia">Quem classifica a matéria</a>.
+    </p>
+  }
 
   @if (carga().estado === 'erro') {
     <div class="caixa-vazia" role="alert">
@@ -121,6 +130,9 @@
                   }
                   @if (l.v.ementa) {
                     <span class="descricao-do-registro votacoes-descricao">Ementa: {{ l.v.ementa }}</span>
+                  }
+                  @if (l.temas) {
+                    <span class="descricao-do-registro votacoes-descricao">{{ l.temas }}</span>
                   }
                 </span>
               </td>

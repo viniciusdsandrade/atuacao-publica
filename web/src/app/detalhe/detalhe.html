@@ -87,9 +87,12 @@
         }
       </div>
     </div>
-    @if (filtro().trim() || soma() !== null) {
+    @if (temas().length) {
+      <app-filtro-de-tema campo="tema" [temas]="temas()" [tema]="tema()" (escolher)="tema.set($event)" />
+    }
+    @if (filtrando() || soma() !== null) {
       <p class="detalhe-contagem">
-        @if (filtro().trim()) {
+        @if (filtrando()) {
           <span><strong>{{ inteiro(filtrados().length) }}</strong> de {{ inteiro(d.registros.length) }} registros</span>
         }
         @if (soma() !== null) {
@@ -102,6 +105,12 @@
     }
     <p class="sr-only" role="status">{{ anuncio() }}</p>
   </div>
+  @if (tema() && semTema(); as fora) {
+    <p class="nota-bloco">
+      Fora deste filtro, por não ter tema na fonte: {{ inteiro(fora) }} de {{ inteiro(d.registros.length) }}.
+      <a routerLink="/metodologia" fragment="doc-tema-da-materia">Quem classifica a matéria</a>.
+    </p>
+  }
 
   @if (filtrados().length === 0) {
     <div class="caixa-vazia">
@@ -112,7 +121,7 @@
         @if (!todos() && arquivos().length > 1) {
           <a class="botao botao--primario" [routerLink]="['/politico', parametros().id, parametros().bloco, TODOS_OS_ANOS]" [queryParams]="busca()">Procurar em todos os anos</a>
         }
-        <button type="button" class="botao" (click)="filtro.set('')">Limpar o filtro</button>
+        <button type="button" class="botao" (click)="limparFiltros()">Limpar o filtro</button>
       </div>
     </div>
   } @else {

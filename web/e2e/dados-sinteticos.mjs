@@ -185,7 +185,7 @@ async function montarVotacoes(raizSchemas, dados, perfis) {
   const indice = await lerJson(raizSchemas, 'votacoes_indice/indice.json');
 
   // Id com maiúscula: o nome do arquivo é outro, e o site precisa chegar a ele só pelo id.
-  const semProposicao = { ...plenario, ...lista.votacoes[1], materia: null, orientacao_governo: null, orientacoes: [], votos: plenario.votos.slice(0, 2).map((v) => ({ ...v, voto: 'Sim' })) };
+  const semProposicao = { ...plenario, ...lista.votacoes[1], materia: null, temas: null, orientacao_governo: null, orientacoes: [], votos: plenario.votos.slice(0, 2).map((v) => ({ ...v, voto: 'Sim' })) };
   delete semProposicao.caminho;
   delete semProposicao.ementa;
   // Um ano anterior, para a troca de ano ter para onde ir.
@@ -196,21 +196,24 @@ async function montarVotacoes(raizSchemas, dados, perfis) {
     proposicao: 'PEC 3/2025',
     descricao: 'Rejeitada a emenda. Prejudicado o Projeto de Lei nº 1.234, de 2024.',
     materia: { ...plenario.materia, ementa: 'Acrescenta parágrafo a um artigo fictício.' },
+    temas: { ...plenario.temas, nomes: ['Educação'] },
   };
 
   const casas = structuredClone(indice.casas);
   casas[0].anos.push({ ano: 2025, caminho: 'votacoes/camara-2025.json.gz', total: 1 });
   casas[0].total++;
   casas[0].ementas++;
+  casas[0].temas++;
   dados.set('votacoes/index.json', { ...indice, total: indice.total + 1, casas });
 
-  const cabecalho = ({ id, data, orgao, proposicao, descricao, materia, por_voto, total }, caminho) => ({
+  const cabecalho = ({ id, data, orgao, proposicao, descricao, materia, temas, por_voto, total }, caminho) => ({
     id,
     data,
     orgao,
     proposicao,
     descricao,
     ementa: materia?.ementa ?? null,
+    ...(temas ? { temas: temas.nomes } : {}),
     por_voto,
     total,
     caminho,
@@ -224,6 +227,19 @@ async function montarVotacoes(raizSchemas, dados, perfis) {
   publicar('votacoes/alesp-2026.json.gz', { ...lista, casa: 'alesp', votacoes: [cabecalho(comissao, 'votacoes/alesp/comissao-900-901.json.gz')] });
   publicar('votacoes/alesp/comissao-900-901.json.gz', comissao);
   montarVotosDosPerfis(perfis, [plenario, semProposicao, anterior], dados);
+}
+
+/** Proposições de uma pessoa, uma com tema e outra sem, para o filtro da lista (ADR-0154). */
+function montarProposicoes(perfil, dados) {
+  const { recentes: [molde], ...bloco } = BLOCOS_DE_CARAGUATATUBA.proposicoes;
+  const fonte = { fonte_id: 'camara-arquivos', url_origem: 'https://dadosabertos.camara.leg.br/arquivos/proposicoes/json/proposicoes-2026.json', capturado_em: GERADO_EM };
+  const registros = [
+    { ...molde, ...fonte, id_fonte: '9101', tipo: 'PL', numero: 12, identificacao: 'PL 12/2026', ementa: 'Dispõe sobre uma escola fictícia.', temas: ['Educação'] },
+    { ...molde, ...fonte, id_fonte: '9102', tipo: 'REQ', numero: 13, identificacao: 'REQ 13/2026', ementa: 'Requer uma audiência fictícia.' },
+  ];
+  const caminho = `politicos/${perfil.id}/proposicoes-2026.json.gz`;
+  perfil.blocos.proposicoes = { ...bloco, fontes: [fonte], total: 2, por_tipo: { PL: 1, REQ: 1 }, arquivos: [{ ano: 2026, caminho, total: 2 }], recentes: registros };
+  dados.set(caminho, gzipSync(JSON.stringify({ politico_id: perfil.id, tipo: 'proposicoes', ano: 2026, gerado_em: GERADO_EM, registros })));
 }
 
 /**
@@ -247,6 +263,7 @@ export async function montarDados(raizWeb) {
   const { despesas } = perfis[0].blocos;
   despesas.arquivos.push({ ano: 2025, caminho: `politicos/${perfis[0].id}/despesas-2025.json.gz`, total: 1 });
   despesas.total++;
+  montarProposicoes(perfis[0], dados);
   for (const perfil of perfis) {
     dados.set(`politicos/${perfil.id}.json`, perfil);
     for (const bloco of ['votos', 'despesas']) {

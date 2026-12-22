@@ -13,6 +13,15 @@
   max-width: 34rem;
 }
 
+/* O tema fica na linha do campo de busca, com a altura dele. */
+.detalhe-ferramentas app-filtro-de-tema.campo {
+  flex-basis: 16rem;
+}
+
+.detalhe-ferramentas app-filtro-de-tema .controle {
+  min-height: 3.25rem;
+}
+
 /* O botão acompanha a altura do campo, na mesma linha dele. */
 .detalhe-ferramentas app-baixar-csv {
   margin-bottom: 0.25rem;

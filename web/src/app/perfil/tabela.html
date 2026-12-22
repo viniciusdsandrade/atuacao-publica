@@ -57,6 +57,9 @@
                   @if (r['ementa']) {
                     <span class="descricao-do-registro votacoes-descricao">Ementa: {{ r['ementa'] }}</span>
                   }
+                  @if (temasDaMateria(r); as temas) {
+                    <span class="descricao-do-registro votacoes-descricao">{{ temas }}</span>
+                  }
                   <span class="voto-votacao"><a [routerLink]="['/votacao', casaDaFonte(r.fonte_id), r['votacao_id']]">todos os votos<span class="sr-only">: votação de {{ data(r['data']) }}, {{ texto(nome) }}</span></a></span>
                 </span>
               </td>

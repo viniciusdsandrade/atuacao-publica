@@ -12,6 +12,7 @@ import {
   IndiceDeVotacoes,
   ListaDeEleitos,
   ListaDeVotacoes,
+  MateriaDaVotacao,
   Perfil,
   Votacao,
 } from './modelo';
@@ -114,18 +115,18 @@ export class Dados {
   }
 
   /**
-   * Ementa da matéria de cada votação (ADR-0150), pela chave da votação. O arquivo de votos de uma pessoa não a traz: ela sai
-   * das listas das casas, e só das que a publicam. Sem resposta, a página mostra os votos sem a ementa.
+   * Ementa e temas da matéria de cada votação (ADR-0150 e ADR-0154), pela chave da votação. O arquivo de votos de uma pessoa
+   * não os traz: eles saem das listas das casas, e só das que publicam a ementa. Sem resposta, a página mostra os votos sem eles.
    */
-  ementas(votacoes: { casa: string; data: string }[]): Observable<Map<string, string | null>> {
+  materias(votacoes: { casa: string; data: string }[]): Observable<Map<string, MateriaDaVotacao>> {
     const nomes = new Set(votacoes.map((v) => `${v.casa}-${v.data.slice(0, 4)}`));
     return this.votacoes$.pipe(
       switchMap(({ casas }) => {
         const listas = casas.filter((c) => c.ementas > 0).flatMap((c) => c.anos.map((a) => `${c.casa}-${a.ano}`).filter((nome) => nomes.has(nome)));
         return listas.length > 0 ? forkJoin(listas.map((nome) => this.listasDeVotacoes.obter(nome))) : of([]);
       }),
-      map((listas) => new Map(listas.flatMap((l) => l.votacoes.map((v) => [chaveDaVotacao(l.casa, v.id), v.ementa] as const)))),
-      catchError(() => of(new Map<string, string | null>())),
+      map((listas) => new Map(listas.flatMap((l) => l.votacoes.map((v) => [chaveDaVotacao(l.casa, v.id), v] as const)))),
+      catchError(() => of(new Map<string, MateriaDaVotacao>())),
     );
   }
 

@@ -6,7 +6,7 @@
     <div class="campo">
       <label for="casa">Casa legislativa</label>
       <div class="selecao">
-        <select id="casa" class="controle" (change)="trocarCasa(valor($event), e.ano)">
+        <select id="casa" class="controle" (change)="trocarCasa(e, valor($event), e.ano)">
           <option [value]="TODAS_AS_CASAS" [selected]="todasAsCasas()">Todas as casas</option>
           @for (g of grupos(); track g.rotulo) {
             <optgroup [label]="g.rotulo">
@@ -30,6 +30,9 @@
           </select>
         </div>
       </div>
+    }
+    @if (e.casa.temas > 0 || tema()) {
+      <app-filtro-de-tema campo="tema" [temas]="temas()" [tema]="tema()" (escolher)="alterar('tema', $event)" />
     }
   </div>
 
@@ -106,6 +109,12 @@
     }
     <p class="sr-only" role="status">{{ anuncio() }}</p>
   </div>
+  @if (tema() && semTema(); as fora) {
+    <p class="nota-bloco">
+      Fora deste filtro, por não ter tema na fonte: {{ inteiro(fora) }} de {{ inteiro(l.votacoes.length) }}.
+      <a routerLink="/metodologia" fragment="doc-tema-da-materia">Quem classifica a matéria</a>.
+    </p>
+  }
 
   @if (filtradas().length === 0) {
     <div class="caixa-vazia">
@@ -156,6 +165,9 @@
                   }
                   @if (r.v.ementa) {
                     <span class="descricao-do-registro votacoes-descricao">Ementa: {{ r.v.ementa }}</span>
+                  }
+                  @if (r.temas) {
+                    <span class="descricao-do-registro votacoes-descricao">{{ r.temas }}</span>
                   }
                 </span>
               </td>

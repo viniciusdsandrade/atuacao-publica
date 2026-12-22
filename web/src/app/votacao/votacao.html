@@ -47,6 +47,24 @@
     </section>
   }
 
+  @if (v.temas; as t) {
+    <section aria-labelledby="titulo-temas">
+      <h2 id="titulo-temas" class="votacao-subtitulo">{{ t.nomes.length === 1 ? 'Tema da matéria' : 'Temas da matéria' }}</h2>
+      <ul class="votacao-temas">
+        @for (tema of t.nomes; track tema) {
+          <li>
+            <a class="chip-link" routerLink="/votacoes" [queryParams]="{ casa: v.casa, ano: TODOS_OS_ANOS, tema }"><span class="sr-only">Votações com o tema </span>{{ tema }}</a>
+          </li>
+        }
+      </ul>
+      <p class="meta-pagina votacao-meta">
+        <span>Classificação da casa, e não do site. <a routerLink="/metodologia" fragment="doc-tema-da-materia">Quem classifica a matéria</a>.</span>
+        <a [href]="t.url_origem" rel="noopener noreferrer" target="_blank">Ver os temas na fonte <app-icone nome="externo" [pequeno]="true" /><span class="sr-only">(abre em nova aba)</span></a>
+        <span>Capturados em {{ data(t.capturado_em) }}.</span>
+      </p>
+    </section>
+  }
+
   <section aria-labelledby="titulo-placar">
     <h2 id="titulo-placar" class="votacao-subtitulo">Votos publicados no site</h2>
     <p class="nota-bloco">

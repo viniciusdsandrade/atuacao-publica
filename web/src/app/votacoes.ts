@@ -148,6 +148,28 @@ export function resumoDosVotos(porVoto: Record<string, number>): ContagemDeVoto[
   return outros > 0 ? [...votos, { voto: OUTROS_REGISTROS, total: outros }] : votos;
 }
 
+/**
+ * Temas de uma lista para o seletor, em ordem alfabética (ADR-0154). O escolhido entra mesmo quando nada na lista é dele:
+ * a pessoa precisa ver o filtro para poder tirá-lo.
+ */
+export function temasDaLista(listas: (string[] | null | undefined)[], escolhido: string): string[] {
+  const temas = new Set(escolhido ? [escolhido] : []);
+  for (const daVez of listas) {
+    daVez?.forEach((t) => temas.add(t));
+  }
+  return [...temas].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+}
+
+/** Votos e proposições têm temas, quando a fonte os publica. */
+export function temasDoRegistro(r: Registro): string[] {
+  return Array.isArray(r['temas']) ? r['temas'] : [];
+}
+
+/** "Tema: Saúde" ou "Temas: Educação; Saúde", para a linha de uma votação. */
+export function textoDosTemas(temas: string[] | undefined): string | null {
+  return temas?.length ? `${temas.length === 1 ? 'Tema' : 'Temas'}: ${temas.join('; ')}` : null;
+}
+
 /** No endereço, no lugar da casa: todas numa lista só (ADR-0152). */
 export const TODAS_AS_CASAS = 'todas';
 
@@ -182,7 +204,7 @@ export function planilhaDeVotacoes(arquivo: string, votacoes: VotacaoDaCasa[], p
   const votos = [...VOTOS, OUTROS_REGISTROS].filter((voto) => contagens.some((c) => c.has(voto)));
   return {
     arquivo,
-    colunas: ['Data', 'Casa', 'Órgão', 'Proposição', 'Descrição', 'Ementa', ...votos, 'Total', 'Página da votação'],
+    colunas: ['Data', 'Casa', 'Órgão', 'Proposição', 'Descrição', 'Ementa', 'Temas', ...votos, 'Total', 'Página da votação'],
     linhas: votacoes.map(({ casa, v }, i): Celula[] => [
       v.data,
       casa.nome,
@@ -190,6 +212,7 @@ export function planilhaDeVotacoes(arquivo: string, votacoes: VotacaoDaCasa[], p
       v.proposicao,
       v.descricao,
       v.ementa,
+      v.temas,
       ...votos.map((voto) => contagens[i].get(voto) ?? 0),
       v.total,
       pagina(casa.casa, v.id),
@@ -202,11 +225,11 @@ export function planilhaDosVotos(arquivo: string, nomeDaCasa: string, v: Votacao
   return {
     arquivo,
     colunas: [
-      ...['Casa', 'Id da votação', 'Data', 'Órgão', 'Proposição', 'Descrição', 'Ementa'],
+      ...['Casa', 'Id da votação', 'Data', 'Órgão', 'Proposição', 'Descrição', 'Ementa', 'Temas'],
       ...['Pessoa', 'Id da pessoa', 'Partido na data', 'UF', 'Voto', 'Voto por extenso', 'Fonte', 'Endereço na fonte', 'Capturado em (UTC)'],
     ],
     linhas: votos.map((voto): Celula[] => [
-      ...[nomeDaCasa, v.id, v.data, rotuloDoOrgao(v.orgao), v.proposicao, v.descricao, v.materia?.ementa],
+      ...[nomeDaCasa, v.id, v.data, rotuloDoOrgao(v.orgao), v.proposicao, v.descricao, v.materia?.ementa, v.temas?.nomes],
       ...[voto.nome, voto.politico_id, voto.partido, voto.uf, voto.valor, voto.detalhe],
       ...[v.fonte_id, voto.url_origem ?? v.url_origem, v.capturado_em],
     ]),
@@ -304,8 +327,9 @@ export interface VotacaoEmComum {
   data: string;
   proposicao: string | null;
   descricao: string | null;
-  /** Não vem nos votos: a página a busca na lista da casa (ADR-0150). */
+  /** Não vem nos votos, nem os temas: a página os busca na lista da casa (ADR-0150 e ADR-0154). */
   ementa: string | null;
+  temas?: string[];
   votos: [string | null, string | null];
   /** null: um dos registros não é voto aberto, e não há o que comparar. */
   comparacao: 'igual' | 'diferente' | null;

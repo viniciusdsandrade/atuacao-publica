@@ -348,9 +348,9 @@ test.describe('votações nominais (ADR-0143)', () => {
     await page.goto('/#/votacoes?casa=todas&ano=todos&q=leitura');
     const lista = await baixarCsv(page);
     expect(lista.nome).toBe('votacoes-todas-todos-leitura.csv');
-    expect(lista.linhas[0]).toBe('Data;Casa;Órgão;Proposição;Descrição;Ementa;Sim;Não;Outros registros;Total;Página da votação');
+    expect(lista.linhas[0]).toBe('Data;Casa;Órgão;Proposição;Descrição;Ementa;Temas;Sim;Não;Outros registros;Total;Página da votação');
     expect(lista.linhas).toHaveLength(2);
-    expect(lista.linhas[1]).toMatch(/^2026-06-10;Câmara dos Deputados;Plenário;PL 1\/2026;Aprovado o projeto\.;Institui o Programa.*;1;1;1;3;http.*#\/votacao\/camara\/9000001-10$/);
+    expect(lista.linhas[1]).toMatch(/^2026-06-10;Câmara dos Deputados;Plenário;PL 1\/2026;Aprovado o projeto\.;Institui o Programa.*;"Arte, Cultura e Religião; Educação";1;1;1;3;http.*#\/votacao\/camara\/9000001-10$/);
   });
 
   test('os votos filtrados de uma votação saem em CSV, com a fonte em cada linha (ADR-0153)', async ({ page }) => {
@@ -413,6 +413,104 @@ test.describe('votações nominais (ADR-0143)', () => {
     await page.goto('/#/comparar?p1=cam-900001&p2=cam-900002&q=leitura');
     await expect(page.getByText('1 de 2 votações em comum')).toBeVisible();
     await expect(page.locator('app-votos-em-comum')).toContainText(ementa);
+  });
+
+  test('o tema oficial filtra as votações, acompanha a troca de ano e diz o que ficou de fora (ADR-0154)', async ({ page }) => {
+    await page.goto('/#/votacoes?casa=camara&ano=2026');
+    const tema = page.getByLabel('Tema', { exact: true });
+    await expect(tema.locator('option')).toHaveText(['Todos', 'Arte, Cultura e Religião', 'Educação']);
+    await expect(page.getByText('não ter tema na fonte')).toHaveCount(0);
+    await tema.selectOption({ label: 'Educação' });
+    await expect(page.getByText('1 de 2 votações')).toBeVisible();
+    await expect(page.getByText('Fora deste filtro, por não ter tema na fonte: 1 de 2.')).toBeVisible();
+    await expect(page).toHaveURL(/casa=camara&ano=2026&tema=Educa%C3%A7%C3%A3o$/);
+
+    await page.getByRole('navigation', { name: 'Anos com votações' }).getByRole('link', { name: /^Todos/ }).click();
+    const linhas = page.getByRole('table', { name: 'Câmara dos Deputados, 2025 a 2026' }).getByRole('row');
+    await expect(linhas).toHaveCount(3);
+    await expect(linhas.nth(1)).toContainText('Temas: Arte, Cultura e Religião; Educação');
+    await expect(linhas.nth(2)).toContainText('Tema: Educação');
+    await expect(tema).toHaveValue('Educação');
+
+    // Com o texto, os dois filtros valem juntos, e o botão da lista vazia limpa os dois.
+    await page.getByLabel('Filtrar nesta lista').fill('inexistente');
+    await expect(page.getByRole('heading', { name: 'Nenhuma votação com esse filtro' })).toBeVisible();
+    await page.getByRole('button', { name: 'Limpar o filtro' }).last().click();
+    await expect(linhas).toHaveCount(4);
+    await expect(tema).toHaveValue('');
+  });
+
+  test('o tema fica em todas as casas e sai na casa que não o publica (ADR-0154)', async ({ page }) => {
+    await page.goto('/#/votacoes?casa=camara&ano=2026&tema=Educação');
+    const tema = page.getByLabel('Tema', { exact: true });
+    await expect(page.getByText('1 de 2 votações')).toBeVisible();
+    await page.getByLabel('Casa legislativa').selectOption({ label: 'Todas as casas' });
+    await expect(page.getByText('1 de 3 votações')).toBeVisible();
+    await expect(page.getByText('Fora deste filtro, por não ter tema na fonte: 2 de 3.')).toBeVisible();
+    await page.getByLabel('Casa legislativa').selectOption({ label: 'Assembleia Legislativa do Estado de São Paulo' });
+    await expect(page).toHaveURL(/casa=alesp&ano=2026$/);
+    await expect(page.getByRole('link', { name: 'PL 2/2026' })).toBeVisible();
+    await expect(tema).toHaveCount(0);
+
+    // Tema que não está na lista: o seletor o mostra, e a pessoa pode tirá-lo.
+    await page.goto('/#/votacoes?casa=camara&ano=2025&tema=Turismo');
+    await expect(page.getByRole('heading', { name: 'Nenhuma votação com esse filtro' })).toBeVisible();
+    await expect(tema).toHaveValue('Turismo');
+    await expect(page.getByRole('link', { name: 'Procurar em todos os anos' })).toHaveAttribute('href', /ano=todos&tema=Turismo$/);
+    await tema.selectOption({ label: 'Todos' });
+    await expect(page.getByRole('link', { name: 'PEC 3/2025' })).toBeVisible();
+  });
+
+  test('a votação mostra os temas da matéria, com a fonte, e cada um leva às votações dele (ADR-0154)', async ({ page }) => {
+    await page.goto('/#/votacao/camara/9000001-10');
+    const temas = page.getByRole('region', { name: 'Temas da matéria' });
+    await expect(temas.getByRole('listitem')).toHaveCount(2);
+    await expect(temas.getByRole('link', { name: /Ver os temas na fonte/ })).toHaveAttribute(
+      'href',
+      'https://dadosabertos.camara.leg.br/api/v2/proposicoes/9000001/temas',
+    );
+    await temas.getByRole('link', { name: 'Votações com o tema Educação' }).click();
+    await expect(page).toHaveURL(/#\/votacoes\?casa=camara&ano=todos&tema=Educa%C3%A7%C3%A3o$/);
+    await expect(page.getByText('2 de 3 votações')).toBeVisible();
+
+    // Sem tema na fonte, a seção não aparece.
+    await page.goto('/#/votacao/camara/5QgL2');
+    await expect(page.getByRole('heading', { name: 'Votos publicados no site' })).toBeVisible();
+    await expect(page.getByRole('region', { name: /^Temas? da matéria/ })).toHaveCount(0);
+  });
+
+  test('o tema filtra os votos de uma pessoa, os votos em comum e as proposições (ADR-0154)', async ({ page }) => {
+    const linhaDosTemas = 'Temas: Arte, Cultura e Religião; Educação';
+    const tema = page.getByLabel('Tema', { exact: true });
+    await page.goto('/#/politico/cam-900001');
+    await expect(page.locator('#bloco-votos')).toContainText(linhaDosTemas);
+
+    await page.goto('/#/politico/cam-900001/votos/2026');
+    await tema.selectOption({ label: 'Educação' });
+    await expect(page.getByText('1 de 2 registros')).toBeVisible();
+    await expect(page.getByRole('table').getByRole('row').nth(1)).toContainText(linhaDosTemas);
+    await expect(page.getByText('Fora deste filtro, por não ter tema na fonte: 1 de 2.')).toBeVisible();
+    await page.getByRole('navigation', { name: 'Anos com registros' }).getByRole('link', { name: /^Todos/ }).click();
+    await expect(page.getByText('2 de 3 registros')).toBeVisible();
+    expect((await baixarCsv(page)).nome).toBe('votos-cam-900001-todos-educacao.csv');
+
+    await page.goto('/#/comparar?p1=cam-900001&p2=cam-900002&ano=todos');
+    await expect(page.getByText('3 votações em comum')).toBeVisible();
+    await tema.selectOption({ label: 'Arte, Cultura e Religião' });
+    await expect(page.getByText('1 de 3 votações em comum')).toBeVisible();
+    await expect(page.locator('app-votos-em-comum')).toContainText(linhaDosTemas);
+    await expect(page).toHaveURL(/&ano=todos&tema=Arte,%20Cultura%20e%20Religi%C3%A3o$/);
+
+    await page.goto('/#/politico/cam-900001/proposicoes/2026');
+    await expect(page.getByText('REQ 13/2026')).toBeVisible();
+    await tema.selectOption({ label: 'Educação' });
+    await expect(page.getByText('1 de 2 registros')).toBeVisible();
+    await expect(page.getByRole('table').getByRole('row').nth(1)).toContainText('PL 12/2026');
+
+    await page.goto('/#/politico/cam-900001/despesas/2026');
+    await expect(page.getByRole('heading', { level: 1, name: /Despesas/ })).toBeVisible();
+    await expect(page.getByLabel('Filtrar nesta lista')).toBeVisible();
+    await expect(tema).toHaveCount(0);
   });
 
   test('a matéria escrita por extenso responde pela sigla nas três buscas de votos (ADR-0151)', async ({ page }) => {
@@ -598,7 +696,7 @@ test.describe('lado a lado', () => {
 
     const { nome, linhas: baixadas } = await baixarCsv(page);
     expect(nome).toBe('votos-cam-900002-cam-900001-todos-diferente.csv');
-    expect(baixadas[0]).toBe('Data;Proposição;Descrição;Ementa;Bruno Exemplo;Ana Exemplo;Página da votação');
+    expect(baixadas[0]).toBe('Data;Proposição;Descrição;Ementa;Temas;Bruno Exemplo;Ana Exemplo;Página da votação');
     expect(baixadas[1]).toMatch(/^2026-06-10;PL 1\/2026;.*;Sim;Não;http.*#\/votacao\/camara\/9000001-10$/);
   });
 

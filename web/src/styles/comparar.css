@@ -210,6 +210,7 @@ app-votos-em-comum {
   margin: 0.75rem 0;
 }
 
+.lado-filtros app-filtro-de-tema,
 .lado-filtro-texto {
   grid-column: 1 / -1;
 }
@@ -239,8 +240,14 @@ app-votos-em-comum {
     grid-template-columns: 7rem minmax(0, 1fr) minmax(0, 1.2fr);
   }
 
+  .lado-filtros app-filtro-de-tema,
   .lado-filtro-texto {
     grid-column: auto;
+  }
+
+  /* Com o tema, os três seletores enchem a linha, e o texto desce. */
+  app-filtro-de-tema + .lado-filtro-texto {
+    grid-column: 1 / -1;
   }
 }
 

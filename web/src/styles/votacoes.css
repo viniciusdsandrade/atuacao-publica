@@ -58,6 +58,20 @@
   overflow-wrap: anywhere;
 }
 
+.votacao-temas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+/* O nome mais comprido passa de uma linha no celular. */
+.votacao-temas .chip-link {
+  padding-block: 0.35rem;
+}
+
 .votacao-meta {
   display: flex;
   flex-wrap: wrap;

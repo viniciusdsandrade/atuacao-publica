@@ -9,7 +9,7 @@ import { nomeDoArquivo } from '../csv';
 import { Dados } from '../dados';
 import { Icone } from '../icone/icone';
 import { Votacao as VotacaoPublicada } from '../modelo';
-import { SEM_REGISTRO, chaveDeBusca, data, inteiro, nomeDoPartido, rotuloAcessivelPartido } from '../rotulos';
+import { SEM_REGISTRO, TODOS_OS_ANOS, chaveDeBusca, data, inteiro, nomeDoPartido, rotuloAcessivelPartido } from '../rotulos';
 import {
   VAZIO_NA_FONTE,
   bancadasPorOrientacao,
@@ -123,6 +123,7 @@ export class Votacao {
   protected readonly lote = LOTE;
   protected readonly esqueletos = [1, 2, 3, 4, 5, 6];
   protected readonly semRegistro = SEM_REGISTRO;
+  protected readonly TODOS_OS_ANOS = TODOS_OS_ANOS;
   protected readonly data = data;
   protected readonly inteiro = inteiro;
   protected readonly rotuloAcessivelPartido = rotuloAcessivelPartido;

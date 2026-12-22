@@ -17,6 +17,8 @@ import {
   rotuloDaBancada,
   rotuloDoOrgao,
   siglasDaVotacao,
+  temasDaLista,
+  textoDosTemas,
   votacoesEmComum,
   votoPorExtenso,
   votosPorPartido,
@@ -156,7 +158,19 @@ test('votações em comum: mesma casa e mesmo id, e só voto aberto se compara',
   );
 });
 
-const CAMARA = { casa: 'camara', nome: 'Câmara dos Deputados', esfera: 'federal', ente: 'BR', total: 5, ementas: 0, anos: [{ ano: 2026, caminho: '', total: 2 }, { ano: 2025, caminho: '', total: 3 }] };
+test('o seletor lista os temas presentes, em ordem alfabética, e o escolhido mesmo sem votação (ADR-0154)', () => {
+  const listas = [['Saúde', 'Educação'], undefined, ['Água', 'Saúde'], null];
+  assert.deepEqual(temasDaLista(listas, ''), ['Água', 'Educação', 'Saúde']);
+  assert.deepEqual(temasDaLista(listas, 'Saúde'), ['Água', 'Educação', 'Saúde']);
+  assert.deepEqual(temasDaLista(listas, 'Turismo'), ['Água', 'Educação', 'Saúde', 'Turismo']);
+  assert.deepEqual(temasDaLista([undefined], ''), []);
+  assert.equal(textoDosTemas(['Saúde']), 'Tema: Saúde');
+  // Há tema com vírgula no nome.
+  assert.equal(textoDosTemas(['Arte, Cultura e Religião', 'Educação']), 'Temas: Arte, Cultura e Religião; Educação');
+  assert.equal(textoDosTemas(undefined), null);
+});
+
+const CAMARA = { casa: 'camara', nome: 'Câmara dos Deputados', esfera: 'federal', ente: 'BR', total: 5, ementas: 0, temas: 0, anos: [{ ano: 2026, caminho: '', total: 2 }, { ano: 2025, caminho: '', total: 3 }] };
 const ALEPB = { ...CAMARA, casa: 'alpb', nome: 'Assembleia Legislativa do Estado da Paraíba', anos: [{ ano: 2026, caminho: '', total: 4 }, { ano: 2023, caminho: '', total: 1 }] };
 
 function naLista(id: string, dia: string, porVoto: Record<string, number>) {
@@ -183,12 +197,12 @@ test('todas as casas: anos somados e votações da mais nova para a mais antiga,
 test('planilha de votações: uma coluna por voto, na ordem fixa, e zero onde ninguém votou assim (ADR-0153)', () => {
   const votacoes = [
     { casa: CAMARA, v: naLista('1', '2026-03-10', { Ausente: 1, Não: 2 }) },
-    { casa: ALEPB, v: naLista('2', '2026-03-09', { Sim: 3 }) },
+    { casa: ALEPB, v: { ...naLista('2', '2026-03-09', { Sim: 3 }), temas: ['Educação', 'Saúde'] } },
   ];
   const { colunas, linhas } = planilhaDeVotacoes('a.csv', votacoes, (casa, id) => `https://site.exemplo/#/votacao/${casa}/${id}`);
-  assert.deepEqual(colunas, ['Data', 'Casa', 'Órgão', 'Proposição', 'Descrição', 'Ementa', 'Sim', 'Não', 'Outros registros', 'Total', 'Página da votação']);
-  assert.deepEqual(linhas[0], ['2026-03-10', 'Câmara dos Deputados', 'Plenário', 'PL 1/2026', null, null, 0, 2, 1, 3, 'https://site.exemplo/#/votacao/camara/1']);
-  assert.deepEqual(linhas[1].slice(6, 9), [3, 0, 0]);
+  assert.deepEqual(colunas, ['Data', 'Casa', 'Órgão', 'Proposição', 'Descrição', 'Ementa', 'Temas', 'Sim', 'Não', 'Outros registros', 'Total', 'Página da votação']);
+  assert.deepEqual(linhas[0], ['2026-03-10', 'Câmara dos Deputados', 'Plenário', 'PL 1/2026', null, null, undefined, 0, 2, 1, 3, 'https://site.exemplo/#/votacao/camara/1']);
+  assert.deepEqual(linhas[1].slice(6, 10), [['Educação', 'Saúde'], 3, 0, 0]);
 });
 
 test('planilha dos votos: cada linha tem a votação e o endereço na fonte, o do voto quando há (ADR-0153)', () => {
@@ -196,6 +210,7 @@ test('planilha dos votos: cada linha tem a votação e o endereço na fonte, o d
     ...naLista('9', '2026-03-10', { Sim: 2 }),
     casa: 'alesp',
     materia: null,
+    temas: null,
     orientacao_governo: null,
     orientacoes: [],
     bancadas: [],

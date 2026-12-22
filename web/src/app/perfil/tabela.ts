@@ -15,7 +15,7 @@ import {
   rotuloTipoOrgao,
   SEM_REGISTRO,
 } from '../rotulos';
-import { casaDaFonte, nomeDaVotacao, rotuloDaBancada } from '../votacoes';
+import { casaDaFonte, nomeDaVotacao, rotuloDaBancada, temasDoRegistro, textoDosTemas } from '../votacoes';
 
 /** Tabela de registros de um bloco. Usada no perfil (mais recentes) e no detalhe anual (todos). */
 @Component({
@@ -110,6 +110,10 @@ export class Tabela {
   /** Proposição do voto. Sem ela, o começo da descrição da votação. */
   protected votacaoDoRegistro(r: Registro): string | null {
     return nomeDaVotacao(this.textoOuNulo(r['proposicao']), this.textoOuNulo(r['descricao']));
+  }
+
+  protected temasDaMateria(r: Registro): string | null {
+    return textoDosTemas(temasDoRegistro(r));
   }
 
   protected textoOuNulo(valor: unknown): string | null {
