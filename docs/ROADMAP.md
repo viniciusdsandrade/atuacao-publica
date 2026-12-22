@@ -1866,6 +1866,16 @@ O Senado e quatro assembleias não responderam ao runner em 5 das 16 coletas com
 
 A verificação está no ADR-0161. Falta ver no CI uma execução com a fonte fora do ar.
 
+## Lista de acompanhados (ADR-0162)
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Perfil | Botão "Acompanhar", com a lista guardada no navegador | concluída |
+| Página | `/acompanhados`: pessoas, registros novos por bloco e os mais recentes de todas | concluída |
+| Link | A lista passa de um aparelho a outro por um link | concluída |
+
+Adiado: um arquivo RSS por pessoa. O motivo está no ADR-0162.
+
 ## Cache cifrado e padrões de privacidade no CI (ADR-0061 e ADR-0069)
 
 O workflow já cifrava o cache quando há o segredo `CACHE_CHAVE`, e o CI já lia o segredo `PRIVACY_PATTERNS`. Nenhum dos dois estava cadastrado.

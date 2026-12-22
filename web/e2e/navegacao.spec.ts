@@ -1137,3 +1137,45 @@ test.describe('partidos e navegação para fontes (ADR-0064)', () => {
     await expect(senado).toBeFocused();
   });
 });
+
+test.describe('acompanhados', () => {
+  const CHAVE = 'atuacao-publica:acompanhados';
+
+  test('acompanhar pelo perfil guarda a pessoa, e o que entrou depois conta como novo', async ({ page }) => {
+    await page.goto('/#/acompanhados');
+    await expect(page.getByRole('heading', { name: 'Ninguém na lista ainda' })).toBeVisible();
+
+    await page.goto('/#/politico/cam-900001');
+    await page.getByRole('button', { name: 'Acompanhar', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Deixar de acompanhar' })).toBeVisible();
+    await page.getByRole('link', { name: 'Ver acompanhados' }).click();
+    await expect(page.getByRole('heading', { level: 3, name: 'Ana Exemplo' })).toBeVisible();
+    await expect(page.getByText(/Nada novo desde/)).toBeVisible();
+    await expect(page.getByRole('table', { name: 'Registros mais novos dos acompanhados' }).getByRole('row').nth(1)).toBeVisible();
+
+    // A visita anterior tinha um voto a menos.
+    await page.evaluate((chave) => {
+      const lista = JSON.parse(localStorage.getItem(chave)!);
+      lista[0].vistos.votos -= 1;
+      localStorage.setItem(chave, JSON.stringify(lista));
+    }, CHAVE);
+    await page.reload();
+    await expect(page.getByText('1 registro novo', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Marcar tudo como visto' }).click();
+    await expect(page.getByText(/Nada novo desde/)).toBeVisible();
+
+    await page.getByRole('button', { name: 'Deixar de acompanhar Ana Exemplo' }).click();
+    await expect(page.getByRole('heading', { name: 'Ninguém na lista ainda' })).toBeVisible();
+    expect(await page.evaluate((chave) => localStorage.getItem(chave), CHAVE)).toBeNull();
+  });
+
+  test('o link leva a lista a outro navegador, e só entra quem a pessoa confirma', async ({ page }) => {
+    await page.goto('/#/acompanhados?ids=cam-900001,nao-existe-1');
+    await expect(page.getByRole('heading', { name: 'Ninguém na lista ainda' })).toBeVisible();
+    await page.getByRole('button', { name: 'Acompanhar as 2' }).click();
+    await expect(page).toHaveURL(/acompanhados$/);
+    await expect(page.getByRole('heading', { level: 3, name: 'Ana Exemplo' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 3, name: 'nao-existe-1' })).toBeVisible();
+    await expect(page.getByText(/O perfil não carregou/)).toBeVisible();
+  });
+});

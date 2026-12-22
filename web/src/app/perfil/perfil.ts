@@ -6,6 +6,7 @@ import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BehaviorSubject, Observable, Subscription, catchError, combineLatest, map, of, startWith, switchMap } from 'rxjs';
 
+import { MemoriaAcompanhados } from '../acompanhados/memoria-acompanhados';
 import { Dados } from '../dados';
 import { Icone } from '../icone/icone';
 import { MemoriaLista } from '../lista/memoria-lista';
@@ -84,6 +85,7 @@ export class Perfil {
   private readonly tituloDaAba = inject(Title);
   private readonly injector = inject(Injector);
   protected readonly consulta = inject(MemoriaLista).consulta;
+  protected readonly acompanhados = inject(MemoriaAcompanhados);
 
   private readonly tentar$ = new BehaviorSubject<void>(undefined);
   private readonly id = toSignal(this.rota.paramMap.pipe(map((p) => p.get('id') ?? '')), { requireSync: true });

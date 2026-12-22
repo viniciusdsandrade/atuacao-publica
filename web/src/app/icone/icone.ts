@@ -20,6 +20,7 @@ export type NomeIcone =
   | 'imprimir'
   | 'seta-baixo'
   | 'compartilhar'
+  | 'mais'
   | 'sol'
   | 'lua';
 
@@ -107,6 +108,9 @@ export type NomeIcone =
         @case ('seta-baixo') {
           <path d="M12 5v14" />
           <path d="m6 13 6 6 6-6" />
+        }
+        @case ('mais') {
+          <path d="M12 5v14M5 12h14" />
         }
         @case ('compartilhar') {
           <path d="M12 15V3" />

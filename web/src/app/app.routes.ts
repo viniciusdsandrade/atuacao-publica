@@ -66,6 +66,11 @@ export const routes: Routes = [
   },
   { path: 'casas', redirectTo: 'casas/camara-dos-deputados' },
   {
+    path: 'acompanhados',
+    loadComponent: () => import('./acompanhados/acompanhados').then((m) => m.Acompanhados),
+    title: 'Acompanhados · Atuação Pública',
+  },
+  {
     path: 'comparar',
     loadComponent: () => import('./comparar/comparar').then((m) => m.Comparar),
     title: 'Lado a lado · Atuação Pública',

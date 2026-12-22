@@ -219,6 +219,11 @@ O bloco `Votos nas mesmas votações` junta os votos das duas pessoas pela casa 
 - **O que fica fora da comparação.** Ausência, licença, presidência da sessão, voto secreto, voto em separado e registro vazio. Essas votações aparecem na lista completa.
 - **Sem percentual.** O site não calcula índice de concordância entre pessoas.
 
+## Acompanhados
+
+A página `Acompanhados` junta as pessoas que o visitante escolheu (ADR-0162). A lista fica no navegador dele, e o site não a recebe.
+Novo é o registro que passou do total que havia quando o visitante começou a acompanhar ou marcou como visto. A conta usa o total de cada bloco, e não a data: a fonte pode publicar hoje um registro antigo.
+
 ## Lista em CSV
 
 O botão `Baixar em CSV` leva para uma planilha a lista filtrada na tela, inteira (ADR-0153). O arquivo é montado no navegador, com os mesmos dados da página.

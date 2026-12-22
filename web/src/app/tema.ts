@@ -70,7 +70,7 @@ export function temaAoAlternar(efetivo: TemaEfetivo, sistemaEscuro: boolean): Te
   return (novo === 'escuro') === sistemaEscuro ? 'sistema' : novo;
 }
 
-function obterStorage(): Storage | null {
+export function obterStorage(): Storage | null {
   if (typeof window !== 'undefined' && window.localStorage) {
     return window.localStorage;
   }

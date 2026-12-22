@@ -39,6 +39,8 @@ const ROTAS: Array<[nome: string, caminho: string]> = [
   ['composição de uma casa por partido', '/#/casas/camara-dos-deputados'],
   ['lado a lado', '/#/comparar'],
   ['lado a lado com votos em comum', '/#/comparar?p1=cam-900001&p2=cam-900002'],
+  ['acompanhados sem ninguém', '/#/acompanhados'],
+  ['acompanhados vindos de um link', '/#/acompanhados?ids=cam-900001,cam-900002'],
   ['dados abertos', '/#/dados-abertos'],
   ['estado das coletas', '/#/estado'],
   ['metodologia', '/#/metodologia'],

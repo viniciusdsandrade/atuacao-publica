@@ -115,6 +115,22 @@
           <span>Perfil gerado em {{ data(p.atualizado_em) }}.</span>
         </p>
         <ul class="perfil-ferramentas" aria-label="Mais opções do perfil">
+          <li>
+            @if (acompanhados.acompanha(p.id)) {
+              <button type="button" (click)="acompanhados.retirar(p.id)">
+                <app-icone nome="verificado" [pequeno]="true" />
+                Deixar de acompanhar
+              </button>
+            } @else {
+              <button type="button" [disabled]="acompanhados.cheia()" (click)="acompanhados.incluir(p.id, p)">
+                <app-icone nome="mais" [pequeno]="true" />
+                {{ acompanhados.cheia() ? 'Lista de acompanhados cheia' : 'Acompanhar' }}
+              </button>
+            }
+          </li>
+          @if (acompanhados.lista().length) {
+            <li><a routerLink="/acompanhados">Ver acompanhados</a></li>
+          }
           @if (eParlamentar()) {
             <li>
               <a [routerLink]="['/comparar']" [queryParams]="{ p1: p.id }">

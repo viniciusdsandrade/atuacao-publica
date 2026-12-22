@@ -76,7 +76,7 @@ export class App {
   /** O item "Políticos" também vale para o perfil, o detalhe anual e o lado a lado. */
   protected naSecaoPoliticos(): boolean {
     const caminho = this.caminho();
-    return this.naLista() || caminho.startsWith('/politico') || caminho === '/comparar';
+    return this.naLista() || caminho.startsWith('/politico') || caminho === '/comparar' || caminho === '/acompanhados';
   }
 
   /** O item "Votações" também vale para a página de uma votação. */

@@ -1,0 +1,153 @@
+<h1 class="titulo-pagina">Acompanhados</h1>
+<p class="lead">As pessoas que você escolheu, o que entrou no site desde que você marcou como visto e os registros mais novos.</p>
+<p class="meta-pagina">
+  A lista fica só neste navegador. O site não tem conta e não recebe a lista. Limpar os dados do navegador apaga a lista: guarde o link dela.
+</p>
+
+@if (memoria.semGravacao()) {
+  <p class="callout" role="alert">
+    <app-icone nome="alerta" />
+    <span>O navegador não deixou guardar a lista. Ela vale até você fechar esta página.</span>
+  </p>
+}
+
+@if (doLink().length; as quantas) {
+  <div class="callout">
+    <app-icone nome="info" />
+    <span>
+      Este link traz {{ quantas === 1 ? '1 pessoa que não está' : quantas + ' pessoas que não estão' }} na sua lista.
+      <button type="button" class="botao botao--pequeno" (click)="acompanharDoLink()">
+        {{ quantas === 1 ? 'Acompanhar' : 'Acompanhar as ' + quantas }}
+      </button>
+    </span>
+  </div>
+}
+
+@if (memoria.lista().length === 0) {
+  <div class="caixa-vazia">
+    <app-icone nome="busca" />
+    <h2>Ninguém na lista ainda</h2>
+    <p>Abra o perfil de uma pessoa e use o botão "Acompanhar". Cabem {{ LIMITE }} pessoas.</p>
+    <a class="botao botao--primario" routerLink="/">Buscar políticos</a>
+  </div>
+} @else {
+  <div class="acompanhados-acoes">
+    <button type="button" class="botao" [disabled]="novos() === 0" (click)="marcarVistos()">Marcar tudo como visto</button>
+    <button type="button" class="botao" (click)="copiarLink()">
+      <app-icone [nome]="copia() === 'feita' ? 'verificado' : 'link'" [pequeno]="true" />
+      {{ copia() === 'feita' ? 'Link copiado' : 'Copiar link da lista' }}
+    </button>
+  </div>
+  <p class="sr-only" role="status">
+    @if (carregando()) {
+      Carregando os perfis.
+    } @else if (copia() === 'feita') {
+      Link da lista copiado.
+    } @else {
+      {{ pessoas().length === 1 ? '1 pessoa' : pessoas().length + ' pessoas' }}, {{ novos() === 1 ? '1 registro novo' : inteiro(novos()) + ' registros novos' }}.
+    }
+  </p>
+  @if (copia() === 'falhou') {
+    <p class="nota-bloco">Não foi possível copiar. O navegador recusou o acesso à área de transferência.</p>
+  }
+
+  <h2 class="votacao-subtitulo">Pessoas</h2>
+  <ul class="acompanhados-pessoas">
+    @for (p of pessoas(); track p.id) {
+      <li class="painel">
+        <div class="acompanhados-topo">
+          <h3><a [routerLink]="['/politico', p.perfil.id]">{{ p.perfil.nome }}</a></h3>
+          <button type="button" class="botao botao--pequeno" (click)="memoria.retirar(p.id)">
+            Deixar de acompanhar<span class="sr-only"> {{ p.perfil.nome }}</span>
+          </button>
+        </div>
+        <p class="meta-pagina">
+          {{ rotuloCargo(p.perfil.cargo_atual) }}
+          @if (rotuloLocal(p.perfil.esfera, p.perfil.ente, p.perfil.uf); as local) { · {{ local }} }
+          @if (partidoComNome(p.perfil.partido_atual); as partido) { · {{ partido }} }
+        </p>
+        @if (p.novos > 0) {
+          <p>
+            <strong>{{ p.novos === 1 ? '1 registro novo' : inteiro(p.novos) + ' registros novos' }}</strong> desde {{ data(p.em) }}:
+          </p>
+          <ul class="acompanhados-novos">
+            @for (b of p.blocos; track b.bloco) {
+              @if (b.novos > 0) {
+                <li>
+                  <a [routerLink]="['/politico', p.perfil.id]" [fragment]="'bloco-' + b.bloco">{{ rotuloCurtoBloco(b.bloco, p.perfil.esfera) }}</a>:
+                  {{ inteiro(b.novos) }}
+                </li>
+              }
+            }
+          </ul>
+        } @else {
+          <p>Nada novo desde {{ data(p.em) }}.</p>
+        }
+      </li>
+    }
+    @for (id of semResposta(); track id) {
+      <li class="painel">
+        <div class="acompanhados-topo">
+          <h3>{{ id }}</h3>
+          <button type="button" class="botao botao--pequeno" (click)="memoria.retirar(id)">
+            Deixar de acompanhar<span class="sr-only"> {{ id }}</span>
+          </button>
+        </div>
+        <p>O perfil não carregou. Confira a conexão e recarregue a página. Se continuar, o perfil pode ter saído do site.</p>
+      </li>
+    }
+  </ul>
+  @if (carregando(); as faltam) {
+    <p class="nota-bloco">Carregando {{ faltam === 1 ? '1 perfil' : faltam + ' perfis' }}.</p>
+  }
+  <p class="nota-bloco">
+    A conta compara o total de registros de cada bloco com o do dia em que você passou a acompanhar ou marcou como visto. Um registro antigo que a fonte publicou agora também conta como novo.
+  </p>
+
+  @if (visiveis().length) {
+    <h2 class="votacao-subtitulo">Registros mais novos</h2>
+    <p class="nota-bloco">
+      Votos, proposições, discursos, eventos e atos com data, do mais novo para o mais antigo. De cada bloco entram os 20 registros mais novos da pessoa.
+    </p>
+    <div class="tabela-rolagem" role="region" tabindex="0" aria-label="Registros mais novos, tabela rolável">
+      <table role="table" data-cols="5">
+        <caption class="sr-only">Registros mais novos dos acompanhados</caption>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">Data</th>
+            <th scope="col" role="columnheader">Pessoa</th>
+            <th scope="col" role="columnheader">Bloco</th>
+            <th scope="col" role="columnheader">Registro</th>
+            <th scope="col" role="columnheader">Fonte</th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          @for (r of visiveis(); track $index) {
+            <tr role="row">
+              <td role="cell" data-label="Data"><span class="v">{{ data(r.data) }}</span></td>
+              <td role="cell" data-label="Pessoa"><span class="v"><a [routerLink]="['/politico', r.politico.id]">{{ r.politico.nome }}</a></span></td>
+              <td role="cell" data-label="Bloco"><span class="v">{{ rotuloCurtoBloco(r.bloco) }}</span></td>
+              <td role="cell" data-label="Registro">
+                <span class="v">
+                  {{ r.titulo }}
+                  @if (r.detalhe) {
+                    <span class="descricao-do-registro votacoes-descricao">{{ r.detalhe }}</span>
+                  }
+                  @if (r.votacao) {
+                    <span class="voto-votacao"><a [routerLink]="['/votacao', casaDaFonte(r.fonte_id), r.votacao]">todos os votos<span class="sr-only">: {{ r.titulo }}</span></a></span>
+                  }
+                </span>
+              </td>
+              <td role="cell" data-label="Fonte"><span class="v"><a [href]="r.url" rel="noopener noreferrer" target="_blank">ver na fonte<span class="sr-only">: {{ r.titulo }}, {{ data(r.data) }}</span></a></span></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (restantes() > 0) {
+      <div class="mais">
+        <button type="button" class="botao" (click)="mostrando.set(mostrando() + LINHAS)">Mostrar mais registros</button>
+      </div>
+    }
+  }
+}
