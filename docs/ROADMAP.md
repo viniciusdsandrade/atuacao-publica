@@ -1855,6 +1855,17 @@ O sinal trocado da cota e o CPF no número do documento foram ao ar sem que nada
 
 A verificação está no ADR-0160. Limitações: o erro menor que 20% passa, e uma fonte com defeito segura as outras.
 
+## Reserva da coleta local (ADR-0161)
+
+O Senado e quatro assembleias não responderam ao runner em 5 das 16 coletas completas de 2026-12-10 a 2026-12-22.
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Coleta local | As cinco fontes vão no pacote da semente, na pasta `reserva/` | concluída no código |
+| CI | A reserva entra no cache antes da coleta, só com o que é mais novo | concluída no código |
+
+A verificação está no ADR-0161. Falta ver no CI uma execução com a fonte fora do ar.
+
 ## Cache cifrado e padrões de privacidade no CI (ADR-0061 e ADR-0069)
 
 O workflow já cifrava o cache quando há o segredo `CACHE_CHAVE`, e o CI já lia o segredo `PRIVACY_PATTERNS`. Nenhum dos dois estava cadastrado.

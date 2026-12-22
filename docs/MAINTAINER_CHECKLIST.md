@@ -62,6 +62,8 @@ ALMG, ALRS, ALES, ALEPE, CLDF, ALEMA e ALAP recusam conexão de fora do Brasil; 
 4. Repita quando o alerta de fonte sem coleta válida abrir issue para uma delas, ou quando quiser dados mais novos. O alerta abre issue quando a última coleta local de uma casa passa de 3 dias.
 5. Com o túnel ativo, apague a release (`gh release delete semente-coleta-local --cleanup-tag`) e o segredo.
 
+O mesmo envio leva a reserva do Senado, da ALERO, da ALEAC, da ALEAM e da ALEPI (ADR-0161). O CI segue coletando essas cinco, e a cópia daqui só vale quando é mais nova.
+
 ## Agendar a coleta local no macOS (ADR-0034)
 
 O envio à mão acima vira uma coleta diária, feita pelo launchd num clone separado do de trabalho.

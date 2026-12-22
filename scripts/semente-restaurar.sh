@@ -35,7 +35,7 @@ fi
 
 # Só entram caminhos esperados: cache bruto e cursores das casas da semente.
 # A lista é lida até o fim: com grep -q, o tar morreria no cano fechado, e o pipefail esconderia o caminho inesperado.
-inesperados=$(tar -tzf "$pasta/semente.tar.gz" | grep -vcE '^(raw/(almg|alrs|ales|alepe|cldf|alba|alema|alerr|alap|alese|alego|caraguatatuba|executivomg|executivoba|executivope|executivose|executivorn|executivoro|executivoto)(/.*)?|publicado/_meta/(almg|alrs|ales|alepe|cldf|alba|alema|alerr|alap|alese|alego|caraguatatuba|executivomg|executivoba|executivope|executivose|executivorn|executivoro|executivoto)\.json)$' || true)
+inesperados=$(tar -tzf "$pasta/semente.tar.gz" | grep -vcE '^(raw/(almg|alrs|ales|alepe|cldf|alba|alema|alerr|alap|alese|alego|caraguatatuba|executivomg|executivoba|executivope|executivose|executivorn|executivoro|executivoto)(/.*)?|publicado/_meta/(almg|alrs|ales|alepe|cldf|alba|alema|alerr|alap|alese|alego|caraguatatuba|executivomg|executivoba|executivope|executivose|executivorn|executivoro|executivoto)\.json|reserva/|reserva/raw/((senado|alero|aleac|aleam|alepi)(/.*)?)?|reserva/publicado/(_meta/((senado|alero|aleac|aleam|alepi)\.json)?)?)$' || true)
 if [[ "$inesperados" != 0 ]]; then
   echo "semente: o pacote traz caminho inesperado; nada restaurado"
   exit 1
@@ -54,7 +54,14 @@ ocupantes=data/raw/ales/cotas/ocupantes.json
 if [[ -s "$ocupantes" ]]; then
   cp "$ocupantes" "$pasta/ocupantes.json"
 fi
-tar -xzf "$pasta/semente.tar.gz" -C data
+mkdir -p "$pasta/pacote"
+tar -xzf "$pasta/semente.tar.gz" -C "$pasta/pacote"
+for parte in raw publicado; do
+  if [[ -d "$pasta/pacote/$parte" ]]; then
+    mkdir -p "data/$parte"
+    cp -R "$pasta/pacote/$parte/." "data/$parte/"
+  fi
+done
 for anterior in "$pasta"/historicos/*.json; do
   [[ -f "$anterior" ]] || continue
   fonte=$(basename "$anterior" .json)
@@ -70,3 +77,7 @@ echo "SEMENTE= ${fontes}" >> "$GITHUB_ENV"
 for fonte in $fontes; do
   echo "semente: $fonte restaurada, coleta de $(jq -r '.ultima_coleta_ok // .terminado_em // "data desconhecida"' "data/publicado/_meta/$fonte.json")"
 done
+# A reserva (ADR-0161) não entra em SEMENTE: a coleta dessas fontes segue no CI.
+if [[ -d "$pasta/pacote/reserva" ]]; then
+  scripts/reserva-mesclar.sh "$pasta/pacote/reserva" data
+fi

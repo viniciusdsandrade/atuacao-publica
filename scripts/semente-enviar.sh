@@ -13,6 +13,9 @@
 set -euo pipefail
 
 FONTES=(almg alrs ales alepe cldf alba alema alerr alap alese alego caraguatatuba executivomg executivoba executivope executivose executivorn executivoro executivoto)
+# Reserva (ADR-0161): fontes que respondem ao runner em alguns dias e em outros não. O CI segue coletando cada uma, e a cópia
+# daqui só completa o que for mais novo. Vai na pasta reserva/ do pacote.
+RESERVAS=(senado alero aleac aleam alepi)
 RELEASE=semente-coleta-local
 simular="${SEMENTE_SIMULAR:-}"
 
@@ -29,6 +32,11 @@ else
       java -Xmx4g -jar etl/target/etl.jar fetch "$fonte"
     fi
   done
+  # A falha da reserva não segura o envio das casas que dependem da semente.
+  for fonte in "${RESERVAS[@]}"; do
+    echo "semente: coletando $fonte (reserva)"
+    ETL_ORCAMENTO_MINUTOS=30 java -Xmx4g -jar etl/target/etl.jar fetch "$fonte" || echo "semente: $fonte falhou; a reserva segue com o cache"
+  done
 fi
 
 pasta=$(mktemp -d)
@@ -42,10 +50,17 @@ for fonte in "${FONTES[@]}"; do
     itens+=("publicado/_meta/$fonte.json")
   fi
 done
+mkdir -p "$pasta/pacote/reserva/raw" "$pasta/pacote/reserva/publicado/_meta"
+for fonte in "${RESERVAS[@]}"; do
+  if [[ -d "data/raw/$fonte" && -f "data/publicado/_meta/$fonte.json" ]]; then
+    cp -R "data/raw/$fonte" "$pasta/pacote/reserva/raw/$fonte"
+    cp "data/publicado/_meta/$fonte.json" "$pasta/pacote/reserva/publicado/_meta/$fonte.json"
+  fi
+done
 [[ ${#itens[@]} -gt 0 ]] || { echo "semente: nenhum cache das casas em data/; nada a enviar"; exit 1; }
 # Sem os metadados do macOS no pacote: nem os arquivos ._*, nem os atributos estendidos, que o tar do runner
 # não conhece e anuncia uma vez por arquivo.
-COPYFILE_DISABLE=1 tar --no-xattrs -czf "$pasta/semente.tar.gz" -C data "${itens[@]}"
+COPYFILE_DISABLE=1 tar --no-xattrs -czf "$pasta/semente.tar.gz" -C data "${itens[@]}" -C "$pasta/pacote" reserva
 
 SEMENTE_CHAVE=$(openssl rand -base64 48)
 export SEMENTE_CHAVE
