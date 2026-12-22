@@ -1755,6 +1755,8 @@ A busca nas votações era de uma casa por vez, e o resultado de um filtro não 
 
 A verificação está nos dois ADRs. Limitações: não há filtro por estado nas votações, e o CSV não foi aberto no Excel.
 
+Publicado na execução diária de 2026-12-22 (50990100059), com 16 casas.
+
 ## Tema oficial da matéria (ADR-0154)
 
 Quem queria ver as votações de saúde precisava adivinhar as palavras da ementa. A Câmara e o Senado já classificam a matéria por assunto.
@@ -1768,6 +1770,8 @@ Quem queria ver as votações de saúde precisava adivinhar as palavras da ement
 
 A verificação está no ADR-0154. Limitações: só essas duas casas classificam a matéria votada. A indicação de autoridade e o requerimento ficam sem tema.
 
+Publicado na execução diária de 2026-12-22 (50990100059), com tema em 3.376 das 3.929 votações da Câmara. Falta carregar o Senado: o servidor não respondeu ao runner nessa execução.
+
 ## Autoria e votações de cada matéria (ADR-0155)
 
 A página da votação dizia do que trata a matéria, e não de quem ela é nem que houve outras votações dela.
@@ -1780,6 +1784,13 @@ A página da votação dizia do que trata a matéria, e não de quem ela é nem 
 | Apensadas | Aviso quando a descrição só cita outra matéria, e o número da matéria ao lado da ementa, da autoria e dos temas | concluída |
 
 A verificação está no ADR-0155. Limitações: ALEGO, ALEP, ALESC, ALRN, ALRS e ALECE ficam sem autoria. A emenda e a proposição apensada levam os autores da matéria principal.
+
+Publicado na execução diária de 2026-12-22 (50990100059). No ar, têm autoria todas as votações da Câmara (3.929) e da ALEPA (203), 7.480 das 7.484 da ALESP, 299 das 301 da ALPB e 1.134 das 1.135 do piloto municipal.
+
+Falta carregar: o Senado tem autoria em 284 das 1.171, e a ALERO, a ALEAC, a ALEAM e a ALEPI, em nenhuma. Os servidores do Senado, da ALERO, da ALEAC, da ALEAM e da ALEPI não responderam ao runner nessa execução. A coleta tenta de novo a cada dia.
+
+Na ALEPA, a página das votações 8888 e 8900, de 2026-12-01, está sem os votos na própria fonte. A 8900 segue no site pela cópia guardada. A 8888 só volta se a casa publicar os votos de novo.
+
 
 ## Sinal do valor e renovação da cota da Câmara (ADR-0157)
 
@@ -1795,6 +1806,9 @@ A Câmara refez os arquivos da cota e trocou o sinal do valor líquido. A soma d
 
 A verificação está nos ADR-0157 e ADR-0158.
 
+A correção está no ar desde 2026-12-22, 06:08 UTC (50982360239). O número de deputados, de registros e de passagens e as somas são iguais aos dos arquivos da Câmara, de 2019 a 2026. A conferência com o portal roda no CI: na primeira execução, os oito meses sorteados conferem.
+
+
 ## Página do fornecedor (ADR-0156)
 
 O perfil mostrava a empresa de cada despesa, e não quem mais registrou despesa com ela.
@@ -1807,6 +1821,9 @@ O perfil mostrava a empresa de cada despesa, e não quem mais registrou despesa 
 | CSV | Uma linha por pessoa, casa e ano | concluída |
 
 A verificação está no ADR-0156. Limitações: só há CNPJ em nove casas, e a despesa de campanha fica fora.
+
+Publicado na execução diária de 2026-12-22 (50990100059), com 78.266 empresas.
+
 
 ## Emendas por lugar (ADR-0159)
 
@@ -1821,6 +1838,10 @@ O perfil mostrava os valores de cada emenda, e não quem recebeu o dinheiro.
 | CSV | As três listas | concluída |
 
 A verificação está no ADR-0159. Limitações: até o orçamento de 2024, a maior parte do dinheiro da saúde não tem lugar na fonte, e as emendas de bancada, de comissão e de relator ficam fora.
+
+Publicado em 2026-12-22, 13:13 UTC (51061341389), com 5.597 lugares e 51.950 linhas de emendas de 1.205 autores.
+
+A mesma publicação tirou o CPF que a fonte põe no número do documento de despesa. Eram mais de 90 lançamentos na ALERJ e na ALMG, quase todos de aluguel na primeira, e havia casos em outras casas. No ar, a conferência achou zero na ALERJ, na ALMG, na ALBA, na ALEGO e no Senado.
 
 ## Cache cifrado e padrões de privacidade no CI (ADR-0061 e ADR-0069)
 
