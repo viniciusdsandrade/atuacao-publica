@@ -23,11 +23,15 @@ import etl.Guarda;
 import etl.Json;
 import etl.Ligacao;
 import etl.Registros;
+import etl.Registros.Autor;
+import etl.Registros.Autoria;
+import etl.Registros.DadosDaVotacao;
 import etl.Registros.Despesa;
 import etl.Registros.Evento;
 import etl.Registros.FonteUsada;
 import etl.Registros.LinkOficial;
 import etl.Registros.Mandato;
+import etl.Registros.Materia;
 import etl.Registros.OrgaoOuFrente;
 import etl.Registros.Pessoa;
 import etl.Registros.Proposicao;
@@ -79,7 +83,9 @@ public final class Alesc implements Fonte {
     /** Situação de presença da fonte e o valor publicado; outra situação fica fora e aparece na saída do normalize. */
     static final Map<String, String> PRESENCAS = Map.of("PRESENTE", "registrada", "AUSENCIA JUSTIFICADA", "ausencia_justificada");
     private static final String MARCA_DO_ITEM = "<div class=\"border-bottom mb-3\">";
-    private static final Pattern PROPOSICAO_DO_ITEM = Pattern.compile("<a href=\"/proposicoes/[A-Za-z0-9]+\">([^<]+)</a>");
+    private static final Pattern PROPOSICAO_DO_ITEM = Pattern.compile("<a href=\"/proposicoes/([A-Za-z0-9]+)\">([^<]+)</a>");
+    private static final Pattern AUTORIA_DO_ITEM = Pattern.compile("<strong>Autoria</strong>\\s*</div>\\s*<div>\\s*<ul[^>]*>(.*?)</ul>", Pattern.DOTALL);
+    private static final Pattern AUTOR_DO_ITEM = Pattern.compile("<li>([^<]+)</li>");
     private static final Pattern SELO_DO_ITEM = Pattern.compile("<span class=\"badge text-bg-([a-z-]+)\">([^<]+)</span>");
     private static final Pattern EMENTA_DO_ITEM = Pattern.compile("<p class=\"fst-italic text-secondary mb-1\">(.*?)</p>", Pattern.DOTALL);
     private static final Pattern EXTRATO_DO_ITEM = Pattern.compile("hx-get=\"/extrato-votacao/([A-Za-z0-9]+)\"");
@@ -285,7 +291,7 @@ public final class Alesc implements Fonte {
     }
 
     /** Votação nominal de um item da ordem do dia: o extrato, a proposição, o resultado e a ementa. */
-    record VotacaoNominal(String idExtrato, String proposicao, String resultado, String ementa) {
+    record VotacaoNominal(String idExtrato, String idMateria, String proposicao, String resultado, String ementa, List<String> autores) {
     }
 
     /** Voto de um deputado no extrato, como a página o dá. */
@@ -424,8 +430,16 @@ public final class Alesc implements Fonte {
             }
             Matcher proposicao = PROPOSICAO_DO_ITEM.matcher(item);
             Matcher ementa = EMENTA_DO_ITEM.matcher(item);
-            votacoes.add(new VotacaoNominal(extrato.group(1), proposicao.find() ? identificacao(Texto.semEntidades(proposicao.group(1))) : null,
-                    resultado, ementa.find() ? Guarda.semCpf(Texto.semEntidades(ementa.group(1).strip())) : null));
+            boolean temMateria = proposicao.find();
+            List<String> autores = new ArrayList<>();
+            Matcher autoria = AUTORIA_DO_ITEM.matcher(item);
+            Matcher autor = AUTOR_DO_ITEM.matcher(autoria.find() ? autoria.group(1) : "");
+            while (autor.find()) {
+                autores.add(Texto.semEntidades(autor.group(1)).strip());
+            }
+            votacoes.add(new VotacaoNominal(extrato.group(1), temMateria ? proposicao.group(1) : null,
+                    temMateria ? identificacao(Texto.semEntidades(proposicao.group(2))) : null,
+                    resultado, ementa.find() ? Guarda.semCpf(Texto.semEntidades(ementa.group(1).strip())) : null, autores));
         }
         return votacoes;
     }
@@ -434,6 +448,17 @@ public final class Alesc implements Fonte {
     static String identificacao(String texto) {
         Matcher m = IDENTIFICACAO_PATTERN.matcher(texto.strip());
         return m.matches() ? m.group(1).toUpperCase(Locale.ROOT) + " " + Integer.parseInt(m.group(2)) + "/" + m.group(3) : texto.strip();
+    }
+
+    /** "Deputado Fulano" é ligado ao perfil pelo nome. Órgão, comissão e bancada ficam com o nome da fonte. */
+    static Autoria autoria(List<String> nomes, Map<String, String> slugPorNomeNorm, Prov prov) {
+        List<Autor> autores = new ArrayList<>();
+        for (String nome : nomes) {
+            String deputado = nome.replaceFirst("^Deputad[oa] ", "");
+            String slug = deputado.equals(nome) ? null : resolverSlugPorNome(deputado, slugPorNomeNorm);
+            autores.add(new Autor(deputado, slug == null ? null : "alesc:" + slug));
+        }
+        return Autoria.de(autores, 0, prov);
     }
 
     /** Votos do extrato de uma votação: o nome e o voto de quem votou. */
@@ -523,6 +548,7 @@ public final class Alesc implements Fonte {
         Map<String, Integer> semPerfil = new java.util.TreeMap<>();
         Ligacao ligacao = new Ligacao(FONTE_VOTACOES, "votos");
         int votacoes = 0;
+        List<DadosDaVotacao> dados = new ArrayList<>();
         for (SessaoListada sessao : sessoesEmCache(ctx)) {
             if (!sessao.realizada()) {
                 continue;
@@ -547,6 +573,12 @@ public final class Alesc implements Fonte {
                         continue;
                     }
                     votacoes++;
+                    if (v.idMateria() != null) {
+                        // A ordem do dia já traz o número, a ementa e a autoria de cada matéria votada (ADR-0163).
+                        dados.add(new DadosDaVotacao(v.idExtrato(),
+                                Materia.de(v.idMateria(), v.ementa(), Prov.de(FONTE_VOTACOES, URL_ELEGIS + "/proposicoes/" + v.idMateria(), ordem)),
+                                autoria(v.autores(), slugPorNomeNorm, Prov.de(FONTE_VOTACOES, urlDaOrdemDoDia(sessao.id()), ordem))));
+                    }
                     // O extrato só abre pelo botão da ordem do dia: o registro aponta para a página que o leitor consegue abrir.
                     Prov prov = Prov.de(FONTE_VOTACOES, urlDaOrdemDoDia(sessao.id()), extrato);
                     Set<String> jaContados = new HashSet<>();
@@ -568,6 +600,7 @@ public final class Alesc implements Fonte {
         }
         int total = porSlug.values().stream().mapToInt(List::size).sum();
         ligacao.gravar(ctx, "alesc");
+        Json.gravar(ctx.normalizado().resolve("alesc/votacoes.json"), dados);
         System.out.println("alesc: " + votacoes + " votações nominais, " + total + " votos em " + porSlug.size()
                 + " deputados; nomes sem perfil em exercício: " + semPerfil.size() + " " + semPerfil.keySet());
         return porSlug;

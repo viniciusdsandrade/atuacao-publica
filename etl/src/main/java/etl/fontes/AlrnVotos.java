@@ -15,6 +15,10 @@ import etl.Coleta.Politica;
 import etl.Contexto;
 import etl.Json;
 import etl.Ligacao;
+import etl.Registros.Autor;
+import etl.Registros.Autoria;
+import etl.Registros.DadosDaVotacao;
+import etl.Registros.Materia;
 import etl.Registros.Participacao;
 import etl.Registros.Prov;
 import etl.Registros.Voto;
@@ -86,12 +90,14 @@ final class AlrnVotos {
         return new ArrayList<>(porId.values());
     }
 
-    /** Resultado da leitura: votos por deputado e participação em plenário por ano. */
-    record Resultado(Map<String, List<Voto>> votos, Map<String, List<Participacao>> participacao) {
+    /** Resultado da leitura: votos por deputado, participação em plenário por ano e a matéria de cada votação (ADR-0163). */
+    record Resultado(Map<String, List<Voto>> votos, Map<String, List<Participacao>> participacao, List<DadosDaVotacao> dados) {
     }
 
     static Resultado porDeputado(Contexto ctx, AutoriaPorNome autoria) {
         Map<Long, JsonNode> processos = new LinkedHashMap<>();
+        Map<Long, Prov> provDaLista = new LinkedHashMap<>();
+        List<DadosDaVotacao> dados = new ArrayList<>();
         for (int p = 0; p < MAX_PAGINAS; p++) {
             Coleta.Arquivo arq = Coleta.metadados(ctx, "alrn", caminhoDaLista(p));
             if (arq == null || !Files.exists(Coleta.caminho(ctx, arq))) {
@@ -100,6 +106,7 @@ final class AlrnVotos {
             for (JsonNode item : Json.ler(Coleta.caminho(ctx, arq)).path("dados")) {
                 if (item.hasNonNull("id")) {
                     processos.putIfAbsent(item.get("id").asLong(), item);
+                    provDaLista.putIfAbsent(item.get("id").asLong(), Prov.de(FONTE, arq.url(), arq));
                 }
             }
         }
@@ -128,7 +135,10 @@ final class AlrnVotos {
             boolean plenario = reuniao.path("tipoReuniao").path("sessao").asBoolean(false);
             String orgao = orgao(reuniao);
             String proposicao = proposicao(processo);
-            String descricao = processo == null ? null : Texto.semEntidades(Json.texto(processo, "ementa"));
+            String descricao = processo == null ? null : AlrnProposicoes.ementa(processo);
+            Prov daLista = provDaLista.get(v.processo());
+            dados.add(new DadosDaVotacao(String.valueOf(v.votacao()), Materia.de(String.valueOf(v.processo()), descricao, daLista),
+                    autoria(processo.path("iniciativa"), autoria, daLista)));
             String ano = data.substring(0, 4);
             // A maior parte das votações em plenário não lista voto nenhum: é simbólica, mesmo marcada como aberta. Só a
             // que lista mais de um voto conta como votação nominal na participação.
@@ -176,7 +186,18 @@ final class AlrnVotos {
         ligacao.gravar(ctx, "alrn");
         System.out.println("alrn: " + lidas + " votações lidas, " + votos.values().stream().mapToInt(List::size).sum()
                 + " votos em " + votos.size() + " deputados; " + semPerfil.size() + " nome(s) de votante sem perfil");
-        return new Resultado(votos, participacao);
+        return new Resultado(votos, participacao, dados);
+    }
+
+    /** Quem deu início ao processo: um deputado ou um órgão. Órgão sem nome na fonte fica sem autoria. */
+    static Autoria autoria(JsonNode iniciativa, AutoriaPorNome autores, Prov prov) {
+        String deputado = Json.texto(iniciativa.path("parlamentar"), "nomeParlamentar");
+        if (deputado != null) {
+            String id = autores.id(deputado);
+            return Autoria.de(List.of(new Autor(deputado, id == null ? null : "alrn:" + id)), 0, prov);
+        }
+        String orgao = "ORGAO".equals(Json.texto(iniciativa, "tipo")) ? Json.texto(iniciativa, "descricao") : null;
+        return orgao == null ? null : Autoria.de(List.of(new Autor(orgao, null)), 0, prov);
     }
 
     /** Voto pelo código do portal (0, 1, 2); texto que a fonte já escreve ("votou", em votação secreta) fica como está. */

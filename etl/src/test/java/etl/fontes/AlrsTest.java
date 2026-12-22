@@ -79,6 +79,23 @@ class AlrsTest {
         assertEquals(presenteNasTres.get(1).votacaoId() + "-2", presenteNasTres.get(2).votacaoId(), "a mesma matéria votada de novo no dia");
     }
 
+    @Test
+    void paginaDaMateriaDaOIdAEmentaEQuemPropos() {
+        // Recorte do JSON da página. A matéria que não existe responde 200, com os dados nulos.
+        String html = "<script type=\"application/json\" data-drupal-selector=\"drupal-settings-json\">{\"#proposicao\":{\"dados\":{\"proponente\":"
+                + "\"Deputado(a) Exemplo da Silva + 18 Deputado(s)\",\"ementa\":\"Altera a lei.\"}},\"proposicaoId\":\"abc-1\"}</script>";
+        assertEquals(new Alrs.MateriaDaPagina("abc-1", "Deputado(a) Exemplo da Silva + 18 Deputado(s)", "Altera a lei."), Alrs.materiaDaPagina(html));
+        assertEquals(null, Alrs.materiaDaPagina(html.replace("\"abc-1\"", "null")));
+        assertEquals("https://ww4.al.rs.gov.br/proposicao/PL/321/2025", Alrs.urlDaMateria("PL 321/2025"));
+
+        AutoriaPorNome autores = new AutoriaPorNome(java.util.Map.of("7", "Exemplo da Silva"));
+        Prov prov = new Prov(Alrs.FONTE_PROPOSICOES, "https://exemplo.leg.br", Instant.EPOCH);
+        assertEquals(List.of(new etl.Registros.Autor("Exemplo da Silva", "alrs:7"), new etl.Registros.Autor("mais 18 deputados(as)", null)),
+                Alrs.autoria("Deputado(a) Exemplo da Silva + 18 Deputado(s)", autores, prov).autores());
+        assertEquals(List.of(new etl.Registros.Autor("Poder Executivo", null)), Alrs.autoria("Poder Executivo", autores, prov).autores());
+        assertEquals(null, Alrs.autoria(null, autores, prov));
+    }
+
     private static String linhaDeVoto(String materia) {
         return "<tr data-item='{&quot;dataVotacao&quot;:&quot;16\\/12\\/2025 00:00&quot;,&quot;tipoProjeto&quot;:&quot;PL &quot;,"
                 + "&quot;numProposicao&quot;:10,&quot;anoProposicao&quot;:2025,&quot;materia&quot;:&quot;" + materia

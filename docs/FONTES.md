@@ -1423,6 +1423,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - O tipo é a sigla da fonte (PL, REQ, RAP). A situação leva o órgão entre parênteses, quando existe. Entram 2022 em diante.
 - Na validação, 4.507 proposições nos 55 deputados.
 - A página de cada proposição (`/proposicao/{tipo}/{número}/{ano}/{id}`) respondeu 200.
+- A mesma página abre sem o id, como em `/proposicao/PL/321/2025` (validado em 2026-12-22). O bloco `drupal-settings-json` dela traz `proposicaoId`, `proponente` e `ementa`, usados na matéria de cada votação (ADR-0163). A matéria que não existe responde 200, com os três vazios.
 - Recusa conexão de fora do Brasil (ADR-0029). Entra pela coleta local cifrada (ADR-0034).
 
 ### `alrs-gastos`: gastos da cota parlamentar
@@ -1551,7 +1552,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 
 - URL base: `https://portalelegis.alesc.sc.gov.br/sessoes-plenarias?page={p}`. HTML por GET, sem autenticação. Validação em 2026-11-10.
 - A lista traz as sessões plenárias da 20ª legislatura, da mais nova para a mais antiga, 10 por página, com título, data e situação. Em 2026-11-10, 64 páginas, de 2023-02-02 a 2026-11-10.
-- Ordem do dia da sessão: `/sessoes-plenarias/{id}/ordem-do-dia`. Cada item traz a proposição, o resultado, o tipo de votação (simbólica ou nominal) e a ementa.
+- Ordem do dia da sessão: `/sessoes-plenarias/{id}/ordem-do-dia`. Cada item traz a proposição, com o endereço dela, a autoria, o resultado, o tipo de votação (simbólica ou nominal) e a ementa.
 - Extrato da votação nominal: `/extrato-votacao/{id}`, aberto pelo botão "Extrato de votação" da ordem do dia. Só responde com o cabeçalho `X-Requested-With: XMLHttpRequest`, que a própria página manda. Sem ele, a resposta é 405.
 - O extrato traz o nome e o voto de quem votou. Não lista ausentes nem partido.
 - O registro aponta para a ordem do dia da sessão, que o leitor consegue abrir.

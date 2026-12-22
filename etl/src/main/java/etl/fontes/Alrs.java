@@ -27,9 +27,13 @@ import etl.Fonte;
 import etl.Guarda;
 import etl.Json;
 import etl.Registros;
+import etl.Registros.Autor;
+import etl.Registros.Autoria;
+import etl.Registros.DadosDaVotacao;
 import etl.Registros.Despesa;
 import etl.Registros.LinkOficial;
 import etl.Registros.Mandato;
+import etl.Registros.Materia;
 import etl.Registros.OrgaoOuFrente;
 import etl.Registros.Pessoa;
 import etl.Registros.Proposicao;
@@ -55,6 +59,7 @@ public final class Alrs implements Fonte {
     static final int PRIMEIRO_ANO_GASTOS = 2022;
     private static final String SEM_OCORRENCIAS = "Não foram encontradas ocorrências";
     static final int PRIMEIRO_ANO_PROPOSICOES = 2022;
+    private static final Pattern PROPONENTE = Pattern.compile("Deputado\\(a\\) (.+?)(?: \\+ (\\d+) Deputado\\(s\\))?");
     private static final Pattern LINHA_DA_TABELA = Pattern.compile("<tr[^>]*>(.*?)</tr>", Pattern.DOTALL);
     private static final Pattern CELULA = Pattern.compile("<td[^>]*>(.*?)</td>", Pattern.DOTALL);
     private static final Pattern LINK_DA_PROPOSICAO = Pattern.compile(
@@ -136,6 +141,90 @@ public final class Alrs implements Fonte {
         for (String falha : Camara.paraCadaDeputado(ids, id -> coletarAtuacao(ctx, coleta, id, idsEmExercicio.contains(id)))) {
             coleta.falhaParcial("atuacao", falha);
         }
+        // A página da matéria abre pelo tipo, número e ano, os mesmos do voto. Autor e ementa não mudam: uma consulta por matéria (ADR-0163).
+        for (String materia : materiasVotadas(ctx, ids)) {
+            if (coleta.orcamentoExaurido()) {
+                break;
+            }
+            coleta.obterDerivado(urlDaMateria(materia), arquivoDaMateria(materia), "text/html", Politica.SE_AUSENTE, Alrs::derivarMateria);
+        }
+    }
+
+    /** As matérias dos votos em cache, como "PL 321/2025", da mais nova para a mais velha. */
+    private List<String> materiasVotadas(Contexto ctx, List<String> ids) {
+        Map<String, String> ultimaVotacao = new HashMap<>();
+        for (String id : ids) {
+            for (Voto voto : votosDoDeputado(ctx, id)) {
+                ultimaVotacao.merge(voto.proposicao(), voto.data(), (a, b) -> a.compareTo(b) >= 0 ? a : b);
+            }
+        }
+        List<String> materias = new ArrayList<>(ultimaVotacao.keySet());
+        materias.sort(Comparator.comparing((String m) -> ultimaVotacao.get(m)).reversed().thenComparing(m -> m));
+        return materias;
+    }
+
+    static String urlDaMateria(String materia) {
+        return SITE + "/proposicao/" + materia.replace(' ', '/');
+    }
+
+    private static String arquivoDaMateria(String materia) {
+        return "materias/" + materia.replaceAll("[^A-Za-z0-9]+", "-") + ".json";
+    }
+
+    /** Da página de 150 KB ficam o id, o proponente e a ementa. A página de matéria que não existe responde 200, sem os dados. */
+    private static void derivarMateria(Path baixado, Path destino) throws IOException {
+        MateriaDaPagina materia = materiaDaPagina(Texto.lerArquivo(baixado));
+        if (materia == null) {
+            throw new IOException("a página não traz a matéria");
+        }
+        Json.gravar(destino, materia);
+    }
+
+    record MateriaDaPagina(String id, String proponente, String ementa) {
+    }
+
+    static MateriaDaPagina materiaDaPagina(String html) {
+        Matcher m = DRUPAL_SETTINGS_PATTERN.matcher(html);
+        if (!m.find()) {
+            return null;
+        }
+        JsonNode pagina = Json.FONTE.readTree(m.group(1));
+        JsonNode dados = pagina.path("#proposicao").path("dados");
+        String id = Json.texto(pagina, "proposicaoId");
+        return id == null || !dados.isObject() ? null
+                : new MateriaDaPagina(id, Json.texto(dados, "proponente"), Guarda.semCpf(Json.texto(dados, "ementa")));
+    }
+
+    /** Matéria e autoria de cada votação, pelas páginas em cache. A que ainda não veio fica sem as duas. */
+    private static List<DadosDaVotacao> dadosDasVotacoes(Contexto ctx, Map<String, String> materiaPorVotacao, AutoriaPorNome autores) {
+        List<DadosDaVotacao> dados = new ArrayList<>();
+        materiaPorVotacao.forEach((votacao, materia) -> {
+            Coleta.Arquivo arq = Coleta.metadados(ctx, "alrs", arquivoDaMateria(materia));
+            if (arq == null || !Files.exists(Coleta.caminho(ctx, arq))) {
+                return;
+            }
+            MateriaDaPagina pagina = Json.ler(Coleta.caminho(ctx, arq), MateriaDaPagina.class);
+            Prov prov = Prov.de(FONTE_PROPOSICOES, arq.url(), arq);
+            dados.add(new DadosDaVotacao(votacao, Materia.de(pagina.id(), pagina.ementa(), prov), autoria(pagina.proponente(), autores, prov)));
+        });
+        return dados;
+    }
+
+    /** "Deputado(a) Fulano + 18 Deputado(s)": a fonte dá o nome do primeiro e conta os demais. */
+    static Autoria autoria(String proponente, AutoriaPorNome autores, Prov prov) {
+        if (proponente == null) {
+            return null;
+        }
+        Matcher m = PROPONENTE.matcher(proponente.strip());
+        if (!m.matches()) {
+            return Autoria.de(List.of(new Autor(proponente, null)), 0, prov);
+        }
+        String id = autores.id(m.group(1));
+        List<Autor> lista = new ArrayList<>(List.of(new Autor(m.group(1), id == null ? null : "alrs:" + id)));
+        if (m.group(2) != null) {
+            lista.add(new Autor(m.group(2).equals("1") ? "mais 1 deputado(a)" : "mais " + m.group(2) + " deputados(as)", null));
+        }
+        return Autoria.de(lista, 0, prov);
     }
 
     private static void coletarAtuacao(Contexto ctx, Coleta coleta, String id, boolean emExercicio) throws Exception {
@@ -373,6 +462,8 @@ public final class Alrs implements Fonte {
         int totalDeGastos = 0;
         int[] totaisDiferentes = {0};
         List<String> semProposicao = new ArrayList<>();
+        Map<String, String> materiaPorVotacao = new LinkedHashMap<>();
+        Map<String, String> nomePorId = new LinkedHashMap<>();
 
         for (HistoricoDeputados.Entrada ent : entradas) {
             String id = ent.id();
@@ -428,9 +519,14 @@ public final class Alrs implements Fonte {
             List<Voto> votos = votosDoDeputado(ctx, id);
             totalDeVotos += votos.size();
             blocosNode.set("votos", Json.SAIDA.valueToTree(votos));
+            votos.forEach(v -> materiaPorVotacao.putIfAbsent(v.votacaoId(), v.proposicao()));
+            nomePorId.put(id, ent.nome());
             blocosNode.set("fontes", Json.SAIDA.valueToTree(Registros.fontesDosBlocos(blocosNode)));
             Json.gravar(pastaBlocos.resolve(id + ".json"), blocosNode);
         }
+        List<DadosDaVotacao> dados = dadosDasVotacoes(ctx, materiaPorVotacao, new AutoriaPorNome(nomePorId));
+        Json.gravar(ctx.normalizado().resolve("alrs/votacoes.json"), dados);
+        System.out.println("alrs: " + dados.size() + " de " + materiaPorVotacao.size() + " votações com a página da matéria");
         System.out.println("alrs: " + totalDeVotos + " votos em plenário desde " + PRIMEIRO_ANO_VOTOS);
         System.out.println("alrs: " + totalDeProposicoes + " proposições desde " + PRIMEIRO_ANO_PROPOSICOES + "; "
                 + semProposicao.size() + " deputados sem proposição " + semProposicao);

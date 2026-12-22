@@ -70,7 +70,7 @@ As fontes já dão os autores. Quase tudo está nos arquivos que a coleta baixa.
 
 ## Limitações
 
-- ALEGO, ALEP, ALESC, ALRN, ALRS e ALECE não têm autoria na votação. Nelas a coleta não traz a matéria votada.
+- ALEGO, ALEP, ALESC, ALRN, ALRS e ALECE não têm autoria na votação. Nelas a coleta não traz a matéria votada. (ALESC, ALRN e ALRS passaram a ter com o ADR-0163.)
 - A ALECE publica quase sempre só o número da matéria, sem o tipo, e a ALEGO não publica o número. Nelas as votações da mesma matéria não se ligam.
 - A emenda, o substitutivo e a proposição apensada podem ter outros autores. O site mostra só os da matéria principal.
 - No Senado, o texto da fonte diz quando a pessoa assina como líder ou como presidente da casa. Para quem tem perfil, o site mostra só o nome.

@@ -144,13 +144,23 @@ final class AlrnProposicoes {
         }
         Integer numero = propositura.hasNonNull("numero") ? propositura.get("numero").asInt() : null;
         Integer ano = propositura.hasNonNull("ano") ? propositura.get("ano").asInt() : null;
-        String ementa = Texto.semEntidades(Json.texto(item, "ementa"));
+        String ementa = ementa(item);
         String data = Json.texto(item, "dataEntrada");
         String texto = item.path("documento").hasNonNull("id") ? API + "documento/" + item.path("documento").get("id").asLong() + "/conteudo" : null;
         return new Proposicao(String.valueOf(item.get("id").asLong()), sigla.strip(), numero, ano,
                 sigla.strip() + " " + (numero == null ? "s/n" : numero) + "/" + (ano == null ? "" : ano),
                 ementa == null ? null : Guarda.sanitizar(ementa), null, null,
                 data == null || data.length() < 10 ? null : data.substring(0, 10), 1, true, texto, prov);
+    }
+
+    /**
+     * Ementa do processo. O e-Legis corta o código das aspas curvas e do travessão ao último byte: U+201C chega como 0x1C.
+     * Nenhum texto usa esses caracteres de controle, e a troca devolve o sinal.
+     */
+    static String ementa(JsonNode processo) {
+        String ementa = Texto.semEntidades(Json.texto(processo, "ementa"));
+        return ementa == null ? null : ementa.replace('\u0013', '\u2013').replace('\u0014', '\u2014').replace('\u0018', '\u2018')
+                .replace('\u0019', '\u2019').replace('\u001C', '\u201C').replace('\u001D', '\u201D');
     }
 
     static String url(Contexto ctx, int pagina) {

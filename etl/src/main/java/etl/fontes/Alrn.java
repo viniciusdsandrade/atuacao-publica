@@ -161,6 +161,7 @@ public final class Alrn implements Fonte {
         AutoriaPorNome autoria = new AutoriaPorNome(nomePorId);
         Map<String, List<Registros.Proposicao>> proposicoes = AlrnProposicoes.porDeputado(ctx, autoria);
         AlrnVotos.Resultado votacoes = AlrnVotos.porDeputado(ctx, autoria);
+        Json.gravar(ctx.normalizado().resolve("alrn/votacoes.json"), votacoes.dados());
         Map<String, List<Registros.Evento>> presencas = AlrnPresenca.porDeputado(ctx, autoria);
 
         for (HistoricoDeputados.Entrada ent : entradas) {

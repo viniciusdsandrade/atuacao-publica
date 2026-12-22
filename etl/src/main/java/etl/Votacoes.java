@@ -7,6 +7,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -302,6 +303,7 @@ final class Votacoes {
     private ObjectNode comMateria(ObjectNode destino, String casa, String votacaoId, int limiteDeAutores) {
         JsonNode daVotacao = dados(casa, votacaoId);
         destino.put("ementa", Json.texto(daVotacao.path("materia"), "ementa"));
+        semRepetirAEmenta(destino, daVotacao.path("materia"));
         JsonNode temas = daVotacao.path("temas").path("nomes");
         if (!temas.isEmpty()) {
             destino.set("temas", temas);
@@ -317,6 +319,23 @@ final class Votacoes {
             }
         }
         return destino;
+    }
+
+    /**
+     * Há casa em que a descrição da votação é a própria ementa, às vezes cortada no fim ou com outra pontuação. Com a ementa
+     * no campo dela, o texto não sai duas vezes.
+     */
+    private static void semRepetirAEmenta(ObjectNode votacao, JsonNode materia) {
+        String descricao = Json.texto(votacao, "descricao");
+        String ementa = Json.texto(materia, "ementa");
+        if (descricao != null && ementa != null && Json.texto(votacao, "proposicao") != null
+                && soLetrasENumeros(ementa).startsWith(soLetrasENumeros(descricao))) {
+            votacao.putNull("descricao");
+        }
+    }
+
+    private static String soLetrasENumeros(String texto) {
+        return texto.replaceAll("[^\\p{L}\\p{N}]+", "").toLowerCase(Locale.ROOT);
     }
 
     /** Autores com o nome do perfil, quando a pessoa tem um. O id do perfil só sai se ele foi publicado. */
@@ -380,6 +399,7 @@ final class Votacoes {
         boolean umaUrl = v.votos.stream().allMatch(voto -> url.equals(voto.url()));
         ObjectNode doc = cabecalho(v).put("casa", casa);
         doc.set("materia", dados.path("materia").isObject() ? dados.get("materia") : Json.SAIDA.nullNode());
+        semRepetirAEmenta(doc, doc.get("materia"));
         doc.set("temas", dados.path("temas").isObject() ? dados.get("temas") : Json.SAIDA.nullNode());
         doc.set("autoria", autoria(dados.path("autoria"), publicados));
         doc.put("votacoes_da_materia", votacoesDaMateria);

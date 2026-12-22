@@ -115,6 +115,18 @@ class VotacoesTest {
     }
 
     @Test
+    void descricaoQueEAEmentaNaoSaiDuasVezes() {
+        Registros.Prov prov = new Registros.Prov("camara-api", "https://exemplo.invalid/materia/10", Instant.EPOCH);
+        JsonNode voto = voto("10-1", "2026-06-10", "Sim", "PL", null, "camara-arquivos", "https://exemplo.invalid/10-1");
+        String descricao = Json.texto(voto, "descricao");
+        Json.gravar(ctx.normalizado().resolve("camara/votacoes.json"), List.of(new Registros.DadosDaVotacao("10-1", Registros.Materia.de("10", descricao + " até o fim.", prov), null)));
+
+        assertTrue(votacoes.comMateria(voto).get("descricao").isNull());
+        assertEquals(descricao + " até o fim.", votacoes.comMateria(voto).get("ementa").stringValue());
+        assertEquals(descricao, Json.texto(voto, "descricao"), "o registro do ano, que não leva a ementa, segue com o texto");
+    }
+
+    @Test
     void autorComPerfilLevaAoPerfilPublicado() {
         List<Publicador.Perfil> perfis = List.of(perfil("cam-1", "Ana", "SP"), perfil("cam-3", "Carla", "RJ"));
         perfis.getFirst().ids.put("camara", "1");

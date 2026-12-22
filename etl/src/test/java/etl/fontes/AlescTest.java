@@ -73,6 +73,8 @@ class AlescTest {
                 <p class="fst-italic text-secondary mb-1">Altera o quadro de pessoal.</p></div>
                 <div class="border-bottom mb-3"><h5 class="text-success m-0 me-1"><a href="/proposicoes/K9JW0">PLC/0007/2026</a></h5>
                 <span class="badge text-bg-success">Aprovado</span>                <span class="badge text-bg-light">Votação nominal</span>
+                <div class="d-flex gap-2 mb-1"> <div> <strong>Autoria</strong> </div> <div>
+                <ul class="m-0 list-unstyled"><li>Deputada Exemplo</li><li>Bancada do PT</li></ul> </div> </div>
                 <p class="fst-italic text-secondary mb-1">Altera a Resolu&ccedil;&atilde;o n&ordm; 001, de 2006.</p>
                 <a hx-get="/extrato-votacao/5qgL2" hx-trigger="click" class="btn btn-outline-default btn-sm btn-extrato-votacao">Extrato de votação</a></div>
                 """;
@@ -96,6 +98,10 @@ class AlescTest {
         assertEquals("5qgL2", votacoes.getFirst().idExtrato());
         assertEquals("PLC 7/2026", votacoes.getFirst().proposicao());
         assertEquals("Aprovado", votacoes.getFirst().resultado());
+        assertEquals("K9JW0", votacoes.getFirst().idMateria());
+        var autoria = Alesc.autoria(votacoes.getFirst().autores(), java.util.Map.of("EXEMPLO", "exemplo"),
+                new etl.Registros.Prov(Alesc.FONTE_VOTACOES, "https://exemplo.leg.br", java.time.Instant.EPOCH));
+        assertEquals(List.of(new etl.Registros.Autor("Exemplo", "alesc:exemplo"), new etl.Registros.Autor("Bancada do PT", null)), autoria.autores());
         assertEquals("Altera a Resolução nº 001, de 2006.", votacoes.getFirst().ementa());
         assertEquals(List.of(new Alesc.VotoNoExtrato("Deputada Exemplo", "Sim"), new Alesc.VotoNoExtrato("Deputado Teste", "Não")), votos);
         assertEquals("PL 143/2026", Alesc.identificacao("PL./0143/2026"));

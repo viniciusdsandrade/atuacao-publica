@@ -125,7 +125,7 @@ A página de votações junta, por votação, os votos que já estão nos perfis
 - **Filtro.** Lê a data, o órgão, a proposição, a descrição, a ementa, os autores e os temas. A matéria escrita por extenso também responde pela sigla: "Proposta de Emenda à Constituição nº 26, de 2026" aparece em `PEC 26/2026`, e o veto, no projeto que a ementa cita (ADR-0151). O projeto de lei complementar é `PLP` na Câmara e no Senado e `PLC` nas outras casas. O número só casa do começo: `PL 2/2025` não traz o PL 12/2025.
 - **Ementa.** Diz do que trata a matéria votada, e não o que a votação decidiu (ADR-0150). É o texto da fonte, com o link da matéria na página da votação. Na Câmara, vem da consulta de proposições; no Senado, da própria votação; na ALESP, do arquivo de proposituras; na ALPB, na ALERO, na ALEAC, na ALEAM, na ALEPI e no piloto municipal, da lista de matérias do SAPL; na ALEPA, do painel de proposições (ADR-0151). A emenda e a proposição apensada levam a ementa da matéria principal. Quando a Câmara troca a ementa, o texto traz a antiga e a nova.
 - **Emenda no piloto municipal.** A fonte dá à emenda e ao substitutivo só a folha: "Emenda fls. 23". A proposição mostrada é a matéria a que a emenda está anexada na fonte, e a folha vai para a descrição. Emenda anexada a duas matérias fica como está.
-- **Casas sem ementa.** Na ALESC, na ALEP, na ALRN, na ALRS, na ALECE e na ALEGO, a descrição já é a ementa ou o assunto.
+- **Casas sem ementa.** Na ALEP, na ALECE e na ALEGO, a descrição já é a ementa ou o assunto. Na ALRN e na ALESC, a descrição que repetia a ementa sai só no campo da ementa. Vale para qualquer casa em que os dois textos sejam o mesmo (ADR-0163).
 - **Partido.** É o partido na data da votação, como a fonte informa. A ALESC, a ALRS e as comissões da ALESP não informam, e ali não há tabela por partido.
 - **Orientação das bancadas.** Todas as que a Câmara e o Senado listam na votação, juntas pela orientação (ADR-0146). Em cada grupo vêm primeiro governo, maioria, minoria e oposição, e depois as outras em ordem alfabética. "Sem orientação na fonte" é a bancada que a fonte lista sem dizer como orientou.
 - **Outros registros.** Soma do que a fonte registra e não é voto: ausência, licença, missão, presidência da sessão. A lista de votos mostra cada um.
@@ -168,7 +168,8 @@ A página da votação diz quem propôs a matéria (ADR-0155). Os nomes e a orde
 - **Quem tem perfil.** O nome leva ao perfil, pelo identificador da pessoa na casa. A ALEPA só dá o nome, e vale a mesma ligação das proposições dela. No Senado, o nome é procurado só entre os senadores que a fonte lista como autores daquela matéria.
 - **Autor externo.** Nas casas do SAPL, a pessoa sem cargo público não aparece pelo nome, como quem se candidatou a uma vaga no tribunal de contas. A instituição aparece. A página da matéria na fonte continua no link.
 - **Sem partido.** A fonte não diz se o partido do autor é o de hoje ou o da época.
-- **Sem autoria.** Na ALEGO, na ALEP, na ALESC, na ALRN, na ALRS e na ALECE, a coleta não traz a matéria votada.
+- **Só o primeiro nome.** Quando a matéria da ALRS tem vários autores, a fonte dá o primeiro nome e quantos são os outros. O site escreve "mais 18 deputados(as)" (ADR-0163).
+- **Sem autoria.** Na ALEGO, na ALEP e na ALECE, a coleta não traz a matéria votada.
 - **Nas listas.** Aparecem até três nomes e quantos faltam. A busca e o CSV têm todos.
 
 O site não soma matérias por autor, nem aprovadas nem rejeitadas.
@@ -177,7 +178,7 @@ O site não soma matérias por autor, nem aprovadas nem rejeitadas.
 
 A página da votação diz quantas votações nominais a matéria teve na casa e leva a elas. A PEC 6/2019 teve 46 na Câmara.
 
-- A ligação é pelo identificador da matéria na fonte. Na ALESC, na ALRS, na ALRN e na ALEP, que não o dão, vale o nome, como "PL 12/2025". A emenda fica de fora: o nome dela se repete em projetos diferentes. A ALECE dá quase sempre só o número, sem o tipo, e a ALEGO não dá o número: nelas a ligação não existe.
+- A ligação é pelo identificador da matéria na fonte. Na ALEP, que não o dá, e na matéria da ALRS cuja página ainda não foi coletada, vale o nome, como "PL 12/2025". A emenda fica de fora: o nome dela se repete em projetos diferentes. A ALECE dá quase sempre só o número, sem o tipo, e a ALEGO não dá o número: nelas a ligação não existe.
 - A contagem é por casa. A matéria que passou pela Câmara e pelo Senado aparece em cada uma.
 - A votação simbólica não conta: o site só tem as nominais.
 

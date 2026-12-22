@@ -1876,6 +1876,11 @@ A verificação está no ADR-0161. Falta ver no CI uma execução com a fonte fo
 
 Adiado: um arquivo RSS por pessoa. O motivo está no ADR-0162.
 
+## Autoria na ALRN, na ALESC e na ALRS (ADR-0163)
+
+As três casas passam a ter matéria e autoria na votação. A ALRS vem da coleta local, e o dado chega ao site com a semente seguinte.
+Falta: ALEGO, ALEP e ALECE. Não foram sondadas nesta fase.
+
 ## Mandato anterior na CLDF (ADR-0164)
 
 Doze deputados distritais ganham o mandato de 2019 a 2022, com o período em que o suplente exerceu. A CLDF vem da coleta local, e o dado chega ao site com a semente seguinte.
