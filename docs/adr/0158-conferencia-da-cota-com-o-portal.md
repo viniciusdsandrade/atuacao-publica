@@ -34,3 +34,13 @@ O portal da Câmara mostra, na página de cada deputado, o gasto da cota mês a 
 
 - Só a Câmara tem essa página. As outras casas seguem sem conferência de despesa.
 - Com oito meses por execução, o erro em poucos registros dificilmente aparece.
+
+## Atualização em 2026-12-22: o mês fora do exercício
+
+Em um deputado, no ano de 2024, o total do portal é R$ 7.328,00 maior que o do site. São passagens devolvidas em julho e em agosto, quando ele estava de licença. O portal não mostra esses dois meses.
+
+- No site há 122 pares de deputado e ano com algum mês negativo, em 155 meses.
+- Foram conferidos 11 deles. Em todo mês que o portal mostra, o valor é igual ao do site, até o centavo.
+- Em 7 dos 11, o portal não mostra o mês negativo. A diferença no total do ano é a soma desses meses, também até o centavo.
+- O site fica como está. A devolução é dado da fonte e reduz o gasto do ano.
+- A conferência não muda. Ela só sorteia mês que o portal mostra.

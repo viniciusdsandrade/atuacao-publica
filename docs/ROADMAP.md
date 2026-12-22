@@ -1833,6 +1833,8 @@ A verificação está nos ADR-0157 e ADR-0158.
 
 A correção está no ar desde 2026-12-22, 06:08 UTC (50982360239). O número de deputados, de registros e de passagens e as somas são iguais aos dos arquivos da Câmara, de 2019 a 2026. A conferência com o portal roda no CI: na primeira execução, os oito meses sorteados conferem.
 
+Alguns totais do ano seguem menores que os do portal. A causa foi achada em 2026-12-22: o portal não mostra o mês em que o deputado estava fora do exercício, e a passagem devolvida nele fica fora do total. O dado do site está certo (atualização do ADR-0158).
+
 
 ## Página do fornecedor (ADR-0156)
 

@@ -254,7 +254,7 @@ O botão `Baixar em CSV` leva para uma planilha a lista filtrada na tela, inteir
 - O valor negativo só existe nas passagens que a Câmara emite (`SIGEPA` e `RPA`). É o bilhete devolvido, e entra na soma. O total é líquido.
 - O arquivo de ano fechado renova uma vez por semana. O que chega com menos registros que a cópia anterior é recusado.
 - Todo registro do arquivo conta, também o que se repete. É assim que o portal da Câmara soma: a passagem de dois trechos, por exemplo, pode vir em duas linhas quase iguais (ADR-0157).
-- Conferência: a soma do ano foi comparada com o total da cota na página do deputado no portal da Câmara. É igual, até o centavo, em 148 de 150 pares sorteados de deputado e ano, entre 2020 e 2026. O portal não mostra todos os meses: em 2019, vai de fevereiro a novembro, e em 2023, começa em fevereiro, com a nova legislatura. A cada publicação, o ETL compara mais oito meses sorteados (ADR-0158).
+- Conferência: a soma do ano foi comparada com o total da cota na página do deputado no portal da Câmara. É igual, até o centavo, em 148 de 150 pares sorteados de deputado e ano, entre 2020 e 2026. O portal não mostra todos os meses: em 2019, vai de fevereiro a novembro, e em 2023, começa em fevereiro, com a nova legislatura. Ele também pode omitir o mês em que o deputado estava de licença ou fora do mandato. A passagem devolvida nesse mês entra na soma do site e deixa o total do portal maior. A cada publicação, o ETL compara mais oito meses sorteados (ADR-0158).
 
 ### Senado (CEAPS)
 
