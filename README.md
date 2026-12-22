@@ -129,7 +129,7 @@ Passo a passo, campos e exemplo completo: `CONTRIBUTING.md`.
 | Pasta | Conteúdo |
 |---|---|
 | `etl/` | ETL em Java (módulo único, CLI `fetch`, `normalize`, `publish`) |
-| `web/` | site em Angular |
+| `web/` | site em Angular e gerador das páginas estáticas (`web/paginas`) |
 | `schemas/` | JSON Schemas do modelo, exemplos válidos e inválidos |
 | `contrib/` | catálogo de fontes, regras de mandato e registros manuais |
 | `docs/` | fontes, metodologia, política editorial, roadmap, ADRs, tarefas |

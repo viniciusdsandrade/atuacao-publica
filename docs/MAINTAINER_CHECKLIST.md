@@ -52,6 +52,26 @@ O pipeline de dados não roda e não publica nada até o mantenedor ativar:
 5. Mantenha as issues ligadas no repositório: o pipeline abre uma issue com o rótulo `coleta` quando uma fonte passa de 3 dias sem coleta válida, quando parte da coleta falha por mais de 10 dias, quando o dado de um bloco para de andar, quando o `publish` é bloqueado pela trava do ADR-0006 ou quando o site passa de 3 dias sem nova publicação (ADR-0138).
 6. Na issue de dado parado, confira a fonte oficial. Se ela publicou registro mais novo, o adaptador precisa de correção. Se ela parou, inclua o bloco em `scripts/dado-parado-conhecido.txt` (ADR-0117).
 
+## Entrar na busca (ADR-0165)
+
+O site publica uma página HTML por endereço, o mapa do site (`sitemap.xml`), `robots.txt` e `llms.txt`.
+O buscador só os lê depois destes passos, que pedem a conta do mantenedor.
+
+1. **Decida o endereço antes de divulgar.** Link publicado não se troca sem perda.
+   - Sem domínio próprio, não faça nada: o workflow usa o endereço do GitHub Pages do repositório.
+   - Com domínio próprio, configure-o em **Settings > Pages** e crie a variável `URL_DO_SITE` com o endereço completo, terminado em barra. O caminho do endereço vira o `--base-href` do build.
+2. **Google Search Console:** crie uma propriedade do tipo **Prefixo do URL** com o endereço do site. Escolha a verificação por **Tag HTML**. Copie só o valor de `content`.
+3. Em **Settings > Secrets and variables > Actions > Variables**, crie `VERIFICACAO_GOOGLE` com esse valor.
+4. Dispare **Actions > dados > Run workflow** com `fonte=contrib`. Depois do deploy, clique em **Verificar** no Search Console.
+5. No Search Console, em **Sitemaps**, envie `sitemap.xml`. No endereço do GitHub Pages do repositório, o `robots.txt` não é lido: sem este envio, o buscador não recebe o mapa.
+6. **Bing Webmaster Tools:** importe o site do Search Console. Se preferir a tag, crie a variável `VERIFICACAO_BING` com o valor de `content` e rode o workflow de novo.
+7. Use a **Inspeção de URL** do Search Console com a página inicial e com um perfil. Confira o HTML que o Google leu e peça a indexação.
+8. Confira os dados estruturados de um perfil no teste de resultados avançados do Google.
+
+Os dois códigos de verificação são públicos: aparecem no HTML da página inicial. Por isso ficam em variável, e não em segredo.
+
+Para refazer a imagem de prévia e os ícones, rode `cd web && node paginas/imagens.mjs`. Só é preciso quando o logotipo, as cores ou a frase mudam.
+
 ## Atualizar a semente da coleta local (ADR-0034)
 
 ALMG, ALRS, ALES, ALEPE, CLDF, ALEMA e ALAP recusam conexão de fora do Brasil; na ALBA e na ALERR, as APIs respondem 403 ao runner do GitHub. Na ALESE, o sistema legislativo (`aleselegis.al.se.leg.br`) não aceita conexão do runner. Na Câmara Municipal de Caraguatatuba, o sistema legislativo (`sistema.camaracaragua.sp.gov.br`) também não. Na ALEGO, o portal e a API de transparência não completam a conexão com o runner desde 2026-11-09 (ADR-0096). Enquanto o túnel não estiver ativo, os dados dessas doze casas vêm da sua rede. Com elas vêm os decretos de Minas Gerais e de Pernambuco, publicados pela ALMG e pela Alepe, os de Sergipe e do Rio Grande do Norte, cujos portais também recusam conexão de fora do país (ADR-0109 e ADR-0110), o Executivo da Bahia, cujo portal de dados abertos (`dados.ba.gov.br`) deixou de aceitar conexão do runner em 2026-12-04 (ADR-0083), e os decretos de Rondônia e do Tocantins, cujos portais respondem de forma instável a redes de fora do país (ADR-0125 e ADR-0126).

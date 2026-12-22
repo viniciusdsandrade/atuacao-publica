@@ -205,7 +205,7 @@ Concluída em 2026-11-02. A interface foi refeita sem mudar dado, rota nem fonte
 |---|---|---|
 | Casca | Cabeçalho e rodapé novos, alternância manual de tema (Auto, Claro e Escuro) com persistência em storage, anel de foco com contraste, foco movido ao conteúdo na troca de página, título de aba por perfil, rolagem restaurada ao voltar | concluída |
 | Página inicial | Apresentação do site com números do índice, busca por palavras, situação e esfera com contagem, filtros no endereço, "Mostrar mais", estados de carga e de erro | concluída |
-| Estado das coletas | Página própria (`#/estado`) e resumo na página inicial | concluída |
+| Estado das coletas | Página própria (`/estado`) e resumo na página inicial | concluída |
 | Perfil | Sumário por blocos com o bloco em leitura, endereço por bloco, blocos sem registro mais baixos, cabeçalho fixo nas tabelas (sticky header), tabelas em cartões no celular, despesas por ano, link para o JSON do perfil | concluída |
 | Detalhe anual | Migalhas, troca de ano, filtro em todos os campos, paginação e cabeçalho fixo nas tabelas | concluída |
 | Documentos | Tipografia de leitura, sumário por seção, links externos em outra aba, tabelas e código rolantes por teclado | concluída |
@@ -1908,6 +1908,31 @@ Falta: ALEGO, ALEP e ALECE. Não foram sondadas nesta fase.
 
 Doze deputados distritais ganham o mandato de 2019 a 2022, com o período em que o suplente exerceu. No ar desde a publicação 51109249752, de 2026-12-22.
 Falta: ALEPE, ALES e ALRS, que não publicam o período de exercício da legislatura anterior.
+
+## Páginas estáticas para a busca e para agentes (ADR-0165)
+
+Até aqui, a busca via um endereço só: toda rota ficava depois de `#`, e o servidor entregava "Carregando o site...".
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Endereços | Rotas no caminho (`/politico/{id}`). O link antigo, com `#/`, leva ao endereço novo | concluída |
+| Páginas | Um HTML por página, gerado depois do build (`web/paginas`): inicial, perfis, casas, votações, emendas, fornecedores, eleitos de 2026, dados abertos, estado das coletas e documentos | concluída |
+| Cabeçalho | Título, descrição, endereço canônico, Open Graph e dados estruturados de cada página. O site os mantém ao trocar de página | concluída |
+| Arquivos | `sitemap.xml`, `robots.txt`, `llms.txt`, manifesto, ícones e imagem de prévia | concluída |
+| Testes | Unitários do gerador e E2E do HTML servido, do link antigo e da acessibilidade sem JavaScript | concluída |
+| Buscadores | Propriedade no Search Console e no Bing, e envio do mapa do site | pendente: passo do mantenedor (`docs/MAINTAINER_CHECKLIST.md`) |
+
+Limitações:
+
+- Votação, emenda, fornecedor, município e detalhe por ano não têm HTML próprio. No GitHub Pages, esses endereços respondem com status 404 e a casca do site: abrem para a pessoa, mas não entram na busca.
+- O `robots.txt` só vale na raiz do servidor. No endereço do GitHub Pages do repositório, que fica numa pasta, ele não é lido.
+- Entrar na busca leva de dias a semanas, e depende dos passos do mantenedor.
+
+Falta, em ordem de efeito (`docs/planos/SEO_E_AGENTES.md`):
+
+1. Domínio próprio.
+2. HTML próprio por votação e por município das emendas.
+3. Imagem de prévia por perfil.
 
 ## Cache cifrado e padrões de privacidade no CI (ADR-0061 e ADR-0069)
 
