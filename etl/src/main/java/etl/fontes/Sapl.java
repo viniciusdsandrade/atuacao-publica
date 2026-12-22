@@ -561,7 +561,8 @@ public final class Sapl implements Fonte {
                 }
             }
         }
-        normas.sort(Comparator.comparing(Norma::data).reversed());
+        // O tipo desempata: a ordem dos tipos em Map.of muda a cada execução, e o arquivo publicado mudaria junto.
+        normas.sort(Comparator.comparing(Norma::data).reversed().thenComparing(Norma::tipo));
         return normas;
     }
 
