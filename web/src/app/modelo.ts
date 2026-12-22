@@ -51,6 +51,8 @@ export interface Bloco<T = Registro> {
   por_mes?: DespesaAgregada[];
   por_categoria?: DespesaAgregada[];
   por_ano?: EmendaPorAno[];
+  /** Só no bloco de emendas: dão o nome dos arquivos em emendas/autores. */
+  codigos_de_autor?: string[];
 }
 
 /** Soma dos valores das emendas de um ano do orçamento (ADR-0030). */
@@ -188,6 +190,113 @@ export interface GastoComFornecedor extends Proveniencia {
   ano: number;
   registros: number;
   valor: number;
+}
+
+/** emendas/index.json.gz: os lugares que receberam emenda individual, para a busca (ADR-0159). */
+export interface IndiceDeEmendas extends Proveniencia {
+  gerado_em: string;
+  total: number;
+  anos: CoberturaDasEmendas[];
+  /** Os governos de estado e, depois, os municípios em ordem alfabética. */
+  lugares: LugarNaBusca[];
+}
+
+/** Quanto do dinheiro de um orçamento a fonte deixa ligar a um lugar. */
+export interface CoberturaDasEmendas {
+  ano: number;
+  pago: number;
+  recebido: number;
+  com_lugar: number;
+  pelo_banco: number;
+}
+
+/** Um município ou o governo de um estado. */
+export interface Lugar {
+  /** "sp-lins", ou só "sp" no governo do estado. */
+  id: string;
+  uf: string;
+  municipio: string | null;
+  /** Quando a fonte chama o município por outro nome. */
+  nome_na_fonte?: string;
+}
+
+export interface LugarNaBusca extends Lugar {
+  emendas: number;
+  autores: number;
+}
+
+/** emendas/lugares/{id}.json.gz */
+export interface EmendasDoLugar extends Lugar, Proveniencia {
+  gerado_em: string;
+  pagamentos: PagamentoDeEmenda[];
+}
+
+/** O que um CNPJ do lugar recebeu de uma emenda, somados os meses. */
+export interface PagamentoDeEmenda {
+  codigo: string;
+  /** Do orçamento, não do pagamento. */
+  ano: number;
+  politico_id: string | null;
+  /** Só quando quem propôs não tem perfil no site. */
+  autor: string | null;
+  tipo: string;
+  funcao: string | null;
+  recebedor_cnpj: string;
+  recebedor_nome: string | null;
+  /** Entidade com sede no município. As outras linhas são do governo. */
+  entidade: boolean;
+  valor: number;
+  ultimo_pagamento: string;
+}
+
+/** emendas/autores/{código do autor}.json.gz */
+export interface EmendasDoAutor extends Proveniencia {
+  autor: string;
+  politico_id: string | null;
+  nome: string;
+  gerado_em: string;
+  emendas: EmendaIndividual[];
+}
+
+export interface EmendaIndividual {
+  codigo: string;
+  ano: number;
+  numero: string | null;
+  autor_na_fonte: string | null;
+  partes: ParteDaEmenda[];
+  recebedores: RecebedorDeEmenda[];
+  /** Pessoas e empresários individuais, sem nome. */
+  pessoas?: { quantidade: number; valor: number };
+  sem_cnpj?: number;
+}
+
+/** Uma linha da fonte: a mesma emenda pode estar em mais de uma ação do orçamento. */
+export interface ParteDaEmenda {
+  tipo: string | null;
+  localidade: string | null;
+  funcao: string | null;
+  subfuncao: string | null;
+  programa: string | null;
+  acao: string | null;
+  valor_empenhado: number | null;
+  valor_liquidado: number | null;
+  valor_pago: number | null;
+  restos_inscritos: number | null;
+  restos_cancelados: number | null;
+  restos_pagos: number | null;
+}
+
+export interface RecebedorDeEmenda {
+  /** null no órgão federal. */
+  cnpj: string | null;
+  nome: string | null;
+  natureza: string | null;
+  municipio: string | null;
+  uf: string | null;
+  /** Id do lugar, quando quem recebeu é governo de estado, governo municipal ou entidade. */
+  lugar: string | null;
+  valor: number;
+  ultimo_pagamento: string;
 }
 
 /** votacoes/index.json: casas com votação nominal publicada e os anos de cada uma (ADR-0143). */

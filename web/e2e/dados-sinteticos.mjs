@@ -300,6 +300,13 @@ export async function montarDados(raizWeb) {
   dados.set('eleitos/2026.json', await lerJson(raizSchemas, 'eleitos/2026.json'));
   dados.set('fornecedores/index.json.gz', gzipSync(JSON.stringify(await lerJson(raizSchemas, 'fornecedores/index.json'))));
   dados.set('fornecedores/003.json.gz', gzipSync(JSON.stringify(await lerJson(raizSchemas, 'fornecedor/003.json'))));
+  dados.set('emendas/index.json.gz', gzipSync(JSON.stringify(await lerJson(raizSchemas, 'emendas_indice/indice.json'))));
+  for (const lugar of ['rn-campo-grande', 'sp', 'sp-santa-barbara-d-oeste']) {
+    dados.set(`emendas/lugares/${lugar}.json.gz`, gzipSync(JSON.stringify(await lerJson(raizSchemas, `emendas_lugar/${lugar}.json`))));
+  }
+  for (const autor of ['9000', '9001']) {
+    dados.set(`emendas/autores/${autor}.json.gz`, gzipSync(JSON.stringify(await lerJson(raizSchemas, `emendas_autor/${autor}.json`))));
+  }
   dados.set('_meta/execucao.json', execucao);
 
   const csv = 'id,nome,cargo\ncam-900001,Ana Exemplo,deputado_federal\n';

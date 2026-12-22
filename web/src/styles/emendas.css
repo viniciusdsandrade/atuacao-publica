@@ -1,0 +1,28 @@
+/* Emendas por lugar (ADR-0159): campos da emenda e valores que a fonte não liga a um lugar. */
+
+/* Três valores em reais: no celular, um por linha. */
+.emenda-valores {
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+
+.emenda-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 0.75rem 1.5rem;
+  margin: 0.5rem 0 1rem;
+}
+
+.emenda-campos + .emenda-campos {
+  padding-top: 1rem;
+  border-top: 1px solid var(--borda);
+}
+
+.emenda-campos dt {
+  color: var(--texto-2);
+  font-size: 0.875rem;
+}
+
+.emenda-campos dd {
+  margin: 0;
+  overflow-wrap: break-word;
+}

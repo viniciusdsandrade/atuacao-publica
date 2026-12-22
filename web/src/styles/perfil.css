@@ -470,6 +470,13 @@ html:has(.perfil-nav) {
   border-left: 1px solid var(--borda);
 }
 
+/* No celular cabem dois por linha. O terceiro fica com a linha toda: costuma ser a soma, que quebrava no meio. */
+@media (max-width: 34rem) {
+  .estatistica:nth-child(odd):last-child {
+    grid-column: 1 / -1;
+  }
+}
+
 .estatistica dt {
   color: var(--texto-3);
   font-size: 0.8125rem;

@@ -7,10 +7,13 @@ import {
   ArquivoDeFornecedores,
   CasaComVotacoes,
   Detalhe,
+  EmendasDoAutor,
+  EmendasDoLugar,
   Execucao,
   Fonte,
   Fornecedor,
   Indice,
+  IndiceDeEmendas,
   IndiceDeFornecedores,
   IndiceDeVotacoes,
   ListaDeEleitos,
@@ -99,11 +102,16 @@ export class Dados {
   readonly votacoes$: Observable<IndiceDeVotacoes> = this.http.get<IndiceDeVotacoes>(this.base + 'votacoes/index.json').pipe(shareReplay(1));
   readonly fornecedores$: Observable<IndiceDeFornecedores> = this.compactado<IndiceDeFornecedores>('fornecedores/index.json.gz').pipe(shareReplay(1));
 
+  readonly emendas$: Observable<IndiceDeEmendas> = this.compactado<IndiceDeEmendas>('emendas/index.json.gz').pipe(shareReplay(1));
+
   private readonly perfis = new Recentes<Perfil>(6, (id) => this.http.get<Perfil>(this.enderecoDoPerfil(id)));
   /** Cabem todas as casas com todos os anos: quem volta de uma votação não baixa dezenas de listas de novo. */
   private readonly listasDeVotacoes = new Recentes<ListaDeVotacoes>(160, (nome) => this.compactado(`votacoes/${nome}.json.gz`));
   private readonly listasDeEleitos = new Recentes<ListaDeEleitos>(2, (nome) => this.http.get<ListaDeEleitos>(this.enderecoDosEleitos(nome)));
   private readonly arquivosDeFornecedores = new Recentes<ArquivoDeFornecedores>(6, (prefixo) => this.compactado(`fornecedores/${prefixo}.json.gz`));
+
+  private readonly lugares = new Recentes<EmendasDoLugar>(6, (id) => this.compactado(`emendas/lugares/${encodeURIComponent(id)}.json.gz`));
+  private readonly autoresDeEmendas = new Recentes<EmendasDoAutor>(6, (codigo) => this.compactado(`emendas/autores/${encodeURIComponent(codigo)}.json.gz`));
 
   perfil(id: string): Observable<Perfil> {
     return this.perfis.obter(id);
@@ -149,6 +157,16 @@ export class Dados {
   /** Um fornecedor, pela raiz do CNPJ, com quem registrou despesa com ele. null quando nenhum registro publicado tem a raiz. */
   fornecedor(raiz: string): Observable<Fornecedor | null> {
     return this.arquivosDeFornecedores.obter(raiz.slice(0, 3)).pipe(map((a) => a.fornecedores.find((f) => f.raiz === raiz) ?? null));
+  }
+
+  /** O que um município ou um governo de estado recebeu de emendas individuais. */
+  emendasDoLugar(id: string): Observable<EmendasDoLugar> {
+    return this.lugares.obter(id);
+  }
+
+  /** As emendas de um autor, pelo código dele na fonte, com quem recebeu cada uma. */
+  emendasDoAutor(codigo: string): Observable<EmendasDoAutor> {
+    return this.autoresDeEmendas.obter(codigo);
   }
 
   /** Eleitos de uma eleição geral. */

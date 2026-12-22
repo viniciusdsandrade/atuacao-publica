@@ -1,0 +1,180 @@
+<nav class="migalhas" aria-label="Você está em">
+  <ol>
+    <li><a routerLink="/" [queryParams]="consultaDaLista">Políticos</a></li>
+    <li><a [routerLink]="['/politico', id()]">{{ nome() || id() }}</a></li>
+    <li><a [routerLink]="['/politico', id()]" fragment="bloco-emendas">Emendas</a></li>
+    <li aria-current="page">Por lugar</li>
+  </ol>
+</nav>
+
+@if (erro()) {
+  <div class="caixa-vazia" role="alert">
+    <app-icone nome="alerta" />
+    <h1>Emendas não encontradas</h1>
+    <p>Não há emenda individual desta pessoa desde o orçamento de 2019, ou o arquivo não respondeu.</p>
+    <div class="mais-acoes">
+      <button type="button" class="botao botao--primario" (click)="tentarDeNovo()">Tentar de novo</button>
+      <a class="botao" [routerLink]="['/politico', id()]">Voltar ao perfil</a>
+    </div>
+  </div>
+} @else if (pronta()) {
+  <p class="sobretitulo">{{ nome() }}</p>
+  <h1 class="titulo-pagina">Para onde foi o dinheiro das emendas</h1>
+  <p class="lead">Municípios e governos de estado que receberam emendas individuais desta pessoa, com as entidades no município da sede.</p>
+
+  @if (anos().length) {
+    <nav class="anos anos--solto" aria-label="Anos do orçamento">
+      <p class="rotulo-secao">Emendas com pagamento, por ano do orçamento</p>
+      <ul>
+        @if (anos().length > 1) {
+          <li>
+            <a class="chip-link" [routerLink]="['/politico', id(), 'emendas-por-lugar']" [queryParams]="consulta(null)" [attr.aria-current]="anoValido() === null ? 'page' : null">
+              Todos <small class="numero">{{ inteiro(emendasDeTodosOsAnos()) }}</small>
+            </a>
+          </li>
+        }
+        @for (a of anos(); track a.ano) {
+          <li>
+            <a
+              class="chip-link"
+              [routerLink]="['/politico', id(), 'emendas-por-lugar']"
+              [queryParams]="consulta(a.ano)"
+              [attr.aria-current]="a.ano === anoValido() || anos().length === 1 ? 'page' : null"
+            >
+              {{ a.ano }} <small class="numero">{{ inteiro(a.total) }}</small>
+            </a>
+          </li>
+        }
+      </ul>
+    </nav>
+  }
+
+  <dl class="estatisticas">
+    <div class="estatistica">
+      <dt>Emendas com pagamento</dt>
+      <dd class="numero">{{ inteiro(destino().emendas) }}</dd>
+    </div>
+    <div class="estatistica">
+      <dt>Lugares que receberam</dt>
+      <dd class="numero">{{ inteiro(destino().lugares.length) }}</dd>
+    </div>
+    <div class="estatistica">
+      <dt>Recebido por eles</dt>
+      <dd class="numero" [class.numero--longo]="valorLongo(comLugar())">@if (moedaEmPartes(comLugar()); as m) {<span class="valor-simbolo">{{ m.simbolo }}&nbsp;</span>{{ m.numero }}}</dd>
+    </div>
+  </dl>
+
+  @if (semLugar().length) {
+    <section aria-labelledby="titulo-sem-lugar">
+      <h2 id="titulo-sem-lugar" class="votacao-subtitulo">O que foi pago e fica fora da lista de lugares</h2>
+      <dl class="emenda-campos">
+        @for (l of semLugar(); track l.nome) {
+          <div>
+            <dt>{{ l.nome }}</dt>
+            <dd class="numero">{{ moeda(l.valor) }}</dd>
+          </div>
+        }
+      </dl>
+      <p class="nota-bloco"><a routerLink="/metodologia" fragment="doc-emendas-por-lugar">Como o site liga a emenda ao lugar</a>.</p>
+    </section>
+  }
+
+  @if (destino().lugares.length) {
+    <h2 class="votacao-subtitulo">Lugares</h2>
+    <div class="detalhe-ferramentas">
+      @if (comFiltro()) {
+        <div class="campo">
+          <label for="filtro">Filtrar nesta lista</label>
+          <div class="busca">
+            <app-icone class="icone-busca" nome="busca" />
+            <input
+              #campoFiltro
+              id="filtro"
+              class="controle"
+              type="search"
+              name="filtro"
+              placeholder="Município ou estado"
+              autocomplete="off"
+              enterkeyhint="search"
+              [value]="filtro()"
+              (input)="alterar(valor($event))"
+            />
+            @if (filtro()) {
+              <button type="button" class="busca-limpar" aria-label="Limpar o filtro" (click)="alterar(''); campoFiltro.focus()">
+                <app-icone nome="fechar" />
+              </button>
+            }
+          </div>
+        </div>
+      }
+      @if (filtrados().length) {
+        <app-baixar-csv [planilha]="planilha" />
+      }
+      <p class="sr-only" role="status">{{ anuncio() }}</p>
+    </div>
+
+    @if (filtrados().length === 0) {
+      <div class="caixa-vazia">
+        <app-icone nome="busca" />
+        <h3>Nenhum lugar com esse nome</h3>
+        <p>Confira a grafia. O filtro ignora acento e maiúscula.</p>
+        <button type="button" class="botao" (click)="alterar('')">Limpar o filtro</button>
+      </div>
+    } @else {
+      <div class="tabela-rolagem" role="region" tabindex="0" aria-label="Lugares que receberam, tabela rolável">
+        <table role="table" class="tabela-compacta">
+          <caption class="sr-only">Municípios e governos de estado que receberam emendas de {{ nome() }}, em ordem alfabética</caption>
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">Lugar</th>
+              <th scope="col" role="columnheader">Orçamentos</th>
+              <th scope="col" role="columnheader" class="numero">Emendas</th>
+              <th scope="col" role="columnheader" class="numero">Valor recebido</th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            @for (l of visiveis(); track l.id) {
+              <tr role="row">
+                <td role="cell" class="linha-inteira" data-label="Lugar">
+                  <span class="v"><a [routerLink]="['/emendas', l.id]" [queryParams]="noLugar()">{{ nomeDoLugar(l) }}</a></span>
+                </td>
+                <td role="cell" data-label="Orçamentos"><span class="v fornecedor-periodo">{{ periodoDosAnos(l.anos) }}</span></td>
+                <td role="cell" class="numero" data-label="Emendas"><span class="v">{{ inteiro(l.emendas) }}</span></td>
+                <td role="cell" class="numero" data-label="Valor recebido"><span class="v">{{ moeda(l.valor) }}</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (restantes() > 0) {
+        <div class="mais">
+          <p>Exibindo {{ inteiro(visiveis().length) }} de {{ inteiro(filtrados().length) }} lugares.</p>
+          <div class="mais-acoes">
+            <button type="button" class="botao botao--pequeno" (click)="mostrarMais(false)">Mostrar mais {{ restantes() < lote ? restantes() : lote }}</button>
+            @if (restantes() > lote) {
+              <button type="button" class="botao botao--discreto botao--pequeno" (click)="mostrarMais(true)">Mostrar todos</button>
+            }
+          </div>
+        </div>
+      }
+    }
+  } @else {
+    <div class="caixa-vazia">
+      <app-icone nome="info" />
+      <h2>Nenhum lugar na fonte</h2>
+      <p>Nenhuma emenda desta pessoa teve pagamento que a fonte ligue a um município ou a um governo de estado.</p>
+    </div>
+  }
+  @if (fonte(); as f) {
+    <p class="nota-bloco votacoes-nota">
+      Fonte: <a [href]="f.url_origem" rel="noopener noreferrer">Portal da Transparência, arquivo de emendas parlamentares (ZIP)</a>, capturado em {{ data(f.capturado_em) }}.
+    </p>
+  }
+} @else {
+  <p class="sr-only" role="status">Carregando as emendas.</p>
+  <div class="painel detalhe-esqueleto" aria-hidden="true">
+    @for (n of esqueletos; track n) {
+      <span class="esqueleto esqueleto--texto"></span>
+    }
+  </div>
+}

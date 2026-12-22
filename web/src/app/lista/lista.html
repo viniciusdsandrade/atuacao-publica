@@ -245,6 +245,7 @@
           }
           @if (filtros().busca.trim(); as q) {
             <a class="botao" routerLink="/votacoes" [queryParams]="{ casa: 'todas', q }">Procurar nas votações</a>
+            <a class="botao" routerLink="/emendas" [queryParams]="{ q }">Procurar nos municípios</a>
             <a class="botao" routerLink="/fornecedores" [queryParams]="{ q }">Procurar nos fornecedores</a>
           }
           <button type="button" class="botao" (click)="limpar()">Limpar filtros</button>
@@ -357,6 +358,10 @@
             <li>
               <a routerLink="/votacoes">Votações nominais</a>
               <span>Como cada parlamentar votou, votação por votação.</span>
+            </li>
+            <li>
+              <a routerLink="/emendas">Emendas por município</a>
+              <span>Quem destinou emenda a cada município e quem recebeu o dinheiro.</span>
             </li>
             <li>
               <a routerLink="/fornecedores">Fornecedores</a>

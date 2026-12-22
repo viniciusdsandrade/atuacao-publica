@@ -1,0 +1,199 @@
+<nav class="migalhas" aria-label="Você está em">
+  <ol>
+    <li><a routerLink="/emendas">Emendas por município</a></li>
+    @if (pronta()?.autor?.politico_id; as id) {
+      <li><a [routerLink]="['/politico', id, 'emendas-por-lugar']">{{ autoria() }}</a></li>
+    }
+    <li aria-current="page">{{ titulo() }}</li>
+  </ol>
+</nav>
+
+@if (erro()) {
+  <div class="caixa-vazia" role="alert">
+    <app-icone nome="alerta" />
+    <h1>Emenda não encontrada</h1>
+    <p>Não há emenda individual publicada com este código, ou o arquivo não respondeu. O site cobre os orçamentos desde 2019.</p>
+    <div class="mais-acoes">
+      <button type="button" class="botao botao--primario" (click)="tentarDeNovo()">Tentar de novo</button>
+      <a class="botao" routerLink="/emendas">Procurar por município</a>
+    </div>
+  </div>
+} @else if (pronta(); as c) {
+  <p class="sobretitulo">Emenda individual ao Orçamento da União</p>
+  <h1 class="titulo-pagina">{{ titulo() }}</h1>
+  <p class="lead">
+    Autoria:
+    @if (c.autor.politico_id) {
+      <a [routerLink]="['/politico', c.autor.politico_id]">{{ autoria() }}</a>.
+    } @else {
+      {{ autoria() }}.
+    }
+  </p>
+  <p class="meta-pagina votacao-meta">
+    <span>Código {{ c.emenda.codigo }} no Portal da Transparência.</span>
+    @if (c.emenda.autor_na_fonte) {
+      <span>Autoria nesta emenda, na fonte: {{ c.emenda.autor_na_fonte }}.</span>
+    }
+  </p>
+
+  <dl class="estatisticas emenda-valores">
+    @for (v of valores(); track v.nome) {
+      <div class="estatistica">
+        <dt>{{ v.nome }}</dt>
+        <dd class="numero" [class.numero--longo]="valorLongo(v.valor)">@if (moedaEmPartes(v.valor); as m) {<span class="valor-simbolo">{{ m.simbolo }}&nbsp;</span>{{ m.numero }}}</dd>
+      </div>
+    }
+  </dl>
+
+  <h2 class="votacao-subtitulo">Para que foi</h2>
+  @if (c.emenda.partes.length > 1) {
+    <p class="nota-bloco">Esta emenda está em {{ c.emenda.partes.length }} ações do orçamento.</p>
+  }
+  @for (parte of c.emenda.partes; track $index) {
+    <dl class="emenda-campos">
+      @for (campo of campos(parte); track campo.nome) {
+        <div>
+          <dt>{{ campo.nome }}</dt>
+          <dd>{{ campo.valor }}</dd>
+        </div>
+      }
+      @if (c.emenda.partes.length > 1) {
+        <div>
+          <dt>Empenhado</dt>
+          <dd>{{ moeda(parte.valor_empenhado) }}</dd>
+        </div>
+        <div>
+          <dt>Pago</dt>
+          <dd>{{ moeda(parte.valor_pago) }}</dd>
+        </div>
+      }
+    </dl>
+  }
+
+  <h2 class="votacao-subtitulo">Quem recebeu</h2>
+  @if (recebedores().length === 0 && !c.emenda.pessoas && !c.emenda.sem_cnpj) {
+    <p class="nota-bloco">{{ pago() ? 'A fonte não diz quem recebeu.' : 'Nada foi pago até a captura.' }}</p>
+  } @else {
+    <p class="detalhe-contagem">
+      <span>Soma do que foi recebido: <strong class="numero">{{ moeda(recebido()) }}</strong></span>
+    </p>
+    @if (recebido() !== pago()) {
+      <p class="nota-bloco">Os dois arquivos da fonte não fecham nesta emenda: o pago e os restos a pagar pagos somam {{ moeda(pago()) }}.</p>
+    }
+  }
+  @if (recebedores().length) {
+    <div class="detalhe-ferramentas">
+      @if (comFiltro()) {
+        <div class="campo">
+          <label for="filtro">Filtrar nesta lista</label>
+          <div class="busca">
+            <app-icone class="icone-busca" nome="busca" />
+            <input
+              #campoFiltro
+              id="filtro"
+              class="controle"
+              type="search"
+              name="filtro"
+              placeholder="Município, nome ou CNPJ"
+              autocomplete="off"
+              enterkeyhint="search"
+              [value]="filtro()"
+              (input)="alterar(valor($event))"
+            />
+            @if (filtro()) {
+              <button type="button" class="busca-limpar" aria-label="Limpar o filtro" (click)="alterar(''); campoFiltro.focus()">
+                <app-icone nome="fechar" />
+              </button>
+            }
+          </div>
+        </div>
+      }
+      @if (filtrados().length) {
+        <app-baixar-csv [planilha]="planilha" />
+      }
+      <p class="sr-only" role="status">{{ anuncio() }}</p>
+    </div>
+    @if (filtrados().length === 0) {
+      <div class="caixa-vazia">
+        <app-icone nome="busca" />
+        <h3>Ninguém com esse filtro</h3>
+        <p>Confira a grafia. O filtro ignora acento e maiúscula.</p>
+        <button type="button" class="botao" (click)="alterar('')">Limpar o filtro</button>
+      </div>
+    } @else {
+      <div class="tabela-rolagem" role="region" tabindex="0" aria-label="Quem recebeu, tabela rolável">
+        <table role="table">
+          <caption class="sr-only">Quem recebeu dinheiro da emenda, em ordem alfabética do município</caption>
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">Município da sede</th>
+              <th scope="col" role="columnheader">Quem recebeu</th>
+              <th scope="col" role="columnheader">Último pagamento</th>
+              <th scope="col" role="columnheader" class="numero">Valor recebido</th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            @for (r of visiveis(); track $index) {
+              <tr role="row">
+                <td role="cell" class="linha-inteira" data-label="Município da sede">
+                  <span class="v" [class.ausente]="!r.municipio">
+                    @if (!r.municipio) {
+                      Sem registro na fonte.
+                    } @else if (r.lugar) {
+                      <a [routerLink]="['/emendas', r.lugar]">{{ r.municipio }} ({{ r.uf }})</a>
+                    } @else {
+                      {{ r.municipio }} ({{ r.uf }})
+                    }
+                  </span>
+                </td>
+                <td role="cell" class="linha-inteira" data-label="Quem recebeu">
+                  <span class="v">
+                    {{ r.nome ?? 'Nome não informado na fonte' }}
+                    <span class="descricao-do-registro">{{ r.cnpj ? cnpjComPontuacao(r.cnpj) + (r.natureza ? ' · ' + r.natureza : '') : 'Órgão federal, sem CNPJ na fonte' }}</span>
+                  </span>
+                </td>
+                <td role="cell" data-label="Último pagamento"><span class="v">{{ mes(r.ultimo_pagamento) }}</span></td>
+                <td role="cell" class="numero" data-label="Valor recebido"><span class="v">{{ moeda(r.valor) }}</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (restantes() > 0) {
+        <div class="mais">
+          <p>Exibindo {{ inteiro(visiveis().length) }} de {{ inteiro(filtrados().length) }} linhas.</p>
+          <div class="mais-acoes">
+            <button type="button" class="botao botao--pequeno" (click)="mostrarMais(false)">Mostrar mais {{ restantes() < lote ? restantes() : lote }}</button>
+            @if (restantes() > lote) {
+              <button type="button" class="botao botao--discreto botao--pequeno" (click)="mostrarMais(true)">Mostrar todas</button>
+            }
+          </div>
+        </div>
+      }
+    }
+  }
+  @if (c.emenda.pessoas; as p) {
+    <p class="nota-bloco votacoes-nota">
+      {{ p.quantidade === 1 ? 'Mais 1 pessoa ou empresário individual recebeu' : 'Mais ' + inteiro(p.quantidade) + ' pessoas ou empresários individuais receberam' }}
+      {{ moeda(p.valor) }}. O site não publica o nome.
+    </p>
+  }
+  @if (c.emenda.sem_cnpj; as valor) {
+    <p class="nota-bloco">Outros {{ moeda(valor) }} foram a quem a fonte não identifica por CNPJ.</p>
+  }
+  <p class="nota-bloco votacoes-nota">
+    A localidade do gasto é a do orçamento. "Múltiplo" quer dizer mais de um lugar.
+    Quando o Banco do Brasil aparece como quem recebeu, a fonte não diz o destino.
+    <a routerLink="/metodologia" fragment="doc-emendas-por-lugar">Como o site liga a emenda ao lugar</a>.
+  </p>
+  <p class="nota-bloco">
+    Fonte: <a [href]="c.autor.url_origem" rel="noopener noreferrer">Portal da Transparência, arquivo de emendas parlamentares (ZIP)</a>, capturado em {{ data(c.autor.capturado_em) }}.
+  </p>
+} @else {
+  <p class="sr-only" role="status">Carregando a emenda.</p>
+  <div class="painel detalhe-esqueleto" aria-hidden="true">
+    @for (n of esqueletos; track n) {
+      <span class="esqueleto esqueleto--texto"></span>
+    }
+  </div>
+}

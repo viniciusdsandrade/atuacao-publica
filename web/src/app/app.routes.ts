@@ -9,6 +9,11 @@ export const routes: Routes = [
   { path: '', component: Lista, title: 'Políticos · Atuação Pública' },
   { path: 'politico/:id', component: Perfil, title: 'Perfil · Atuação Pública' },
   {
+    path: 'politico/:id/emendas-por-lugar',
+    loadComponent: () => import('./destino/destino').then((m) => m.Destino),
+    title: 'Emendas por lugar · Atuação Pública',
+  },
+  {
     path: 'politico/:id/:bloco/:ano',
     loadComponent: () => import('./detalhe/detalhe').then((m) => m.Detalhe),
     title: 'Registros do ano · Atuação Pública',
@@ -22,6 +27,21 @@ export const routes: Routes = [
     path: 'votacao/:casa/:id',
     loadComponent: () => import('./votacao/votacao').then((m) => m.Votacao),
     title: 'Votação · Atuação Pública',
+  },
+  {
+    path: 'emendas',
+    loadComponent: () => import('./emendas/emendas').then((m) => m.Emendas),
+    title: 'Emendas por município · Atuação Pública',
+  },
+  {
+    path: 'emendas/:lugar',
+    loadComponent: () => import('./lugar/lugar').then((m) => m.Lugar),
+    title: 'Emendas por município · Atuação Pública',
+  },
+  {
+    path: 'emenda/:codigo',
+    loadComponent: () => import('./emenda/emenda').then((m) => m.Emenda),
+    title: 'Emenda · Atuação Pública',
   },
   {
     path: 'fornecedores',

@@ -1,0 +1,146 @@
+<h1 class="titulo-pagina">Emendas por município</h1>
+<p class="lead">
+  Quem propôs as emendas individuais ao Orçamento da União que chegaram a cada município ou governo de estado, e quem recebeu o dinheiro.
+</p>
+
+<div class="votacoes-escolha">
+  <div class="campo">
+    <label for="filtro">Município</label>
+    <div class="busca">
+      <app-icone class="icone-busca" nome="busca" />
+      <input
+        #campoFiltro
+        id="filtro"
+        class="controle"
+        type="search"
+        name="filtro"
+        placeholder="Ex.: Campo Grande"
+        autocomplete="off"
+        enterkeyhint="search"
+        [value]="filtro()"
+        (input)="alterar('filtro', valor($event))"
+      />
+      @if (filtro()) {
+        <button type="button" class="busca-limpar" aria-label="Limpar a busca" (click)="alterar('filtro', ''); campoFiltro.focus()">
+          <app-icone nome="fechar" />
+        </button>
+      }
+    </div>
+  </div>
+  <div class="campo">
+    <label for="uf">Estado</label>
+    <div class="selecao">
+      <select id="uf" class="controle" (change)="alterar('uf', valor($event))">
+        <option value="" [selected]="!ufValida()">Todos os estados</option>
+        @for (u of ufs; track u.sigla) {
+          <option [value]="u.sigla" [selected]="u.sigla === ufValida()">{{ u.nome }}</option>
+        }
+      </select>
+    </div>
+  </div>
+</div>
+<p class="sr-only" role="status">{{ anuncio() }}</p>
+
+@if (carga().estado === 'erro') {
+  <div class="caixa-vazia" role="alert">
+    <app-icone nome="alerta" />
+    <h2>Não foi possível carregar os municípios</h2>
+    <p>O arquivo não respondeu. Confira a conexão e tente de novo.</p>
+    <button type="button" class="botao botao--primario" (click)="tentarDeNovo()">Tentar de novo</button>
+  </div>
+} @else if (indice(); as i) {
+  @if (!buscando()) {
+    <p class="meta-pagina">{{ inteiro(municipios()) }} municípios e {{ inteiro(i.total - municipios()) }} governos de estado. A lista aparece depois da busca ou da escolha do estado.</p>
+  } @else if (encontrados().length === 0) {
+    <div class="caixa-vazia">
+      <app-icone nome="busca" />
+      <h2>Nenhum município com essa busca</h2>
+      <p>Confira a grafia e o estado. A busca ignora acento e maiúscula. Só aparece aqui quem recebeu emenda individual desde o orçamento de 2019.</p>
+      <button type="button" class="botao" (click)="limpar(); campoFiltro.focus()">Limpar a busca</button>
+    </div>
+  } @else {
+    <p class="detalhe-contagem fornecedores-contagem">
+      <span><strong>{{ inteiro(encontrados().length) }}</strong> {{ encontrados().length === 1 ? 'lugar' : 'lugares' }}</span>
+    </p>
+    <div class="tabela-rolagem" role="region" tabindex="0" aria-label="Municípios e governos de estado, tabela rolável">
+      <table role="table" class="tabela-compacta">
+        <caption class="sr-only">Municípios e governos de estado encontrados</caption>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">Lugar</th>
+            <th scope="col" role="columnheader" class="numero">Emendas</th>
+            <th scope="col" role="columnheader" class="numero">Autores</th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          @for (l of visiveis(); track l.id) {
+            <tr role="row">
+              <td role="cell" class="linha-inteira" data-label="Lugar">
+                <span class="v">
+                  <a [routerLink]="['/emendas', l.id]">{{ nomeDoLugar(l) }}</a>
+                  @if (l.nome_na_fonte) {
+                    <span class="descricao-do-registro">Na fonte: {{ l.nome_na_fonte }}</span>
+                  }
+                </span>
+              </td>
+              <td role="cell" class="numero" data-label="Emendas"><span class="v">{{ inteiro(l.emendas) }}</span></td>
+              <td role="cell" class="numero" data-label="Autores"><span class="v">{{ inteiro(l.autores) }}</span></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (restantes() > 0) {
+      <div class="mais">
+        <p>Exibindo {{ inteiro(visiveis().length) }} de {{ inteiro(encontrados().length) }} lugares.</p>
+        <div class="mais-acoes">
+          <button type="button" class="botao botao--pequeno" (click)="mostrarMais()">Mostrar mais {{ restantes() < lote ? restantes() : lote }}</button>
+        </div>
+      </div>
+    }
+  }
+
+  <section class="fornecedores-casas" aria-labelledby="titulo-cobertura">
+    <h2 id="titulo-cobertura">Quanto do dinheiro a busca cobre</h2>
+    <p class="nota-bloco">
+      Nos orçamentos até 2024, a maior parte do dinheiro da saúde saiu em nome do Banco do Brasil, e a fonte não diz para qual município foi.
+      Nesses anos, a soma de cada lugar é menor que o total que ele recebeu.
+      <a routerLink="/metodologia" fragment="doc-emendas-por-lugar">Como o site liga a emenda ao lugar</a>.
+    </p>
+    <div class="tabela-rolagem" role="region" tabindex="0" aria-label="Valores por orçamento, tabela rolável">
+      <table role="table" class="tabela-compacta">
+        <caption class="sr-only">Valores das emendas individuais por ano do orçamento</caption>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">Orçamento</th>
+            <th scope="col" role="columnheader" class="numero">Pago até a captura</th>
+            <th scope="col" role="columnheader" class="numero">Com lugar, na busca</th>
+            <th scope="col" role="columnheader" class="numero">Pelo Banco do Brasil</th>
+            <th scope="col" role="columnheader" class="numero">Empresas, órgãos federais e pessoas</th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          @for (a of cobertura(); track a.ano) {
+            <tr role="row">
+              <td role="cell" data-label="Orçamento"><span class="v">{{ a.ano }}</span></td>
+              <td role="cell" class="numero" data-label="Pago até a captura"><span class="v">{{ moeda(a.pago) }}</span></td>
+              <td role="cell" class="numero" data-label="Com lugar, na busca"><span class="v">{{ moeda(a.com_lugar) }}</span></td>
+              <td role="cell" class="numero" data-label="Pelo Banco do Brasil"><span class="v">{{ moeda(a.pelo_banco) }}</span></td>
+              <td role="cell" class="numero" data-label="Empresas, órgãos federais e pessoas"><span class="v">{{ moeda(a.sem_lugar) }}</span></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="nota-bloco votacoes-nota">
+      Fonte: <a [href]="i.url_origem" rel="noopener noreferrer">Portal da Transparência, arquivo de emendas parlamentares (ZIP)</a>, capturado em {{ data(i.capturado_em) }}.
+    </p>
+  </section>
+} @else {
+  <p class="sr-only" role="status">Carregando os municípios.</p>
+  <div class="painel detalhe-esqueleto" aria-hidden="true">
+    @for (n of esqueletos; track n) {
+      <span class="esqueleto esqueleto--texto"></span>
+    }
+  </div>
+}

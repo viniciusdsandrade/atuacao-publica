@@ -827,6 +827,145 @@ test.describe('lado a lado', () => {
   });
 });
 
+test.describe('emendas por lugar (ADR-0159)', () => {
+  const numero = (page: Page, rotulo: string) => page.locator('.estatistica', { hasText: rotulo }).locator('dd');
+
+  test('a busca acha o município pelo nome, pelo nome que a fonte usa e pelo estado', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('navigation', { name: 'Pelo assunto' }).getByRole('link', { name: 'Emendas por município' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Emendas por município');
+    const achados = page.getByRole('table', { name: 'Municípios e governos de estado encontrados' }).getByRole('row');
+    await expect(page.getByText('A lista aparece depois da busca ou da escolha do estado.')).toBeVisible();
+    await expect(achados).toHaveCount(0);
+    await expect(page.getByRole('table', { name: 'Valores das emendas individuais por ano do orçamento' }).getByRole('row')).toHaveCount(4);
+
+    const busca = page.getByRole('searchbox', { name: 'Município', exact: true });
+    for (const q of ['campo grande', 'augusto severo', 'CAMPO rn']) {
+      await busca.fill(q);
+      await expect(achados, q).toHaveCount(2);
+      await expect(achados.nth(1)).toContainText('Campo Grande (RN)');
+      await expect(achados.nth(1)).toContainText('Na fonte: Augusto Severo');
+    }
+    await page.getByLabel('Estado', { exact: true }).selectOption({ label: 'São Paulo' });
+    await expect(page.getByRole('heading', { name: 'Nenhum município com essa busca' })).toBeVisible();
+    await busca.fill('');
+    await expect(achados).toHaveCount(3);
+    await expect(achados.nth(1)).toContainText('Governo de São Paulo');
+    await expect(achados.nth(2)).toContainText("Santa Bárbara d'Oeste (SP)");
+    await expect(page).toHaveURL(/#\/emendas\?uf=SP$/);
+  });
+
+  test('o lugar diz quem propôs e quem recebeu, em ordem alfabética, por ano e por quem recebeu', async ({ page }) => {
+    await page.goto('/#/emendas?q=santa');
+    await page.getByRole('link', { name: "Santa Bárbara d'Oeste (SP)" }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText("Santa Bárbara d'Oeste (SP)");
+    const linhas = page.getByRole('table', { name: /Emendas recebidas em Santa Bárbara/ }).getByRole('row');
+    await expect(linhas).toHaveCount(4);
+    await expect(linhas.nth(1)).toContainText('Ana Exemplo');
+    await expect(linhas.nth(1)).toContainText('ASSOCIACAO DE EXEMPLO');
+    await expect(linhas.nth(2)).toContainText('FUNDO MUNICIPAL DE EXEMPLO');
+    await expect(linhas.nth(3)).toContainText('Beltrano Exemplo');
+    await expect(numero(page, 'Autores')).toHaveText('2');
+    await expect(numero(page, 'Emendas')).toHaveText('2');
+    await expect(numero(page, 'Soma do que foi recebido')).toContainText('261.500,25');
+
+    // O orçamento de 2024 tem dinheiro da saúde sem município na fonte. O de 2026, não.
+    const aviso = page.getByText('Falta dinheiro nesta soma.');
+    await expect(aviso).toBeVisible();
+    await page.getByRole('navigation', { name: 'Anos do orçamento' }).getByRole('link', { name: /^2026/ }).click();
+    await expect(page).toHaveURL(/#\/emendas\/sp-santa-barbara-d-oeste\?ano=2026$/);
+    await expect(linhas).toHaveCount(3);
+    await expect(aviso).toHaveCount(0);
+
+    await page.getByLabel('Quem recebeu', { exact: true }).selectOption({ label: 'Só as entidades' });
+    await expect(linhas).toHaveCount(2);
+    await expect(numero(page, 'Soma do que foi recebido')).toContainText('60.000,00');
+    await expect(page).toHaveURL(/#\/emendas\/sp-santa-barbara-d-oeste\?quem=entidades&ano=2026$/);
+  });
+
+  test('a emenda mostra os valores e quem recebeu, sem nome de pessoa', async ({ page }) => {
+    await page.goto('/#/politico/cam-900001/emendas/2026');
+    await page.getByRole('link', { name: 'ver quem recebeu da emenda nº 0001 de 2026' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Emenda nº 0001 de 2026');
+    await expect(page.locator('.lead').getByRole('link', { name: 'Ana Exemplo' })).toHaveAttribute('href', '#/politico/cam-900001');
+    await expect(numero(page, 'Pago').first()).toContainText('300.000,00');
+    const linhas = page.getByRole('table', { name: /Quem recebeu dinheiro da emenda/ }).getByRole('row');
+    await expect(linhas).toHaveCount(4);
+    await expect(linhas.nth(3)).toContainText('UNIVERSIDADE FEDERAL DE EXEMPLO');
+    await expect(page.getByText('Mais 2 pessoas ou empresários individuais receberam R$ 9.000,00. O site não publica o nome.')).toBeVisible();
+    await expect(page.getByText('Outros R$ 1.000,00 foram a quem a fonte não identifica por CNPJ.')).toBeVisible();
+    await expect(page.getByText('Os dois arquivos da fonte não fecham')).toHaveCount(0);
+    await linhas.nth(1).getByRole('link', { name: "Santa Bárbara d'Oeste (SP)" }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText("Santa Bárbara d'Oeste (SP)");
+
+    await page.goto('/#/emenda/202590000001');
+    await expect(page.getByText('Os dois arquivos da fonte não fecham nesta emenda: o pago e os restos a pagar pagos somam R$ 500.000,00.')).toBeVisible();
+    await page.goto('/#/emenda/202690000002');
+    await expect(page.getByText('Nada foi pago até a captura.')).toBeVisible();
+    await expect(page.getByText('Autoria nesta emenda, na fonte: PESSOA EXEMPLO')).toBeVisible();
+  });
+
+  test('do perfil aos lugares que receberam, e do lugar às emendas da pessoa', async ({ page }) => {
+    await page.goto('/#/politico/cam-900001');
+    await page.getByRole('link', { name: 'Ver para quais municípios e estados foi o dinheiro das emendas' }).click();
+    await expect(page).toHaveURL(/#\/politico\/cam-900001\/emendas-por-lugar$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Para onde foi o dinheiro das emendas');
+    const linhas = page.getByRole('table', { name: /receberam emendas de Ana Exemplo/ }).getByRole('row');
+    await expect(linhas).toHaveCount(4);
+    await expect(linhas.nth(1)).toContainText('Campo Grande (RN)');
+    await expect(linhas.nth(2)).toContainText('Governo de São Paulo');
+    await expect(linhas.nth(3)).toContainText("Santa Bárbara d'Oeste (SP)");
+    await expect(numero(page, 'Recebido por eles')).toContainText('749.989,50');
+    const fora = page.getByRole('region', { name: 'O que foi pago e fica fora da lista de lugares' });
+    await expect(fora.getByRole('definition')).toHaveText(['R$ 10.000,00', 'R$ 30.000,00', 'R$ 9.000,00', 'R$ 1.000,00']);
+
+    await page.getByRole('navigation', { name: 'Anos do orçamento' }).getByRole('link', { name: /^2026/ }).click();
+    await expect(linhas).toHaveCount(2);
+    await linhas.nth(1).getByRole('link').click();
+    await expect(page).toHaveURL(/#\/emendas\/sp-santa-barbara-d-oeste\?ano=2026&q=Ana(%20|\+)Exemplo$/);
+    await expect(page.getByRole('table', { name: /Emendas recebidas em/ }).getByRole('row')).toHaveCount(3);
+  });
+
+  test('as listas saem em CSV com a fonte de cada linha (ADR-0153)', async ({ page }) => {
+    await page.goto('/#/emendas/sp-santa-barbara-d-oeste?quem=entidades');
+    await expect(page.getByRole('row')).toHaveCount(3);
+    const doLugar = await baixarCsv(page);
+    expect(doLugar.nome).toBe('emendas-sp-santa-barbara-d-oeste-entidades-todos.csv');
+    expect(doLugar.linhas[1]).toMatch(/^Santa Bárbara d'Oeste \(SP\);Ana Exemplo;cam-900001;Emenda 202690000001;2026;.*;ASSOCIACAO DE EXEMPLO;33\.000\.167\/0001-01;sim;60000;2026-04;.*#\/emenda\/202690000001;cgu-portal-arquivos;/);
+
+    await page.goto('/#/politico/cam-900001/emendas-por-lugar');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Para onde foi o dinheiro das emendas');
+    const daPessoa = await baixarCsv(page);
+    expect(daPessoa.nome).toBe('emendas-por-lugar-cam-900001-todos.csv');
+    expect(daPessoa.linhas[1]).toMatch(/^Ana Exemplo;cam-900001;Campo Grande \(RN\);RN;1;2025;89989,5;.*#\/emendas\/rn-campo-grande;cgu-portal-arquivos;/);
+
+    await page.goto('/#/emenda/202690000001');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Emenda nº 0001 de 2026');
+    const daEmenda = await baixarCsv(page);
+    expect(daEmenda.nome).toBe('emenda-202690000001.csv');
+    expect(daEmenda.linhas).toHaveLength(4);
+  });
+
+  test('endereço sem página diz que não achou, e a falha de rede oferece tentar de novo', async ({ page }) => {
+    await page.goto('/#/emendas/sp-exemplo');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lugar não encontrado');
+    await page.goto('/#/emenda/202690009999');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Emenda não encontrada');
+    await page.goto('/#/emenda/abc');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Emenda não encontrada');
+    await page.goto('/#/politico/cmsp-940012/emendas-por-lugar');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Emendas não encontradas');
+
+    let falhar = true;
+    await page.route('**/dados/emendas/index.json.gz', (rota) => (falhar ? rota.abort('failed') : rota.continue()));
+    await page.goto('/#/emendas?uf=RN');
+    await expect(page.getByRole('heading', { name: 'Não foi possível carregar os municípios' })).toBeVisible();
+    falhar = false;
+    await page.getByRole('button', { name: 'Tentar de novo' }).click();
+    await expect(page.getByRole('link', { name: 'Campo Grande (RN)' })).toBeVisible();
+  });
+});
+
 test.describe('fornecedores (ADR-0156)', () => {
   test('a lista só aparece depois da busca, por nome, por outra grafia ou por CNPJ', async ({ page }) => {
     await page.goto('/');
@@ -947,6 +1086,7 @@ test.describe('dados abertos e documentos', () => {
     await expect(page.getByRole('link', { name: 'Baixar votacoes.json' })).toHaveAttribute('href', 'dados/votacoes/index.json');
     await expect(page.getByRole('link', { name: 'Baixar eleitos-2026.csv' })).toHaveAttribute('href', 'dados/eleitos/2026.csv');
     await expect(page.getByRole('link', { name: 'Baixar fornecedores.json.gz' })).toHaveAttribute('href', 'dados/fornecedores/index.json.gz');
+    await expect(page.getByRole('link', { name: 'Baixar emendas.json.gz' })).toHaveAttribute('href', 'dados/emendas/index.json.gz');
   });
 
   test('a metodologia carrega o documento', async ({ page }) => {

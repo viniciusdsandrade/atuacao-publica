@@ -210,6 +210,10 @@ export function casaLegislativa(cargo: string, uf: string | null | undefined, en
 const UFS_COM_DA = ['BA', 'PB'];
 const UFS_COM_DE = ['AL', 'GO', 'MG', 'MS', 'MT', 'PE', 'RO', 'RR', 'SC', 'SE', 'SP'];
 
+function preposicaoDaUf(uf: string): string {
+  return UFS_COM_DA.includes(uf) ? 'da' : UFS_COM_DE.includes(uf) ? 'de' : 'do';
+}
+
 /** Nome da casa de um cargo de parlamentar: "Assembleia Legislativa da Bahia". */
 export function nomeDaCasa(cargo: string, uf: string | null | undefined, ente: string | null | undefined): string {
   switch (cargo) {
@@ -221,10 +225,14 @@ export function nomeDaCasa(cargo: string, uf: string | null | undefined, ente: s
       return `Câmara Municipal de ${nomeDoEnte(ente)}`;
     default: {
       const estado = uf ?? '';
-      const preposicao = UFS_COM_DA.includes(estado) ? 'da' : UFS_COM_DE.includes(estado) ? 'de' : 'do';
-      return `${estado === 'DF' ? 'Câmara' : 'Assembleia'} Legislativa ${preposicao} ${NOMES_DAS_UFS[estado] ?? estado}`;
+      return `${estado === 'DF' ? 'Câmara' : 'Assembleia'} Legislativa ${preposicaoDaUf(estado)} ${NOMES_DAS_UFS[estado] ?? estado}`;
     }
   }
+}
+
+/** Quem recebeu emenda, na página do lugar: "Lins (SP)" ou "Governo da Bahia" (ADR-0159). */
+export function nomeDoLugar({ uf, municipio }: { uf: string; municipio: string | null }): string {
+  return municipio ? `${municipio} (${uf})` : `Governo ${preposicaoDaUf(uf)} ${NOMES_DAS_UFS[uf] ?? uf}`;
 }
 
 /** No endereço, no lugar do ano: todos os anos numa lista só (ADR-0148). */

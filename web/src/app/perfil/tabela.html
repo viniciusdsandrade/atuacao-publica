@@ -282,6 +282,9 @@
               <td role="cell" data-label="Emenda"><span class="v">
                 Nº {{ texto(r['numero']) }}, código {{ texto(r['codigo']) }}
                 @if (textoOuNulo(r['autor_na_fonte']); as autor) { <br><small>Autor na fonte: {{ autor }}</small> }
+                @if (autorDaEmenda(r['codigo'])) {
+                  <span class="voto-votacao"><a [routerLink]="['/emenda', r['codigo']]">ver quem recebeu<span class="sr-only"> da emenda nº {{ r['numero'] }} de {{ r['ano'] }}</span></a></span>
+                }
               </span></td>
               <td role="cell" data-label="Tipo"><span class="v" [class.ausente]="ausente(r['tipo'])">{{ texto(r['tipo']) }}</span></td>
               <td role="cell" data-label="Localidade"><span class="v" [class.ausente]="ausente(r['localidade'])">{{ texto(r['localidade']) }}</span></td>

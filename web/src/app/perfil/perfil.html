@@ -417,6 +417,9 @@
                     </tbody>
                   </table>
                 </div>
+                @if (bloco.codigos_de_autor?.length) {
+                  <p class="nota-bloco"><a [routerLink]="['/politico', p.id, 'emendas-por-lugar']">Ver para quais municípios e estados foi o dinheiro das emendas</a></p>
+                }
               } @else {
                 @if (porTipo(bloco).length) {
                   <div class="tipos">

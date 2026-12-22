@@ -1,0 +1,208 @@
+<nav class="migalhas" aria-label="Você está em">
+  <ol>
+    <li><a routerLink="/emendas">Emendas por município</a></li>
+    @if (lugar(); as l) {
+      <li><a routerLink="/emendas" [queryParams]="{ uf: l.uf }">{{ NOMES_DAS_UFS[l.uf] }}</a></li>
+    }
+    <li aria-current="page">{{ titulo() }}</li>
+  </ol>
+</nav>
+
+@if (carregando()) {
+  <p class="sr-only" role="status">Carregando as emendas.</p>
+  <div class="painel detalhe-esqueleto" aria-hidden="true">
+    @for (n of esqueletos; track n) {
+      <span class="esqueleto esqueleto--texto"></span>
+    }
+  </div>
+} @else if (lugar(); as l) {
+  <p class="sobretitulo">Emendas individuais ao Orçamento da União</p>
+  <h1 class="titulo-pagina">{{ titulo() }}</h1>
+  <p class="lead">
+    @if (l.municipio) {
+      O que a prefeitura, os fundos do município e as entidades com sede nele receberam, e quem propôs cada emenda.
+    } @else {
+      O que o governo, os fundos e os órgãos do estado receberam, e quem propôs cada emenda. O que foi a cada prefeitura está na página do município.
+    }
+  </p>
+  @if (l.nome_na_fonte) {
+    <p class="meta-pagina">A fonte usa o nome {{ l.nome_na_fonte }}.</p>
+  }
+
+  @if (comEntidades()) {
+    <div class="votacoes-escolha">
+      <div class="campo">
+        <label for="quem">Quem recebeu</label>
+        <div class="selecao">
+          <select id="quem" class="controle" (change)="alterar('quem', valor($event))">
+            <option value="" [selected]="!quemValido()">Prefeitura e entidades</option>
+            <option value="governo" [selected]="quemValido() === 'governo'">Só a prefeitura, os fundos e os órgãos do município</option>
+            <option value="entidades" [selected]="quemValido() === 'entidades'">Só as entidades</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  }
+  <nav class="anos anos--solto" aria-label="Anos do orçamento">
+    <p class="rotulo-secao">Emendas por ano do orçamento</p>
+    <ul>
+      @if (anos().length > 1) {
+        <li>
+          <a class="chip-link" [routerLink]="['/emendas', l.id]" [queryParams]="consulta(null)" [attr.aria-current]="anoValido() === null ? 'page' : null">
+            Todos <small class="numero">{{ inteiro(emendasDeTodosOsAnos()) }}</small>
+          </a>
+        </li>
+      }
+      @for (a of anos(); track a.ano) {
+        <li>
+          <a
+            class="chip-link"
+            [routerLink]="['/emendas', l.id]"
+            [queryParams]="consulta(a.ano)"
+            [attr.aria-current]="a.ano === anoValido() || anos().length === 1 ? 'page' : null"
+          >
+            {{ a.ano }} <small class="numero">{{ inteiro(a.total) }}</small>
+          </a>
+        </li>
+      }
+    </ul>
+  </nav>
+
+  <h2 class="votacao-subtitulo">Quem propôs e quem recebeu</h2>
+  <dl class="estatisticas">
+    <div class="estatistica">
+      <dt>Autores</dt>
+      <dd class="numero">{{ inteiro(totalDeAutores()) }}</dd>
+    </div>
+    <div class="estatistica">
+      <dt>Emendas</dt>
+      <dd class="numero">{{ inteiro(totalDeEmendas()) }}</dd>
+    </div>
+    <div class="estatistica">
+      <dt>Soma do que foi recebido</dt>
+      <dd class="numero" [class.numero--longo]="valorLongo(soma())">@if (moedaEmPartes(soma()); as m) {<span class="valor-simbolo">{{ m.simbolo }}&nbsp;</span>{{ m.numero }}}</dd>
+    </div>
+  </dl>
+  @if (somaParcial()) {
+    <p class="callout" role="note">
+      <app-icone nome="info" />
+      <span>
+        Falta dinheiro nesta soma. Nos orçamentos até 2024, a maior parte do dinheiro da saúde saiu em nome do Banco do Brasil, e a fonte não diz
+        para qual município ou estado foi. <a routerLink="/metodologia" fragment="doc-emendas-por-lugar">Como o site liga a emenda ao lugar</a>.
+      </span>
+    </p>
+  }
+
+  <div class="detalhe-ferramentas">
+    @if (comFiltro()) {
+      <div class="campo">
+        <label for="filtro">Filtrar nesta lista</label>
+        <div class="busca">
+          <app-icone class="icone-busca" nome="busca" />
+          <input
+            #campoFiltro
+            id="filtro"
+            class="controle"
+            type="search"
+            name="filtro"
+            placeholder="Quem propôs, quem recebeu ou a área"
+            autocomplete="off"
+            enterkeyhint="search"
+            [value]="filtro()"
+            (input)="alterar('filtro', valor($event))"
+          />
+          @if (filtro()) {
+            <button type="button" class="busca-limpar" aria-label="Limpar o filtro" (click)="alterar('filtro', ''); campoFiltro.focus()">
+              <app-icone nome="fechar" />
+            </button>
+          }
+        </div>
+      </div>
+    }
+    @if (filtradas().length) {
+      <app-baixar-csv [planilha]="planilha" />
+    }
+    <p class="sr-only" role="status">{{ anuncio() }}</p>
+  </div>
+
+  @if (filtradas().length === 0) {
+    <div class="caixa-vazia">
+      <app-icone nome="busca" />
+      <h3>Nenhum pagamento com esse filtro</h3>
+      <p>Confira a grafia. O filtro ignora acento e maiúscula.</p>
+      <button type="button" class="botao" (click)="alterar('filtro', '')">Limpar o filtro</button>
+    </div>
+  } @else {
+    <div class="tabela-rolagem" role="region" tabindex="0" aria-label="Quem propôs e quem recebeu, tabela rolável">
+      <table role="table">
+        <caption class="sr-only">Emendas recebidas em {{ titulo() }}, em ordem alfabética de quem propôs</caption>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">Quem propôs</th>
+            <th scope="col" role="columnheader">Emenda</th>
+            <th scope="col" role="columnheader">Quem recebeu</th>
+            <th scope="col" role="columnheader">Último pagamento</th>
+            <th scope="col" role="columnheader" class="numero">Valor recebido</th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          @for (p of visiveis(); track $index) {
+            <tr role="row">
+              <td role="cell" class="linha-inteira" data-label="Quem propôs">
+                <span class="v">
+                  @if (p.politico_id) {
+                    <a [routerLink]="['/politico', p.politico_id]">{{ p.nome }}</a>
+                  } @else {
+                    {{ p.nome }}
+                  }
+                </span>
+              </td>
+              <td role="cell" class="linha-inteira" data-label="Emenda">
+                <span class="v">
+                  <a [routerLink]="['/emenda', p.codigo]">{{ nomeDaEmenda(p.codigo) }}<span class="sr-only">, de {{ p.nome }}</span></a>
+                  <span class="descricao-do-registro">{{ resumo(p) }}</span>
+                </span>
+              </td>
+              <td role="cell" class="linha-inteira" data-label="Quem recebeu">
+                <span class="v">
+                  {{ p.recebedor_nome ?? 'Nome não informado na fonte' }}
+                  <span class="descricao-do-registro fornecedores-cnpj">{{ cnpjComPontuacao(p.recebedor_cnpj) }}</span>
+                </span>
+              </td>
+              <td role="cell" data-label="Último pagamento"><span class="v">{{ mes(p.ultimo_pagamento) }}</span></td>
+              <td role="cell" class="numero" data-label="Valor recebido"><span class="v">{{ moeda(p.valor) }}</span></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (restantes() > 0) {
+      <div class="mais">
+        <p>Exibindo {{ inteiro(visiveis().length) }} de {{ inteiro(filtradas().length) }} linhas.</p>
+        <div class="mais-acoes">
+          <button type="button" class="botao botao--pequeno" (click)="mostrarMais(false)">Mostrar mais {{ restantes() < lote ? restantes() : lote }}</button>
+          @if (restantes() > lote) {
+            <button type="button" class="botao botao--discreto botao--pequeno" (click)="mostrarMais(true)">Mostrar todas</button>
+          }
+        </div>
+      </div>
+    }
+  }
+  <p class="nota-bloco votacoes-nota">
+    Cada valor soma os pagamentos da emenda a um CNPJ, com as devoluções. O ano é o do orçamento, e o pagamento pode ser de um ano seguinte.
+    A entidade entra no município da sede e pode atuar em outro. Empresa e órgão federal só aparecem na página da emenda.
+  </p>
+  <p class="nota-bloco">
+    Fonte: <a [href]="l.url_origem" rel="noopener noreferrer">Portal da Transparência, arquivo de emendas parlamentares (ZIP)</a>, capturado em {{ data(l.capturado_em) }}.
+  </p>
+} @else {
+  <div class="caixa-vazia" role="alert">
+    <app-icone nome="alerta" />
+    <h1>Lugar não encontrado</h1>
+    <p>Não há emenda individual paga a este lugar desde o orçamento de 2019, ou o arquivo não respondeu.</p>
+    <div class="mais-acoes">
+      <button type="button" class="botao botao--primario" (click)="tentarDeNovo()">Tentar de novo</button>
+      <a class="botao" routerLink="/emendas">Procurar outro município</a>
+    </div>
+  </div>
+}

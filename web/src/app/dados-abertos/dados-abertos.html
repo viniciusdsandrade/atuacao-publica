@@ -107,6 +107,16 @@
         </li>
         <li class="painel dados-arquivo">
           <span class="selo">JSON</span>
+          <h3>Emendas por município</h3>
+          <p>Municípios e governos de estado que receberam emendas individuais. Os pagamentos estão no arquivo de cada lugar, e quem recebeu cada emenda, no de cada autor.</p>
+          <p class="dados-arquivo-meta">Todos são JSON compactado com gzip</p>
+          <a class="botao" href="dados/emendas/index.json.gz" download="emendas.json.gz">
+            <app-icone nome="documento" [pequeno]="true" />
+            Baixar emendas.json.gz
+          </a>
+        </li>
+        <li class="painel dados-arquivo">
+          <span class="selo">JSON</span>
           <h3>Fornecedores</h3>
           <p>Empresas com CNPJ nas despesas, com os nomes que a fonte registra. Quem registrou despesa com cada uma está no arquivo dos três primeiros dígitos do CNPJ.</p>
           <p class="dados-arquivo-meta">Todos são JSON compactado com gzip</p>
