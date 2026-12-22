@@ -83,12 +83,19 @@
   min-width: 16rem;
 }
 
-@container (max-width: 44rem) {
+/* No celular, a tabela corre com a página, sem rolagem dentro de rolagem. No perfil, que põe dezenas delas em sequência,
+   cada uma fica na sua caixa. A regra é pela tela: o elemento não responde à consulta do próprio contêiner. */
+@media (max-width: 47rem) {
   .tabela-rolagem {
     max-height: none;
-    overflow-y: visible;
   }
 
+  .bloco .tabela-rolagem {
+    max-height: min(72vh, 48rem);
+  }
+}
+
+@container (max-width: 44rem) {
   .tabela-rolagem table,
   .tabela-rolagem thead,
   .tabela-rolagem tbody,
@@ -154,11 +161,6 @@
 
 /* Tabela de oito colunas (candidaturas) precisa de mais espaço: empilha antes. */
 @container (max-width: 62rem) {
-  .tabela-rolagem:has(table[data-cols='8']) {
-    max-height: none;
-    overflow-y: visible;
-  }
-
   .tabela-rolagem table[data-cols='8'],
   .tabela-rolagem table[data-cols='8'] thead,
   .tabela-rolagem table[data-cols='8'] tbody,
