@@ -510,6 +510,19 @@ export function chaveDeBusca(texto: string): string {
   return texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 }
 
+/**
+ * Diz se um termo da busca aparece na chave de um registro. O termo que começa com algarismo não casa no meio de outro
+ * número: "4/2022" não está em "84/2022".
+ */
+export function contemTermo(chave: string, termo: string): boolean {
+  const numero = /^\d/.test(termo);
+  let i = chave.indexOf(termo);
+  while (numero && i > 0 && /\d/.test(chave[i - 1])) {
+    i = chave.indexOf(termo, i + 1);
+  }
+  return i !== -1;
+}
+
 /** Pedaço de um texto, marcado ou não como trecho que casou com a busca. */
 export interface Trecho {
   t: string;

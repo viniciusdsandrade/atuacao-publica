@@ -11,6 +11,7 @@ import {
   resumoDosVotos,
   rotuloDaBancada,
   rotuloDoOrgao,
+  siglasDaVotacao,
   votacoesEmComum,
   votoPorExtenso,
   votosPorPartido,
@@ -51,15 +52,37 @@ test('as bancadas ficam juntas pela orientação, e a sem orientação vai no fi
   assert.equal(rotuloDaBancada('PSB'), 'PSB');
 });
 
-test('a matéria escrita por extenso na descrição ganha a sigla, para a busca', () => {
-  assert.deepEqual(materiasCitadas('Aprovado o Projeto de Lei nº 4.162, de 2019, ressalvados os destaques.'), ['PL 4162/2019']);
-  assert.deepEqual(materiasCitadas('Mantido o texto do Projeto de Lei Complementar nº 146-A, de 2019.'), ['PLP 146/2019']);
-  assert.deepEqual(materiasCitadas('Aprovada a Proposta de Emenda à Constituição\u00a0n° 26, de 2022 , e o Projeto de Lei nº 1.280/2022.'), [
-    'PEC 26/2022',
-    'PL 1280/2022',
+test('a matéria escrita por extenso ganha a sigla, para a busca', () => {
+  assert.deepEqual(materiasCitadas('camara', 'Aprovado o Projeto de Lei nº 4.162, de 2019, ressalvados os destaques.'), ['PL 4162/2019']);
+  assert.deepEqual(materiasCitadas('camara', 'Mantido o texto do Projeto de Lei Complementar nº 146-A, de 2019.'), ['PLP 146/2019']);
+  assert.deepEqual(
+    materiasCitadas('camara', 'Aprovada a Proposta de Emenda à Constituição\u00a0n° 26, de 2022 , e o Projeto de Lei nº 1.280/2022.'),
+    ['PEC 26/2022', 'PL 1280/2022'],
+  );
+  assert.deepEqual(materiasCitadas('camara', 'Rejeitada a Emenda nº 176. Sim: 265; não: 184.'), []);
+  assert.deepEqual(materiasCitadas('camara', null), []);
+});
+
+test('cada casa escreve o tipo da matéria de um jeito', () => {
+  const siglas = (casa: string, textos: string[]) => textos.flatMap((t) => materiasCitadas(casa, t));
+  assert.deepEqual(
+    siglas('alepi', ['Projeto de Lei Complementar do Governo nº 6 de 2026', 'Proposta de Emenda a Constituição nº 3 de 2026', 'Projeto de Lei Ordinária nº 5 de 2023']),
+    ['PLC 6/2026', 'PEC 3/2026', 'PL 5/2023'],
+  );
+  assert.deepEqual(siglas('alepa', ['PROJETO DE LEI COMPLEMENTAR N º 16/2023', 'PROJETO DE EMENDA CONSTITUCIONAL N º 6/2023']), ['PLC 16/2023', 'PEC 6/2023']);
+  assert.deepEqual(siglas('alep', ['PROJETO DE LEI 773/2024', 'PROJETO DECRETO LEGISLATIVO 12/2024', 'PROJETO DE RESOLUÇÃO 31/2024']), [
+    'PL 773/2024',
+    'PDL 12/2024',
+    'PR 31/2024',
   ]);
-  assert.deepEqual(materiasCitadas('Rejeitada a Emenda nº 176. Sim: 265; não: 184.'), []);
-  assert.deepEqual(materiasCitadas(null), []);
+  // O ano de dois algarismos só vale depois da barra: "de 24 de maio" é o dia.
+  assert.deepEqual(siglas('alero', ['Veto Parcial ao Projeto de Lei nº 517/24 de autoria coletiva', 'Projeto de Lei nº 3, de 24 de maio']), ['PL 517/2024']);
+});
+
+test('o veto responde pelo projeto que a ementa cita, e não pelo número dele', () => {
+  const veto = { proposicao: 'Veto a Projeto de Lei nº 5 de 2024', descricao: 'Resultado: Aprovado', ementa: 'VETO TOTAL ao Projeto de Lei n. 282/23.' };
+  assert.deepEqual(siglasDaVotacao('aleam', veto), ['PL 282/2023']);
+  assert.deepEqual(siglasDaVotacao('camara', { proposicao: 'PEC 6/2019', descricao: null, ementa: null }), []);
 });
 
 test('a contagem segue uma ordem fixa, e não a do mais votado', () => {

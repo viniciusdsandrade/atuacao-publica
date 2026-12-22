@@ -23,6 +23,7 @@ import {
   rotuloAcessivelPartido,
   rotuloLocal,
   chaveDeBusca,
+  contemTermo,
   moeda,
   data,
   notaDoBloco,
@@ -127,6 +128,15 @@ test('rotuloLocal formata localização por esfera e ente', () => {
   assert.equal(rotuloLocal('estadual', 'GO', 'GO'), 'GO');
   assert.equal(rotuloLocal('federal', 'BR', 'RJ'), 'RJ');
   assert.equal(rotuloLocal('federal', 'BR', null), '');
+});
+
+test('termo com número não casa no meio de outro número', () => {
+  assert.ok(contemTermo('plc 84/2022 plc 4/2022', '4/2022'));
+  assert.ok(!contemTermo('plc 84/2022', '4/2022'));
+  assert.ok(contemTermo('pl 1234/2024', '12'), 'quem digita vai do começo ao fim');
+  assert.ok(contemTermo('20/03/2024', '03/2024'));
+  assert.ok(contemTermo('complementar', 'plem'));
+  assert.ok(!contemTermo('', '4'));
 });
 
 test('chaveDeBusca normaliza acentuação e caixa', () => {

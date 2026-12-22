@@ -10,8 +10,8 @@ import { Icone } from '../icone/icone';
 import { MemoriaLista } from '../lista/memoria-lista';
 import { Detalhe as DetalheAnual, Registro } from '../modelo';
 import { Tabela } from '../perfil/tabela';
-import { TODOS_OS_ANOS, chaveDeBusca, data, inteiro, moeda, notaDoBloco, periodoDosAnos, rotuloCurtoBloco, tituloDoBloco } from '../rotulos';
-import { casaDaFonte, chaveDaVotacao } from '../votacoes';
+import { TODOS_OS_ANOS, chaveDeBusca, contemTermo, data, inteiro, moeda, notaDoBloco, periodoDosAnos, rotuloCurtoBloco, tituloDoBloco } from '../rotulos';
+import { casaDaFonte, chaveDaVotacao, siglasDaVotacao, textoOuNulo } from '../votacoes';
 
 type Carga = { estado: 'carregando' } | { estado: 'erro' } | { estado: 'pronto'; detalhe: DetalheAnual };
 
@@ -110,7 +110,7 @@ export class Detalhe {
     }
     return todos.filter((r) => {
       const texto = this.textoDe(r);
-      return termos.every((t) => texto.includes(t));
+      return termos.every((t) => contemTermo(texto, t));
     });
   });
 
@@ -169,13 +169,17 @@ export class Detalhe {
     return bloco === 'votos' ? detalhe$.pipe(switchMap((d) => this.comEmentas(d))) : detalhe$;
   }
 
-  /** O arquivo de votos não traz a ementa da matéria: ela sai da lista de votações da casa (ADR-0150). */
+  /** O arquivo de votos não traz a ementa da matéria: ela sai da lista de votações da casa (ADR-0150). As siglas são só para o filtro. */
   private comEmentas(detalhe: DetalheAnual): Observable<DetalheAnual> {
     const votos = detalhe.registros.map((r) => ({ r, casa: casaDaFonte(r.fonte_id), data: String(r['data']) }));
     return this.dados.ementas(votos).pipe(
       map((ementas) => ({
         ...detalhe,
-        registros: votos.map(({ r, casa }) => ({ ...r, ementa: ementas.get(chaveDaVotacao(casa, r['votacao_id'])) ?? null })),
+        registros: votos.map(({ r, casa }) => {
+          const ementa = ementas.get(chaveDaVotacao(casa, r['votacao_id'])) ?? null;
+          const siglas = siglasDaVotacao(casa, { proposicao: textoOuNulo(r['proposicao']), descricao: textoOuNulo(r['descricao']), ementa });
+          return { ...r, ementa, siglas };
+        }),
       })),
     );
   }

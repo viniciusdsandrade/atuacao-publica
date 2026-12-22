@@ -7,8 +7,8 @@ import { BehaviorSubject, Observable, catchError, combineLatest, distinctUntilCh
 import { Dados } from '../dados';
 import { Icone } from '../icone/icone';
 import { CasaComVotacoes, IndiceDeVotacoes, VotacaoNaLista } from '../modelo';
-import { TODOS_OS_ANOS, chaveDeBusca, data, inteiro, periodoDosAnos, rotuloEsfera } from '../rotulos';
-import { ContagemDeVoto, materiasCitadas, nomeDaVotacao, resumoDosVotos, rotuloDoOrgao } from '../votacoes';
+import { TODOS_OS_ANOS, chaveDeBusca, contemTermo, data, inteiro, periodoDosAnos, rotuloEsfera } from '../rotulos';
+import { ContagemDeVoto, nomeDaVotacao, resumoDosVotos, rotuloDoOrgao, siglasDaVotacao } from '../votacoes';
 
 /** Quantas votações entram a cada "Mostrar mais". */
 const LOTE = 50;
@@ -97,8 +97,9 @@ export class Votacoes {
     return [...grupos].map(([esfera, casas]) => ({ rotulo: rotuloEsfera(esfera), casas }));
   });
 
-  private readonly linhas = computed((): Linha[] =>
-    (this.lista()?.votacoes ?? []).map((v) => {
+  private readonly linhas = computed((): Linha[] => {
+    const casa = this.lista()?.escolha.casa.casa ?? '';
+    return (this.lista()?.votacoes ?? []).map((v) => {
       const orgao = rotuloDoOrgao(v.orgao) ?? '';
       const dia = data(v.data);
       return {
@@ -107,10 +108,10 @@ export class Votacoes {
         descricao: v.proposicao ? v.descricao : null,
         orgao,
         contagem: resumoDosVotos(v.por_voto),
-        chave: chaveDeBusca([dia, v.data, v.proposicao, v.descricao, ...materiasCitadas(v.descricao), v.ementa, v.orgao, orgao].join(' ')),
+        chave: chaveDeBusca([dia, v.data, v.proposicao, v.descricao, v.ementa, ...siglasDaVotacao(casa, v), v.orgao, orgao].join(' ')),
       };
-    }),
-  );
+    });
+  });
 
   protected readonly orgaos = computed(() =>
     [...new Set(this.linhas().map((l) => l.orgao))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'pt-BR')),
@@ -122,7 +123,7 @@ export class Votacoes {
   protected readonly filtradas = computed(() => {
     const orgao = this.orgaoValido();
     const termos = chaveDeBusca(this.filtro()).split(/\s+/).filter(Boolean);
-    return this.linhas().filter((l) => (!orgao || l.orgao === orgao) && termos.every((t) => l.chave.includes(t)));
+    return this.linhas().filter((l) => (!orgao || l.orgao === orgao) && termos.every((t) => contemTermo(l.chave, t)));
   });
   protected readonly visiveis = computed(() => this.filtradas().slice(0, this.mostrar()));
   protected readonly restantes = computed(() => this.filtradas().length - this.visiveis().length);

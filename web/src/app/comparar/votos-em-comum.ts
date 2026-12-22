@@ -7,8 +7,8 @@ import { BehaviorSubject, Observable, catchError, combineLatest, forkJoin, map, 
 import { Dados } from '../dados';
 import { Icone } from '../icone/icone';
 import { ArquivoAnual, Perfil } from '../modelo';
-import { TODOS_OS_ANOS, chaveDeBusca, data, inteiro } from '../rotulos';
-import { VAZIO_NA_FONTE, VotacaoEmComum, chaveDaVotacao, materiasCitadas, nomeDaVotacao, votacoesEmComum, votoPorExtenso } from '../votacoes';
+import { TODOS_OS_ANOS, chaveDeBusca, contemTermo, data, inteiro } from '../rotulos';
+import { VAZIO_NA_FONTE, VotacaoEmComum, chaveDaVotacao, nomeDaVotacao, siglasDaVotacao, votacoesEmComum, votoPorExtenso } from '../votacoes';
 
 /** Quantas votações entram a cada "Mostrar mais". */
 const LOTE = 50;
@@ -92,7 +92,7 @@ export class VotosEmComum {
             titulo: nomeDaVotacao(v.proposicao, v.descricao) ?? `Votação de ${dia}`,
             descricao: v.proposicao ? v.descricao : null,
             votos: v.votos.map((voto) => ({ texto: voto ?? VAZIO_NA_FONTE, extenso: voto === null ? null : votoPorExtenso(v.casa, voto) })),
-            chave: chaveDeBusca([dia, v.data, v.proposicao, v.descricao, ...materiasCitadas(v.descricao), v.ementa].join(' ')),
+            chave: chaveDeBusca([dia, v.data, v.proposicao, v.descricao, v.ementa, ...siglasDaVotacao(v.casa, v)].join(' ')),
           };
         });
   });
@@ -100,7 +100,7 @@ export class VotosEmComum {
   protected readonly filtradas = computed(() => {
     const comparacao = this.comparacao();
     const termos = chaveDeBusca(this.filtro()).split(/\s+/).filter(Boolean);
-    return this.linhas().filter((l) => (!comparacao || l.v.comparacao === comparacao) && termos.every((t) => l.chave.includes(t)));
+    return this.linhas().filter((l) => (!comparacao || l.v.comparacao === comparacao) && termos.every((t) => contemTermo(l.chave, t)));
   });
   protected readonly visiveis = computed(() => this.filtradas().slice(0, this.mostrar()));
   protected readonly restantes = computed(() => this.filtradas().length - this.visiveis().length);

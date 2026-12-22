@@ -79,28 +79,47 @@ export function nomeDaVotacao(proposicao: string | null, descricao: string | nul
   return texto.slice(0, corte > 0 ? corte : TAMANHO_DO_RESUMO) + '…';
 }
 
+/** Tipos de matéria por extenso, sem acento, com a sigla da Câmara dos Deputados. */
 const SIGLA_POR_EXTENSO: Record<string, string> = {
-  'proposta de emenda à constituição': 'PEC',
+  'proposta de emenda a constituicao': 'PEC',
+  'proposta de emenda constitucional': 'PEC',
+  'projeto de emenda constitucional': 'PEC',
   'projeto de lei complementar': 'PLP',
-  'projeto de decreto legislativo': 'PDL',
-  'projeto de lei de conversão': 'PLV',
+  'projeto de lei de conversao': 'PLV',
+  'projeto de lei ordinaria': 'PL',
   'projeto de lei': 'PL',
-  'projeto de resolução': 'PRC',
-  'medida provisória': 'MPV',
+  'projeto de decreto legislativo': 'PDL',
+  'projeto decreto legislativo': 'PDL',
+  'projeto de resolucao legislativa': 'PRL',
+  'projeto de resolucao': 'PRC',
+  'medida provisoria': 'MPV',
 };
+/** As mesmas matérias nas assembleias e nas câmaras municipais. No Congresso, "PLC" é o projeto de lei da Câmara. */
+const SIGLA_FORA_DO_CONGRESSO: Record<string, string> = { PLP: 'PLC', PRC: 'PR' };
 const MATERIA_POR_EXTENSO = new RegExp(
-  `(${Object.keys(SIGLA_POR_EXTENSO).join('|')})\\s+(?:n\\S{0,2}\\s*)?(\\d[\\d.]*)(?:-[a-z])?,?\\s*(?:de\\s+|/)(\\d{4})`,
-  'gi',
+  `(${Object.keys(SIGLA_POR_EXTENSO).join('|')})(?: do (?:governo|estado))? (?:n ?\\S{0,2} ?)?(\\d[\\d.]*)(?:-[a-z])?,? ?(?:de (\\d{4})|/ ?(\\d{4}|\\d{2})\\b)`,
+  'g',
 );
 
+/** Matérias escritas por extenso num texto, com a sigla: "Projeto de Lei nº 4.162, de 2019" vira "PL 4162/2019". */
+export function materiasCitadas(casa: string, texto: string | null): string[] {
+  const limpo = (texto ?? '').normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ').toLowerCase();
+  return [...limpo.matchAll(MATERIA_POR_EXTENSO)].map(([, tipo, numero, porExtenso, daBarra]) => {
+    const sigla = SIGLA_POR_EXTENSO[tipo];
+    const ano = porExtenso ?? (daBarra.length === 4 ? daBarra : (daBarra < '50' ? '20' : '19') + daBarra);
+    const noCongresso = casa === 'camara' || casa === 'senado';
+    return `${noCongresso ? sigla : (SIGLA_FORA_DO_CONGRESSO[sigla] ?? sigla)} ${Number(numero.replaceAll('.', ''))}/${ano}`;
+  });
+}
+
 /**
- * Matérias citadas por extenso na descrição, com a sigla: "Projeto de Lei nº 4.162, de 2019" vira "PL 4162/2019".
- * Só para a busca: a Câmara vota a proposição apensada na matéria principal, e o número dela só aparece na descrição.
+ * Siglas das matérias que a votação escreve por extenso. Só para a busca (ADR-0151): o SAPL escreve "Projeto de Lei
+ * Complementar nº 12 de 2025", o veto só cita o projeto na ementa, e a Câmara vota a apensada na matéria principal.
  */
-export function materiasCitadas(descricao: string | null): string[] {
-  return [...(descricao ?? '').matchAll(MATERIA_POR_EXTENSO)].map(
-    ([, tipo, numero, ano]) => `${SIGLA_POR_EXTENSO[tipo.toLowerCase()]} ${Number(numero.replaceAll('.', ''))}/${ano}`,
-  );
+export function siglasDaVotacao(casa: string, v: { proposicao: string | null; descricao: string | null; ementa: string | null }): string[] {
+  // "Veto a Projeto de Lei nº 5 de 2024": o número no nome do veto é o do próprio veto.
+  const nome = /^veto/i.test(v.proposicao ?? '') ? null : v.proposicao;
+  return [nome, v.descricao, v.ementa].flatMap((texto) => materiasCitadas(casa, texto));
 }
 
 export interface ContagemDeVoto {
@@ -230,7 +249,7 @@ function chaveDoVoto(r: Registro): string {
   return chaveDaVotacao(casaDaFonte(r.fonte_id), r['votacao_id']);
 }
 
-function textoOuNulo(valor: unknown): string | null {
+export function textoOuNulo(valor: unknown): string | null {
   return typeof valor === 'string' && valor !== '' ? valor : null;
 }
 

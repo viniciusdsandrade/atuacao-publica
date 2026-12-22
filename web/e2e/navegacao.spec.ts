@@ -323,6 +323,20 @@ test.describe('votações nominais (ADR-0143)', () => {
     await expect(page.locator('app-votos-em-comum')).toContainText(ementa);
   });
 
+  test('a matéria escrita por extenso responde pela sigla nas três buscas de votos (ADR-0151)', async ({ page }) => {
+    const q = 'q=PL 1234/2024';
+    await page.goto(`/#/votacoes?casa=camara&ano=todos&${q}`);
+    await expect(page.getByText('1 de 3 votações')).toBeVisible();
+    await expect(page.getByRole('table').getByRole('row').nth(1)).toContainText('PEC 3/2025');
+
+    await page.goto(`/#/politico/cam-900001/votos/todos?${q}`);
+    await expect(page.getByText('1 de 3 registros')).toBeVisible();
+    await expect(page.getByRole('table').getByRole('row').nth(1)).toContainText('PEC 3/2025');
+
+    await page.goto(`/#/comparar?p1=cam-900001&p2=cam-900002&ano=2025&${q}`);
+    await expect(page.locator('app-votos-em-comum').getByRole('row').nth(1)).toContainText('PEC 3/2025');
+  });
+
   test('sem a lista da casa, os votos aparecem do mesmo jeito, só que sem a ementa', async ({ page }) => {
     await page.route('**/dados/votacoes/camara-2026.json.gz', (rota) => rota.abort());
     await page.goto('/#/politico/cam-900001/votos/2026');

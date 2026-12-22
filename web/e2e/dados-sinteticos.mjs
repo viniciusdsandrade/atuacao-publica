@@ -194,7 +194,7 @@ async function montarVotacoes(raizSchemas, dados, perfis) {
     id: '8000001-3',
     data: '2025-04-02',
     proposicao: 'PEC 3/2025',
-    descricao: 'Rejeitada a emenda.',
+    descricao: 'Rejeitada a emenda. Prejudicado o Projeto de Lei nº 1.234, de 2024.',
     materia: { ...plenario.materia, ementa: 'Acrescenta parágrafo a um artigo fictício.' },
   };
 
