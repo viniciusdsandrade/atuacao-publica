@@ -1928,6 +1928,17 @@ Limitações:
 - O `robots.txt` só vale na raiz do servidor. No endereço do GitHub Pages do repositório, que fica numa pasta, ele não é lido.
 - Entrar na busca leva de dias a semanas, e depende dos passos do mantenedor.
 
+Verificação em 2026-12-22, com o site no ar:
+
+- CI do commit `a6c4e7c` (execução 51119859232): os três jobs passaram.
+- Publicação (execução 51122016223): o gerador gravou 3.147 arquivos, com 32,4 MB, em 2,2 s. O mapa do site lista 3.139 endereços.
+- A página de um perfil responde 200 no endereço sem extensão. O HTML servido traz o nome no título, a descrição, o endereço canônico, os dados estruturados e o resumo dos registros, sem JavaScript.
+- Uma amostra de 79 endereços do mapa respondeu 200, cada um com o canônico igual ao próprio endereço.
+- `/casas` e `/eleitos` redirecionam para a pasta e abrem a cópia, com o canônico da página original.
+- O link antigo, com `#/`, leva ao endereço novo, com o filtro mantido.
+- Rota sem arquivo responde 404 com a casca, e o site abre a página pedida.
+- No navegador: um título principal, um bloco de dados estruturados, nenhum erro no console e nenhuma resposta 4xx ou 5xx.
+
 Falta, em ordem de efeito (`docs/planos/SEO_E_AGENTES.md`):
 
 1. Domínio próprio.
