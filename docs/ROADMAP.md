@@ -1437,6 +1437,24 @@ Virada automática nos SAPL (ADR-0134), em 2026-12-13:
 - Ensaio da ALEAL em 2027-02-02, com a 21ª e dois mandatos sintéticos: reeleito e estreante em exercício, com o mandato da 21ª e eleição de 2026; o mandato da 20ª do reeleito sai "Encerrado"; os outros 33 saem de exercício.
 - No dia da posse de cada uma, falta conferir no site os deputados em exercício. A issue do ADR-0132 avisa quando os mandatos aparecem.
 
+Reconferido e ensaiado em 2026-12-22, com a trava do ADR-0160:
+
+- Só a ALEAL publicou a legislatura nova. Os outros sete SAPL e a API da Câmara ainda não. A do Senado já responde a lista da 58ª.
+- O `normalize` e o `publish` rodaram com a data de cada dia da virada e os dados de hoje. Nenhum dia foi bloqueado pela trava, e nenhuma posse nem mandato sobrou.
+
+| Data | Governadores | Vices | Distritais | Estaduais | Federais | Senadores | Posses previstas |
+|---|---|---|---|---|---|---|---|
+| 2027-01-05 | 26 | 15 | 24 | 1.016 | 513 | 80 | 599 |
+| 2027-01-06 | 27 | 27 | 0 | 1.010 | 511 | 76 | 572 |
+| 2027-01-31 | 27 | 27 | 0 | 956 | 511 | 76 | 552 |
+| 2027-02-01 | 27 | 27 | 0 | 0 | 0 | 24 | 0 |
+
+- Até 2027-01-05 falta o governador do RJ, que segue com governo interino.
+- A trava barrou uma tentativa feita com um arquivo antigo da cota da Câmara, de 2026-12-14: a soma de 2026 caía de R$ 226,2 milhões para R$ 178,0 milhões. Com o arquivo atual, o ensaio passou.
+- Sem o índice da publicação anterior, 161 perfis mudam de identificador e 12 fichas de `contrib/` não acham o perfil. O CI para antes disso quando o cache não volta (ADR-0069).
+- O zero depois da posse é o esperado com os dados de hoje: quem assume só sai em exercício quando a casa publica a lista nova.
+- Em 2027-02-01, a primeira tentativa parou no Senado, por falta do arquivo de votações de janeiro. É efeito do salto de data: na operação, a coleta de janeiro o traz. Com um janeiro vazio, sem votação, o ensaio passou. Se o Senado não responder em nenhum dia de janeiro, nem no CI nem na coleta local, a normalização para nesse dia.
+
 O que falta:
 
 - Em 2027-01-05, 2027-01-06 e 2027-02-01: conferir no site Presidente, governadores, vices, CLDF, ALERR, Câmara e Senado. O `scripts/virada-conferir.sh` dá as contagens da publicação do dia.
@@ -1875,6 +1893,11 @@ A verificação está no ADR-0161. Falta ver no CI uma execução com a fonte fo
 | Link | A lista passa de um aparelho a outro por um link | concluída |
 
 Adiado: um arquivo RSS por pessoa. O motivo está no ADR-0162.
+
+## Publicação de 2026-12-22, com o Senado de volta
+
+- A coleta completa 51079018517 trouxe a autoria que faltava desde o ADR-0155. Conferido no ar: Senado, 1.157 de 1.171 votações, com temas em 604; ALEAM, 3.361 de 3.397; ALERO, 367 de 371; ALEAC, 42 de 42; ALEPI, 160 de 160.
+- A trava do ADR-0160 gravou as 106 somas de despesas e não barrou nada.
 
 ## Autoria na ALRN, na ALESC e na ALRS (ADR-0163)
 
