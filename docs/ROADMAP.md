@@ -1882,7 +1882,7 @@ O Senado e quatro assembleias não responderam ao runner em 5 das 16 coletas com
 | Coleta local | As cinco fontes vão no pacote da semente, na pasta `reserva/` | concluída no código |
 | CI | A reserva entra no cache antes da coleta, só com o que é mais novo | concluída no código |
 
-A verificação está no ADR-0161. Falta ver no CI uma execução com a fonte fora do ar.
+A verificação está no ADR-0161. A publicação 51109249752 já restaurou a reserva no CI, com a fonte respondendo. Falta ver no CI uma execução com a fonte fora do ar.
 
 ## Lista de acompanhados (ADR-0162)
 
@@ -1901,12 +1901,12 @@ Adiado: um arquivo RSS por pessoa. O motivo está no ADR-0162.
 
 ## Autoria na ALRN, na ALESC e na ALRS (ADR-0163)
 
-As três casas passam a ter matéria e autoria na votação. A ALRS vem da coleta local, e o dado chega ao site com a semente seguinte.
+As três casas passam a ter matéria e autoria na votação. No ar desde a publicação 51109249752, de 2026-12-22: ALRS, 941 de 941 votações com autoria; ALRN, 904 de 905; ALESC, 331 de 331.
 Falta: ALEGO, ALEP e ALECE. Não foram sondadas nesta fase.
 
 ## Mandato anterior na CLDF (ADR-0164)
 
-Doze deputados distritais ganham o mandato de 2019 a 2022, com o período em que o suplente exerceu. A CLDF vem da coleta local, e o dado chega ao site com a semente seguinte.
+Doze deputados distritais ganham o mandato de 2019 a 2022, com o período em que o suplente exerceu. No ar desde a publicação 51109249752, de 2026-12-22.
 Falta: ALEPE, ALES e ALRS, que não publicam o período de exercício da legislatura anterior.
 
 ## Cache cifrado e padrões de privacidade no CI (ADR-0061 e ADR-0069)
