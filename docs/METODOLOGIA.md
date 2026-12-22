@@ -128,6 +128,8 @@ A página de votações junta, por votação, os votos que já estão nos perfis
 - **Voto secreto.** A fonte diz quem votou e não como. A Câmara deixa o voto vazio, o Senado escreve `Votou`, e a ALEGO, `Secreto`.
 - **Placar na descrição.** Em algumas votações da Câmara, o placar escrito na descrição não é o dos votos do arquivo da própria Câmara. Na votação `2165194-100`, a descrição diz 71 a 224, e os votos somam 343 a 6. O site mostra os dois como vieram.
 
+A lista de uma casa pode juntar todos os anos (ADR-0148). São os mesmos arquivos anuais, baixados e juntados no navegador. O mesmo vale para os registros de um perfil. Nas despesas, a página soma os valores dos registros filtrados, com os estornos.
+
 ## Proposição de cada votação da Câmara
 
 A Câmara não diz qual proposição foi votada. Ela lista os objetos possíveis: requerimentos, pareceres e emendas da mesma matéria, às vezes centenas.

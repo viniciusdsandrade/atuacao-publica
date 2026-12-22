@@ -7,7 +7,7 @@
         rotuloCurtoBloco(parametros().bloco, esfera())
       }}</a>
     </li>
-    <li aria-current="page">{{ parametros().ano }}</li>
+    <li aria-current="page">{{ todos() ? 'Todos os anos' : parametros().ano }}</li>
   </ol>
 </nav>
 
@@ -15,17 +15,28 @@
 @if (perfil(); as p) {
   <p class="sobretitulo">{{ p.nome }}</p>
 }
-<h1 class="titulo-pagina">{{ titulo() }}: {{ parametros().ano }}</h1>
+<h1 class="titulo-pagina">{{ titulo() }}: {{ todos() ? 'todos os anos' : parametros().ano }}</h1>
 
 @if (arquivos().length > 1) {
   <nav class="anos anos--solto" aria-label="Anos com registros neste bloco">
     <p class="rotulo-secao">Ano</p>
     <ul>
+      <li>
+        <a
+          class="chip-link"
+          [routerLink]="['/politico', parametros().id, parametros().bloco, TODOS_OS_ANOS]"
+          [queryParams]="busca()"
+          [attr.aria-current]="todos() ? 'page' : null"
+        >
+          Todos <small class="numero">{{ inteiro(total()) }}</small>
+        </a>
+      </li>
       @for (a of arquivos(); track a.ano) {
         <li>
           <a
             class="chip-link"
             [routerLink]="['/politico', parametros().id, parametros().bloco, a.ano]"
+            [queryParams]="busca()"
             [attr.aria-current]="'' + a.ano === parametros().ano ? 'page' : null"
           >
             {{ a.ano }} <small class="numero">{{ inteiro(a.total) }}</small>
@@ -47,7 +58,7 @@
     </div>
   </div>
 } @else if (detalhe(); as d) {
-  <p class="meta-pagina">{{ inteiro(d.registros.length) }} registros. Arquivo gerado em {{ data(d.gerado_em) }}.</p>
+  <p class="meta-pagina">{{ inteiro(d.registros.length) }} {{ d.registros.length === 1 ? 'registro' : 'registros' }}. Dados de {{ data(d.gerado_em) }}.</p>
   @if (nota(); as n) {
     <p class="nota-bloco">{{ n }}</p>
   }
@@ -76,9 +87,14 @@
         }
       </div>
     </div>
-    @if (filtro().trim()) {
+    @if (filtro().trim() || soma() !== null) {
       <p class="detalhe-contagem">
-        <strong>{{ inteiro(filtrados().length) }}</strong> de {{ inteiro(d.registros.length) }} registros
+        @if (filtro().trim()) {
+          <span><strong>{{ inteiro(filtrados().length) }}</strong> de {{ inteiro(d.registros.length) }} registros</span>
+        }
+        @if (soma() !== null) {
+          <span>Soma dos valores: <strong class="numero">{{ moeda(soma()) }}</strong></span>
+        }
       </p>
     }
     <p class="sr-only" role="status">{{ anuncio() }}</p>
@@ -89,13 +105,18 @@
       <app-icone nome="busca" />
       <h2>Nenhum registro com esse filtro</h2>
       <p>Confira a grafia. O filtro ignora acento e maiúscula e procura em todos os campos da lista.</p>
-      <button type="button" class="botao" (click)="filtro.set('')">Limpar o filtro</button>
+      <div class="mais-acoes">
+        @if (!todos() && arquivos().length > 1) {
+          <a class="botao botao--primario" [routerLink]="['/politico', parametros().id, parametros().bloco, TODOS_OS_ANOS]" [queryParams]="busca()">Procurar em todos os anos</a>
+        }
+        <button type="button" class="botao" (click)="filtro.set('')">Limpar o filtro</button>
+      </div>
     </div>
   } @else {
     <app-tabela
       [bloco]="parametros().bloco"
       [registros]="filtrados()"
-      [legenda]="titulo() + ' em ' + parametros().ano"
+      [legenda]="legenda()"
       [limite]="100"
     />
   }

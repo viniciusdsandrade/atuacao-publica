@@ -1,15 +1,16 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Location } from '@angular/common';
+import { Component, computed, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { BehaviorSubject, catchError, combineLatest, map, of, startWith, switchMap } from 'rxjs';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { BehaviorSubject, Observable, catchError, combineLatest, map, of, startWith, switchMap, throwError } from 'rxjs';
 
 import { Dados } from '../dados';
 import { Icone } from '../icone/icone';
 import { MemoriaLista } from '../lista/memoria-lista';
 import { Detalhe as DetalheAnual, Registro } from '../modelo';
 import { Tabela } from '../perfil/tabela';
-import { chaveDeBusca, data, inteiro, notaDoBloco, rotuloCurtoBloco, tituloDoBloco } from '../rotulos';
+import { TODOS_OS_ANOS, chaveDeBusca, data, inteiro, moeda, notaDoBloco, periodoDosAnos, rotuloCurtoBloco, tituloDoBloco } from '../rotulos';
 
 type Carga = { estado: 'carregando' } | { estado: 'erro' } | { estado: 'pronto'; detalhe: DetalheAnual };
 
@@ -39,7 +40,7 @@ function coletar(valor: unknown, saida: string[]): void {
   }
 }
 
-/** Todos os registros de um bloco em um ano (politicos/{id}/{bloco}-{ano}.json.gz). */
+/** Todos os registros de um bloco, em um ano (politicos/{id}/{bloco}-{ano}.json.gz) ou em todos (ADR-0148). */
 @Component({
   selector: 'app-detalhe',
   imports: [RouterLink, Tabela, Icone],
@@ -48,6 +49,8 @@ function coletar(valor: unknown, saida: string[]): void {
 export class Detalhe {
   private readonly dados = inject(Dados);
   private readonly rota = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly location = inject(Location);
   private readonly tituloDaAba = inject(Title);
   protected readonly consulta = inject(MemoriaLista).consulta;
 
@@ -61,7 +64,7 @@ export class Detalhe {
   private readonly carga = toSignal(
     combineLatest([this.rota.paramMap, this.tentar$]).pipe(
       switchMap(([p]) =>
-        this.dados.detalhe(`politicos/${p.get('id')}/${p.get('bloco')}-${p.get('ano')}.json.gz`).pipe(
+        this.carregar(p.get('id') ?? '', p.get('bloco') ?? '', p.get('ano') ?? '').pipe(
           map((detalhe): Carga => ({ estado: 'pronto', detalhe })),
           startWith<Carga>({ estado: 'carregando' }),
           catchError(() => of<Carga>({ estado: 'erro' })),
@@ -87,6 +90,11 @@ export class Detalhe {
   protected readonly titulo = computed(() => tituloDoBloco(this.parametros().bloco, this.esfera()));
   protected readonly nota = computed(() => notaDoBloco(this.parametros().bloco, this.esfera(), this.perfil()?.ente));
   protected readonly arquivos = computed(() => this.perfil()?.blocos[this.parametros().bloco]?.arquivos ?? []);
+  protected readonly total = computed(() => this.arquivos().reduce((soma, a) => soma + a.total, 0));
+  protected readonly todos = computed(() => this.parametros().ano === TODOS_OS_ANOS);
+  protected readonly legenda = computed(() =>
+    this.todos() ? `${this.titulo()}, ${periodoDosAnos(this.arquivos().map((a) => a.ano))}` : `${this.titulo()} em ${this.parametros().ano}`,
+  );
 
   protected readonly filtro = signal('');
   protected readonly anuncio = signal('');
@@ -105,9 +113,22 @@ export class Detalhe {
     });
   });
 
+  /** Soma da coluna Valor das despesas filtradas, em centavos para não acumular erro. O estorno entra com o sinal da fonte. */
+  protected readonly soma = computed(() =>
+    this.parametros().bloco === 'despesas' ? this.filtrados().reduce((soma, r) => soma + Math.round(Number(r['valor'] ?? 0) * 100), 0) / 100 : null,
+  );
+
+  /** A busca acompanha a troca de ano. */
+  protected readonly busca = computed((): Record<string, string> => {
+    const q = this.filtro().trim();
+    return q ? { q } : {};
+  });
+
   protected readonly esqueletos = [1, 2, 3, 4, 5, 6];
+  protected readonly TODOS_OS_ANOS = TODOS_OS_ANOS;
   protected readonly data = data;
   protected readonly inteiro = inteiro;
+  protected readonly moeda = moeda;
   protected readonly rotuloCurtoBloco = rotuloCurtoBloco;
 
   constructor() {
@@ -115,14 +136,19 @@ export class Detalhe {
       const par = this.parametros();
       const p = this.perfil();
       this.tituloDaAba.setTitle(
-        `${rotuloCurtoBloco(par.bloco, p?.esfera)} ${par.ano}${p ? ' · ' + p.nome : ''} · Atuação Pública`,
+        `${rotuloCurtoBloco(par.bloco, p?.esfera)}${this.todos() ? ', todos os anos' : ' ' + par.ano}${p ? ' · ' + p.nome : ''} · Atuação Pública`,
       );
     });
 
-    // Outro ano, outro filtro.
-    effect(() => {
-      this.parametros();
-      untracked(() => this.filtro.set(''));
+    // Link ou Voltar trazem outra busca. O que a própria página escreve no endereço não passa pelo roteador.
+    this.rota.queryParamMap.pipe(takeUntilDestroyed()).subscribe((p) => this.filtro.set(p.get('q') ?? ''));
+
+    // Espelha a busca no endereço sem passar pelo roteador, que rolaria a página ao topo.
+    effect((limpar) => {
+      const { id, bloco, ano } = this.parametros();
+      const endereco = this.router.createUrlTree(['/politico', id, bloco, ano], { queryParams: this.busca() }).toString();
+      const espera = setTimeout(() => this.location.replaceState(endereco, '', this.location.getState()), 200);
+      limpar(() => clearTimeout(espera));
     });
 
     // Anuncia a contagem filtrada depois que a digitação para.
@@ -135,6 +161,19 @@ export class Detalhe {
       );
       limpar(() => clearTimeout(espera));
     });
+  }
+
+  private carregar(id: string, bloco: string, ano: string): Observable<DetalheAnual> {
+    if (ano !== TODOS_OS_ANOS) {
+      return this.dados.detalhe(`politicos/${id}/${bloco}-${ano}.json.gz`);
+    }
+    // Os anos de cada bloco estão no perfil.
+    return this.dados.perfil(id).pipe(
+      switchMap((p) => {
+        const arquivos = p.blocos[bloco]?.arquivos ?? [];
+        return arquivos.length > 0 ? this.dados.detalheDosAnos(arquivos) : throwError(() => new Error(`Bloco sem arquivo anual: ${bloco}`));
+      }),
+    );
   }
 
   private textoDe(r: Registro): string {

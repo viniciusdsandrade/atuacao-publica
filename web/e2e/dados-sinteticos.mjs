@@ -186,11 +186,17 @@ export async function montarDados(raizWeb) {
 
   const dados = new Map();
   const perfis = PESSOAS.map((pessoa) => perfilDe(moldes[pessoa.molde], pessoa));
+  // Um segundo ano de despesas, com um estorno, para a lista de todos os anos (ADR-0148).
+  const estorno = { ...detalheDespesas.registros[0], data: '2025-08-12', ano: 2025, mes: 8, valor: -50.25 };
+  const { despesas } = perfis[0].blocos;
+  despesas.arquivos.push({ ano: 2025, caminho: `politicos/${perfis[0].id}/despesas-2025.json.gz`, total: 1 });
+  despesas.total++;
   for (const perfil of perfis) {
     dados.set(`politicos/${perfil.id}.json`, perfil);
     for (const bloco of ['votos', 'despesas']) {
       for (const arquivo of perfil.blocos[bloco]?.arquivos ?? []) {
-        const detalhe = { ...detalheDespesas, politico_id: perfil.id, tipo: bloco, ano: arquivo.ano, registros: bloco === 'despesas' ? detalheDespesas.registros : [] };
+        const registros = arquivo.ano === 2025 ? [estorno] : detalheDespesas.registros;
+        const detalhe = { ...detalheDespesas, politico_id: perfil.id, tipo: bloco, ano: arquivo.ano, registros: bloco === 'despesas' ? registros : [] };
         dados.set(arquivo.caminho, gzipSync(JSON.stringify(detalhe)));
       }
     }

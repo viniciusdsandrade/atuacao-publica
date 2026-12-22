@@ -6,7 +6,7 @@
     <div class="campo">
       <label for="casa">Casa legislativa</label>
       <div class="selecao">
-        <select id="casa" class="controle" (change)="trocarCasa(valor($event), e.ano.ano)">
+        <select id="casa" class="controle" (change)="trocarCasa(valor($event), e.ano)">
           @for (g of grupos(); track g.rotulo) {
             <optgroup [label]="g.rotulo">
               @for (c of g.casas; track c.casa) {
@@ -35,13 +35,25 @@
   <nav class="anos anos--solto" aria-label="Anos com votações">
     <p class="rotulo-secao">Ano</p>
     <ul>
+      @if (e.casa.anos.length > 1) {
+        <li>
+          <a
+            class="chip-link"
+            routerLink="/votacoes"
+            [queryParams]="consulta(e.casa.casa, TODOS_OS_ANOS)"
+            [attr.aria-current]="e.ano === TODOS_OS_ANOS ? 'page' : null"
+          >
+            Todos <small class="numero">{{ inteiro(e.casa.total) }}</small>
+          </a>
+        </li>
+      }
       @for (a of e.casa.anos; track a.ano) {
         <li>
           <a
             class="chip-link"
             routerLink="/votacoes"
-            [queryParams]="consulta(e.casa.casa, a.ano)"
-            [attr.aria-current]="a.ano === e.ano.ano ? 'page' : null"
+            [queryParams]="consulta(e.casa.casa, '' + a.ano)"
+            [attr.aria-current]="'' + a.ano === e.ano ? 'page' : null"
           >
             {{ a.ano }} <small class="numero">{{ inteiro(a.total) }}</small>
           </a>
@@ -85,7 +97,7 @@
     </div>
     @if (filtrando()) {
       <p class="detalhe-contagem">
-        <strong>{{ inteiro(filtradas().length) }}</strong> de {{ inteiro(l.votacoes.length) }} votações
+        <span><strong>{{ inteiro(filtradas().length) }}</strong> de {{ inteiro(l.votacoes.length) }} votações</span>
       </p>
     }
     <p class="sr-only" role="status">{{ anuncio() }}</p>
@@ -95,13 +107,18 @@
     <div class="caixa-vazia">
       <app-icone nome="busca" />
       <h2>Nenhuma votação com esse filtro</h2>
-      <p>Confira a grafia ou escolha outro ano. O filtro ignora acento e maiúscula.</p>
-      <button type="button" class="botao" (click)="limparFiltros()">Limpar o filtro</button>
+      <p>Confira a grafia. O filtro ignora acento e maiúscula.</p>
+      <div class="mais-acoes">
+        @if (l.escolha.anos.length < l.escolha.casa.anos.length) {
+          <a class="botao botao--primario" routerLink="/votacoes" [queryParams]="consulta(l.escolha.casa.casa, TODOS_OS_ANOS)">Procurar em todos os anos</a>
+        }
+        <button type="button" class="botao" (click)="limparFiltros()">Limpar o filtro</button>
+      </div>
     </div>
   } @else {
-    <div class="tabela-rolagem" role="region" tabindex="0" aria-label="Votações do ano, tabela rolável">
+    <div class="tabela-rolagem" role="region" tabindex="0" aria-label="Votações, tabela rolável">
       <table role="table" class="tabela-compacta">
-        <caption>{{ escolha()?.casa?.nome }}, {{ l.ano }}</caption>
+        <caption>{{ l.escolha.casa.nome }}, {{ periodoDosAnos(l.escolha.anos) }}</caption>
         <thead role="rowgroup">
           <tr role="row">
             <th scope="col" role="columnheader">Data</th>
@@ -118,7 +135,7 @@
               <td role="cell" class="linha-inteira" data-label="Data"><span class="v">{{ data(r.v.data) }}</span></td>
               <td role="cell" class="longo linha-inteira" data-label="Votação">
                 <span class="v">
-                  <a [routerLink]="['/votacao', l.casa, r.v.id]" [attr.aria-describedby]="r.descricao ? 'descricao-' + n : null">{{ r.titulo }}</a>
+                  <a [routerLink]="['/votacao', l.escolha.casa.casa, r.v.id]" [attr.aria-describedby]="r.descricao ? 'descricao-' + n : null">{{ r.titulo }}</a>
                   @if (r.descricao) {
                     <span class="descricao-do-registro votacoes-descricao" [id]="'descricao-' + n">{{ r.descricao }}</span>
                   }

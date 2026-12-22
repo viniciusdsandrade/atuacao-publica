@@ -227,6 +227,9 @@ export function nomeDaCasa(cargo: string, uf: string | null | undefined, ente: s
   }
 }
 
+/** No endereço, no lugar do ano: todos os anos numa lista só (ADR-0148). */
+export const TODOS_OS_ANOS = 'todos';
+
 /** Primeiro e último ano de uma lista: "2022 a 2026", ou o ano sozinho. Vazio quando não há ano. */
 export function periodoDosAnos(anos: number[]): string {
   if (anos.length === 0) {

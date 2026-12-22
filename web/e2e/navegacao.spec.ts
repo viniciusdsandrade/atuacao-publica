@@ -161,6 +161,26 @@ test.describe('perfil', () => {
     await expect(page.getByText('Destino: São Paulo/SP - Brasil. Motivo: Reunião de exemplo.')).toBeVisible();
   });
 
+  test('despesas de todos os anos numa lista só, com a soma do que a busca acha (ADR-0148)', async ({ page }) => {
+    await page.goto('/#/politico/cam-900001');
+    await page.locator('#bloco-despesas').getByRole('link', { name: /^Todos/ }).click();
+    await expect(page).toHaveURL(/#\/politico\/cam-900001\/despesas\/todos$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/: todos os anos$/);
+    const linhas = page.getByRole('table', { name: /2025 a 2026$/ }).getByRole('row');
+    await expect(linhas).toHaveCount(4);
+    await expect(page.getByText('Soma dos valores:')).toContainText('R$ 700,50');
+
+    await page.getByLabel('Filtrar nesta lista').fill('combustíveis');
+    await expect(linhas).toHaveCount(3);
+    await expect(page.getByText('Soma dos valores:')).toContainText('R$ 200,50');
+
+    // A busca vai para o endereço e acompanha a troca de ano.
+    await expect(page).toHaveURL(/despesas\/todos\?q=combust/);
+    await page.getByRole('navigation', { name: 'Anos com registros neste bloco' }).getByRole('link', { name: /^2025/ }).click();
+    await expect(page.getByLabel('Filtrar nesta lista')).toHaveValue('combustíveis');
+    await expect(page.getByText('Soma dos valores:')).toContainText('-R$ 50,25');
+  });
+
   test('falha de rede no perfil oferece tentar de novo e recupera', async ({ page }) => {
     let falhar = true;
     await page.route('**/dados/politicos/cam-900001.json', (rota) => (falhar ? rota.abort('failed') : rota.continue()));
@@ -235,6 +255,19 @@ test.describe('votações nominais (ADR-0143)', () => {
     await page.getByLabel('Casa legislativa').selectOption({ label: 'Assembleia Legislativa do Estado de São Paulo' });
     await expect(page).toHaveURL(/casa=alesp/);
     await expect(page.getByRole('link', { name: 'PL 2/2026' })).toBeVisible();
+  });
+
+  test('sem resultado no ano, a mesma busca segue em todos os anos (ADR-0148)', async ({ page }) => {
+    await page.goto('/#/votacoes?casa=camara&ano=2026&q=PEC');
+    await page.getByRole('link', { name: 'Procurar em todos os anos' }).click();
+    await expect(page).toHaveURL(/casa=camara&ano=todos&q=PEC$/);
+    const linhas = page.getByRole('table', { name: 'Câmara dos Deputados, 2025 a 2026' }).getByRole('row');
+    await expect(linhas).toHaveCount(2);
+    await expect(linhas.nth(1)).toContainText('PEC 3/2025');
+
+    await page.getByRole('button', { name: 'Limpar o filtro' }).first().click();
+    await expect(linhas).toHaveCount(4);
+    await expect(page.getByRole('link', { name: 'Procurar em todos os anos' })).toHaveCount(0);
   });
 
   test('id com maiúscula chega ao arquivo certo, e a votação sem proposição usa a data', async ({ page }) => {

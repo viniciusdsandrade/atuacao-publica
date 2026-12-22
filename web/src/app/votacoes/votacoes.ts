@@ -6,8 +6,8 @@ import { BehaviorSubject, Observable, catchError, combineLatest, distinctUntilCh
 
 import { Dados } from '../dados';
 import { Icone } from '../icone/icone';
-import { ArquivoAnual, CabecalhoDeVotacao, CasaComVotacoes, IndiceDeVotacoes, ListaDeVotacoes } from '../modelo';
-import { chaveDeBusca, data, inteiro, rotuloEsfera } from '../rotulos';
+import { CabecalhoDeVotacao, CasaComVotacoes, IndiceDeVotacoes } from '../modelo';
+import { TODOS_OS_ANOS, chaveDeBusca, data, inteiro, periodoDosAnos, rotuloEsfera } from '../rotulos';
 import { ContagemDeVoto, materiasCitadas, nomeDaVotacao, resumoDosVotos, rotuloDoOrgao } from '../votacoes';
 
 /** Quantas votações entram a cada "Mostrar mais". */
@@ -17,12 +17,14 @@ const LOTE = 50;
 interface Escolha {
   indice: IndiceDeVotacoes;
   casa: CasaComVotacoes;
-  ano: ArquivoAnual;
+  /** Como vai no endereço: um ano ou "todos". */
+  ano: string;
+  anos: number[];
 }
 
 type Carga =
   | { estado: 'carregando' | 'erro'; escolha: Escolha | null }
-  | { estado: 'pronto'; escolha: Escolha; lista: ListaDeVotacoes };
+  | { estado: 'pronto'; escolha: Escolha; votacoes: CabecalhoDeVotacao[] };
 
 interface Linha {
   v: CabecalhoDeVotacao;
@@ -37,10 +39,15 @@ interface Linha {
 /** A casa e o ano vêm do endereço. Valor que não existe no índice cai na primeira casa e no ano mais novo dela. */
 function escolher(indice: IndiceDeVotacoes, p: ParamMap): Escolha {
   const casa = indice.casas.find((c) => c.casa === p.get('casa')) ?? indice.casas[0];
-  return { indice, casa, ano: casa.anos.find((a) => String(a.ano) === p.get('ano')) ?? casa.anos[0] };
+  const anos = casa.anos.map((a) => a.ano);
+  if (p.get('ano') === TODOS_OS_ANOS && anos.length > 1) {
+    return { indice, casa, ano: TODOS_OS_ANOS, anos };
+  }
+  const ano = anos.find((a) => String(a) === p.get('ano')) ?? anos[0];
+  return { indice, casa, ano: String(ano), anos: [ano] };
 }
 
-/** Votações nominais de uma casa em um ano (ADR-0143). A escolha e a busca ficam no endereço. */
+/** Votações nominais de uma casa, em um ano ou em todos (ADR-0143 e ADR-0148). A escolha e a busca ficam no endereço. */
 @Component({
   selector: 'app-votacoes',
   imports: [RouterLink, Icone],
@@ -73,7 +80,7 @@ export class Votacoes {
   protected readonly erro = computed(() => this.carga().estado === 'erro');
   protected readonly lista = computed(() => {
     const c = this.carga();
-    return c.estado === 'pronto' ? c.lista : null;
+    return c.estado === 'pronto' ? c : null;
   });
 
   protected readonly filtro = signal('');
@@ -122,9 +129,11 @@ export class Votacoes {
   protected readonly filtrando = computed(() => this.filtro().trim() !== '' || this.orgaoValido() !== '');
 
   protected readonly lote = LOTE;
+  protected readonly TODOS_OS_ANOS = TODOS_OS_ANOS;
   protected readonly esqueletos = [1, 2, 3, 4, 5, 6];
   protected readonly data = data;
   protected readonly inteiro = inteiro;
+  protected readonly periodoDosAnos = periodoDosAnos;
 
   constructor() {
     // Link ou Voltar trazem outra busca. O que a própria página escreve no endereço não passa pelo roteador.
@@ -141,7 +150,7 @@ export class Votacoes {
         return;
       }
       const mostrar = this.mostrar();
-      const parametros = { ...this.consulta(e.casa.casa, e.ano.ano), ...(mostrar > LOTE ? { mostrar: String(mostrar) } : {}) };
+      const parametros = { ...this.consulta(e.casa.casa, e.ano), ...(mostrar > LOTE ? { mostrar: String(mostrar) } : {}) };
       const consulta = new URLSearchParams(parametros).toString();
       const espera = setTimeout(() => this.location.replaceState('/votacoes', consulta, this.location.getState()), 200);
       limpar(() => clearTimeout(espera));
@@ -157,21 +166,21 @@ export class Votacoes {
   }
 
   private carregar(escolha: Escolha): Observable<Carga> {
-    return this.dados.votacoesDoAno(escolha.casa.casa, escolha.ano.ano).pipe(
-      map((lista): Carga => ({ estado: 'pronto', escolha, lista })),
+    return this.dados.votacoesDosAnos(escolha.casa.casa, escolha.anos).pipe(
+      map((votacoes): Carga => ({ estado: 'pronto', escolha, votacoes })),
       startWith<Carga>({ estado: 'carregando', escolha }),
       catchError(() => of<Carga>({ estado: 'erro', escolha })),
     );
   }
 
   /** Endereço de uma casa e um ano com a busca atual: trocar de ano mantém o filtro e o órgão. */
-  protected consulta(casa: string, ano: number, orgao = this.orgaoValido()): Record<string, string> {
+  protected consulta(casa: string, ano: string, orgao = this.orgaoValido()): Record<string, string> {
     const q = this.filtro().trim();
-    return { casa, ano: String(ano), ...(orgao ? { orgao } : {}), ...(q ? { q } : {}) };
+    return { casa, ano, ...(orgao ? { orgao } : {}), ...(q ? { q } : {}) };
   }
 
   /** O órgão é de cada casa e sai na troca. O ano fica, quando a outra casa o tem. */
-  protected trocarCasa(casa: string, ano: number): void {
+  protected trocarCasa(casa: string, ano: string): void {
     void this.router.navigate(['/votacoes'], { queryParams: this.consulta(casa, ano, '') });
   }
 

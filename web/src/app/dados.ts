@@ -1,8 +1,20 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { Observable, catchError, defer, from, shareReplay, switchMap, tap } from 'rxjs';
+import { Observable, catchError, defer, forkJoin, from, map, shareReplay, switchMap, tap } from 'rxjs';
 
-import { Detalhe, Execucao, Fonte, Indice, IndiceDeVotacoes, ListaDeEleitos, ListaDeVotacoes, Perfil, Votacao } from './modelo';
+import {
+  ArquivoAnual,
+  CabecalhoDeVotacao,
+  Detalhe,
+  Execucao,
+  Fonte,
+  Indice,
+  IndiceDeVotacoes,
+  ListaDeEleitos,
+  ListaDeVotacoes,
+  Perfil,
+  Votacao,
+} from './modelo';
 import { arquivoDaVotacao } from './votacoes';
 
 export interface ItemManifestDump {
@@ -83,16 +95,17 @@ export class Dados {
   readonly votacoes$: Observable<IndiceDeVotacoes> = this.http.get<IndiceDeVotacoes>(this.base + 'votacoes/index.json').pipe(shareReplay(1));
 
   private readonly perfis = new Recentes<Perfil>(6, (id) => this.http.get<Perfil>(this.enderecoDoPerfil(id)));
-  private readonly listasDeVotacoes = new Recentes<ListaDeVotacoes>(4, (nome) => this.compactado(`votacoes/${nome}.json.gz`));
+  /** Cabe uma casa com todos os anos. */
+  private readonly listasDeVotacoes = new Recentes<ListaDeVotacoes>(12, (nome) => this.compactado(`votacoes/${nome}.json.gz`));
   private readonly listasDeEleitos = new Recentes<ListaDeEleitos>(2, (nome) => this.http.get<ListaDeEleitos>(this.enderecoDosEleitos(nome)));
 
   perfil(id: string): Observable<Perfil> {
     return this.perfis.obter(id);
   }
 
-  /** Votações de uma casa em um ano, sem os votos. */
-  votacoesDoAno(casa: string, ano: number): Observable<ListaDeVotacoes> {
-    return this.listasDeVotacoes.obter(`${casa}-${ano}`);
+  /** Votações de uma casa, sem os votos, na ordem dos anos dados. */
+  votacoesDosAnos(casa: string, anos: number[]): Observable<CabecalhoDeVotacao[]> {
+    return forkJoin(anos.map((ano) => this.listasDeVotacoes.obter(`${casa}-${ano}`))).pipe(map((listas) => listas.flatMap((l) => l.votacoes)));
   }
 
   /** Uma votação, com o voto de cada pessoa. */
@@ -131,6 +144,13 @@ export class Dados {
   /** Detalhe anual vem compactado com gzip (politicos/{id}/{bloco}-{ano}.json.gz). */
   detalhe(caminho: string): Observable<Detalhe> {
     return this.compactado(caminho);
+  }
+
+  /** Vários arquivos anuais de um bloco numa lista só, na ordem dada. */
+  detalheDosAnos(arquivos: ArquivoAnual[]): Observable<Detalhe> {
+    return forkJoin(arquivos.map((a) => this.detalhe(a.caminho))).pipe(
+      map((partes) => ({ ...partes[0], ano: null, registros: partes.flatMap((p) => p.registros) })),
+    );
   }
 
   private compactado<T>(caminho: string): Observable<T> {

@@ -233,6 +233,13 @@
                 <nav class="anos" [attr.aria-label]="'Todos os registros por ano: ' + titulo(b)">
                   <p class="rotulo-secao">Todos os registros por ano</p>
                   <ul>
+                    @if (bloco.arquivos!.length > 1) {
+                      <li>
+                        <a class="chip-link" [routerLink]="['/politico', p.id, b, TODOS_OS_ANOS]">
+                          Todos <small class="numero">{{ inteiro(bloco.total) }}</small>
+                        </a>
+                      </li>
+                    }
                     @for (a of bloco.arquivos; track a.ano) {
                       <li>
                         <a class="chip-link" [routerLink]="['/politico', p.id, b, a.ano]">

@@ -40,6 +40,7 @@ import {
   SITUACOES,
   situacaoDe,
   tituloDoBloco,
+  TODOS_OS_ANOS,
 } from '../rotulos';
 import { manterVisivel } from '../rolagem';
 import { Proveniencia } from './proveniencia';
@@ -182,6 +183,7 @@ export class Perfil {
   protected readonly esqueletos = [1, 2, 3];
   protected readonly iniciais = iniciais;
   protected readonly inteiro = inteiro;
+  protected readonly TODOS_OS_ANOS = TODOS_OS_ANOS;
   protected readonly rotuloCargo = rotuloCargo;
   protected readonly rotuloCurtoBloco = rotuloCurtoBloco;
   protected readonly rotuloLocal = rotuloLocal;
