@@ -185,17 +185,36 @@ async function montarVotacoes(raizSchemas, dados, perfis) {
   const indice = await lerJson(raizSchemas, 'votacoes_indice/indice.json');
 
   // Id com maiúscula: o nome do arquivo é outro, e o site precisa chegar a ele só pelo id.
-  const semProposicao = { ...plenario, ...lista.votacoes[1], orientacao_governo: null, orientacoes: [], votos: plenario.votos.slice(0, 2).map((v) => ({ ...v, voto: 'Sim' })) };
+  const semProposicao = { ...plenario, ...lista.votacoes[1], materia: null, orientacao_governo: null, orientacoes: [], votos: plenario.votos.slice(0, 2).map((v) => ({ ...v, voto: 'Sim' })) };
   delete semProposicao.caminho;
+  delete semProposicao.ementa;
   // Um ano anterior, para a troca de ano ter para onde ir.
-  const anterior = { ...plenario, id: '8000001-3', data: '2025-04-02', proposicao: 'PEC 3/2025', descricao: 'Rejeitada a emenda.' };
+  const anterior = {
+    ...plenario,
+    id: '8000001-3',
+    data: '2025-04-02',
+    proposicao: 'PEC 3/2025',
+    descricao: 'Rejeitada a emenda.',
+    materia: { ...plenario.materia, ementa: 'Acrescenta parágrafo a um artigo fictício.' },
+  };
 
   const casas = structuredClone(indice.casas);
   casas[0].anos.push({ ano: 2025, caminho: 'votacoes/camara-2025.json.gz', total: 1 });
   casas[0].total++;
+  casas[0].ementas++;
   dados.set('votacoes/index.json', { ...indice, total: indice.total + 1, casas });
 
-  const cabecalho = ({ id, data, orgao, proposicao, descricao, por_voto, total }, caminho) => ({ id, data, orgao, proposicao, descricao, por_voto, total, caminho });
+  const cabecalho = ({ id, data, orgao, proposicao, descricao, materia, por_voto, total }, caminho) => ({
+    id,
+    data,
+    orgao,
+    proposicao,
+    descricao,
+    ementa: materia?.ementa ?? null,
+    por_voto,
+    total,
+    caminho,
+  });
   const publicar = (caminho, documento) => dados.set(caminho, gzipSync(JSON.stringify(documento)));
   publicar('votacoes/camara-2026.json.gz', lista);
   publicar(lista.votacoes[0].caminho, plenario);

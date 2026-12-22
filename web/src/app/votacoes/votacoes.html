@@ -107,7 +107,12 @@
     <div class="caixa-vazia">
       <app-icone nome="busca" />
       <h2>Nenhuma votação com esse filtro</h2>
-      <p>Confira a grafia. O filtro ignora acento e maiúscula.</p>
+      <p>
+        Confira a grafia. O filtro ignora acento e maiúscula.
+        @if (l.escolha.casa.ementas > 0) {
+          A ementa usa o nome oficial do assunto: "sistema tributário", e não "reforma tributária".
+        }
+      </p>
       <div class="mais-acoes">
         @if (l.escolha.anos.length < l.escolha.casa.anos.length) {
           <a class="botao botao--primario" routerLink="/votacoes" [queryParams]="consulta(l.escolha.casa.casa, TODOS_OS_ANOS)">Procurar em todos os anos</a>
@@ -116,7 +121,7 @@
       </div>
     </div>
   } @else {
-    <div class="tabela-rolagem" role="region" tabindex="0" aria-label="Votações, tabela rolável">
+    <div class="tabela-rolagem" [class.textos-inteiros]="filtro().trim()" role="region" tabindex="0" aria-label="Votações, tabela rolável">
       <table role="table" class="tabela-compacta">
         <caption>{{ l.escolha.casa.nome }}, {{ periodoDosAnos(l.escolha.anos) }}</caption>
         <thead role="rowgroup">
@@ -138,6 +143,9 @@
                   <a [routerLink]="['/votacao', l.escolha.casa.casa, r.v.id]" [attr.aria-describedby]="r.descricao ? 'descricao-' + n : null">{{ r.titulo }}</a>
                   @if (r.descricao) {
                     <span class="descricao-do-registro votacoes-descricao" [id]="'descricao-' + n">{{ r.descricao }}</span>
+                  }
+                  @if (r.v.ementa) {
+                    <span class="descricao-do-registro votacoes-descricao">Ementa: {{ r.v.ementa }}</span>
                   }
                 </span>
               </td>

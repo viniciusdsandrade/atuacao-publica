@@ -12,7 +12,7 @@
   max-width: 34rem;
 }
 
-/* A descrição de algumas casas passa de mil letras: a lista mostra o começo, e a página da votação, o texto inteiro. */
+/* A descrição de algumas casas e a ementa passam de mil letras: a lista mostra o começo, e a página da votação, o texto inteiro. */
 .votacoes-descricao {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -20,6 +20,15 @@
   line-clamp: 3;
   overflow: hidden;
   overflow-wrap: anywhere;
+}
+
+.votacoes-descricao + .votacoes-descricao {
+  margin-top: 0.25rem;
+}
+
+/* Durante a busca, a palavra achada pode estar na parte cortada. */
+.textos-inteiros .votacoes-descricao {
+  display: block;
 }
 
 .votacoes-placar {
@@ -41,6 +50,12 @@
 .votacao-descricao {
   overflow-wrap: anywhere;
   white-space: pre-line;
+}
+
+.votacao-ementa {
+  max-width: 72ch;
+  margin: 0 0 0.5rem;
+  overflow-wrap: anywhere;
 }
 
 .votacao-meta {

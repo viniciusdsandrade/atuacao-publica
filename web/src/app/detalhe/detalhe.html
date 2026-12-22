@@ -114,6 +114,7 @@
     </div>
   } @else {
     <app-tabela
+      [class.textos-inteiros]="filtro().trim()"
       [bloco]="parametros().bloco"
       [registros]="filtrados()"
       [legenda]="legenda()"

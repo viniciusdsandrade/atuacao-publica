@@ -11,6 +11,7 @@ import { MemoriaLista } from '../lista/memoria-lista';
 import { Detalhe as DetalheAnual, Registro } from '../modelo';
 import { Tabela } from '../perfil/tabela';
 import { TODOS_OS_ANOS, chaveDeBusca, data, inteiro, moeda, notaDoBloco, periodoDosAnos, rotuloCurtoBloco, tituloDoBloco } from '../rotulos';
+import { casaDaFonte, chaveDaVotacao } from '../votacoes';
 
 type Carga = { estado: 'carregando' } | { estado: 'erro' } | { estado: 'pronto'; detalhe: DetalheAnual };
 
@@ -164,10 +165,23 @@ export class Detalhe {
   }
 
   private carregar(id: string, bloco: string, ano: string): Observable<DetalheAnual> {
-    if (ano !== TODOS_OS_ANOS) {
-      return this.dados.detalhe(`politicos/${id}/${bloco}-${ano}.json.gz`);
-    }
-    // Os anos de cada bloco estão no perfil.
+    const detalhe$ = ano === TODOS_OS_ANOS ? this.carregarTodos(id, bloco) : this.dados.detalhe(`politicos/${id}/${bloco}-${ano}.json.gz`);
+    return bloco === 'votos' ? detalhe$.pipe(switchMap((d) => this.comEmentas(d))) : detalhe$;
+  }
+
+  /** O arquivo de votos não traz a ementa da matéria: ela sai da lista de votações da casa (ADR-0150). */
+  private comEmentas(detalhe: DetalheAnual): Observable<DetalheAnual> {
+    const votos = detalhe.registros.map((r) => ({ r, casa: casaDaFonte(r.fonte_id), data: String(r['data']) }));
+    return this.dados.ementas(votos).pipe(
+      map((ementas) => ({
+        ...detalhe,
+        registros: votos.map(({ r, casa }) => ({ ...r, ementa: ementas.get(chaveDaVotacao(casa, r['votacao_id'])) ?? null })),
+      })),
+    );
+  }
+
+  /** Os anos de cada bloco estão no perfil. */
+  private carregarTodos(id: string, bloco: string): Observable<DetalheAnual> {
     return this.dados.perfil(id).pipe(
       switchMap((p) => {
         const arquivos = p.blocos[bloco]?.arquivos ?? [];

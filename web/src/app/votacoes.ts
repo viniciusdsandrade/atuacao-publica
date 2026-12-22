@@ -8,6 +8,11 @@ export function casaDaFonte(fonteId: string): string {
   return fonteId.split('-', 1)[0];
 }
 
+/** Identifica a votação entre todas as casas: o id só é único dentro de cada uma. */
+export function chaveDaVotacao(casa: string, id: unknown): string {
+  return `${casa} ${id}`;
+}
+
 /** Nome do arquivo da votação, sem maiúscula nem caractere que precise de escape em URL. */
 export function arquivoDaVotacao(id: string): string {
   let nome = '';
@@ -214,13 +219,15 @@ export interface VotacaoEmComum {
   data: string;
   proposicao: string | null;
   descricao: string | null;
+  /** Não vem nos votos: a página a busca na lista da casa (ADR-0150). */
+  ementa: string | null;
   votos: [string | null, string | null];
   /** null: um dos registros não é voto aberto, e não há o que comparar. */
   comparacao: 'igual' | 'diferente' | null;
 }
 
-function chaveDaVotacao(r: Registro): string {
-  return `${casaDaFonte(r.fonte_id)} ${r['votacao_id']}`;
+function chaveDoVoto(r: Registro): string {
+  return chaveDaVotacao(casaDaFonte(r.fonte_id), r['votacao_id']);
 }
 
 function textoOuNulo(valor: unknown): string | null {
@@ -229,9 +236,9 @@ function textoOuNulo(valor: unknown): string | null {
 
 /** Votações em que as duas pessoas têm registro, na ordem dos votos da primeira (ADR-0149). */
 export function votacoesEmComum(daPrimeira: Registro[], daSegunda: Registro[]): VotacaoEmComum[] {
-  const segunda = new Map(daSegunda.map((r) => [chaveDaVotacao(r), r]));
+  const segunda = new Map(daSegunda.map((r) => [chaveDoVoto(r), r]));
   return daPrimeira.flatMap((r) => {
-    const outro = segunda.get(chaveDaVotacao(r));
+    const outro = segunda.get(chaveDoVoto(r));
     if (!outro) {
       return [];
     }
@@ -245,6 +252,7 @@ export function votacoesEmComum(daPrimeira: Registro[], daSegunda: Registro[]): 
         data: String(r['data']),
         proposicao: textoOuNulo(r['proposicao']),
         descricao: textoOuNulo(r['descricao']),
+        ementa: null,
         votos: [a, b],
         comparacao: comparaveis ? (a === b ? 'igual' : 'diferente') : null,
       },

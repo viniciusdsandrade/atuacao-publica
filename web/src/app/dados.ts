@@ -1,10 +1,9 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { Observable, catchError, defer, forkJoin, from, map, shareReplay, switchMap, tap } from 'rxjs';
+import { Observable, catchError, defer, forkJoin, from, map, of, shareReplay, switchMap, tap } from 'rxjs';
 
 import {
   ArquivoAnual,
-  CabecalhoDeVotacao,
   Detalhe,
   Execucao,
   Fonte,
@@ -14,8 +13,9 @@ import {
   ListaDeVotacoes,
   Perfil,
   Votacao,
+  VotacaoNaLista,
 } from './modelo';
-import { arquivoDaVotacao } from './votacoes';
+import { arquivoDaVotacao, chaveDaVotacao } from './votacoes';
 
 export interface ItemManifestDump {
   arquivo: string;
@@ -104,8 +104,24 @@ export class Dados {
   }
 
   /** Votações de uma casa, sem os votos, na ordem dos anos dados. */
-  votacoesDosAnos(casa: string, anos: number[]): Observable<CabecalhoDeVotacao[]> {
+  votacoesDosAnos(casa: string, anos: number[]): Observable<VotacaoNaLista[]> {
     return forkJoin(anos.map((ano) => this.listasDeVotacoes.obter(`${casa}-${ano}`))).pipe(map((listas) => listas.flatMap((l) => l.votacoes)));
+  }
+
+  /**
+   * Ementa da matéria de cada votação (ADR-0150), pela chave da votação. O arquivo de votos de uma pessoa não a traz: ela sai
+   * das listas das casas, e só das que a publicam. Sem resposta, a página mostra os votos sem a ementa.
+   */
+  ementas(votacoes: { casa: string; data: string }[]): Observable<Map<string, string | null>> {
+    const nomes = new Set(votacoes.map((v) => `${v.casa}-${v.data.slice(0, 4)}`));
+    return this.votacoes$.pipe(
+      switchMap(({ casas }) => {
+        const listas = casas.filter((c) => c.ementas > 0).flatMap((c) => c.anos.map((a) => `${c.casa}-${a.ano}`).filter((nome) => nomes.has(nome)));
+        return listas.length > 0 ? forkJoin(listas.map((nome) => this.listasDeVotacoes.obter(nome))) : of([]);
+      }),
+      map((listas) => new Map(listas.flatMap((l) => l.votacoes.map((v) => [chaveDaVotacao(l.casa, v.id), v.ementa] as const)))),
+      catchError(() => of(new Map<string, string | null>())),
+    );
   }
 
   /** Uma votação, com o voto de cada pessoa. */

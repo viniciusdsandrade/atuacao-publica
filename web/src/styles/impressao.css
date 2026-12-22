@@ -109,6 +109,11 @@
     overflow-wrap: anywhere;
   }
 
+  /* No papel não há como abrir o texto cortado. */
+  .votacoes-descricao {
+    display: block;
+  }
+
   /* Na lista de fontes o texto do link já é o endereço. */
   .proveniencia-lista a::after {
     content: none;

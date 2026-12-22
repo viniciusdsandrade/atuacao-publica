@@ -6,7 +6,7 @@ import { BehaviorSubject, Observable, catchError, combineLatest, distinctUntilCh
 
 import { Dados } from '../dados';
 import { Icone } from '../icone/icone';
-import { CabecalhoDeVotacao, CasaComVotacoes, IndiceDeVotacoes } from '../modelo';
+import { CasaComVotacoes, IndiceDeVotacoes, VotacaoNaLista } from '../modelo';
 import { TODOS_OS_ANOS, chaveDeBusca, data, inteiro, periodoDosAnos, rotuloEsfera } from '../rotulos';
 import { ContagemDeVoto, materiasCitadas, nomeDaVotacao, resumoDosVotos, rotuloDoOrgao } from '../votacoes';
 
@@ -24,10 +24,10 @@ interface Escolha {
 
 type Carga =
   | { estado: 'carregando' | 'erro'; escolha: Escolha | null }
-  | { estado: 'pronto'; escolha: Escolha; votacoes: CabecalhoDeVotacao[] };
+  | { estado: 'pronto'; escolha: Escolha; votacoes: VotacaoNaLista[] };
 
 interface Linha {
-  v: CabecalhoDeVotacao;
+  v: VotacaoNaLista;
   titulo: string;
   /** Vazia quando já é o título. */
   descricao: string | null;
@@ -107,7 +107,7 @@ export class Votacoes {
         descricao: v.proposicao ? v.descricao : null,
         orgao,
         contagem: resumoDosVotos(v.por_voto),
-        chave: chaveDeBusca([dia, v.data, v.proposicao, v.descricao, ...materiasCitadas(v.descricao), v.orgao, orgao].join(' ')),
+        chave: chaveDeBusca([dia, v.data, v.proposicao, v.descricao, ...materiasCitadas(v.descricao), v.ementa, v.orgao, orgao].join(' ')),
       };
     }),
   );
@@ -118,7 +118,7 @@ export class Votacoes {
   /** Órgão que não existe nesta casa e neste ano não filtra nada. */
   protected readonly orgaoValido = computed(() => (this.orgaos().includes(this.orgao()) ? this.orgao() : ''));
 
-  /** Cada palavra do filtro precisa aparecer na proposição, na descrição, no órgão ou na data. */
+  /** Cada palavra do filtro precisa aparecer na proposição, na descrição, na ementa, no órgão ou na data. */
   protected readonly filtradas = computed(() => {
     const orgao = this.orgaoValido();
     const termos = chaveDeBusca(this.filtro()).split(/\s+/).filter(Boolean);

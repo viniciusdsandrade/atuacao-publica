@@ -95,7 +95,7 @@
       }
       {{ total() === 1 ? 'votação em comum' : 'votações em comum' }}
     </p>
-    <div class="tabela-rolagem" role="region" tabindex="0" aria-label="Votos nas mesmas votações, tabela rolável">
+    <div class="tabela-rolagem" [class.textos-inteiros]="filtro().trim()" role="region" tabindex="0" aria-label="Votos nas mesmas votações, tabela rolável">
       <table role="table" class="tabela-compacta">
         <caption class="sr-only">Votos de {{ p1().nome }} e de {{ p2().nome }} nas mesmas votações</caption>
         <thead role="rowgroup">
@@ -115,6 +115,9 @@
                   <a [routerLink]="['/votacao', l.v.casa, l.v.id]" [attr.aria-describedby]="l.descricao ? 'em-comum-' + n : null">{{ l.titulo }}</a>
                   @if (l.descricao) {
                     <span class="descricao-do-registro votacoes-descricao" [id]="'em-comum-' + n">{{ l.descricao }}</span>
+                  }
+                  @if (l.v.ementa) {
+                    <span class="descricao-do-registro votacoes-descricao">Ementa: {{ l.v.ementa }}</span>
                   }
                 </span>
               </td>

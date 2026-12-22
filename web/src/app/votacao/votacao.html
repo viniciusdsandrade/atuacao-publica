@@ -35,6 +35,18 @@
     <a [href]="enderecoJson(v)" download>JSON da votação (compactado)</a>
   </p>
 
+  @if (v.materia; as m) {
+    <section aria-labelledby="titulo-ementa">
+      <h2 id="titulo-ementa" class="votacao-subtitulo">Ementa da matéria</h2>
+      <p class="votacao-ementa">{{ m.ementa }}</p>
+      <p class="meta-pagina votacao-meta">
+        <span>Do que trata a matéria, e não o que esta votação decidiu.</span>
+        <a [href]="m.url_origem" rel="noopener noreferrer" target="_blank">Ver a matéria na fonte <app-icone nome="externo" [pequeno]="true" /><span class="sr-only">(abre em nova aba)</span></a>
+        <span>Capturada em {{ data(m.capturado_em) }}.</span>
+      </p>
+    </section>
+  }
+
   <section aria-labelledby="titulo-placar">
     <h2 id="titulo-placar" class="votacao-subtitulo">Votos publicados no site</h2>
     <p class="nota-bloco">

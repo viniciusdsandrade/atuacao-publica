@@ -8,7 +8,7 @@ import { Dados } from '../dados';
 import { Icone } from '../icone/icone';
 import { ArquivoAnual, Perfil } from '../modelo';
 import { TODOS_OS_ANOS, chaveDeBusca, data, inteiro } from '../rotulos';
-import { VAZIO_NA_FONTE, VotacaoEmComum, materiasCitadas, nomeDaVotacao, votacoesEmComum, votoPorExtenso } from '../votacoes';
+import { VAZIO_NA_FONTE, VotacaoEmComum, chaveDaVotacao, materiasCitadas, nomeDaVotacao, votacoesEmComum, votoPorExtenso } from '../votacoes';
 
 /** Quantas votações entram a cada "Mostrar mais". */
 const LOTE = 50;
@@ -92,7 +92,7 @@ export class VotosEmComum {
             titulo: nomeDaVotacao(v.proposicao, v.descricao) ?? `Votação de ${dia}`,
             descricao: v.proposicao ? v.descricao : null,
             votos: v.votos.map((voto) => ({ texto: voto ?? VAZIO_NA_FONTE, extenso: voto === null ? null : votoPorExtenso(v.casa, voto) })),
-            chave: chaveDeBusca([dia, v.data, v.proposicao, v.descricao, ...materiasCitadas(v.descricao)].join(' ')),
+            chave: chaveDeBusca([dia, v.data, v.proposicao, v.descricao, ...materiasCitadas(v.descricao), v.ementa].join(' ')),
           };
         });
   });
@@ -149,10 +149,17 @@ export class VotosEmComum {
       return of<Carga>({ estado: 'pronto', votacoes: [] });
     }
     return forkJoin([this.dados.detalheDosAnos(primeira), this.dados.detalheDosAnos(segunda)]).pipe(
-      map(([a, b]): Carga => ({ estado: 'pronto', votacoes: votacoesEmComum(a.registros, b.registros) })),
+      switchMap(([a, b]) => this.comEmentas(votacoesEmComum(a.registros, b.registros))),
+      map((votacoes): Carga => ({ estado: 'pronto', votacoes })),
       startWith<Carga>({ estado: 'carregando' }),
       catchError(() => of<Carga>({ estado: 'erro' })),
     );
+  }
+
+  private comEmentas(votacoes: VotacaoEmComum[]): Observable<VotacaoEmComum[]> {
+    return this.dados
+      .ementas(votacoes)
+      .pipe(map((ementas) => votacoes.map((v) => ({ ...v, ementa: ementas.get(chaveDaVotacao(v.casa, v.id)) ?? null }))));
   }
 
   protected trocarAno(ano: string): void {

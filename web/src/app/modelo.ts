@@ -151,6 +151,8 @@ export interface CasaComVotacoes {
   esfera: string;
   ente: string;
   total: number;
+  /** Quantas das votações trazem a ementa da matéria (ADR-0150). */
+  ementas: number;
   anos: ArquivoAnual[];
 }
 
@@ -164,12 +166,17 @@ export interface CabecalhoDeVotacao {
   total: number;
 }
 
+export interface VotacaoNaLista extends CabecalhoDeVotacao {
+  /** Da matéria votada. null quando a fonte não a publica. */
+  ementa: string | null;
+}
+
 /** votacoes/{casa}-{ano}.json.gz: as votações de uma casa em um ano, da mais nova para a mais antiga. */
 export interface ListaDeVotacoes {
   casa: string;
   ano: number;
   gerado_em: string;
-  votacoes: CabecalhoDeVotacao[];
+  votacoes: VotacaoNaLista[];
 }
 
 export interface VotoNaVotacao {
@@ -189,9 +196,18 @@ export interface Bancada {
   partidos?: string[];
 }
 
+/** Matéria votada (ADR-0150): do que ela trata, e não o que foi decidido. */
+export interface Materia {
+  ementa: string;
+  fonte_id: string;
+  url_origem: string;
+  capturado_em: string;
+}
+
 /** votacoes/{casa}/{arquivo}.json.gz: uma votação com o voto de cada pessoa com perfil no site. */
 export interface Votacao extends CabecalhoDeVotacao {
   casa: string;
+  materia: Materia | null;
   orientacao_governo: string | null;
   orientacoes: { partido: string; orientacao: string; bancada: string | null }[];
   bancadas: Bancada[];

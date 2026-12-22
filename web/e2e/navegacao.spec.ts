@@ -243,7 +243,7 @@ test.describe('votações nominais (ADR-0143)', () => {
   });
 
   test('troca de ano e de casa pelo endereço, com a busca mantida', async ({ page }) => {
-    await page.goto('/#/votacoes?casa=camara&ano=2026&q=exemplo');
+    await page.goto('/#/votacoes?casa=camara&ano=2026&q=inexistente');
     await expect(page.getByRole('heading', { name: 'Nenhuma votação com esse filtro' })).toBeVisible();
     await page.getByLabel('Filtrar nesta lista').fill('emenda');
     await page.getByRole('navigation', { name: 'Anos com votações' }).getByRole('link', { name: /2025/ }).click();
@@ -274,6 +274,62 @@ test.describe('votações nominais (ADR-0143)', () => {
     await page.goto('/#/votacao/camara/5QgL2');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Votação de 04/03/2026');
     await expect(page.getByRole('link', { name: 'Bruno Exemplo' })).toBeVisible();
+  });
+
+  test('a ementa diz do que trata a matéria e entra na busca (ADR-0150)', async ({ page }) => {
+    await page.goto('/#/votacoes?casa=camara&ano=todos&q=leitura escolas');
+    const linhas = page.getByRole('table', { name: 'Câmara dos Deputados, 2025 a 2026' }).getByRole('row');
+    await expect(linhas).toHaveCount(2);
+    await expect(linhas.nth(1)).toContainText('Ementa: Institui o Programa Exemplo de Leitura nas Escolas.');
+
+    await linhas.nth(1).getByRole('link').click();
+    const ementa = page.getByRole('region', { name: 'Ementa da matéria' });
+    await expect(ementa).toContainText('Institui o Programa Exemplo de Leitura nas Escolas.');
+    await expect(ementa.getByRole('link', { name: /Ver a matéria na fonte/ })).toHaveAttribute(
+      'href',
+      'https://www.camara.leg.br/propostas-legislativas/9000001',
+    );
+
+    // Sem ementa na fonte, a seção não aparece.
+    await page.goto('/#/votacao/camara/5QgL2');
+    await expect(page.getByRole('heading', { name: 'Votos publicados no site' })).toBeVisible();
+    await expect(ementa).toHaveCount(0);
+  });
+
+  test('a busca sem resultado lembra que a ementa usa o nome oficial, nas casas com ementa', async ({ page }) => {
+    const semResultado = page.getByRole('heading', { name: 'Nenhuma votação com esse filtro' });
+    const dica = page.getByText('A ementa usa o nome oficial do assunto');
+    await page.goto('/#/votacoes?casa=camara&ano=2026&q=reforma tributária');
+    await expect(semResultado).toBeVisible();
+    await expect(dica).toBeVisible();
+
+    await page.goto('/#/votacoes?casa=alesp&ano=2026&q=reforma tributária');
+    await expect(page.getByLabel('Casa legislativa')).toHaveValue('alesp');
+    await expect(semResultado).toBeVisible();
+    await expect(dica).toHaveCount(0);
+  });
+
+  test('a ementa acompanha o voto no perfil, na lista do ano e no lado a lado (ADR-0150)', async ({ page }) => {
+    const ementa = 'Ementa: Institui o Programa Exemplo de Leitura nas Escolas.';
+    await page.goto('/#/politico/cam-900001');
+    await expect(page.locator('#bloco-votos')).toContainText(ementa);
+
+    await page.goto('/#/politico/cam-900001/votos/todos?q=leitura');
+    await expect(page.getByText('1 de 3 registros')).toBeVisible();
+    await expect(page.getByRole('table').getByRole('row').nth(1)).toContainText(ementa);
+
+    await page.goto('/#/comparar?p1=cam-900001&p2=cam-900002&q=leitura');
+    await expect(page.getByText('1 de 2 votações em comum')).toBeVisible();
+    await expect(page.locator('app-votos-em-comum')).toContainText(ementa);
+  });
+
+  test('sem a lista da casa, os votos aparecem do mesmo jeito, só que sem a ementa', async ({ page }) => {
+    await page.route('**/dados/votacoes/camara-2026.json.gz', (rota) => rota.abort());
+    await page.goto('/#/politico/cam-900001/votos/2026');
+    const linhas = page.getByRole('table').getByRole('row');
+    await expect(linhas).toHaveCount(3);
+    await expect(linhas.nth(1)).toContainText('PL 1/2026');
+    await expect(linhas.nth(1)).not.toContainText('Ementa');
   });
 
   test('votação que não existe mostra a mensagem de erro', async ({ page }) => {
