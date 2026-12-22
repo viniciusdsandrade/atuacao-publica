@@ -188,12 +188,14 @@ public final class Publicador {
     private final Frescor frescor;
     private final Votacoes votacoes;
     private final Fornecedores fornecedores;
+    private final Emendas emendas;
 
     public Publicador(Contexto ctx) {
         this.ctx = ctx;
         this.frescor = new Frescor(ctx.hoje());
         this.votacoes = new Votacoes(ctx);
         this.fornecedores = new Fornecedores(ctx);
+        this.emendas = new Emendas(ctx);
         for (String fonte : FONTES_CLI) {
             cursores.put(fonte, Meta.cursor(ctx, fonte));
         }
@@ -252,6 +254,9 @@ public final class Publicador {
         Path fornecedoresNovos = ctx.publicado().resolve("fornecedores.novo");
         apagar(fornecedoresNovos);
         rejeitados.addAll(fornecedores.gravar(fornecedoresNovos, publicados, catalogo));
+        Path emendasNovas = ctx.publicado().resolve("emendas.novo");
+        apagar(emendasNovas);
+        rejeitados.addAll(emendas.gravar(emendasNovas, publicados));
         Path pastaDosEleitos = ctx.publicado().resolve("eleitos");
         apagar(pastaDosEleitos);
         rejeitados.addAll(eleitos.gravar(ctx, pastaDosEleitos, indice));
@@ -263,6 +268,12 @@ public final class Publicador {
         Path pastaDosFornecedores = ctx.publicado().resolve("fornecedores");
         apagar(pastaDosFornecedores);
         mover(fornecedoresNovos, pastaDosFornecedores);
+        // Sem o arquivo da CGU nada foi gravado, e fica a pasta anterior.
+        if (Files.exists(emendasNovas)) {
+            Path pastaDasEmendas = ctx.publicado().resolve("emendas");
+            apagar(pastaDasEmendas);
+            mover(emendasNovas, pastaDasEmendas);
+        }
         ObjectNode mapa = Json.SAIDA.createObjectNode();
         aliases.forEach(mapa::put);
         gravarValidado("indice", ctx.publicado().resolve("index.json"), Json.SAIDA.createObjectNode()
@@ -334,6 +345,9 @@ public final class Publicador {
             }
             if (bloco.equals("despesas")) {
                 fornecedores.ler(perfil.id, registros);
+            }
+            if (bloco.equals("emendas")) {
+                emendas.ler(perfil.id, registros);
             }
             blocos.set(bloco, bloco(perfil, bloco, bloco.equals("proposicoes") ? votacoes.comVotacoes(registros) : registros, pasta));
         }
@@ -574,6 +588,11 @@ public final class Publicador {
         }
         ObjectNode tipos = no.putObject("por_tipo");
         porTipo.forEach(tipos::put);
+        // Quem foi deputado e senador tem dois códigos na fonte. O site acha por eles quem recebeu cada emenda (ADR-0159).
+        Set<String> codigos = new TreeSet<>();
+        registros.stream().map(r -> Emendas.autor(Json.texto(r, "codigo"))).filter(java.util.Objects::nonNull).forEach(codigos::add);
+        ArrayNode autores = no.putArray("codigos_de_autor");
+        codigos.forEach(autores::add);
         ArrayNode anos = no.putArray("por_ano");
         porAno.forEach((ano, somas) -> {
             ObjectNode a = anos.addObject();

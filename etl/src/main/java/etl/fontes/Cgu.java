@@ -11,12 +11,15 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.Consumer;
+import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -27,6 +30,7 @@ import etl.Coleta.Politica;
 import etl.Contexto;
 import etl.Csv;
 import etl.Fonte;
+import etl.Guarda;
 import etl.Json;
 import etl.Meta;
 import etl.Registros.Prov;
@@ -39,6 +43,7 @@ import tools.jackson.databind.JsonNode;
  * e `download-de-dados/viagens/{ano}` (um ZIP por ano). O ETL soma por mês e categoria. Nenhum lançamento individual é
  * publicado: os arquivos trazem nome de portador, de favorecido e de viajante.
  * Emendas parlamentares individuais (ADR-0030): `download-de-dados/emendas-parlamentares/UNICO`, um ZIP com todo o histórico.
+ * O mesmo ZIP diz quem recebeu o dinheiro de cada uma (ADR-0159).
  */
 public final class Cgu implements Fonte {
 
@@ -53,10 +58,15 @@ public final class Cgu implements Fonte {
     static final String EMENDAS_URL = PORTAL + "/emendas-parlamentares/UNICO";
     static final String EMENDAS_CAMINHO = "emendas/EmendasParlamentares.zip";
     static final String EMENDAS_CSV = "EmendasParlamentares.csv";
+    static final String RECEBEDORES_CSV = "EmendasParlamentares_PorFavorecido.csv";
     /** Primeiro orçamento coberto: o de 2019, início da cobertura federal (ADR-0135). */
     static final int PRIMEIRO_ANO_DE_EMENDA = 2019;
     /** Só a emenda individual tem um parlamentar como autor. Bancada, comissão e relator ficam fora (ADR-0030). */
     static final String TIPO_INDIVIDUAL = "Emenda Individual";
+    /** Ano do orçamento, código do autor e número, sempre com quatro algarismos cada. */
+    private static final Pattern CODIGO_DE_EMENDA = Pattern.compile("[0-9]{12}");
+    /** Têm CNPJ, mas a razão social é o nome da pessoa. */
+    private static final Set<String> NATUREZAS_DE_PESSOA = Set.of("Empresário (Individual)", "Produtor Rural (Pessoa Física)");
 
     /** Soma de um mês, por categoria. */
     public record Agregado(String ente, int ano, int mes, String categoria, BigDecimal valor, int quantidade,
@@ -76,6 +86,19 @@ public final class Cgu implements Fonte {
 
     /** Emendas de um autor, pelo código do autor na fonte, com os nomes como a fonte os escreve. */
     public record AutorDeEmendas(String codigo, List<String> nomes, List<Emenda> emendas) {
+    }
+
+    /** Empresa, entidade ou órgão que recebeu dinheiro de uma emenda, com a soma dos pagamentos. Órgão federal vem sem CNPJ. */
+    public record Recebedor(String tipo, String cnpj, String nome, String natureza, String uf, String municipio, BigDecimal valor,
+                            String ultimoPagamento) {
+    }
+
+    /** Quem recebeu de uma emenda. De pessoa e de quem a fonte não identifica por CNPJ, só a quantidade e a soma. */
+    public record RecebedoresDaEmenda(String codigo, List<Recebedor> recebedores, int pessoas, BigDecimal valorDasPessoas,
+                                      BigDecimal valorSemCnpj) {
+    }
+
+    public record RecebedoresDoAutor(String codigo, List<RecebedoresDaEmenda> emendas) {
     }
 
     @Override
@@ -119,7 +142,9 @@ public final class Cgu implements Fonte {
         }
         // Emendas: um ZIP de cerca de 30 MB, regerado a cada dia, com todo o histórico. Renova uma vez por semana, em rodízio.
         // Falha aqui deixa a fonte parcial, sem derrubar cartão e viagens.
-        coleta.obterOpcional(EMENDAS_URL, EMENDAS_CAMINHO, "application/zip", Politica.SEMANAL);
+        Coleta.Arquivo copia = Coleta.metadados(ctx, "cgu", EMENDAS_CAMINHO);
+        Path anterior = copia == null || copia.bytes() == 0 ? null : Coleta.caminho(ctx, copia);
+        coleta.obterConferido(EMENDAS_URL, EMENDAS_CAMINHO, "application/zip", Politica.SEMANAL, baixado -> conferirEmendas(baixado, anterior));
         coleta.contar("meses", meses.size());
         if (!meses.isEmpty()) {
             coleta.periodo(new Meta.Periodo(meses.getFirst().atDay(1), ctx.hoje()));
@@ -219,23 +244,125 @@ public final class Cgu implements Fonte {
             System.out.println("cgu: sem arquivo de emendas para normalizar");
             return;
         }
-        Prov prov = Prov.de(FONTE_ID, arq.url(), arq);
-        List<AutorDeEmendas> autores;
-        try (ZipFile arquivo = new ZipFile(Coleta.caminho(ctx, arq).toFile())) {
-            ZipEntry csv = arquivo.getEntry(EMENDAS_CSV);
-            if (csv == null) {
-                throw new IOException("sem " + EMENDAS_CSV + " em " + EMENDAS_CAMINHO);
-            }
-            try (InputStream entrada = arquivo.getInputStream(csv)) {
-                autores = emendasPorAutor(entrada, prov);
-            }
+        EmendasDoZip lidas;
+        try {
+            lidas = lerEmendas(Coleta.caminho(ctx, arq), Prov.de(FONTE_ID, arq.url(), arq));
         } catch (IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
-        Json.gravar(ctx.normalizado().resolve("cgu").resolve("emendas.json"), autores);
-        int emendas = autores.stream().mapToInt(a -> a.emendas().size()).sum();
-        System.out.println("cgu: " + emendas + " emendas individuais de " + autores.size() + " autores normalizadas, desde "
-                + PRIMEIRO_ANO_DE_EMENDA);
+        Json.gravar(ctx.normalizado().resolve("cgu").resolve("emendas.json"), lidas.autores());
+        Json.gravar(ctx.normalizado().resolve("cgu").resolve("recebedores.json"), Map.of("autores", lidas.recebedores()));
+        System.out.println("cgu: " + lidas.emendas() + " emendas individuais de " + lidas.autores().size() + " autores normalizadas, desde "
+                + PRIMEIRO_ANO_DE_EMENDA + "; " + lidas.recebedoresComMunicipio() + " recebedores com município na fonte");
+    }
+
+    private record EmendasDoZip(List<AutorDeEmendas> autores, List<RecebedoresDoAutor> recebedores) {
+
+        int emendas() {
+            return autores.stream().mapToInt(a -> a.emendas().size()).sum();
+        }
+
+        int recebedoresComMunicipio() {
+            int total = 0;
+            for (RecebedoresDoAutor autor : recebedores) {
+                for (RecebedoresDaEmenda emenda : autor.emendas()) {
+                    total += emenda.recebedores().stream().filter(r -> r.natureza() != null && r.uf() != null && r.municipio() != null).count();
+                }
+            }
+            return total;
+        }
+    }
+
+    private static EmendasDoZip lerEmendas(Path zip, Prov prov) throws IOException {
+        try (ZipFile arquivo = new ZipFile(zip.toFile());
+             InputStream emendas = csv(arquivo, EMENDAS_CSV);
+             InputStream recebedores = csv(arquivo, RECEBEDORES_CSV)) {
+            return new EmendasDoZip(emendasPorAutor(emendas, prov), recebedoresPorAutor(recebedores));
+        } catch (java.io.UncheckedIOException e) {
+            throw e.getCause();
+        }
+    }
+
+    private static InputStream csv(ZipFile zip, String nome) throws IOException {
+        ZipEntry csv = zip.getEntry(nome);
+        if (csv == null) {
+            throw new IOException("sem " + nome + " em " + EMENDAS_CAMINHO);
+        }
+        return zip.getInputStream(csv);
+    }
+
+    /**
+     * O histórico só cresce. O ZIP sem um dos dois arquivos, com coluna trocada ou com menos emendas que a cópia anterior é
+     * recusado, e vale a cópia (ADR-0159). Sem isto, o dinheiro sumiria da página do município sem aviso.
+     */
+    static void conferirEmendas(Path baixado, Path anterior) throws IOException {
+        EmendasDoZip novas = lerEmendas(baixado, null);
+        EmendasDoZip antes = anterior == null || !Files.exists(anterior) ? new EmendasDoZip(List.of(), List.of()) : lerEmendas(anterior, null);
+        conferirTotal("emendas individuais", novas.emendas(), antes.emendas());
+        conferirTotal("recebedores com município", novas.recebedoresComMunicipio(), antes.recebedoresComMunicipio());
+    }
+
+    private static void conferirTotal(String oQue, int total, int antes) throws IOException {
+        if (total == 0 || total * 100L < antes * (long) Camara.MINIMO_DA_COPIA_ANTERIOR) {
+            throw new IOException("o arquivo de emendas traz " + total + " " + oQue + ", e a cópia anterior, " + antes);
+        }
+    }
+
+    /** Pagamentos de uma emenda enquanto o arquivo é lido. A pessoa só fica aqui, para ser contada uma vez. */
+    private static final class Pagamentos {
+        private final Map<List<String>, Recebedor> porRecebedor = new LinkedHashMap<>();
+        private final Set<String> pessoas = new HashSet<>();
+        private BigDecimal valorDasPessoas = BigDecimal.ZERO;
+        private BigDecimal valorSemCnpj = BigDecimal.ZERO;
+
+        void somar(Map<String, String> linha, BigDecimal valor) {
+            String documento = Texto.vazioParaNulo(linha.get("Código do Favorecido"));
+            String natureza = semInformacao(linha.get("Natureza Jurídica"));
+            String quem = linha.get("Tipo Favorecido");
+            boolean orgaoFederal = "Unidade Gestora".equals(quem);
+            if ("Pessoa Fisica".equals(quem) || natureza != null && NATUREZAS_DE_PESSOA.contains(natureza)) {
+                pessoas.add(documento + " " + linha.get("Favorecido"));
+                valorDasPessoas = valorDasPessoas.add(valor);
+                return;
+            }
+            // Sem CNPJ válido, o código pode ser de conta no exterior ou até um CPF sem máscara.
+            if (!orgaoFederal && !("Pessoa Jurídica".equals(quem) && documento != null && Texto.cnpjValido(documento))) {
+                valorSemCnpj = valorSemCnpj.add(valor);
+                return;
+            }
+            String uf = semInformacao(linha.get("UF Favorecido"));
+            String mes = linha.get("Ano/Mês");
+            Recebedor r = new Recebedor(semInformacao(linha.get("Tipo de Emenda")), orgaoFederal ? null : documento,
+                    Guarda.nomeDeFornecedor(semInformacao(linha.get("Favorecido"))), natureza, "-1".equals(uf) ? null : uf,
+                    semInformacao(linha.get("Município Favorecido")), valor, mes.substring(0, 4) + "-" + mes.substring(4));
+            porRecebedor.merge(java.util.Arrays.asList(r.tipo(), documento, r.uf(), r.municipio()), r, (a, b) ->
+                    new Recebedor(a.tipo(), a.cnpj(), a.nome(), a.natureza(), a.uf(), a.municipio(), a.valor().add(b.valor()),
+                            a.ultimoPagamento().compareTo(b.ultimoPagamento()) > 0 ? a.ultimoPagamento() : b.ultimoPagamento()));
+        }
+
+        RecebedoresDaEmenda resultado(String codigo) {
+            return new RecebedoresDaEmenda(codigo, List.copyOf(porRecebedor.values()), pessoas.size(), valorDasPessoas, valorSemCnpj);
+        }
+    }
+
+    /** Quem recebeu de cada emenda individual, pelo código do autor (ADR-0159). A fonte dá uma linha por mês e recebedor. */
+    static List<RecebedoresDoAutor> recebedoresPorAutor(InputStream entrada) {
+        Map<String, Map<String, Pagamentos>> porAutor = new TreeMap<>();
+        Csv.paraCada(entrada, StandardCharsets.ISO_8859_1, 0, linha -> {
+            String codigo = semInformacao(linha.get("Código da Emenda"));
+            String tipo = semInformacao(linha.get("Tipo de Emenda"));
+            BigDecimal valor = Texto.valor(linha.get("Valor Recebido"));
+            // A emenda antiga vem sem código: não há como dizer de qual orçamento é.
+            if (codigo != null && tipo != null && valor != null && tipo.startsWith(TIPO_INDIVIDUAL) && CODIGO_DE_EMENDA.matcher(codigo).matches()
+                    && Integer.parseInt(codigo.substring(0, 4)) >= PRIMEIRO_ANO_DE_EMENDA) {
+                porAutor.computeIfAbsent(codigo.substring(4, 8), k -> new TreeMap<>()).computeIfAbsent(codigo, k -> new Pagamentos())
+                        .somar(linha, valor);
+            }
+        });
+        List<RecebedoresDoAutor> autores = new ArrayList<>();
+        porAutor.forEach((autor, emendas) -> autores.add(new RecebedoresDoAutor(autor,
+                emendas.entrySet().stream().map(e -> e.getValue().resultado(e.getKey())).toList())));
+        return autores;
     }
 
     /**

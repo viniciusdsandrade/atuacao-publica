@@ -1,0 +1,54 @@
+{
+  "gerado_em": "2026-11-06T03:10:00Z",
+  "fonte_id": "cgu-portal-arquivos",
+  "url_origem": "https://portaldatransparencia.gov.br/download-de-dados/emendas-parlamentares/UNICO",
+  "capturado_em": "2026-11-06T03:00:00Z",
+  "total": 3,
+  "anos": [
+    {
+      "ano": 2026,
+      "pago": 300000.0,
+      "recebido": 300000.0,
+      "com_lugar": 260000.0,
+      "pelo_banco": 0
+    },
+    {
+      "ano": 2025,
+      "pago": 500000.0,
+      "recebido": 499989.5,
+      "com_lugar": 489989.5,
+      "pelo_banco": 10000.0
+    },
+    {
+      "ano": 2024,
+      "pago": 51500.25,
+      "recebido": 51500.25,
+      "com_lugar": 1500.25,
+      "pelo_banco": 50000.0
+    }
+  ],
+  "lugares": [
+    {
+      "id": "sp",
+      "uf": "SP",
+      "municipio": null,
+      "emendas": 1,
+      "autores": 1
+    },
+    {
+      "id": "rn-campo-grande",
+      "uf": "RN",
+      "municipio": "Campo Grande",
+      "nome_na_fonte": "Augusto Severo",
+      "emendas": 1,
+      "autores": 1
+    },
+    {
+      "id": "SP-Santa Bárbara",
+      "uf": "SP",
+      "municipio": "Santa Bárbara d'Oeste",
+      "emendas": 2,
+      "autores": 2
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "id": "sp-santa-barbara-d-oeste",
+  "uf": "SP",
+  "municipio": "Santa Bárbara d'Oeste",
+  "gerado_em": "2026-11-06T03:10:00Z",
+  "fonte_id": "cgu-portal-arquivos",
+  "url_origem": "https://portaldatransparencia.gov.br/download-de-dados/emendas-parlamentares/UNICO",
+  "capturado_em": "2026-11-06T03:00:00Z",
+  "pagamentos": [
+    {
+      "codigo": "202690000001",
+      "ano": 2026,
+      "politico_id": "cam-900001",
+      "autor": null,
+      "tipo": "Emenda Individual - Transferências com Finalidade Definida",
+      "funcao": "Saúde",
+      "recebedor_cnpj": "00360305000104",
+      "recebedor_nome": "FUNDO MUNICIPAL DE EXEMPLO",
+      "entidade": false,
+      "valor": 200000.0,
+      "ultimo_pagamento": "2026-05"
+    },
+    {
+      "codigo": "202690000001",
+      "ano": 2026,
+      "politico_id": "cam-900001",
+      "autor": null,
+      "tipo": "Emenda Individual - Transferências com Finalidade Definida",
+      "funcao": "Saúde",
+      "recebedor_cnpj": "33000167000101",
+      "recebedor_nome": "ASSOCIACAO DE EXEMPLO",
+      "entidade": true,
+      "valor": 60000.0,
+      "ultimo_pagamento": "2026-04"
+    },
+    {
+      "codigo": "202490010001",
+      "ano": 2024,
+      "politico_id": null,
+      "autor": "Beltrano Exemplo",
+      "tipo": "Emenda Individual - Transferências com Finalidade Definida",
+      "funcao": "Saúde, Cultura",
+      "recebedor_cnpj": "33000167000101",
+      "recebedor_nome": "ASSOCIACAO DE EXEMPLO",
+      "entidade": true,
+      "valor": 1500.25,
+      "ultimo_pagamento": "2024-07"
+    }
+  ]
+}

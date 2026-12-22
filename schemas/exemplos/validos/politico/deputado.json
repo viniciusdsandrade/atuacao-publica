@@ -56,6 +56,7 @@
     "emendas": {
       "fontes": [{ "fonte_id": "cgu-portal-arquivos", "url_origem": "https://portaldatransparencia.gov.br/download-de-dados/emendas-parlamentares/UNICO", "capturado_em": "2026-11-06T03:00:00Z" }], "atualizado_em": "2026-11-06T03:00:00Z", "desatualizado": false, "total": 3,
       "por_tipo": { "Emenda Individual - Transferências Especiais": 1, "Emenda Individual - Transferências com Finalidade Definida": 2 },
+      "codigos_de_autor": ["9000"],
       "por_ano": [
         { "ano": 2025, "quantidade": 1, "valor_empenhado": 500000.00, "valor_liquidado": 500000.00, "valor_pago": 450000.00, "restos_inscritos": 50000.00, "restos_cancelados": 0, "restos_pagos": 50000.00, "fonte_id": "cgu-portal-arquivos", "url_origem": "https://portaldatransparencia.gov.br/download-de-dados/emendas-parlamentares/UNICO", "capturado_em": "2026-11-06T03:00:00Z" },
         { "ano": 2026, "quantidade": 2, "valor_empenhado": 1250000.00, "valor_liquidado": 300000.00, "valor_pago": 300000.00, "restos_inscritos": 0, "restos_cancelados": 0, "restos_pagos": 0, "fonte_id": "cgu-portal-arquivos", "url_origem": "https://portaldatransparencia.gov.br/download-de-dados/emendas-parlamentares/UNICO", "capturado_em": "2026-11-06T03:00:00Z" }

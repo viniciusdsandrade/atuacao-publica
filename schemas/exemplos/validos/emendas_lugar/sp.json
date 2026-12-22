@@ -1,0 +1,24 @@
+{
+  "id": "sp",
+  "uf": "SP",
+  "municipio": null,
+  "gerado_em": "2026-11-06T03:10:00Z",
+  "fonte_id": "cgu-portal-arquivos",
+  "url_origem": "https://portaldatransparencia.gov.br/download-de-dados/emendas-parlamentares/UNICO",
+  "capturado_em": "2026-11-06T03:00:00Z",
+  "pagamentos": [
+    {
+      "codigo": "202590000001",
+      "ano": 2025,
+      "politico_id": "cam-900001",
+      "autor": null,
+      "tipo": "Emenda Individual - Transferências com Finalidade Definida",
+      "funcao": "Educação",
+      "recebedor_cnpj": "34028316000103",
+      "recebedor_nome": "ESTADO DE EXEMPLO",
+      "entidade": false,
+      "valor": 400000.0,
+      "ultimo_pagamento": "2026-01"
+    }
+  ]
+}

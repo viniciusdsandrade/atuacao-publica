@@ -2,13 +2,22 @@ package etl.fontes;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import etl.Json;
 import etl.Registros.Prov;
@@ -79,6 +88,87 @@ class CguTest {
         assertEquals("PESSOA EXEMPLO (EX-PARLAMENTAR FULANA EXEMPLO, NOS TERMOS DO ART. 78 DA LDO)", fulana.emendas().get(1).autorNaFonte());
         assertNull(fulana.emendas().get(2).subfuncao(), "\"Sem informação\" da fonte vira nulo");
         assertEquals(2025, fulana.emendas().get(2).ano());
+    }
+
+    private static String recebido(String codigo, String mes, String documento, String nome, String natureza, String quem, String uf,
+                                   String municipio, String valor) {
+        return String.join(";", List.of(codigo, "4001", "FULANA EXEMPLO", "0001", "Emenda Individual - Transferências Especiais", mes, documento,
+                nome, natureza, quem, uf, municipio, valor).stream().map(c -> "\"" + c + "\"").toList()) + "\r\n";
+    }
+
+    private static final String CABECALHO_RECEBEDORES = "\"Código da Emenda\";\"Código do Autor da Emenda\";\"Nome do Autor da Emenda\";\"Número da emenda\";"
+            + "\"Tipo de Emenda\";\"Ano/Mês\";\"Código do Favorecido\";\"Favorecido\";\"Natureza Jurídica\";\"Tipo Favorecido\";\"UF Favorecido\";"
+            + "\"Município Favorecido\";\"Valor Recebido\"\r\n";
+
+    @Test
+    void quemRecebeuSaiSomadoPorEmendaESemNomeDePessoa() {
+        String csv = CABECALHO_RECEBEDORES
+                + recebido("202640010001", "202603", "00360305000104", "MUNICIPIO DE EXEMPLO", "Município", "Pessoa Jurídica", "SP", "EXEMPLO", "1.000,50")
+                + recebido("202640010001", "202605", "00360305000104", "MUNICIPIO DE EXEMPLO", "Município", "Pessoa Jurídica", "SP", "EXEMPLO", "-0,50")
+                + recebido("202640010001", "202604", "153061", "UNIVERSIDADE FEDERAL DE EXEMPLO", "Sem informação", "Unidade Gestora", "-1", "Sem informação", "7,00")
+                + recebido("202640010001", "202604", "***.111.111-**", "FULANO EXEMPLO", "Sem informação", "Pessoa Fisica", "SP", "EXEMPLO", "10,00")
+                + recebido("202640010001", "202605", "***.111.111-**", "FULANO EXEMPLO", "Sem informação", "Pessoa Fisica", "SP", "EXEMPLO", "10,00")
+                + recebido("202640010001", "202604", "33000167000101", "BELTRANO EXEMPLO", "Empresário (Individual)", "Pessoa Jurídica", "SP", "EXEMPLO", "5,00")
+                + recebido("202640010001", "202604", "11111111111", "SICRANO EXEMPLO", "Sem informação", "Sem informação", "SP", "EXEMPLO", "3,00")
+                + recebido("Sem informação", "202604", "00360305000104", "MUNICIPIO DE EXEMPLO", "Município", "Pessoa Jurídica", "SP", "EXEMPLO", "9,00")
+                + recebido("201840010001", "202604", "00360305000104", "MUNICIPIO DE EXEMPLO", "Município", "Pessoa Jurídica", "SP", "EXEMPLO", "9,00");
+
+        List<Cgu.RecebedoresDoAutor> autores = Cgu.recebedoresPorAutor(
+                new java.io.ByteArrayInputStream(csv.getBytes(java.nio.charset.StandardCharsets.ISO_8859_1)));
+
+        assertEquals(List.of("4001"), autores.stream().map(Cgu.RecebedoresDoAutor::codigo).toList());
+        assertEquals(1, autores.getFirst().emendas().size(), "a emenda sem código e a de 2018 ficam fora");
+        Cgu.RecebedoresDaEmenda emenda = autores.getFirst().emendas().getFirst();
+        assertEquals(List.of(
+                new Cgu.Recebedor("Emenda Individual - Transferências Especiais", "00360305000104", "MUNICIPIO DE EXEMPLO", "Município", "SP", "EXEMPLO",
+                        new BigDecimal("1000.00"), "2026-05"),
+                new Cgu.Recebedor("Emenda Individual - Transferências Especiais", null, "UNIVERSIDADE FEDERAL DE EXEMPLO", null, null, null,
+                        new BigDecimal("7.00"), "2026-04")), emenda.recebedores());
+        assertEquals(2, emenda.pessoas(), "quem recebeu em dois meses conta uma vez");
+        assertEquals(new BigDecimal("25.00"), emenda.valorDasPessoas());
+        assertEquals(new BigDecimal("3.00"), emenda.valorSemCnpj());
+        String json = Json.arvore(autores).toString();
+        assertTrue(!json.contains("FULANO") && !json.contains("BELTRANO") && !json.contains("SICRANO") && !json.contains("111"));
+    }
+
+    @Test
+    void zipDeEmendasIncompletoERecusado(@TempDir Path pasta) throws IOException {
+        Path anterior = zipDeEmendas(pasta, "anterior.zip", 200, CABECALHO_RECEBEDORES, 200);
+        Cgu.conferirEmendas(zipDeEmendas(pasta, "primeiro.zip", 1, CABECALHO_RECEBEDORES, 1), null);
+        Cgu.conferirEmendas(zipDeEmendas(pasta, "maior.zip", 210, CABECALHO_RECEBEDORES, 199), anterior);
+
+        Path semRecebedores = zipDeEmendas(pasta, "sem-recebedores.zip", 200, null, 0);
+        Path menosEmendas = zipDeEmendas(pasta, "menos-emendas.zip", 150, CABECALHO_RECEBEDORES, 200);
+        Path menosRecebedores = zipDeEmendas(pasta, "menos-recebedores.zip", 200, CABECALHO_RECEBEDORES, 150);
+        Path colunaTrocada = zipDeEmendas(pasta, "coluna-trocada.zip", 200, CABECALHO_RECEBEDORES.replace("Natureza Jurídica", "Natureza"), 200);
+        Path cortado = Files.write(pasta.resolve("cortado.zip"), Arrays.copyOf(Files.readAllBytes(anterior), 60));
+        for (Path incompleto : List.of(semRecebedores, menosEmendas, menosRecebedores, colunaTrocada, cortado)) {
+            assertThrows(IOException.class, () -> Cgu.conferirEmendas(incompleto, anterior), incompleto.getFileName().toString());
+        }
+        assertThrows(IOException.class, () -> Cgu.conferirEmendas(colunaTrocada, null), "nem na primeira coleta");
+    }
+
+    /** ZIP como o da fonte. Sem cabeçalho de recebedores, sai sem esse arquivo. */
+    private static Path zipDeEmendas(Path pasta, String nome, int emendas, String cabecalhoDosRecebedores, int recebedores) throws IOException {
+        StringBuilder primeiro = new StringBuilder(CABECALHO_EMENDAS);
+        for (int i = 0; i < emendas; i++) {
+            primeiro.append(emenda("202640010001", "2026", "Emenda Individual - Transferências Especiais", "4001", "FULANA EXEMPLO", "Atenção básica", "1,00"));
+        }
+        StringBuilder segundo = new StringBuilder(cabecalhoDosRecebedores == null ? "" : cabecalhoDosRecebedores);
+        for (int i = 0; i < recebedores; i++) {
+            segundo.append(recebido("20264001" + String.format("%04d", i), "202603", "00360305000104", "MUNICIPIO DE EXEMPLO", "Município", "Pessoa Jurídica",
+                    "SP", "EXEMPLO", "1,00"));
+        }
+        Path zip = pasta.resolve(nome);
+        try (ZipOutputStream saida = new ZipOutputStream(Files.newOutputStream(zip))) {
+            saida.putNextEntry(new ZipEntry(Cgu.EMENDAS_CSV));
+            saida.write(primeiro.toString().getBytes(StandardCharsets.ISO_8859_1));
+            if (cabecalhoDosRecebedores != null) {
+                saida.putNextEntry(new ZipEntry(Cgu.RECEBEDORES_CSV));
+                saida.write(segundo.toString().getBytes(StandardCharsets.ISO_8859_1));
+            }
+        }
+        return zip;
     }
 
     @Test

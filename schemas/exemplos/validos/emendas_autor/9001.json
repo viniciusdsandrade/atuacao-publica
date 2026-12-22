@@ -1,0 +1,69 @@
+{
+  "autor": "9001",
+  "politico_id": null,
+  "nome": "Beltrano Exemplo",
+  "gerado_em": "2026-11-06T03:10:00Z",
+  "fonte_id": "cgu-portal-arquivos",
+  "url_origem": "https://portaldatransparencia.gov.br/download-de-dados/emendas-parlamentares/UNICO",
+  "capturado_em": "2026-11-06T03:00:00Z",
+  "emendas": [
+    {
+      "codigo": "202490010001",
+      "ano": 2024,
+      "numero": "0001",
+      "autor_na_fonte": null,
+      "partes": [
+        {
+          "tipo": "Emenda Individual - Transferências com Finalidade Definida",
+          "localidade": "MÚLTIPLO",
+          "funcao": "Saúde",
+          "subfuncao": "Atenção básica",
+          "programa": "ATENÇÃO PRIMÁRIA À SAÚDE",
+          "acao": null,
+          "valor_empenhado": 50000.0,
+          "valor_liquidado": 50000.0,
+          "valor_pago": 50000.0,
+          "restos_inscritos": 0,
+          "restos_cancelados": 0,
+          "restos_pagos": 0
+        },
+        {
+          "tipo": "Emenda Individual - Transferências com Finalidade Definida",
+          "localidade": "SÃO PAULO (UF)",
+          "funcao": "Cultura",
+          "subfuncao": null,
+          "programa": null,
+          "acao": null,
+          "valor_empenhado": 1500.25,
+          "valor_liquidado": 1500.25,
+          "valor_pago": 1500.25,
+          "restos_inscritos": null,
+          "restos_cancelados": null,
+          "restos_pagos": null
+        }
+      ],
+      "recebedores": [
+        {
+          "cnpj": "00000000000191",
+          "nome": "BANCO DO BRASIL SA",
+          "natureza": "Sociedade de Economia Mista",
+          "municipio": "Brasília",
+          "uf": "DF",
+          "lugar": null,
+          "valor": 50000.0,
+          "ultimo_pagamento": "2024-06"
+        },
+        {
+          "cnpj": "33000167000101",
+          "nome": "ASSOCIACAO DE EXEMPLO",
+          "natureza": "Associação Privada",
+          "municipio": "Santa Bárbara d'Oeste",
+          "uf": "SP",
+          "lugar": "sp-santa-barbara-d-oeste",
+          "valor": 1500.25,
+          "ultimo_pagamento": "2024-07"
+        }
+      ]
+    }
+  ]
+}

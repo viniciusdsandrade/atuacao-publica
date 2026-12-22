@@ -222,7 +222,14 @@
       "description": "Emendas individuais (ADR-0030): soma por ano no perfil; cada emenda no detalhe do ano.",
       "allOf": [{ "$ref": "#/$defs/bloco_base" }],
       "required": ["por_tipo", "por_ano", "arquivos"],
-      "properties": { "por_ano": { "type": "array", "items": { "$ref": "registros.schema.json#/$defs/emenda_por_ano" } } },
+      "properties": {
+        "por_ano": { "type": "array", "items": { "$ref": "registros.schema.json#/$defs/emenda_por_ano" } },
+        "codigos_de_autor": {
+          "description": "Códigos da pessoa na fonte, um por mandato em cada casa. Dão o nome dos arquivos em emendas/autores (ADR-0159).",
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[0-9]{4}$" }
+        }
+      },
       "unevaluatedProperties": false
     }
   }

@@ -86,7 +86,7 @@ public final class Camara implements Fonte {
     /** Subcotas das passagens que a Câmara emite. Só nelas o valor negativo é devolução: o bilhete que não foi usado. */
     private static final Set<String> PASSAGENS_DA_CASA = Set.of("998", "999");
     /** O arquivo da cota com menos que esta parte dos registros da cópia anterior veio incompleto. */
-    private static final int MINIMO_DA_COPIA_ANTERIOR = 99;
+    static final int MINIMO_DA_COPIA_ANTERIOR = 99;
 
     record Legislatura(int id, LocalDate inicio, LocalDate fim) {
     }

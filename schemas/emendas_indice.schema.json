@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Índice dos lugares que receberam emendas (emendas/index.json.gz)",
+  "description": "Para a busca por município e para dizer quanto de cada orçamento a fonte deixa ligar a um lugar (ADR-0159).",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "comum.schema.json#/$defs/proveniencia"
+    }
+  ],
+  "required": [
+    "gerado_em",
+    "total",
+    "anos",
+    "lugares"
+  ],
+  "properties": {
+    "gerado_em": {
+      "$ref": "comum.schema.json#/$defs/instante"
+    },
+    "total": {
+      "$ref": "comum.schema.json#/$defs/contagem"
+    },
+    "anos": {
+      "description": "Do orçamento mais novo para o mais antigo.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "ano",
+          "pago",
+          "recebido",
+          "com_lugar",
+          "pelo_banco"
+        ],
+        "properties": {
+          "ano": {
+            "type": "integer",
+            "minimum": 2019
+          },
+          "pago": {
+            "description": "Valor pago e restos a pagar pagos, no arquivo das emendas.",
+            "$ref": "comum.schema.json#/$defs/valor"
+          },
+          "recebido": {
+            "description": "Soma do que cada um recebeu, no arquivo dos recebedores.",
+            "$ref": "comum.schema.json#/$defs/valor"
+          },
+          "com_lugar": {
+            "description": "Parte do recebido que está em emendas/lugares.",
+            "$ref": "comum.schema.json#/$defs/valor"
+          },
+          "pelo_banco": {
+            "description": "Parte do recebido em nome do Banco do Brasil, sem o destino na fonte.",
+            "$ref": "comum.schema.json#/$defs/valor"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "lugares": {
+      "description": "Os governos de estado e, depois, os municípios em ordem alfabética, sem acento.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "uf",
+          "municipio",
+          "emendas",
+          "autores"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "emendas_lugar.schema.json#/$defs/id"
+          },
+          "uf": {
+            "$ref": "comum.schema.json#/$defs/uf"
+          },
+          "municipio": {
+            "$ref": "emendas_lugar.schema.json#/$defs/municipio"
+          },
+          "nome_na_fonte": {
+            "description": "Como a fonte chama o município, quando difere da lista do IBGE.",
+            "$ref": "comum.schema.json#/$defs/texto"
+          },
+          "emendas": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "autores": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "unevaluatedProperties": false
+}
