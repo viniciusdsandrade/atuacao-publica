@@ -61,4 +61,4 @@ Em 2026-12-22, com os dados do ensaio de 2026-12-21:
 - A ementa é a de hoje. Quando a Câmara a troca, o texto traz a antiga e a nova, depois de "NOVA EMENTA".
 - Na ALESP, ficam sem ementa três requerimentos sem matéria e três votações de plenário de dois projetos de 2021.
 - No cache do CI, a ementa das matérias da ALESP anteriores a 2022 só chega quando o arquivo de proposituras for baixado de novo, em até uma semana.
-- As casas do SAPL e a ALEPA seguem sem ementa.
+- As casas do SAPL e a ALEPA seguiam sem ementa. O ADR-0151 as trouxe.

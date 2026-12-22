@@ -433,6 +433,8 @@ Em 2024, o município (`SG_UE` 62910) tem 1 prefeito, 1 vice-prefeito e 33 verea
   - `sessao/sessaoplenaria/`: lista inteira (2.102 sessões em 2026-11-01), com `data_inicio`, `hora_inicio`, `tipo`, `numero` e `legislatura_numero`.
   - `sessao/sessaoplenariapresenca/?parlamentar={id}&sessao_plenaria__gte={sessao}`: presença em sessão. `sessao/presencaordemdia/` traz a presença na ordem do dia.
   - `materia/materialegislativa/?autores={autor}&ano={ano}`: matérias de autoria. `materia/tipomaterialegislativa/` dá sigla e descrição de cada tipo. `base/autor/?object_id={id}` liga o parlamentar ao autor. A consulta traz também a comissão de mesmo `object_id`: vale o autor do tipo "Parlamentar" em `base/tipoautor/` (ADR-0120).
+  - `materia/materialegislativa/?tipo={tipo}&ano={ano}&numero__gte={número}&o=numero`: a matéria de cada votação nominal, de qualquer autor (ADR-0151). Sem `o=numero`, a lista vem em ordem decrescente.
+  - `materia/anexada/?materia_anexada__gte={id}&o=materia_anexada_id`: a matéria principal de cada emenda ou substitutivo, em `__str__` ("Principal: ... - Anexada: ..."). `data_desanexacao` diz quando a ligação acabou.
   - `norma/normajuridica/?ano={ano}&tipo={tipo}`: 58.068 normas. Tipos usados: 1 (lei), 2 (lei complementar) e 4 (decreto). Traz `data`, `numero`, `ementa` e `texto_integral` (PDF). Página: `/norma/{id}`.
   - `comissoes/participacao/?parlamentar={id}`, `comissoes/composicao/?periodo={id}`, `comissoes/comissao/`, `comissoes/periodo/` e `comissoes/cargocomissao/`: comissões. A lista geral de composição pagina de forma instável (330 únicos em 335); por período cabe numa página.
   - `sessao/orador/` e `sessao/oradorexpediente/`, com `?parlamentar=` e `sessao_plenaria__gte`: ordem e tempo de fala.
@@ -1706,6 +1708,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - Páginas seguintes: POST `/Legislativo/CardViewProposicoes` com `DXCallbackName=cardViewProposicoes`, o argumento prefixado pelos tamanhos ("c0:GB|20;12|PAGERONCLICK3|PN1;" para a página 2) e o `stateObject` da página anterior em `cardViewProposicoes`. Exige o cookie `ASP.NET_SessionId` do primeiro callback.
 - Cada cartão: autor em `<h3>`, "TIPO Nº n/AAAA, DE dd/mm/AAAA" em `<span>`, ementa em `<p>` e o link do detalhe (`DetalhesProposicao?IdProposicao=...`). Dez por página.
 - Em 2026-11-21: 880 PLs em 2023, 739 em 2024, 882 em 2025 e 710 em 2026.
+- PEC e PLC vêm desde 2021, para a ementa das votações nominais, que começam em 2022 (ADR-0151). As proposições de cada deputado seguem de 2023 em diante.
 - O link do detalhe traz três códigos, que a fonte não documenta: `situacao`, `decisao` e `veto` (ADR-0092). Conferido em 44 páginas de detalhe, em 2026-11-23: `decisao=0` é a sanção, `decisao=1` é o veto, total com `veto=0` e parcial com `veto=1`, e `decisao=-1` é a falta de decisão do Governo. `situacao=1` aparece em PEC, PDL e PR, que não vão à sanção. Nas 3.680 proposições: 1.806 com sanção, 72 com veto total e 58 com veto parcial.
 - A página de detalhe traz a situação ("EM ANDAMENTO", "ARQUIVADO", "RETIRADO") e a tramitação. Leva cerca de 7 s no servidor e não é coletada.
 
@@ -1932,6 +1935,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - O autor é o do tipo "Parlamentar" em `base/tipoautor/`, e a lista de cada ano vem com todas as páginas (ADR-0120).
 - Catálogo de matérias e proposições legislativas (projetos de lei, requerimentos, indicações) apresentadas pelos deputados estaduais na 20ª Legislatura.
 - Metadados incluem tipo, número, ano, ementa, situação de tramitação, data de apresentação e link oficial do inteiro teor.
+- Matéria de cada votação nominal, de qualquer autor (ADR-0151): `?tipo={tipo}&ano={ano}&numero__gte={número}&o=numero`. Em 2026-12-22, 10 consultas acharam a matéria das 301 votações.
 
 ### `alpb-portal`: fotografias oficiais
 
@@ -1985,6 +1989,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - Catálogo de matérias e proposições legislativas apresentadas pelos deputados estaduais na 20ª Legislatura.
 - Metadados incluem tipo, número, ano, ementa, situação de tramitação, data de apresentação e link oficial do inteiro teor.
 - Sob carga, a API responde 503 e, às vezes, 404 a uma página que existe (2026-12-04). O 404 conta como falha da coleta, e a página volta na execução seguinte (ADR-0120).
+- Matéria de cada votação nominal, de qualquer autor (ADR-0151): `?tipo={tipo}&ano={ano}&numero__gte={número}&o=numero`. Em 2026-12-22, 93 consultas acharam a matéria das 3.397 votações.
 
 ### `aleam-portal`: fotografias oficiais
 
@@ -2089,6 +2094,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - O autor é o do tipo "Parlamentar" em `base/tipoautor/`, e a lista de cada ano vem com todas as páginas (ADR-0120).
 - Catálogo de matérias e proposições legislativas apresentadas pelos deputados estaduais na 11ª Legislatura.
 - Metadados incluem tipo, número, ano, ementa, situação de tramitação, data de apresentação e link oficial do inteiro teor.
+- Matéria de cada votação nominal, de qualquer autor (ADR-0151): `?tipo={tipo}&ano={ano}&numero__gte={número}&o=numero`. Em 2026-12-22, 22 consultas acharam a matéria das 371 votações.
 
 ### `alero-portal`: fotografias oficiais
 
@@ -2141,6 +2147,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - O autor é o do tipo "Parlamentar" em `base/tipoautor/`, e a lista de cada ano vem com todas as páginas (ADR-0120).
 - Catálogo de matérias e proposições legislativas apresentadas pelos deputados estaduais na 20ª Legislatura.
 - Metadados incluem tipo, número, ano, ementa, situação de tramitação, data de apresentação e link oficial do inteiro teor.
+- Matéria de cada votação nominal, de qualquer autor (ADR-0151): `?tipo={tipo}&ano={ano}&numero__gte={número}&o=numero`. Em 2026-12-22, 19 consultas acharam a matéria das 160 votações.
 
 ### `alepi-portal`: fotografias oficiais
 
@@ -2365,6 +2372,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - URL base: `https://sapl.al.ac.leg.br/api/materia/materialegislativa/`
 - O autor é o do tipo "Parlamentar" em `base/tipoautor/`, e a lista de cada ano vem com todas as páginas (ADR-0120).
 - Proposições legislativas com autores mapeados por legislatura e ano via `SaplMateria`.
+- Matéria de cada votação nominal, de qualquer autor (ADR-0151): `?tipo={tipo}&ano={ano}&numero__gte={número}&o=numero`. Em 2026-12-22, 6 consultas acharam a matéria das 42 votações.
 
 ### `aleac-portal`: fotografias oficiais
 

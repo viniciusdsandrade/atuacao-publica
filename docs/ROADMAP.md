@@ -1712,7 +1712,28 @@ Verificação em 2026-12-22:
 - No ensaio, têm ementa 3.915 das 3.916 votações da Câmara, as 1.165 do Senado e 7.141 das 7.147 da ALESP. Cada uma foi comparada com o arquivo bruto da fonte.
 - Na Câmara, a busca por "saneamento básico" passou de nenhuma para 23 votações, e a por "energia elétrica", de nenhuma para 33.
 
-Limitações: as dos três ADRs. A ementa das casas do SAPL e do piloto municipal é o próximo passo.
+Publicação (execução 50943778080, no ar em 2026-12-22 às 01:52 UTC):
+
+- 3.095 perfis, os mesmos de antes, e 341 rejeições, sem queda.
+- Têm ementa 3.928 das 3.929 votações da Câmara e as 1.171 do Senado. Nenhuma difere do ensaio, e 36 páginas de votação abertas por amostra trazem a mesma ementa da lista.
+- Na ALESP, 5.802 de 7.313. As outras esperam o arquivo de proposituras ser baixado de novo, em até uma semana.
+- Nenhuma votação da Câmara está sem proposição. Eram 33.
+- As telas abrem no site em duas larguras, sem erro no console e sem pedido a terceiros.
+
+Limitações: as dos três ADRs.
+
+## Ementa nas casas do SAPL e na ALEPA (ADR-0151)
+
+Em sete casas a votação só dizia "Veto nº 442 de 2026. Resultado: Rejeitado". No piloto municipal, a de emenda só dizia a folha.
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| SAPL | Matéria de cada votação da ALPB, da ALERO, da ALEAC, da ALEAM e da ALEPI, pedindo à API só os trechos com matéria votada | concluída |
+| Piloto municipal | O mesmo, e a emenda leva o projeto a que está anexada na fonte | concluída |
+| ALEPA | Matéria pelo id da proposição, com PEC e PLC desde 2021 | concluída |
+| Site | A busca responde pela sigla da matéria escrita por extenso, também na ementa do veto, e o número casa do começo | concluída |
+
+A verificação está no ADR-0151. Limitações: uma emenda do piloto municipal está anexada a dois projetos e fica sem ementa.
 
 ## Cache cifrado e padrões de privacidade no CI (ADR-0061 e ADR-0069)
 
