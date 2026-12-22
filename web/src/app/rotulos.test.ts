@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { NOMES_DAS_COLETAS, resumoDasColetas } from './coletas.ts';
 import {
   ANCORAS_FONTES,
   CARGOS,
@@ -326,7 +327,6 @@ test('nota de eventos separa comissão e plenário na ALESP (ADR-0100 e ADR-0111
 
 test('todas as âncoras de fonte mapeadas em Estado existem nos títulos de docs/FONTES.md', () => {
   const md = fs.readFileSync(path.resolve(import.meta.dirname, '../../../docs/FONTES.md'), 'utf8');
-  const estadoTs = fs.readFileSync(path.resolve(import.meta.dirname, './estado/estado.ts'), 'utf8');
   const ids = new Set<string>();
   for (const linha of md.split(/\r?\n/)) {
     const m = /^#{2,3}\s+(.+)$/.exec(linha);
@@ -346,10 +346,18 @@ test('todas as âncoras de fonte mapeadas em Estado existem nos títulos de docs
     assert.equal(ancoraFonte(fonte), id);
   }
 
-  // Garante também que toda chave do mapa NOMES em estado.ts possui uma âncora mapeada.
-  const blocoNomes = /const NOMES:[^=]+=\s*\{([\s\S]*?)\};/.exec(estadoTs);
-  assert.ok(blocoNomes, 'bloco NOMES não encontrado em estado.ts');
-  for (const m of blocoNomes[1].matchAll(/^\s*([a-z0-9]+):/gm)) {
-    assert.ok(m[1] in ANCORAS_FONTES, `Fonte ${m[1]} de estado.ts sem âncora em ANCORAS_FONTES`);
+  // Garante também que toda coleta com nome (coletas.ts) possui uma âncora mapeada.
+  assert.ok(Object.keys(NOMES_DAS_COLETAS).length > 50);
+  for (const fonte of Object.keys(NOMES_DAS_COLETAS)) {
+    assert.ok(fonte in ANCORAS_FONTES, `Coleta ${fonte} de coletas.ts sem âncora em ANCORAS_FONTES`);
   }
+});
+
+test('o resumo das coletas só cita as situações que aparecem', () => {
+  const coleta = (status: string) => ({ fonte: 'x', status, ultima_coleta_ok: null, mensagem: null });
+  assert.equal(resumoDasColetas([coleta('ok'), coleta('ok')] as never), 'Das 2 coletas, 2 concluídas.');
+  assert.equal(
+    resumoDasColetas([coleta('ok'), coleta('ok'), coleta('parcial'), coleta('falha'), coleta('nao_executada')] as never),
+    'Das 5 coletas, 2 concluídas, 1 incompleta, 1 com falha e 1 sem coleta.',
+  );
 });

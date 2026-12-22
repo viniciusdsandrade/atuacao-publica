@@ -7,6 +7,7 @@ import { BehaviorSubject, catchError, combineLatest, map, of, startWith, switchM
 import { composicaoPorPartido } from '../casas';
 import { Dados } from '../dados';
 import { Icone } from '../icone/icone';
+import { tituloDaCasa } from '../metadados';
 import { CasaComVotacoes, EntradaIndice, Indice, ListaDeEleitos } from '../modelo';
 import { NOMES_DAS_UFS, SEM_REGISTRO, casaLegislativa, data, inteiro, nomeDaCasa, nomeDoEnte, nomeDoPartido, rotuloEsfera } from '../rotulos';
 
@@ -144,7 +145,13 @@ export class Casas {
   protected readonly nomeDoPartido = nomeDoPartido;
 
   constructor() {
-    effect(() => this.tituloDaAba.setTitle(`${this.casa()?.nome ?? 'Casas legislativas'}, por partido · Atuação Pública`));
+    // Sem a casa ainda (o índice não chegou), o título fica como está: na chegada, é o do HTML servido (ADR-0165).
+    effect(() => {
+      const casa = this.casa();
+      if (casa) {
+        this.tituloDaAba.setTitle(tituloDaCasa(casa.nome));
+      }
+    });
 
     // Endereço de casa que não existe passa a ser o da casa que a página mostra.
     effect(() => {

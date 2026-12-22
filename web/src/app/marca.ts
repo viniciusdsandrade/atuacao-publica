@@ -1,34 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 
-/** Fileiras do plenário, de dentro para fora: raio e assentos. Somam 27, um por unidade da federação. */
-const FILEIRAS: ReadonlyArray<readonly [raio: number, assentos: number]> = [
-  [7.5, 6],
-  [12, 9],
-  [16.5, 12],
-];
-
-/** Centro do hemiciclo no desenho de 48 por 32. É também o lugar da tribuna. */
-const CENTRO = { x: 24, y: 23.8 };
-
-interface Assento {
-  x: number;
-  y: number;
-}
-
-/** Assentos em meia-volta, da esquerda para a direita. O passo entre assentos é o mesmo nas três fileiras. */
-function montarAssentos(): Assento[] {
-  const assentos: Assento[] = [];
-  for (const [raio, quantos] of FILEIRAS) {
-    for (let i = 0; i < quantos; i++) {
-      const angulo = Math.PI * (1 - i / (quantos - 1));
-      assentos.push({
-        x: Number((CENTRO.x + raio * Math.cos(angulo)).toFixed(2)),
-        y: Number((CENTRO.y - raio * Math.sin(angulo)).toFixed(2)),
-      });
-    }
-  }
-  return assentos;
-}
+import { CENTRO, COLCHETES, montarAssentos } from './marca-desenho';
 
 const ASSENTOS = montarAssentos();
 
@@ -44,7 +16,7 @@ const ASSENTOS = montarAssentos();
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <svg class="marca-logo" viewBox="0 0 48 32" aria-hidden="true" focusable="false">
-      <path d="M7 1.5H1.5v29H7M41 1.5h5.5v29H41" />
+      <path [attr.d]="colchetes" />
       @for (assento of assentos; track $index) {
         <circle [attr.cx]="assento.x" [attr.cy]="assento.y" r="1.7" />
       }
@@ -55,4 +27,5 @@ const ASSENTOS = montarAssentos();
 export class Marca {
   protected readonly assentos = ASSENTOS;
   protected readonly centro = CENTRO;
+  protected readonly colchetes = COLCHETES;
 }

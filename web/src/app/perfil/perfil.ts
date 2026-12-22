@@ -10,6 +10,7 @@ import { MemoriaAcompanhados } from '../acompanhados/memoria-acompanhados';
 import { Dados } from '../dados';
 import { Icone } from '../icone/icone';
 import { MemoriaLista } from '../lista/memoria-lista';
+import { blocosComRegistro, tituloDoPerfil } from '../metadados';
 import { Bloco, ContasDeCampanha, DespesaAgregada, EmendaPorAno, Perfil as PerfilPublicado, RedeDeclarada, Registro, SomaDeCampanha } from '../modelo';
 
 interface CampanhaDoAno {
@@ -201,7 +202,9 @@ export class Perfil {
     effect(() => {
       const identidade = this.identidade();
       if (identidade) {
-        this.tituloDaAba.setTitle(`${identidade.nome} · Atuação Pública`);
+        // Com o arquivo do perfil, o título diz o que a página tem. É o mesmo do HTML servido (ADR-0165).
+        const blocos = this.perfil()?.blocos;
+        this.tituloDaAba.setTitle(tituloDoPerfil(identidade, blocos ? blocosComRegistro(blocos) : []));
       } else if (this.falha()) {
         this.tituloDaAba.setTitle(
           this.falha() === 'rede' ? 'Perfil indisponível · Atuação Pública' : 'Perfil não encontrado · Atuação Pública',
@@ -213,7 +216,7 @@ export class Perfil {
       if (!this.perfil()) {
         return;
       }
-      // Endereço com fragmento (#/politico/{id}#bloco-votos): o bloco só existe depois da carga.
+      // Endereço com fragmento (politico/{id}#bloco-votos): o bloco só existe depois da carga.
       const fragmento = untracked(() => this.fragmento());
       afterNextRender(
         () => {

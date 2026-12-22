@@ -9,6 +9,7 @@ import { BehaviorSubject, catchError, combineLatest, distinctUntilChanged, map, 
 import { Dados } from '../dados';
 import { CargoHoje, cargoHoje, disputasPorEstado, partidosPorCargo, porCargoEstadoENome } from '../eleitos';
 import { Icone } from '../icone/icone';
+import { tituloDosEleitos } from '../metadados';
 import { Eleito, ListaDeEleitos } from '../modelo';
 import {
   NOMES_DAS_UFS,
@@ -170,7 +171,7 @@ export class Eleitos {
   protected readonly rotuloCargo = rotuloCargo;
 
   constructor() {
-    effect(() => this.tituloDaAba.setTitle(`Eleitos em ${this.eleicao()} · Atuação Pública`));
+    effect(() => this.tituloDaAba.setTitle(tituloDosEleitos(this.eleicao())));
 
     // Link ou Voltar trazem outros filtros. O que a própria página escreve no endereço não passa pelo roteador.
     this.rota.queryParamMap.pipe(takeUntilDestroyed()).subscribe((p) => {

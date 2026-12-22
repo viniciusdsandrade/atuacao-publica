@@ -1,12 +1,15 @@
 import { Routes } from '@angular/router';
 
 import { Lista } from './lista/lista';
+import { TITULOS, tituloDaCasa, tituloDosEleitos } from './metadados';
 import { Perfil } from './perfil/perfil';
 
 // A lista e o perfil entram no arquivo inicial: são as duas portas de entrada do site.
 // As outras páginas vêm em arquivos separados, baixados em segundo plano alguns segundos depois da primeira tela (app.config.ts).
+// Os títulos das páginas de endereço fixo vêm de metadados.ts: são os mesmos do HTML servido (ADR-0165).
+// "indexar: false" tira da busca a página que depende da escolha de cada visitante.
 export const routes: Routes = [
-  { path: '', component: Lista, title: 'Políticos · Atuação Pública' },
+  { path: '', component: Lista, title: TITULOS[''] },
   { path: 'politico/:id', component: Perfil, title: 'Perfil · Atuação Pública' },
   {
     path: 'politico/:id/emendas-por-lugar',
@@ -21,7 +24,7 @@ export const routes: Routes = [
   {
     path: 'votacoes',
     loadComponent: () => import('./votacoes/votacoes').then((m) => m.Votacoes),
-    title: 'Votações · Atuação Pública',
+    title: TITULOS.votacoes,
   },
   {
     path: 'votacao/:casa/:id',
@@ -31,7 +34,7 @@ export const routes: Routes = [
   {
     path: 'emendas',
     loadComponent: () => import('./emendas/emendas').then((m) => m.Emendas),
-    title: 'Emendas por município · Atuação Pública',
+    title: TITULOS.emendas,
   },
   {
     path: 'emendas/:lugar',
@@ -46,7 +49,7 @@ export const routes: Routes = [
   {
     path: 'fornecedores',
     loadComponent: () => import('./fornecedores/fornecedores').then((m) => m.Fornecedores),
-    title: 'Fornecedores · Atuação Pública',
+    title: TITULOS.fornecedores,
   },
   {
     path: 'fornecedor/:raiz',
@@ -56,58 +59,60 @@ export const routes: Routes = [
   {
     path: 'eleitos/:eleicao',
     loadComponent: () => import('./eleitos/eleitos').then((m) => m.Eleitos),
-    title: 'Eleitos · Atuação Pública',
+    title: (rota) => tituloDosEleitos(rota.paramMap.get('eleicao') ?? ''),
   },
   { path: 'eleitos', redirectTo: 'eleitos/2026' },
   {
     path: 'casas/:casa',
     loadComponent: () => import('./casas/casas').then((m) => m.Casas),
-    title: 'Casas legislativas · Atuação Pública',
+    title: tituloDaCasa(null),
   },
   { path: 'casas', redirectTo: 'casas/camara-dos-deputados' },
   {
     path: 'acompanhados',
     loadComponent: () => import('./acompanhados/acompanhados').then((m) => m.Acompanhados),
-    title: 'Acompanhados · Atuação Pública',
+    title: TITULOS.acompanhados,
+    data: { indexar: false },
   },
   {
     path: 'comparar',
     loadComponent: () => import('./comparar/comparar').then((m) => m.Comparar),
-    title: 'Lado a lado · Atuação Pública',
+    title: TITULOS.comparar,
+    data: { indexar: false },
   },
   {
     path: 'dados-abertos',
     loadComponent: () => import('./dados-abertos/dados-abertos').then((m) => m.DadosAbertos),
-    title: 'Dados abertos · Atuação Pública',
+    title: TITULOS['dados-abertos'],
   },
   {
     path: 'estado',
     loadComponent: () => import('./estado/estado').then((m) => m.Estado),
-    title: 'Estado das coletas · Atuação Pública',
+    title: TITULOS.estado,
   },
   {
     path: 'metodologia',
     loadComponent: () => import('./doc/doc').then((m) => m.Doc),
     data: { arquivo: 'METODOLOGIA.md' },
-    title: 'Metodologia · Atuação Pública',
+    title: TITULOS.metodologia,
   },
   {
     path: 'fontes',
     loadComponent: () => import('./doc/doc').then((m) => m.Doc),
     data: { arquivo: 'FONTES.md' },
-    title: 'Fontes · Atuação Pública',
+    title: TITULOS.fontes,
   },
   {
     path: 'politica-editorial',
     loadComponent: () => import('./doc/doc').then((m) => m.Doc),
     data: { arquivo: 'POLITICA_EDITORIAL.md' },
-    title: 'Política editorial · Atuação Pública',
+    title: TITULOS['politica-editorial'],
   },
   {
     path: 'contribuir',
     loadComponent: () => import('./doc/doc').then((m) => m.Doc),
     data: { arquivo: 'CONTRIBUTING.md' },
-    title: 'Contribuir · Atuação Pública',
+    title: TITULOS.contribuir,
   },
   { path: '**', redirectTo: '' },
 ];
