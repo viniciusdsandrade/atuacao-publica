@@ -8,6 +8,7 @@
 #   de scripts/coleta-parcial-conhecida.txt ficam fora.
 # - Queda de perfis em exercício entre duas publicações (ADR-0107).
 # - Legislatura nova com mandatos numa fonte cujo adaptador fixa a legislatura no código (ADR-0132).
+# - Posse há mais de ALERTA_POSSE_DIAS dias (padrão 7) sem a lista da legislatura nova na casa (ADR-0166).
 # - Aviso do frescor do dado (ADR-0117): bloco parado, com datas impossíveis, com nomes que deixaram de casar, que
 #   encolheu ou com campo que esvaziou (ADR-0129). O bloco parado da lista scripts/dado-parado-conhecido.txt fica fora
 #   enquanto a última data for a da lista.
@@ -34,6 +35,7 @@ pasta="${ALERTA_META:-$raiz/data/publicado/_meta}"
 bloqueio="${ALERTA_BLOQUEIO:-$raiz/data/publish-bloqueado.json}"
 dias="${ALERTA_DIAS:-3}"
 dias_parcial="${ALERTA_PARCIAL_DIAS:-10}"
+dias_posse="${ALERTA_POSSE_DIAS:-7}"
 dias_publicacao="${ALERTA_PUBLICACAO_DIAS:-3}"
 publish_outcome="${PUBLISH_OUTCOME:-}"
 conhecidas="${ALERTA_CONHECIDAS:-$raiz/scripts/coleta-parcial-conhecida.txt}"
@@ -125,8 +127,7 @@ for cursor in "$pasta"/*.json; do
       | "A fonte `\(.fonte)` publicou a \($l.numero)ª legislatura (id \($l.id), de \($l.inicio) a \($l.fim // "data não informada")), "
       + "com \($l.mandatos) mandato(s).\n\n"
       + "Nas casas em SAPL, a coleta passa a cobri-la sozinha no dia do início dela (ADR-0134). Nesse dia, confira no site "
-      + "os deputados em exercício da casa e os mandatos novos. Nas demais casas, aponte a legislatura nova no adaptador, "
-      + "como no checklist da virada em `docs/ROADMAP.md`.\n"
+      + "os deputados em exercício da casa e os mandatos novos.\n"
       + "Esta issue fecha sozinha quando o adaptador cobrir a legislatura nova.\n"
       + (if $execucao == "" then "" else "\n" + $execucao + "\n" end)' "$cursor")
     abrir "$titulo" "$corpo"
@@ -135,6 +136,28 @@ for cursor in "$pasta"/*.json; do
     for numero in $numeros; do
       executar repetir gh issue close "$numero" --comment "O adaptador cobre a legislatura nova: a fonte não publica outra depois dela."
       echo "alerta-coleta: $fonte cobre a legislatura nova; issue #$numero fechada"
+    done
+  fi
+
+  # Posse já ocorrida, e a casa ainda não mostra a lista da legislatura nova (ADR-0166).
+  titulo="posse sem lista nova: $fonte"
+  numeros=$(jq -r --arg t "$titulo" '.[] | select(.title == $t) | .number' <<< "$abertas")
+  atrasada=$(jq --argjson dias "$dias_posse" '.legislatura_nova.inicio as $i
+    | $i != null and (($i + "T00:00:00Z" | fromdateiso8601) + $dias * 86400 < now)' "$cursor")
+  if [[ "$atrasada" == true && -z "$numeros" ]]; then
+    corpo=$(jq -r --arg execucao "$execucao" '
+      .legislatura_nova as $l
+      | "A posse da \($l.numero)ª legislatura foi em \($l.inicio), e a lista de deputados da fonte `\(.fonte)` ainda não é a dela. "
+      + "Os eleitos seguem sem registro de exercício no site.\n\n"
+      + "Confira a listagem no portal da casa: se ela já traz os deputados novos, a página mudou de endereço ou de formato.\n"
+      + "Esta issue fecha sozinha quando a lista nova aparecer (ADR-0166).\n"
+      + (if $execucao == "" then "" else "\n" + $execucao + "\n" end)' "$cursor")
+    abrir "$titulo" "$corpo"
+    echo "alerta-coleta: $fonte sem a lista da legislatura nova; issue aberta"
+  elif [[ "$atrasada" == false && -n "$numeros" ]]; then
+    for numero in $numeros; do
+      executar repetir gh issue close "$numero" --comment "A lista da legislatura nova apareceu."
+      echo "alerta-coleta: $fonte com a lista nova; issue #$numero fechada"
     done
   fi
 
@@ -246,7 +269,7 @@ if [[ -f "$relatorio" && $(jq '(.quedas // []) | length' "$relatorio") -gt 0 ]];
     corpo=$(jq -r --arg execucao "$execucao" '
       "Menos da metade dos perfis em exercício da publicação anterior:\n\n"
       + ([.quedas[] | "- `\(.cargo)` em \(.ente): de \(.antes) para \(.depois)"] | join("\n")) + "\n\n"
-      + "No dia da posse, é o esperado até o adaptador ter a legislatura nova (ADR-0071). Em qualquer outro dia, confira a listagem da casa.\n"
+      + "No dia da posse, é o esperado até a casa publicar a lista da legislatura nova (ADR-0166). Em qualquer outro dia, confira a listagem da casa.\n"
       + "Esta issue não fecha sozinha.\n"
       + (if $execucao == "" then "" else "\n" + $execucao + "\n" end)' "$relatorio")
     abrir "$titulo" "$corpo"
