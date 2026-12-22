@@ -227,6 +227,17 @@ class PublicadorTest {
     }
 
     @Test
+    void escaparCsvTiraInvisivelENeutralizaFormula() {
+        assertEquals("Zé da Silva", Publicador.escaparCsv("Zé\u200B da Silva"));
+        assertEquals("'=1+1", Publicador.escaparCsv("=1+1"));
+        assertEquals("'+BRASIL CONSULTORIA", Publicador.escaparCsv("+BRASIL CONSULTORIA"));
+        assertEquals("'@soma", Publicador.escaparCsv("@soma"));
+        assertEquals("\"'-2,5\"", Publicador.escaparCsv("-2,5"));
+        assertEquals("-", Publicador.escaparCsv("-"), "um sinal sozinho fica como está");
+        assertEquals("'=1+1", Publicador.escaparCsv("\u200B=1+1"), "o invisível na frente não esconde a fórmula");
+    }
+
+    @Test
     void gerarDumpsGeraCsvEJsonManifestComConsolidadoEPorUf() throws java.io.IOException {
         java.nio.file.Path tempDir = java.nio.file.Files.createTempDirectory("dumps-test");
         try {

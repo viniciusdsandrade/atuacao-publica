@@ -15,9 +15,11 @@ import java.util.zip.GZIPOutputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
+import tools.jackson.core.JsonGenerator;
 import tools.jackson.core.JsonParser;
 import tools.jackson.core.JsonToken;
 import tools.jackson.core.StreamWriteFeature;
+import tools.jackson.core.util.JsonGeneratorDelegate;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -93,7 +95,7 @@ public final class Json {
             Files.createDirectories(arquivo.getParent());
             Path temporario = arquivo.resolveSibling(arquivo.getFileName() + ".tmp");
             try (OutputStream saida = Files.newOutputStream(temporario)) {
-                (legivel ? SAIDA_LEGIVEL : SAIDA).writeValue(saida, valor);
+                escrever(legivel ? SAIDA_LEGIVEL : SAIDA, saida, valor);
             }
             Files.move(temporario, arquivo, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException e) {
@@ -111,11 +113,46 @@ public final class Json {
             Files.createDirectories(arquivo.getParent());
             Path temporario = arquivo.resolveSibling(arquivo.getFileName() + ".tmp");
             try (OutputStream saida = new GZIPOutputStream(Files.newOutputStream(temporario), 1 << 16)) {
-                SAIDA.writeValue(saida, valor);
+                escrever(SAIDA, saida, valor);
             }
             Files.move(temporario, arquivo, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException e) {
             throw new UncheckedIOException("falha ao gravar " + arquivo, e);
+        }
+    }
+
+    /**
+     * Todo JSON que o ETL grava passa por aqui, e o texto sai sem o que o leitor não vê (ADR-0171). O filtro fica no
+     * gerador, e não em cada registro: vale para registro tipado, para árvore e para chave de mapa.
+     */
+    static void escrever(ObjectMapper mapper, OutputStream saida, Object valor) {
+        try (JsonGenerator gerador = new SemInvisiveis(mapper.createGenerator(saida))) {
+            mapper.writeValue(gerador, valor);
+        }
+    }
+
+    private static final class SemInvisiveis extends JsonGeneratorDelegate {
+
+        SemInvisiveis(JsonGenerator destino) {
+            // false: a árvore ou o objeto que um serializador mandar escrever volta a passar por este filtro.
+            super(destino, false);
+        }
+
+        @Override
+        public JsonGenerator writeString(String texto) {
+            delegate.writeString(Texto.semInvisiveis(texto));
+            return this;
+        }
+
+        @Override
+        public JsonGenerator writeString(char[] texto, int inicio, int tamanho) {
+            return writeString(new String(texto, inicio, tamanho));
+        }
+
+        @Override
+        public JsonGenerator writeName(String nome) {
+            delegate.writeName(Texto.semInvisiveis(nome));
+            return this;
         }
     }
 

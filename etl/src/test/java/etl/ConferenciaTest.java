@@ -37,6 +37,16 @@ class ConferenciaTest {
     }
 
     @Test
+    void caractereInvisivelDaFonteNaoEDivergencia() {
+        // O publicado sai sem o hífen opcional e sem a largura zero (ADR-0171). A fonte continua com eles.
+        assertTrue(Conferencia.diferencas(List.of(new Conferencia.Divergencia("ementa", "Grupo de Amizade Brasil Israel",
+                "Grupo de Amizade Brasil\u00AD Israel\u200B"))).isEmpty());
+        // Endereço com número que lembra CPF: a guarda não é o caminho, e a comparação direta passa pelo mesmo filtro.
+        assertTrue(Conferencia.diferencas(List.of(new Conferencia.Divergencia("url_texto", "https://exemplo.invalid/doc?id=12345678909",
+                "https://exemplo.invalid/doc?id=12345678909\u200B"))).isEmpty());
+    }
+
+    @Test
     void ementaTrocadaDiverge() {
         List<Conferencia.Divergencia> d = Conferencia.diferencas(List.of(
                 new Conferencia.Divergencia("ementa", "Texto antigo.", "Texto novo."),

@@ -1222,10 +1222,16 @@ public final class Publicador {
         }
     }
 
-    static String escaparCsv(String valor) {
-        if (valor == null) {
+    /**
+     * Campo de CSV sem o que o leitor não vê (ADR-0171) e sem fórmula: a planilha calcula o texto que começa com sinal,
+     * e o apóstrofo na frente faz dele texto. É a mesma regra do CSV que o site exporta (`web/src/app/csv.ts`).
+     */
+    static String escaparCsv(String bruto) {
+        if (bruto == null) {
             return "";
         }
+        String limpo = Texto.semInvisiveis(bruto);
+        String valor = limpo.length() > 1 && "=+-@\t\n".indexOf(limpo.charAt(0)) >= 0 ? "'" + limpo : limpo;
         if (valor.contains(",") || valor.contains("\"") || valor.contains("\n") || valor.contains("\r")) {
             return "\"" + valor.replace("\"", "\"\"") + "\"";
         }

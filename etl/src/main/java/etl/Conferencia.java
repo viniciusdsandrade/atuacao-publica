@@ -333,7 +333,8 @@ public final class Conferencia {
         if (texto == null) {
             return null;
         }
-        String n = Normalizer.normalize(texto, Normalizer.Form.NFC).replaceAll("\\s+", " ").strip();
+        // O publicado sai sem caractere invisível (ADR-0171): a fonte passa pelo mesmo filtro antes da comparação.
+        String n = Normalizer.normalize(Texto.semInvisiveis(texto), Normalizer.Form.NFC).replaceAll("\\s+", " ").strip();
         return n.isEmpty() ? null : n;
     }
 

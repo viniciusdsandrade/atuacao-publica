@@ -241,6 +241,67 @@ public final class Texto {
         return texto == null || texto.isBlank() ? null : texto.strip();
     }
 
+    /**
+     * Texto como o leitor o vê (ADR-0171). Saem os caracteres de formato e os demais que o Unicode manda não desenhar:
+     * largura zero, marca de direção, hífen opcional, etiqueta, seletor de variação e preenchedor. O caractere de controle
+     * vira espaço, porque parte dos navegadores o desenha como vão ou como caixa; a tabulação e a quebra de linha ficam, e
+     * o retorno de carro vira quebra de linha. Sem nada a trocar, devolve o próprio texto.
+     */
+    public static String semInvisiveis(String texto) {
+        if (texto == null) {
+            return null;
+        }
+        int tamanho = texto.length();
+        int i = 0;
+        while (i < tamanho) {
+            char c = texto.charAt(i);
+            if (c >= ' ' && c < 0x7F) {
+                i++;
+                continue;
+            }
+            int ponto = texto.codePointAt(i);
+            if (ponto != '\n' && ponto != '\t' && (Character.getType(ponto) == Character.CONTROL || invisivel(ponto))) {
+                break;
+            }
+            i += Character.charCount(ponto);
+        }
+        if (i == tamanho) {
+            return texto;
+        }
+        StringBuilder limpo = new StringBuilder(tamanho).append(texto, 0, i);
+        while (i < tamanho) {
+            int ponto = texto.codePointAt(i);
+            i += Character.charCount(ponto);
+            if (ponto == '\n' || ponto == '\t') {
+                limpo.append((char) ponto);
+            } else if (ponto == '\r') {
+                // CR LF é uma quebra só. O CR sozinho também é quebra.
+                if (i == tamanho || texto.charAt(i) != '\n') {
+                    limpo.append('\n');
+                }
+            } else if (Character.getType(ponto) == Character.CONTROL) {
+                limpo.append(' ');
+            } else if (!invisivel(ponto)) {
+                limpo.appendCodePoint(ponto);
+            }
+        }
+        return limpo.toString();
+    }
+
+    /**
+     * Formato, metade solta de par substituto e os pontos que o Unicode marca como Default_Ignorable_Code_Point fora da
+     * categoria de formato: preenchedor, seletor de variação e os reservados do bloco das etiquetas.
+     */
+    static boolean invisivel(int ponto) {
+        return switch (Character.getType(ponto)) {
+            case Character.FORMAT, Character.SURROGATE -> true;
+            default -> ponto == 0x034F || ponto == 0x115F || ponto == 0x1160 || ponto == 0x17B4 || ponto == 0x17B5
+                    || ponto >= 0x180B && ponto <= 0x180F || ponto == 0x2065 || ponto == 0x3164
+                    || ponto >= 0xFE00 && ponto <= 0xFE0F || ponto == 0xFFA0 || ponto >= 0xFFF0 && ponto <= 0xFFF8
+                    || ponto >= 0xE0000 && ponto <= 0xE0FFF;
+        };
+    }
+
     /** Lê arquivo de texto UTF-8, descompactando se terminar com .gz. */
     public static String lerArquivo(java.nio.file.Path arquivo) throws java.io.IOException {
         return arquivo.getFileName().toString().endsWith(".gz") ? lerArquivo(arquivo, java.nio.charset.StandardCharsets.UTF_8)

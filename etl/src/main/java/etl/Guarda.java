@@ -1,6 +1,7 @@
 package etl;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -10,6 +11,8 @@ import tools.jackson.databind.JsonNode;
 /**
  * Bloqueio de dado pessoal: CPF, telefone e e-mail nunca saem publicados.
  * Vale mesmo quando a fonte oficial expõe o dado (política editorial).
+ * Todo texto é avaliado como vai ser publicado, sem o caractere invisível que a gravação tira (ADR-0171): um espaço
+ * de largura zero no meio do CPF não esconde o CPF.
  */
 public final class Guarda {
 
@@ -26,7 +29,14 @@ public final class Guarda {
     private static final Pattern CPF_NO_NOME = Pattern.compile(
             "(?<![0-9.])[0-9]{3}\\.?[0-9]{3}\\.?[0-9]{3}-?[0-9]{0,4}(?![0-9])|(?<![0-9])[0-9]{7,8}\\s*$");
 
-    private static final Map<String, Pattern> PADROES = Map.of("CPF", CPF, "telefone", TELEFONE, "e-mail", EMAIL);
+    /** Em ordem fixa: o motivo que vai para o relatório é o primeiro, e não pode mudar de uma execução para outra. */
+    private static final Map<String, Pattern> PADROES = new LinkedHashMap<>();
+
+    static {
+        PADROES.put("CPF", CPF);
+        PADROES.put("telefone", TELEFONE);
+        PADROES.put("e-mail", EMAIL);
+    }
 
     /** Campos de identificador oficial: sequências numéricas que não são CPF nem telefone. */
     private static final List<String> CAMPOS_IGNORADOS = List.of(
@@ -40,14 +50,15 @@ public final class Guarda {
         if (texto == null) {
             return null;
         }
-        return Texto.vazioParaNulo(CPF.matcher(texto).replaceAll("").replaceAll("\\s{2,}", " "));
+        return Texto.vazioParaNulo(CPF.matcher(Texto.semInvisiveis(texto)).replaceAll("").replaceAll("\\s{2,}", " "));
     }
 
     /** Nome de fornecedor sem CPF, também o cortado. O CNPJ, de 14 algarismos, e a raiz dele no começo do nome ficam. */
-    public static String nomeDeFornecedor(String nome) {
-        if (nome == null) {
+    public static String nomeDeFornecedor(String bruto) {
+        if (bruto == null) {
             return null;
         }
+        String nome = Texto.semInvisiveis(bruto);
         String limpo = CPF_NO_NOME.matcher(nome).replaceAll("");
         if (limpo.equals(nome)) {
             return nome;
@@ -60,10 +71,11 @@ public final class Guarda {
      * Número do documento, ou null quando é um CPF. No aluguel e na diária, a fonte às vezes põe ali o CPF de quem recebeu, com ou
      * sem zeros na frente. Um número de recibo que por acaso passe na conta dos dígitos também sai.
      */
-    public static String numeroDeDocumento(String numero) {
-        if (numero == null) {
+    public static String numeroDeDocumento(String bruto) {
+        if (bruto == null) {
             return null;
         }
+        String numero = Texto.semInvisiveis(bruto);
         String algarismos = numero.replaceAll("[^0-9]", "");
         int zeros = algarismos.length() - 11;
         boolean cpf = zeros >= 0 && zeros <= 3 && algarismos.substring(0, zeros).matches("0*") && Texto.cpfValido(algarismos.substring(zeros))
@@ -76,7 +88,7 @@ public final class Guarda {
         if (texto == null) {
             return null;
         }
-        String limpo = CPF.matcher(texto).replaceAll("");
+        String limpo = CPF.matcher(Texto.semInvisiveis(texto)).replaceAll("");
         limpo = TELEFONE.matcher(limpo).replaceAll("");
         limpo = EMAIL.matcher(limpo).replaceAll("");
         return Texto.vazioParaNulo(limpo.replaceAll("\\s{2,}", " "));
@@ -89,8 +101,9 @@ public final class Guarda {
         return achados;
     }
 
-    public static List<String> violacoes(String texto) {
+    public static List<String> violacoes(String bruto) {
         List<String> achados = new ArrayList<>();
+        String texto = Texto.semInvisiveis(bruto);
         PADROES.forEach((nome, padrao) -> {
             if (texto != null && padrao.matcher(texto).find()) {
                 achados.add(nome);
@@ -111,7 +124,7 @@ public final class Guarda {
             }
         } else if (no.isString()) {
             String campo = caminho.substring(caminho.lastIndexOf('/') + 1);
-            String valor = no.stringValue();
+            String valor = Texto.semInvisiveis(no.stringValue());
             boolean url = valor.startsWith("http://") || valor.startsWith("https://");
             boolean identificador = CAMPOS_IGNORADOS.contains(campo);
             for (String tipo : violacoes(valor)) {

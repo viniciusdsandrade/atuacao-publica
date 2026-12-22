@@ -32,6 +32,13 @@ class GuardaTest {
     }
 
     @Test
+    void textoComMaisDeUmDadoPessoalListaSempreNaMesmaOrdem() {
+        // O primeiro motivo vai para o relatório da execução: a ordem é fixa.
+        assertEquals(List.of("CPF", "telefone", "e-mail"),
+                Guarda.violacoes("pessoa.exemplo@exemplo.invalid, (61) 3215-5000, 123.456.789-09"));
+    }
+
+    @Test
     void naoConfundeDataNemValorComTelefone() {
         assertTrue(Guarda.violacoes("sessão de 2026-10-28").isEmpty());
         assertTrue(Guarda.violacoes("valor de R$ 1.234,56").isEmpty());
@@ -105,5 +112,18 @@ class GuardaTest {
                 "url_origem", "https://exemplo.invalid/doc?id=12345678909",
                 "fornecedor_nome", "FULANO 12345678909"));
         assertEquals(List.of("CPF em /fornecedor_nome"), Guarda.violacoes(registro));
+    }
+
+    @Test
+    void caractereInvisivelNaoEscondeDadoPessoal() {
+        // A gravação tira o caractere invisível (ADR-0171). A guarda avalia o texto como ele vai ser publicado.
+        assertEquals(List.of("CPF"), Guarda.violacoes("documento 123.456\u200B.789-09"));
+        assertEquals(List.of("e-mail"), Guarda.violacoes("pessoa.exemplo@exem\u00ADplo.invalid"));
+        assertEquals("PRESTADOR X", Guarda.sanitizar("PRESTADOR X 999.888\u200B.777-66"));
+        assertEquals("FULANO DE TAL", Guarda.nomeDeFornecedor("FULANO DE TAL 123\u200B45678909"));
+        var registro = Json.arvore(Map.of("ementa", "Concede título, CPF 123.456\u2060.789-09"));
+        assertEquals(List.of("CPF em /ementa"), Guarda.violacoes(registro));
+        // Hífen opcional no nome do fornecedor não é CPF: a despesa não sai por engano.
+        assertTrue(Guarda.violacoes(Json.arvore(Map.of("fornecedor_nome", "POSTO\u00AD EXEMPLO LTDA"))).isEmpty());
     }
 }
