@@ -18,6 +18,13 @@ public final class Guarda {
             "(?<![0-9])(\\+55\\s?)?(\\(\\s?[0-9]{2}\\s?\\)|[0-9]{2})[\\s-]?9?[0-9]{4}-[0-9]{4}(?![0-9])");
     static final Pattern EMAIL = Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}");
 
+    /**
+     * CPF no nome de MEI, inteiro, sem o zero da frente ou cortado pelo tamanho do campo na fonte. Os nove primeiros algarismos
+     * bastam para calcular os dois últimos. No fim do nome, sai também o corte de sete ou oito.
+     */
+    private static final Pattern CPF_NO_NOME = Pattern.compile(
+            "(?<![0-9.])[0-9]{3}\\.?[0-9]{3}\\.?[0-9]{3}-?[0-9]{0,2}(?![0-9])|(?<![0-9])[0-9]{7,8}\\s*$");
+
     private static final Map<String, Pattern> PADROES = Map.of("CPF", CPF, "telefone", TELEFONE, "e-mail", EMAIL);
 
     /** Campos de identificador oficial: sequências numéricas que não são CPF nem telefone. */
@@ -33,6 +40,15 @@ public final class Guarda {
             return null;
         }
         return Texto.vazioParaNulo(CPF.matcher(texto).replaceAll("").replaceAll("\\s{2,}", " "));
+    }
+
+    /** Nome de fornecedor sem CPF, também o cortado. O CNPJ, de 14 algarismos, e a raiz dele no começo do nome ficam. */
+    public static String nomeDeFornecedor(String nome) {
+        if (nome == null) {
+            return null;
+        }
+        String limpo = CPF_NO_NOME.matcher(nome).replaceAll("");
+        return limpo.equals(nome) ? nome : Texto.vazioParaNulo(limpo.replaceAll("\\s{2,}", " ").replaceAll("[\\s:/-]+$", ""));
     }
 
     /** Remove CPF, telefone e e-mail do texto oficial mantendo o restante legível. */

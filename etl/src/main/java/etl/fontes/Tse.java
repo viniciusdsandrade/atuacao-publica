@@ -361,7 +361,7 @@ public final class Tse implements Fonte {
             if (cnpj != null) {
                 somar(porFornecedor, cnpj, valor, nova);
                 String nome = semNulo(l.get("NM_FORNECEDOR_RFB"));
-                nomeDoFornecedor.putIfAbsent(cnpj, etl.Guarda.semCpf(nome != null ? nome : semNulo(l.get("NM_FORNECEDOR"))));
+                nomeDoFornecedor.putIfAbsent(cnpj, etl.Guarda.nomeDeFornecedor(nome != null ? nome : semNulo(l.get("NM_FORNECEDOR"))));
             }
         }
 

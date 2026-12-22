@@ -138,6 +138,10 @@ public final class Registros {
                           String fornecedorCnpj, BigDecimal valor, String documentoNumero, String documentoUrl,
                           @JsonInclude(JsonInclude.Include.NON_NULL) String descricao, @JsonUnwrapped Prov prov) {
 
+        public Despesa {
+            fornecedorNome = Guarda.nomeDeFornecedor(fornecedorNome);
+        }
+
         /** Lançamento sem descrição: é o caso da maior parte das fontes. */
         public Despesa(LocalDate data, int ano, int mes, String categoria, String fornecedorNome, String fornecedorCnpj,
                        BigDecimal valor, String documentoNumero, String documentoUrl, Prov prov) {

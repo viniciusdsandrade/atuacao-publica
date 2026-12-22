@@ -50,6 +50,26 @@ class GuardaTest {
     }
 
     @Test
+    void removeDoNomeDoFornecedorOCpfCortadoOuSemOZeroDaFrente() {
+        for (String cpf : List.of("12345678909", "123.456.789-09", "1234567890", "123456789", "123.456.789", "12345678", "1234567")) {
+            assertEquals("FULANO DE TAL", Guarda.nomeDeFornecedor("FULANO DE TAL " + cpf), cpf);
+            assertEquals("FULANO DE TAL", Guarda.nomeDeFornecedor("FULANO DE TAL - " + cpf), cpf);
+        }
+        assertEquals("POSTO EXEMPLO LTDA", Guarda.nomeDeFornecedor("123456789POSTO EXEMPLO LTDA"));
+        assertEquals(null, Guarda.nomeDeFornecedor("1234567890"));
+        assertEquals("FULANO DE TAL", new Registros.Despesa(null, 2026, 1, "Alimentação", "FULANO DE TAL 1234567890", null,
+                java.math.BigDecimal.ONE, null, null, null).fornecedorNome());
+    }
+
+    @Test
+    void preservaCnpjEOutrosNumerosDoNomeDoFornecedor() {
+        for (String nome : List.of("POSTO EXEMPLO LTDA:12345678000195", "12345678000195POSTO EXEMPLO", "12.345.678 FULANO DE TAL",
+                "EXEMPLO S/A 12.345.678/0001-95", "HOTEL EXEMPLO 2000", "AUTO POSTO 123456 LTDA", "EXEMPLO - SEI 23.0.000012345-6", "EXEMPLO -")) {
+            assertEquals(nome, Guarda.nomeDeFornecedor(nome));
+        }
+    }
+
+    @Test
     void sanitizaCpfTelefoneEEmailDoTextoOficial() {
         assertEquals("PRESTADOR X", Guarda.sanitizar("PRESTADOR X 999.888.777-66"));
         assertEquals("EMPRESA EXEMPLO LTDA",
