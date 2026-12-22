@@ -20,7 +20,7 @@ Nos dados do ensaio de 2026-12-21, com 1.501 perfis com votos, ninguém tem dois
 3. **A chave é a casa mais o identificador da votação.** Quem foi deputado e senador tem votos nas duas casas.
 4. **O registro sai como a fonte escreve.** No Senado, a sigla vem com o nome por extenso.
 5. **Um filtro acha as votações com o mesmo voto ou com votos diferentes.** Os dois sentidos têm o mesmo peso na tela. O padrão mostra todas.
-6. **O filtro só compara votos abertos**: sim, não, abstenção, obstrução e os equivalentes de cada casa. Ausência, licença, presidência, voto secreto e campo vazio aparecem na lista, mas não contam como voto igual nem como voto diferente.
+6. **O filtro só compara votos abertos**: sim, não, abstenção, obstrução e os equivalentes de cada casa. Ausência, licença, presidência, voto secreto, voto em separado e campo vazio aparecem na lista, mas não contam como voto igual nem como voto diferente.
 7. **Sem percentual, índice de concordância ou número em destaque.** A contagem aparece ao lado do filtro, como em toda lista do site. Nenhuma linha tem cor ou marca.
 8. **O ano fica no endereço**, com "Todos" quando há mais de um ano em comum. A busca por texto é a mesma das outras listas.
 
@@ -33,7 +33,7 @@ Nos dados do ensaio de 2026-12-21, com 1.501 perfis com votos, ninguém tem dois
 
 Em 2026-12-22, com os dados do ensaio de 2026-12-21:
 
-- Doze pares sorteados em sete casas: quatro na Câmara, três no Senado, e um na ALESP, na ALEGO, na ALRS, na ALRN e na Câmara Municipal de Campinas. O total em comum, os votos iguais e os diferentes, no ano mais novo e em todos os anos, são os de uma conta feita em outra linguagem.
+- Doze pares sorteados em sete casas: quatro na Câmara, três no Senado, e um na ALESP, na ALEGO, na ALRS, na ALRN e no piloto municipal. O total em comum, os votos iguais e os diferentes, no ano mais novo e em todos os anos, são os de uma conta feita em outra linguagem.
 - Nenhuma votação mistura vocabulários, como "Sim" com "Favorável". Por isso, comparar o texto do voto basta. Conferido nas dezesseis casas com votação publicada.
 - Teste unitário da regra e testes de navegador: filtro nos dois sentidos, ano no endereço, troca dos lados e registro vazio fora da comparação.
 - Site com 44 testes unitários. Navegador: 187 testes no Chromium e 281 no Firefox, no Safari e no iPhone emulados, um pulado em cada grupo, nenhuma falha. A conta inclui os testes do ADR-0148.
