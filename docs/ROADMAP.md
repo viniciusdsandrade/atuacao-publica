@@ -1808,7 +1808,7 @@ A página da votação dizia do que trata a matéria, e não de quem ela é nem 
 | Listas | Autores nas votações, nos votos de uma pessoa e no lado a lado, na busca e no CSV | concluída |
 | Apensadas | Aviso quando a descrição só cita outra matéria, e o número da matéria ao lado da ementa, da autoria e dos temas | concluída |
 
-A verificação está no ADR-0155. Limitações: ALEGO, ALEP, ALESC, ALRN, ALRS e ALECE ficam sem autoria. A emenda e a proposição apensada levam os autores da matéria principal.
+A verificação está no ADR-0155. ALEGO, ALEP, ALESC, ALRN, ALRS e ALECE ficaram sem autoria nesta fase e entraram depois (ADR-0163 e ADR-0167). Limitação: a emenda e a proposição apensada levam os autores da matéria principal.
 
 Publicado na execução diária de 2026-12-22 (50990100059). No ar, têm autoria todas as votações da Câmara (3.929) e da ALEPA (203), 7.480 das 7.484 da ALESP, 299 das 301 da ALPB e 1.134 das 1.135 do piloto municipal.
 
@@ -1911,7 +1911,24 @@ Adiado: um arquivo RSS por pessoa. O motivo está no ADR-0162.
 ## Autoria na ALRN, na ALESC e na ALRS (ADR-0163)
 
 As três casas passam a ter matéria e autoria na votação. No ar desde a publicação 51109249752, de 2026-12-22: ALRS, 941 de 941 votações com autoria; ALRN, 904 de 905; ALESC, 331 de 331.
-Falta: ALEGO, ALEP e ALECE. Não foram sondadas nesta fase.
+ALEGO, ALEP e ALECE entraram depois, pelo ADR-0167.
+
+## Autoria na ALEP, na ALEGO e na ALECE (ADR-0167)
+
+Eram as três casas que faltavam. A autoria está escrita no texto da própria votação, que a coleta já baixava.
+
+| Casa | Votações | Com autoria |
+|---|---|---|
+| ALEP | 4.135 | 4.128 |
+| ALEGO | 2.334 | 2.053 |
+| ALECE | 61 | 60 |
+
+- Na ALEP, 3.318 votações ganham também a matéria, com ementa e link, e a proposição do perfil leva às votações dela.
+- A proposição da ALEP passa a citar o endereço dela. O anterior dava erro no navegador.
+- Os números são do ensaio com dado real, de 2026-12-22. A verificação está no ADR-0167.
+
+Com isso, as 16 casas com votação nominal no site têm autoria.
+Falta: conferir no ar. As sessões da ALEP depois de 2026-10-06 seguem sem dados abertos na fonte.
 
 ## Segunda página das votações da ALEPA (atualização do ADR-0087)
 

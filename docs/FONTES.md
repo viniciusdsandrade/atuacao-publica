@@ -1245,6 +1245,8 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - Campos usados: `codigo`, `tipoProposicao`, `numero`, `ano`, `ementa`, `status` (TRAMITANDO ou ARQUIVADA), `dataRecebimento` e `autor`. A `siglaTipoProposicao` vem nula, e o tipo fica por extenso.
 - `autor` é texto, com vários autores separados por vírgula ("DEPUTADO FULANO, DEPUTADA BELTRANA"). O vínculo usa o nome parlamentar sem o cargo, sem acento e pontuação, e com "DR" e "DRA" por extenso. Casa com o nome do perfil ou com o slug.
 - Dois autores usam nome diferente do perfil e do slug ("ARILSON CHIORATO" e "BAZANA"). Uma tabela no adaptador liga cada um ao único deputado da lista da ALEP com esse nome.
+- Uma proposição: GET `http://webservices.assembleia.pr.leg.br/api/public/proposicao/{codigo}`, em JSON. É o endereço que cada registro cita, porque abre no navegador (ADR-0167). Validação em 2026-12-22: 24 códigos sorteados, de 2023 a 2026, trouxeram o mesmo número, ano e ementa da lista.
+- `tipoProposicao`, `numero` e `ano` formam o nome que a planilha de votação usa, como "PROJETO DE LEI 243/2024". É por ele que a votação ganha a matéria.
 - Na validação, 24.238 autorias de 2023 a 2026 nos 54 deputados em exercício. Autores que não são deputados em exercício (Poder Executivo, comissões, ex-deputados) ficam fora.
 - Em 2026-12-11, a API respondeu 200, com `"sucesso": true` e a lista de 2026 vazia. No dia seguinte, a mesma consulta trouxe 4.009 proposições. A lista vazia não troca a cópia com dado (ADR-0131).
 - O HTTPS do host tem certificado autoassinado, e a URL documentada é HTTP. Respondeu a provas nos EUA (Azure e AWS) e no Brasil.
@@ -1255,9 +1257,11 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - `robots.txt`, em 2026-12-03: `Disallow: /api/`, que cobre a API (ADR-0113).
 - `/sessoes?ano={ano}&mes={mes}` lista as sessões do mês (id e nome); mês sem sessão vem como lista vazia. `/dados-abertos?sessao={id}` aponta um ZIP em `storage2.assembleia.pr.leg.br` com um XLSX por item votado; sessão sem arquivo responde 404. A pesquisa principal (`/api/votacoes`) exige reCAPTCHA v3 e não é usada.
 - O XLSX traz item, autores, sessão, data, tipo de votação, ementa e resultado, e uma linha por parlamentar com nome civil, partido e voto (SIM, NÃO, ABSTENÇÃO ou NÃO VOTOU). Só entra votação de tipo NOMINAL.
+- A linha `AUTORES` dá a autoria de cada item (ADR-0167). Na emenda, é quem apresentou a emenda, e o número do item às vezes é o dela e às vezes é o do projeto.
 - O voto vem pelo nome civil, e o perfil da ALEP usa o nome parlamentar. A ponte é o TSE: o `Vinculo` liga o perfil à candidatura, e o nome civil dessa candidatura liga o arquivo de votos ao perfil. Nada é casado por palavra solta.
 - Na validação: 527 sessões de 2023 a 2026, 456 com ZIP, 4.135 itens com votação nominal e 197.559 votos em 51 dos 54 deputados em exercício. Os 3 sem vínculo com o TSE ficam sem votos.
 - O bloco de votos cita o ZIP de cada sessão, como cada voto: o perfil de um deputado da ALEP chega a 130 KB.
+- Em 2026-12-22, as sessões de id 2111 a 2144, de outubro a dezembro de 2026, não têm arquivo: a API responde 404, com "Dados abertos não encontrados para esta sessão". A última votação com dado é de 2026-10-06. A coleta pede cada uma de novo uma vez por semana, até 31 de março de 2027, quando o ano de 2026 fecha.
 
 ## Fontes da Bahia (ALBA & Governo do Estado)
 
@@ -1486,6 +1490,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - A planilha traz sessão, presidente e matéria no topo e depois uma linha por deputado: número, nome parlamentar, partido e o voto marcado numa das colunas SIM, NÃO e ABSTENÇÃO. A marca "(P)" ou "(V)" junto ao voto não entra.
 - Deputado listado sem coluna marcada vira "Sem voto registrado" e conta na participação como votação sem registro.
 - O vínculo usa a mesma chave de nome das despesas (`alece-despesas`).
+- O nome da matéria traz a autoria, como em "06/2026 - Autoria do Poder Executivo – Altera..." (ADR-0167).
 - Na validação: 61 votações de 2023 a 2026 e 2.427 votos nos 54 deputados em exercício. 377 linhas de quem não está em exercício ficaram fora.
 - Em 2026-12-03, 2.473 votos, 46 deles pelo nome completo.
 - O ETL lê a planilha com `Planilha.java`: só a primeira aba, sem DTD nem entidade externa.
@@ -1615,6 +1620,8 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 
 - URL base: `https://transparencia.al.go.leg.br/api/transparencia/votacoes.json`. JSON anual com `?todos=true&ano={ano}&tipo=detalhes`.
 - Detalhes nominais por pauta com `parlamentar`, `data_sessao`, `nome_sessao`, `ementa_projeto`, `pauta_id`, `tipo_voto` e `partido_sigla`.
+- `ementa_projeto` traz a linha do autor e a do assunto: "AUTOR - DEPUTADO FULANO" e "ASSUNTO - INSTITUI...". Os rótulos têm erros de digitação. O autor escrito depois do assunto é de outro projeto, o vetado ou o apensado (ADR-0167).
+- Não há número do projeto nem identificador da matéria.
 - Casamento com deputados em exercício pelo nome normalizado (`chaveDoNome`), removendo títulos e patentes (Dr., Dra., Delegado, Coronel, Major, Professor, Pr.).
 - Alimenta os blocos `votos` e `participacao_votacoes` dos parlamentares da 20ª legislatura (2023–2026).
 - Desde 2025, cada voto vem em duas linhas iguais, uma com o nome em maiúsculas e outra com as iniciais maiúsculas. Em 2026-12-21, o arquivo de 2025 tinha 39.305 linhas para 19.962 votos. O ETL conta um voto por pessoa e votação (ADR-0142).
