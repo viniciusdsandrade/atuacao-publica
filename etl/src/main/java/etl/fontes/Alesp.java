@@ -92,14 +92,18 @@ public final class Alesp implements Fonte {
 
     private static final int LEGISLATURA_19 = 19;
     private static final int LEGISLATURA_20 = 20;
+    private static final int LEGISLATURA_21 = 21;
 
     /** Início e término oficial das legislaturas da ALESP cobertas. */
     private static final LocalDate INICIO_LEG_19 = LocalDate.of(2019, 3, 15);
     private static final LocalDate FIM_LEG_19 = LocalDate.of(2023, 3, 14);
     private static final LocalDate INICIO_LEG_20 = LocalDate.of(2023, 3, 15);
     private static final LocalDate FIM_LEG_20 = LocalDate.of(2027, 1, 31);
+    /** A constituição paulista começa cada legislatura em 1º de fevereiro a partir de 2027 (contrib/mandatos.yaml). */
+    private static final LocalDate INICIO_LEG_21 = LocalDate.of(2027, 2, 1);
+    private static final LocalDate FIM_LEG_21 = LocalDate.of(2031, 1, 31);
     private static final Map<Integer, Meta.Periodo> LEGISLATURAS = Map.of(LEGISLATURA_19, new Meta.Periodo(INICIO_LEG_19, FIM_LEG_19),
-            LEGISLATURA_20, new Meta.Periodo(INICIO_LEG_20, FIM_LEG_20));
+            LEGISLATURA_20, new Meta.Periodo(INICIO_LEG_20, FIM_LEG_20), LEGISLATURA_21, new Meta.Periodo(INICIO_LEG_21, FIM_LEG_21));
 
     /** Início do período de cobertura histórico (ADR-0009). */
     private static final LocalDate INICIO_COBERTURA = LocalDate.of(2022, 1, 1);
@@ -153,7 +157,7 @@ public final class Alesp implements Fonte {
             if (Files.exists(caminhoTodos)) {
                 JsonNode lista = Json.ler(caminhoTodos);
                 for (JsonNode p : lista) {
-                    if (temLegislaturaDeInteresse(p)) {
+                    if (temLegislaturaDeInteresse(p, ctx.hoje())) {
                         String mat = Json.texto(p, "nuMatricula");
                         if (mat != null && !mat.isBlank()) {
                             coleta.obter(API + "/parlamentar-portal/detalhes/" + mat,
@@ -184,12 +188,17 @@ public final class Alesp implements Fonte {
         return AlespPresenca.meses(parlamentares, LEGISLATURAS, INICIO_COBERTURA, ctx.hoje());
     }
 
-    private static boolean temLegislaturaDeInteresse(JsonNode parl) {
+    /** Período da legislatura, se ela é coberta e já começou: antes da posse, a seguinte não conta (ADR-0166). */
+    private static Meta.Periodo legislatura(int numero, LocalDate hoje) {
+        Meta.Periodo periodo = LEGISLATURAS.get(numero);
+        return periodo == null || hoje.isBefore(periodo.inicio()) ? null : periodo;
+    }
+
+    private static boolean temLegislaturaDeInteresse(JsonNode parl, LocalDate hoje) {
         JsonNode legs = parl.path("listaLegislaturas");
         if (legs.isArray()) {
             for (JsonNode l : legs) {
-                int num = l.asInt();
-                if (num == LEGISLATURA_19 || num == LEGISLATURA_20) {
+                if (legislatura(l.asInt(), hoje) != null) {
                     return true;
                 }
             }
@@ -239,7 +248,7 @@ public final class Alesp implements Fonte {
         List<Pessoa> pessoas = new ArrayList<>();
 
         for (JsonNode p : listaTodos) {
-            if (!temLegislaturaDeInteresse(p)) {
+            if (!temLegislaturaDeInteresse(p, ctx.hoje())) {
                 continue;
             }
             String matricula = Json.texto(p, "nuMatricula");
@@ -351,7 +360,7 @@ public final class Alesp implements Fonte {
     static List<Mandato> mandatos(JsonNode det, boolean emExercicio, LocalDate hoje, Prov prov) {
         List<Mandato> mandatos = new ArrayList<>();
         for (JsonNode m : det.path("listaMandatos")) {
-            Meta.Periodo legislatura = LEGISLATURAS.get(m.path("idLegislatura").asInt());
+            Meta.Periodo legislatura = legislatura(m.path("idLegislatura").asInt(), hoje);
             if (legislatura != null) {
                 mandatos.add(mandato(m.path("idLegislatura").asInt(), dia(m, "dtInicio", legislatura.inicio()),
                         dia(m, "dtTermino", legislatura.fim()), emExercicio, hoje, prov));
@@ -360,7 +369,7 @@ public final class Alesp implements Fonte {
         if (mandatos.isEmpty()) {
             for (JsonNode l : det.path("listaLegislaturas")) {
                 int numero = l.isNumber() ? l.asInt() : l.path("idLegislatura").asInt();
-                Meta.Periodo legislatura = LEGISLATURAS.get(numero);
+                Meta.Periodo legislatura = legislatura(numero, hoje);
                 if (legislatura != null) {
                     mandatos.add(mandato(numero, legislatura.inicio(), legislatura.fim(), emExercicio, hoje, prov));
                 }
@@ -373,7 +382,7 @@ public final class Alesp implements Fonte {
     private static Mandato mandato(int legislatura, LocalDate inicio, LocalDate fim, boolean emExercicio, LocalDate hoje, Prov prov) {
         boolean aberto = !fim.isBefore(hoje);
         return new Mandato("deputado_estadual", "estadual", UF, UF, inicio, fim, situacao(emExercicio && aberto, aberto), null,
-                legislatura, legislatura == LEGISLATURA_19 ? 2018 : 2022, null, prov);
+                legislatura, legislatura == LEGISLATURA_19 ? 2018 : legislatura == LEGISLATURA_20 ? 2022 : 2026, null, prov);
     }
 
     private static LocalDate dia(JsonNode no, String campo, LocalDate padrao) {

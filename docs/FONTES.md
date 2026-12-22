@@ -1691,7 +1691,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 ### `alepa-deputados`: parlamentares em exercício
 
 - URL base: `https://www.alepa.pa.gov.br/Home/Page/Deputados`
-- Deputados estaduais da 60ª legislatura (2023–2027), com ID numérico oficial (`IdApPortAgentePolitico`), nome parlamentar, foto oficial e partido.
+- Deputados estaduais da 61ª legislatura (2023–2027), com ID numérico oficial (`IdApPortAgentePolitico`), nome parlamentar, foto oficial e partido.
 - Identificador canônico no projeto: `alepa-{id}` (ex.: `alepa-1024`, `alepa-1011`).
 
 ### `alepa-deputados-detalhes`: perfil individual, biografia e comissões

@@ -19,6 +19,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import etl.Coleta;
 import etl.Contexto;
+import etl.Registros.Mandato;
 import etl.Registros.Prov;
 
 class HistoricoDeputadosTest {
@@ -141,6 +142,88 @@ class HistoricoDeputadosTest {
     }
 
     @Test
+    void listaComVariosEstreantesDepoisDaPosseEADaLegislaturaNova(@TempDir Path tempDir) throws Exception {
+        // ADR-0166: posse da CLDF em 2027-01-06, com a legislatura do código acabando em 2026-12-31.
+        gravarRegra(tempDir, "deputado_distrital", "DF", "2027-01-06", "2031-01-06");
+        List<HistoricoDeputados.Entrada> antes = naData(tempDir, "cldf", "2027-01-05", "a b c d e f g h i j suplente");
+        assertEquals(Set.of("a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "suplente"), ids(antes), "até a posse, a legislatura é a do código");
+        assertEquals(List.of("9: Em exercício"), mandatos(antes, "a"));
+
+        // A lista antiga segue no ar no dia da posse, com um suplente a mais: não é a da legislatura nova.
+        List<HistoricoDeputados.Entrada> noDia = naData(tempDir, "cldf", "2027-01-06", "a b c d e f g h i j outro");
+        assertEquals(List.of("9: Em exercício"), mandatos(noDia, "a"));
+        assertFalse(ids(noDia).contains("outro"));
+
+        // No mesmo dia, a lista nova: a reeleita tem os dois mandatos, a estreante só o novo, e quem saiu só o antigo.
+        List<HistoricoDeputados.Entrada> nova = naData(tempDir, "cldf", "2027-01-06", "a b c d e f g x y z");
+        assertEquals(List.of("9: Encerrado", "10: Em exercício"), mandatos(nova, "a"));
+        assertEquals(List.of("10: Em exercício"), mandatos(nova, "x"));
+        assertEquals(List.of("9: Fora de exercício"), mandatos(nova, "j"));
+        assertFalse(ids(nova).contains("outro"));
+        Mandato mandato = nova.stream().filter(e -> e.id().equals("x")).findFirst().orElseThrow().mandatos(DA_NONA).getFirst();
+        assertEquals("2027-01-06 a 2031-01-05, eleição de 2026, Deputado Distrital na 10ª Legislatura (2027–2031)", mandato.inicio() + " a "
+                + mandato.fim() + ", eleição de " + mandato.eleicao() + ", " + mandato.textoOficial());
+
+        // Meses depois, quem deixa o cargo segue com o mandato novo, e o suplente que entra também o tem.
+        List<HistoricoDeputados.Entrada> depois = naData(tempDir, "cldf", "2027-06-10", "a b c d e f x y z novo");
+        assertEquals(List.of("9: Encerrado", "10: Fora de exercício"), mandatos(depois, "g"));
+        assertEquals(List.of("10: Em exercício"), mandatos(depois, "novo"));
+    }
+
+    @Test
+    void semNinguemVistoAntesDaPosseAListaNaoDizQuemEEstreante(@TempDir Path tempDir) throws Exception {
+        gravarRegra(tempDir, "deputado_distrital", "DF", "2027-01-06", "2031-01-06");
+        assertTrue(naData(tempDir, "cldf", "2027-01-07", "a b c d e").isEmpty());
+    }
+
+    @Test
+    void daPosseAteAListaNovaAListagemRenovaSempreEOCursorMostraOQueFalta(@TempDir Path tempDir) throws Exception {
+        gravarRegra(tempDir, "deputado_estadual", "RS", "2027-01-31", "2031-01-31");
+        naData(tempDir, "alrs", "2027-01-30", "a b c d e");
+        assertEquals(Coleta.Politica.SEMANAL, HistoricoDeputados.politicaDaLista(em(tempDir, "2027-01-30"), "alrs"));
+        assertEquals(Coleta.Politica.SEMPRE, HistoricoDeputados.politicaDaLista(em(tempDir, "2027-01-31"), "alrs"));
+        Coleta espera = new Coleta(em(tempDir, "2027-01-31"), "alrs", null);
+        HistoricoDeputados.registrarEspera(em(tempDir, "2027-01-31"), espera, "alrs");
+        assertEquals(57, espera.legislaturaNova().numero());
+
+        naData(tempDir, "alrs", "2027-01-31", "a b x y z");
+        assertEquals(Coleta.Politica.SEMANAL, HistoricoDeputados.politicaDaLista(em(tempDir, "2027-02-01"), "alrs"));
+        Coleta coberta = new Coleta(em(tempDir, "2027-02-01"), "alrs", null);
+        HistoricoDeputados.registrarEspera(em(tempDir, "2027-02-01"), coberta, "alrs");
+        assertNull(coberta.legislaturaNova());
+    }
+
+    private static final Mandato DA_NONA = new Mandato("deputado_distrital", "estadual", "DF", "DF", Cldf.INICIO_LEG_9, Cldf.FIM_LEG_9,
+            "Em exercício", null, 9, 2022, "Deputado Distrital na 9ª Legislatura (2023–2026)", null);
+
+    private static void gravarRegra(Path raiz, String cargo, String uf, String inicio, String fim) throws Exception {
+        Files.createDirectories(raiz.resolve("contrib"));
+        Files.writeString(raiz.resolve("contrib/mandatos.yaml"), "- cargo: " + cargo + "\n  ente: " + uf + "\n  eleicao: 2026\n  inicio: "
+                + inicio + "\n  fim: " + fim + "\n");
+    }
+
+    private static Contexto em(Path raiz, String dia) {
+        return new Contexto(raiz, raiz.resolve("data"), null, null, Instant.parse(dia + "T12:00:00Z"), null);
+    }
+
+    private static List<HistoricoDeputados.Entrada> naData(Path raiz, String fonte, String dia, String lista) {
+        Prov prov = new Prov(fonte + "-deputados", "https://exemplo.leg.br/deputados", Instant.parse(dia + "T12:00:00Z"));
+        return HistoricoDeputados.mesclar(em(raiz, dia), fonte, List.of(lista.split(" ")), prov,
+                id -> HistoricoDeputados.Snapshot.de(id, id, "PV", null));
+    }
+
+    private static Set<String> ids(List<HistoricoDeputados.Entrada> entradas) {
+        return entradas.stream().map(HistoricoDeputados.Entrada::id).collect(Collectors.toSet());
+    }
+
+    private static List<String> mandatos(List<HistoricoDeputados.Entrada> entradas, String id) {
+        HistoricoDeputados.Entrada e = entradas.stream().filter(x -> x.id().equals(id)).findFirst().orElseThrow();
+        Mandato base = new Mandato("deputado_distrital", "estadual", "DF", "DF", Cldf.INICIO_LEG_9, Cldf.FIM_LEG_9,
+                e.situacao("Em exercício"), null, 9, 2022, null, null);
+        return e.mandatos(base).stream().map(m -> m.legislatura() + ": " + m.situacao()).toList();
+    }
+
+    @Test
     void listagemComMenosDaMetadeDasPessoasNaoTiraNinguemDoCargo(@TempDir Path tempDir) {
         // ADR-0104: o portal da CLDF mudou, a lista veio vazia, e os 24 distritais saíram como "Fora de exercício".
         Contexto c1 = new Contexto(tempDir, tempDir.resolve("data"), null, null, T1, null);
@@ -197,7 +280,7 @@ class HistoricoDeputadosTest {
     }
 
     private static HistoricoDeputados.Entrada entrada(LocalDate ultimoVistoEm, boolean emExercicio) {
-        return new HistoricoDeputados.Entrada("1", "Ana Silva", "PV", null, null, null, ultimoVistoEm, ultimoVistoEm, emExercicio, false);
+        return new HistoricoDeputados.Entrada("1", "Ana Silva", "PV", null, null, null, ultimoVistoEm, ultimoVistoEm, emExercicio, false, true, null);
     }
 
     @Test

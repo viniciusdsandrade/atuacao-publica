@@ -99,7 +99,7 @@ public final class Alema implements Fonte {
         System.out.println("alema: coleta iniciada");
         HistoricoDeputados.registrar(ctx, nome(), extrairDeputadosAtuais(ctx), provDeputados(ctx), Alema::paraSnapshot);
 
-        Coleta.Arquivo arqDeputados = coleta.obter(URL_DEPUTADOS, "deputados.html", HTML, Politica.SEMANAL);
+        Coleta.Arquivo arqDeputados = coleta.obter(URL_DEPUTADOS, "deputados.html", HTML, HistoricoDeputados.politicaDaLista(ctx, nome()));
         Prov provDep = provDeputados(ctx);
         List<DeputadoCard> ativos = arqDeputados != null && Files.exists(Coleta.caminho(ctx, arqDeputados))
                 ? parseDeputados(Texto.lerArquivo(Coleta.caminho(ctx, arqDeputados)))
@@ -166,7 +166,7 @@ public final class Alema implements Fonte {
                     ent.partido(), ent.fotoUrl(), situacao, ent.emExercicio(), links);
             pessoas.add(pessoa);
 
-            List<Mandato> mandatos = List.of(new Mandato("deputado_estadual", "estadual", UF, UF,
+            List<Mandato> mandatos = ent.mandatos(new Mandato("deputado_estadual", "estadual", UF, UF,
                     INICIO_LEG_20, FIM_LEG_20, situacao, null, NUMERO_LEGISLATURA, 2022,
                     "Deputado Estadual na 20ª Legislatura (2023–2027)", provMandato));
 

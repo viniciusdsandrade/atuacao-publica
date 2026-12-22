@@ -93,7 +93,7 @@ public final class Alerj implements Fonte {
         EnderecoQueResponde.preferir(AlerjDespesas.HOST);
         EnderecoQueResponde.preferir(AlerjProposicoes.HOST);
         HistoricoDeputados.registrar(ctx, nome(), extrairDeputados(ctx), provDeputados(ctx), Alerj::paraSnapshot);
-        coleta.obter(SITE + "/Deputados/QuemSao", "deputados.html", "text/html", Politica.SEMANAL);
+        coleta.obter(SITE + "/Deputados/QuemSao", "deputados.html", "text/html", HistoricoDeputados.politicaDaLista(ctx, nome()));
 
         List<HistoricoDeputados.Entrada> entradas = HistoricoDeputados.mesclar(
                 ctx, coleta, nome(), extrairDeputados(ctx), provDeputados(ctx), Alerj::paraSnapshot);
@@ -162,7 +162,8 @@ public final class Alerj implements Fonte {
             }
 
             LocalDate dataPosse = extrairPosseDoHtml(htmlPerfil);
-            if (dataPosse == null) {
+            // Depois da virada, a ficha do deputado reeleito pode trazer a posse da legislatura nova.
+            if (dataPosse == null || dataPosse.isAfter(FIM_LEG_13)) {
                 dataPosse = INICIO_LEG_13;
             }
 
@@ -175,9 +176,9 @@ public final class Alerj implements Fonte {
             }
 
             String situacao = ent.situacao("Em exercício");
-            mandatos.add(new Mandato("deputado_estadual", "estadual", UF, UF,
+            mandatos.addAll(ent.mandatos(new Mandato("deputado_estadual", "estadual", UF, UF,
                     dataPosse, FIM_LEG_13, situacao, null, LEGISLATURA_13, 2022,
-                    "Deputado Estadual na 13ª Legislatura (2023–2027)", provPerfil));
+                    "Deputado Estadual na 13ª Legislatura (2023–2027)", provPerfil)));
 
             mandatos.sort(Comparator.comparing(Mandato::inicio));
 

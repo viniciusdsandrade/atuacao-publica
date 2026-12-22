@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -18,7 +19,9 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import etl.Coleta;
 import etl.Contexto;
 import etl.Json;
+import etl.Meta;
 import etl.Registros.FonteUsada;
+import etl.Registros.Mandato;
 import etl.Registros.Prov;
 
 /**
@@ -30,28 +33,31 @@ public final class HistoricoDeputados {
 
     public static final String ARQUIVO = "historico-deputados.json";
 
+    /** Legislatura que o adaptador fixa no código: UF, número e último dia. */
+    record Coberta(String uf, int numero, LocalDate fim) {
+    }
+
     /**
-     * Fim da legislatura que cada adaptador cobre (ADR-0071). Depois dele, a listagem de quem está em exercício já é a da
-     * legislatura seguinte: quem aparece nela pela primeira vez depois do fim não exerceu a legislatura coberta.
+     * Legislatura que cada adaptador cobre (ADR-0071). Depois dela, quem aparece na listagem pela primeira vez não a exerceu.
      */
-    private static final Map<String, LocalDate> FIM_DA_LEGISLATURA = Map.ofEntries(
-            Map.entry("alap", Alap.FIM_LEG_9),
-            Map.entry("alba", Alba.FIM_LEG_20),
-            Map.entry("alece", Alece.FIM_LEG_31),
-            Map.entry("alego", Alego.FIM_LEG_20),
-            Map.entry("alema", Alema.FIM_LEG_20),
-            Map.entry("alems", Alems.FIM_LEG_12),
-            Map.entry("alep", Alep.FIM_LEG_20),
-            Map.entry("alepa", Alepa.FIM_LEG_60),
-            Map.entry("alepe", Alepe.FIM_LEG_20),
-            Map.entry("alerj", Alerj.FIM_LEG_13),
-            Map.entry("ales", Ales.FIM_LEG_20),
-            Map.entry("alesc", Alesc.FIM_LEG_20),
-            Map.entry("alese", Alese.FIM_LEG_20),
-            Map.entry("almt", Almt.FIM_LEG_20),
-            Map.entry("alrn", Alrn.FIM_LEG_63),
-            Map.entry("alrs", Alrs.FIM_LEG_56),
-            Map.entry("cldf", Cldf.FIM_LEG_9));
+    private static final Map<String, Coberta> COBERTAS = Map.ofEntries(
+            Map.entry("alap", new Coberta(Alap.UF, Alap.NUMERO_LEGISLATURA, Alap.FIM_LEG_9)),
+            Map.entry("alba", new Coberta(Alba.UF, Alba.LEGISLATURA_20, Alba.FIM_LEG_20)),
+            Map.entry("alece", new Coberta(Alece.UF, Alece.LEGISLATURA_31, Alece.FIM_LEG_31)),
+            Map.entry("alego", new Coberta(Alego.UF, Alego.LEGISLATURA_20, Alego.FIM_LEG_20)),
+            Map.entry("alema", new Coberta(Alema.UF, Alema.NUMERO_LEGISLATURA, Alema.FIM_LEG_20)),
+            Map.entry("alems", new Coberta(Alems.UF, Alems.LEGISLATURA_12, Alems.FIM_LEG_12)),
+            Map.entry("alep", new Coberta(Alep.UF, Alep.LEGISLATURA_20, Alep.FIM_LEG_20)),
+            Map.entry("alepa", new Coberta(Alepa.UF, Alepa.LEGISLATURA_61, Alepa.FIM_LEG_61)),
+            Map.entry("alepe", new Coberta(Alepe.UF, Alepe.LEGISLATURA_20, Alepe.FIM_LEG_20)),
+            Map.entry("alerj", new Coberta(Alerj.UF, Alerj.LEGISLATURA_13, Alerj.FIM_LEG_13)),
+            Map.entry("ales", new Coberta(Ales.UF, Ales.LEGISLATURA_20, Ales.FIM_LEG_20)),
+            Map.entry("alesc", new Coberta(Alesc.UF, Alesc.LEGISLATURA_20, Alesc.FIM_LEG_20)),
+            Map.entry("alese", new Coberta(Alese.UF, Alese.NUMERO_LEGISLATURA, Alese.FIM_LEG_20)),
+            Map.entry("almt", new Coberta(Almt.UF, Almt.LEGISLATURA_20, Almt.FIM_LEG_20)),
+            Map.entry("alrn", new Coberta(Alrn.UF, Alrn.NUMERO_LEGISLATURA, Alrn.FIM_LEG_63)),
+            Map.entry("alrs", new Coberta(Alrs.UF, Alrs.LEGISLATURA_56, Alrs.FIM_LEG_56)),
+            Map.entry("cldf", new Coberta(Cldf.UF, Cldf.LEGISLATURA_9, Cldf.FIM_LEG_9)));
 
     private HistoricoDeputados() {
     }
@@ -76,7 +82,13 @@ public final class HistoricoDeputados {
     /** Registro persistido no arquivo bruto acumulado. */
     public record Salvo(String id, String nome, String partido, String fotoUrl, String extra, Prov prov,
                         LocalDate primeiroVistoEm, LocalDate ultimoVistoEm,
-                        @JsonInclude(JsonInclude.Include.NON_NULL) Boolean licenciado) {
+                        @JsonInclude(JsonInclude.Include.NON_NULL) Boolean licenciado,
+                        @JsonInclude(JsonInclude.Include.NON_NULL) Boolean naSeguinte) {
+
+        /** Quem já esteve numa lista da legislatura seguinte tem o mandato dela, mesmo que saia depois. */
+        Salvo comSeguinte() {
+            return new Salvo(id, nome, partido, fotoUrl, extra, prov, primeiroVistoEm, ultimoVistoEm, licenciado, true);
+        }
     }
 
     /** Estrutura em disco de {@link #ARQUIVO}. */
@@ -85,7 +97,16 @@ public final class HistoricoDeputados {
 
     /** Entrada consolidada para coleta ou normalização. */
     public record Entrada(String id, String nome, String partido, String fotoUrl, String extra, Prov prov,
-                          LocalDate primeiroVistoEm, LocalDate ultimoVistoEm, boolean emExercicio, boolean licenciado) {
+                          LocalDate primeiroVistoEm, LocalDate ultimoVistoEm, boolean emExercicio, boolean licenciado,
+                          boolean naCoberta, LegislaturaSeguinte seguinte) {
+
+        /**
+         * Mandatos da pessoa a partir do que o adaptador monta para a legislatura coberta. Só quem esteve na lista da
+         * legislatura seguinte tem o mandato dela (ADR-0166).
+         */
+        public List<Mandato> mandatos(Mandato coberta) {
+            return seguinte == null ? List.of(coberta) : seguinte.mandatos(coberta, naCoberta);
+        }
 
         /** Quem saiu há até um ano segue acompanhado: a fonte ainda publica o que é do tempo no cargo (ADR-0114). */
         public boolean acompanhado(LocalDate hoje) {
@@ -135,7 +156,7 @@ public final class HistoricoDeputados {
         List<Entrada> entradas = new ArrayList<>(lista.size());
         for (Salvo s : lista) {
             entradas.add(new Entrada(s.id(), s.nome(), s.partido(), s.fotoUrl(), s.extra(), s.prov(),
-                    s.primeiroVistoEm(), s.ultimoVistoEm(), false, false));
+                    s.primeiroVistoEm(), s.ultimoVistoEm(), false, false, true, null));
         }
         return entradas;
     }
@@ -155,7 +176,17 @@ public final class HistoricoDeputados {
                                             Function<T, Snapshot> mapear) {
         List<Snapshot> retrato = mapearSnapshots(ativos, mapear);
         conferir(ctx, coleta, fonte, retrato);
-        return mesclar(ctx, fonte, retrato, provPadrao, List.of());
+        List<Entrada> entradas = mesclar(ctx, fonte, retrato, provPadrao, List.of());
+        registrarEspera(ctx, coleta, fonte);
+        return entradas;
+    }
+
+    /** Da posse até a lista nova aparecer, o cursor da fonte mostra a legislatura que falta. O número faz as vezes do id. */
+    static void registrarEspera(Contexto ctx, Coleta coleta, String fonte) {
+        if (esperaALista(ctx, fonte)) {
+            LegislaturaSeguinte s = seguinte(ctx, fonte);
+            coleta.legislaturaNova(new Meta.LegislaturaNova(s.numero(), s.numero(), s.inicio(), s.fim(), null));
+        }
     }
 
     /** Deixa a fonte parcial se a listagem trouxer menos da metade das pessoas da última válida (ADR-0104). */
@@ -212,7 +243,17 @@ public final class HistoricoDeputados {
                 String foto = naoVazio(a.fotoUrl(), prev == null ? null : prev.fotoUrl());
                 String extra = naoVazio(a.extra(), prev == null ? null : prev.extra());
                 Prov prov = a.prov() != null ? a.prov() : (provPadrao != null ? provPadrao : (prev == null ? null : prev.prov()));
-                porId.put(a.id(), new Salvo(a.id(), nome, partido, foto, extra, prov, primeiro, hoje, a.licenciado() ? true : null));
+                porId.put(a.id(), new Salvo(a.id(), nome, partido, foto, extra, prov, primeiro, hoje, a.licenciado() ? true : null,
+                        prev == null ? null : prev.naSeguinte()));
+            }
+        }
+
+        Coberta coberta = COBERTAS.get(fonte);
+        LegislaturaSeguinte seguinte = seguinte(ctx, fonte);
+        LocalDate primeiroDiaDepois = seguinte != null ? seguinte.inicio() : coberta != null ? coberta.fim().plusDays(1) : null;
+        if (seguinte != null && listaDaSeguinte(porId.values(), naListagem, seguinte, hoje)) {
+            for (String id : naListagem) {
+                porId.computeIfPresent(id, (chave, s) -> s.comSeguinte());
             }
         }
 
@@ -225,7 +266,7 @@ public final class HistoricoDeputados {
                 if (prev == null) {
                     Prov prov = sup.prov() != null ? sup.prov() : provPadrao;
                     porId.put(sup.id(), new Salvo(sup.id(), sup.nome(), sup.partido(), sup.fotoUrl(), sup.extra(),
-                            prov, null, null, null));
+                            prov, null, null, null, null));
                 } else {
                     String nome = naoVazio(prev.nome(), sup.nome());
                     String partido = naoVazio(prev.partido(), sup.partido());
@@ -233,7 +274,7 @@ public final class HistoricoDeputados {
                     String extra = naoVazio(prev.extra(), sup.extra());
                     Prov prov = prev.prov() != null ? prev.prov() : (sup.prov() != null ? sup.prov() : provPadrao);
                     porId.put(sup.id(), new Salvo(sup.id(), nome, partido, foto, extra, prov,
-                            prev.primeiroVistoEm(), prev.ultimoVistoEm(), prev.licenciado()));
+                            prev.primeiroVistoEm(), prev.ultimoVistoEm(), prev.licenciado(), prev.naSeguinte()));
                 }
             }
         }
@@ -244,22 +285,23 @@ public final class HistoricoDeputados {
         }
 
         List<Entrada> resultado = new ArrayList<>(atualizados.size());
-        LocalDate fimDaLegislatura = FIM_DA_LEGISLATURA.get(fonte);
         int vistosDepoisDoFim = 0;
         for (Salvo s : atualizados) {
-            if (vistoSoDepoisDoFim(s, fimDaLegislatura)) {
-                // Segue no arquivo acumulado, para quando o adaptador cobrir a legislatura nova.
+            boolean naSeguinte = seguinte != null && Boolean.TRUE.equals(s.naSeguinte());
+            boolean naCoberta = !vistoSoDepois(s, primeiroDiaDepois);
+            if (!naCoberta && !naSeguinte) {
+                // Segue no arquivo acumulado, para quando a listagem for reconhecida como a da legislatura nova.
                 vistosDepoisDoFim++;
                 continue;
             }
             boolean presente = naListagem.contains(s.id());
             boolean licenciado = presente && Boolean.TRUE.equals(s.licenciado());
             resultado.add(new Entrada(s.id(), s.nome(), s.partido(), s.fotoUrl(), s.extra(), s.prov(),
-                    s.primeiroVistoEm(), s.ultimoVistoEm(), presente && !licenciado, licenciado));
+                    s.primeiroVistoEm(), s.ultimoVistoEm(), presente && !licenciado, licenciado, naCoberta, naSeguinte ? seguinte : null));
         }
         if (vistosDepoisDoFim > 0) {
-            System.out.println(fonte + ": " + vistosDepoisDoFim + " parlamentares vistos só depois do fim da legislatura"
-                    + " coberta (" + fimDaLegislatura + ") ficam fora até o adaptador cobrir a legislatura nova (ADR-0071)");
+            System.out.println(fonte + ": " + vistosDepoisDoFim + " parlamentares vistos só depois da legislatura"
+                    + " coberta ficam fora até a listagem ser a da legislatura nova (ADR-0166)");
         }
         return resultado;
     }
@@ -294,9 +336,56 @@ public final class HistoricoDeputados {
                 + daUltimaListagem.size() + "; vale a anterior (ADR-0104)";
     }
 
-    /** Quem foi visto pela primeira vez depois do fim da legislatura coberta é da legislatura seguinte. */
-    static boolean vistoSoDepoisDoFim(Salvo salvo, LocalDate fimDaLegislatura) {
-        return fimDaLegislatura != null && salvo.primeiroVistoEm() != null && salvo.primeiroVistoEm().isAfter(fimDaLegislatura);
+    /** Quem foi visto pela primeira vez quando a legislatura coberta já tinha acabado é da legislatura seguinte. */
+    static boolean vistoSoDepois(Salvo salvo, LocalDate primeiroDiaDepois) {
+        return primeiroDiaDepois != null && salvo.primeiroVistoEm() != null && !salvo.primeiroVistoEm().isBefore(primeiroDiaDepois);
+    }
+
+    private static LegislaturaSeguinte seguinte(Contexto ctx, String fonte) {
+        Coberta coberta = COBERTAS.get(fonte);
+        return coberta == null ? null : LegislaturaSeguinte.da(ctx, coberta.uf(), coberta.numero(), coberta.fim());
+    }
+
+    /**
+     * A listagem é a da legislatura seguinte se, depois da posse, traz de uma vez vários nomes que a casa não tinha
+     * (ADR-0166). Sem ninguém visto antes da posse, o arquivo acumulado foi refeito e não dá para saber quem é estreante.
+     */
+    private static boolean listaDaSeguinte(Collection<Salvo> registros, Set<String> naListagem, LegislaturaSeguinte seguinte,
+                                           LocalDate hoje) {
+        if (!seguinte.comecou(hoje)) {
+            return false;
+        }
+        int estreantes = 0;
+        boolean haAnteriores = false;
+        for (Salvo s : registros) {
+            boolean depois = vistoSoDepois(s, seguinte.inicio());
+            haAnteriores |= !depois && s.primeiroVistoEm() != null;
+            if (depois && naListagem.contains(s.id())) {
+                estreantes++;
+            }
+        }
+        return haAnteriores && LegislaturaSeguinte.reconhecida(naListagem.size(), estreantes);
+    }
+
+    /**
+     * Renovação da listagem: semanal e, da posse até a lista da legislatura nova aparecer, a cada execução. Sem isso, a virada
+     * esperaria até uma semana pelo dia do rodízio.
+     */
+    static Coleta.Politica politicaDaLista(Contexto ctx, String fonte) {
+        return esperaALista(ctx, fonte) ? Coleta.Politica.SEMPRE : Coleta.Politica.SEMANAL;
+    }
+
+    private static boolean esperaALista(Contexto ctx, String fonte) {
+        LegislaturaSeguinte seguinte = seguinte(ctx, fonte);
+        if (seguinte == null || !seguinte.comecou(hoje(ctx))) {
+            return false;
+        }
+        for (Salvo s : ler(ctx.raw().resolve(fonte).resolve(ARQUIVO))) {
+            if (Boolean.TRUE.equals(s.naSeguinte())) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static List<Salvo> ler(Path arquivo) {

@@ -478,9 +478,9 @@ public final class Alrs implements Fonte {
 
             String situacao = ent.situacao("Em exercício");
             List<Mandato> mandatos = new ArrayList<>();
-            mandatos.add(new Mandato("deputado_estadual", "estadual", UF, UF,
+            mandatos.addAll(ent.mandatos(new Mandato("deputado_estadual", "estadual", UF, UF,
                     INICIO_LEG_56, FIM_LEG_56, situacao, null, LEGISLATURA_56, 2022,
-                    "Deputado Estadual na 56ª Legislatura (2023–2027)", provMandato));
+                    "Deputado Estadual na 56ª Legislatura (2023–2027)", provMandato)));
 
             List<LinkOficial> links = provPerfil != null
                     ? List.of(new LinkOficial("Página na ALRS", urlPerfil, provPerfil))

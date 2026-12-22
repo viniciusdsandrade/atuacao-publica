@@ -160,7 +160,7 @@ public final class Alece implements Fonte {
     public void fetch(Contexto ctx, Coleta coleta) throws Exception {
         System.out.println("alece: coleta iniciada");
         HistoricoDeputados.registrar(ctx, nome(), extrairDeputados(ctx), provDeputados(ctx), Alece::paraSnapshot);
-        coleta.obter(SITE + "/deputados", "deputados.html", "text/html", Politica.SEMANAL);
+        coleta.obter(SITE + "/deputados", "deputados.html", "text/html", HistoricoDeputados.politicaDaLista(ctx, nome()));
 
         List<HistoricoDeputados.Entrada> entradas = HistoricoDeputados.mesclar(
                 ctx, coleta, nome(), extrairDeputados(ctx), provDeputados(ctx), Alece::paraSnapshot);
@@ -782,10 +782,10 @@ public final class Alece implements Fonte {
 
             String situacao = ent.situacao("Em exercício");
             List<Mandato> mandatos = new ArrayList<>();
-            mandatos.add(new Mandato("deputado_estadual", "estadual", UF, UF,
+            mandatos.addAll(ent.mandatos(new Mandato("deputado_estadual", "estadual", UF, UF,
                     INICIO_LEG_31, FIM_LEG_31, situacao, ent.emExercicio() || ent.licenciado() ? ent.extra() : null,
                     LEGISLATURA_31, 2022,
-                    "Deputado Estadual na 31ª Legislatura (2023–2027)", provMandato));
+                    "Deputado Estadual na 31ª Legislatura (2023–2027)", provMandato)));
 
             List<LinkOficial> links = provPerfil != null
                     ? List.of(new LinkOficial("Página na ALECE", urlPerfil, provPerfil))

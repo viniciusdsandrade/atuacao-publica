@@ -37,7 +37,7 @@ import etl.Texto;
 
 /**
  * Assembleia Legislativa do Estado do Pará (ALEPA, ADR-0024).
- * Coleta os 41 deputados estaduais em exercício na 60ª legislatura (2023–2027),
+ * Coleta os 41 deputados estaduais em exercício na 61ª legislatura (2023–2027),
  * dados de mandato, comissões permanentes e representações, fotografias e links institucionais.
  */
 public final class Alepa implements Fonte {
@@ -63,9 +63,9 @@ public final class Alepa implements Fonte {
     public static final String URL_COMISSOES = "https://www.alepa.pa.gov.br/Home/Page/ComissoeseRepresentacoes";
     public static final String UF = "PA";
 
-    public static final LocalDate INICIO_LEG_60 = LocalDate.of(2023, 2, 1);
-    public static final LocalDate FIM_LEG_60 = LocalDate.of(2027, 1, 31);
-    public static final int LEGISLATURA_60 = 60;
+    public static final LocalDate INICIO_LEG_61 = LocalDate.of(2023, 2, 1);
+    public static final LocalDate FIM_LEG_61 = LocalDate.of(2027, 1, 31);
+    public static final int LEGISLATURA_61 = 61;
 
     public static final Pattern KEYS_PATTERN = Pattern.compile(
             "'stateObject':\\s*\\{[^}]*'keys':\\s*\\[([^\\]]+)\\]",
@@ -131,7 +131,7 @@ public final class Alepa implements Fonte {
     public void fetch(Contexto ctx, Coleta coleta) throws Exception {
         System.out.println("alepa: coleta iniciada");
         HistoricoDeputados.registrar(ctx, nome(), extrairDeputados(ctx), provDeputados(ctx), Alepa::paraSnapshot);
-        coleta.obter(URL_DEPUTADOS, "deputados.html", "text/html", Politica.SEMANAL);
+        coleta.obter(URL_DEPUTADOS, "deputados.html", "text/html", HistoricoDeputados.politicaDaLista(ctx, nome()));
 
         List<HistoricoDeputados.Entrada> entradas = HistoricoDeputados.mesclar(
                 ctx, coleta, nome(), extrairDeputados(ctx), provDeputados(ctx), Alepa::paraSnapshot);
@@ -508,9 +508,9 @@ public final class Alepa implements Fonte {
                     partido, fotoUrl, situacao, ent.emExercicio(), links);
             pessoas.add(pessoa);
 
-            List<Mandato> mandatos = List.of(new Mandato("deputado_estadual", "estadual", UF, UF,
-                    INICIO_LEG_60, FIM_LEG_60, situacao, null, LEGISLATURA_60, 2022,
-                    "Deputado Estadual na 60ª Legislatura (2023–2027)", provMandato));
+            List<Mandato> mandatos = ent.mandatos(new Mandato("deputado_estadual", "estadual", UF, UF,
+                    INICIO_LEG_61, FIM_LEG_61, situacao, null, LEGISLATURA_61, 2022,
+                    "Deputado Estadual na 61ª Legislatura (2023–2027)", provMandato));
 
             List<OrgaoOuFrente> orgaos = comissoesPorDeputado.getOrDefault(id, List.of());
 

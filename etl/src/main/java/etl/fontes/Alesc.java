@@ -193,11 +193,12 @@ public final class Alesc implements Fonte {
     public void fetch(Contexto ctx, Coleta coleta) throws Exception {
         System.out.println("alesc: coleta iniciada");
         registrarAtivosEmCache(ctx);
-        coleta.obter(URL_DEPUTADOS, "deputados.html", "text/html", Politica.SEMANAL);
+        coleta.obter(URL_DEPUTADOS, "deputados.html", "text/html", HistoricoDeputados.politicaDaLista(ctx, nome()));
 
         List<DeputadoBruto> ativos = extrairDeputados(ctx);
         registrarAtivos(ctx, ativos);
         HistoricoDeputados.conferir(ctx, coleta, nome(), paraSnapshots(ativos, null));
+        HistoricoDeputados.registrarEspera(ctx, coleta, nome());
         for (int ano = INICIO_LEG_20.getYear(); ano <= ctx.hoje().getYear(); ano++) {
             coleta.obterOuVazio(URL_DESPESAS + ano, "despesas/" + ano + ".csv", "text/csv", Politica.porAno(ano, ctx.hoje()));
         }
@@ -662,9 +663,9 @@ public final class Alesc implements Fonte {
             Prov provPerfil = arqPerfil != null ? Prov.de(FONTE_DETALHES, urlPerfil, arqPerfil) : provMandato;
 
             List<Mandato> mandatos = new ArrayList<>();
-            mandatos.add(new Mandato("deputado_estadual", "estadual", UF, UF,
+            mandatos.addAll(e.mandatos(new Mandato("deputado_estadual", "estadual", UF, UF,
                     INICIO_LEG_20, FIM_LEG_20, situacao, condicao, LEGISLATURA_20, 2022,
-                    "Deputado Estadual na 20ª Legislatura (2023–2027)", provMandato));
+                    "Deputado Estadual na 20ª Legislatura (2023–2027)", provMandato)));
 
             List<LinkOficial> links = provPerfil != null
                     ? List.of(new LinkOficial("Página na ALESC", urlPerfil, provPerfil))

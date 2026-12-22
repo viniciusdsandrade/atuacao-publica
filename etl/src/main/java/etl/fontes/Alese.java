@@ -133,7 +133,7 @@ public final class Alese implements Fonte {
         HistoricoDeputados.registrar(ctx, nome(), extrairDeputadosAtuais(ctx), provDeputados(ctx), Alese::paraSnapshot);
 
         // 1. Lista de deputados e Mesa Diretora
-        Coleta.Arquivo arqDeputados = coleta.obter(URL_DEPUTADOS, "deputados.html", HTML, Politica.SEMANAL);
+        Coleta.Arquivo arqDeputados = coleta.obter(URL_DEPUTADOS, "deputados.html", HTML, HistoricoDeputados.politicaDaLista(ctx, nome()));
         coleta.obterFormularioSemPerder(URL_MESA, Map.of("cmbNumeroLegislatura", "20"), "mesa_diretora.html", HTML, Politica.SEMANAL,
                 arquivo -> parseMesa(Texto.lerArquivo(arquivo)).isEmpty());
 
@@ -368,7 +368,7 @@ public final class Alese implements Fonte {
             }
             LocalDate inicio = LocalDate.parse(iniIso);
             LocalDate fim = LocalDate.parse(fimIso);
-            if (fim.isBefore(INICIO_LEG_20) || inicio.isAfter(FIM_LEG_20)) {
+            if (fim.isBefore(INICIO_LEG_20)) {
                 continue;
             }
             String norm = Texto.normalizarNome(nomeRaw);
@@ -606,7 +606,7 @@ public final class Alese implements Fonte {
                     ent.partido(), ent.fotoUrl(), situacao, ent.emExercicio(), links);
             pessoas.add(pessoa);
 
-            List<Mandato> mandatos = List.of(new Mandato("deputado_estadual", "estadual", UF, UF,
+            List<Mandato> mandatos = ent.mandatos(new Mandato("deputado_estadual", "estadual", UF, UF,
                     INICIO_LEG_20, FIM_LEG_20, situacao, null, NUMERO_LEGISLATURA, 2022,
                     "Deputado Estadual na 20ª Legislatura (2023–2027)", provMandato));
 

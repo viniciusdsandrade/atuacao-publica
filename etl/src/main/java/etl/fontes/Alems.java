@@ -110,7 +110,7 @@ public final class Alems implements Fonte {
     public void fetch(Contexto ctx, Coleta coleta) throws Exception {
         System.out.println("alems: coleta iniciada");
         HistoricoDeputados.registrar(ctx, nome(), extrairDeputados(ctx), provDeputados(ctx), Alems::paraSnapshot);
-        coleta.obter(URL_DEPUTADOS, "deputados.html", "text/html", Politica.SEMANAL);
+        coleta.obter(URL_DEPUTADOS, "deputados.html", "text/html", HistoricoDeputados.politicaDaLista(ctx, nome()));
 
         List<HistoricoDeputados.Entrada> entradas = HistoricoDeputados.mesclar(
                 ctx, coleta, nome(), extrairDeputados(ctx), provDeputados(ctx), Alems::paraSnapshot);
@@ -191,7 +191,7 @@ public final class Alems implements Fonte {
                     partido, fotoUrl, situacao, ent.emExercicio(), links);
             pessoas.add(pessoa);
 
-            List<Mandato> mandatos = List.of(new Mandato("deputado_estadual", "estadual", UF, UF,
+            List<Mandato> mandatos = ent.mandatos(new Mandato("deputado_estadual", "estadual", UF, UF,
                     INICIO_LEG_12, FIM_LEG_12, situacao, null, LEGISLATURA_12, 2022,
                     "Deputado Estadual na 12ª Legislatura (2023–2027)", provMandato));
 

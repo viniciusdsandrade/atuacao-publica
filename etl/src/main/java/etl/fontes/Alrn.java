@@ -111,7 +111,7 @@ public final class Alrn implements Fonte {
         HistoricoDeputados.registrar(ctx, nome(), extrairDeputadosAtuais(ctx), provDeputados(ctx), Alrn::paraSnapshot);
 
         // 1. Lista de deputados e Mesa Diretora
-        Coleta.Arquivo arqDeputados = coleta.obter(URL_DEPUTADOS, "deputados.html", HTML, Politica.SEMANAL);
+        Coleta.Arquivo arqDeputados = coleta.obter(URL_DEPUTADOS, "deputados.html", HTML, HistoricoDeputados.politicaDaLista(ctx, nome()));
         coleta.obterOuVazio(URL_MESA, "mesa_diretora.html", HTML, Politica.SEMANAL);
 
         Prov provDep = provDeputados(ctx);
@@ -201,7 +201,7 @@ public final class Alrn implements Fonte {
                     partidoSigla, ent.fotoUrl(), situacao, ent.emExercicio(), links);
             pessoas.add(pessoa);
 
-            List<Mandato> mandatos = List.of(new Mandato("deputado_estadual", "estadual", UF, UF,
+            List<Mandato> mandatos = ent.mandatos(new Mandato("deputado_estadual", "estadual", UF, UF,
                     INICIO_LEG_63, FIM_LEG_63, situacao, null,
                     NUMERO_LEGISLATURA, 2022,
                     "Deputado Estadual na 63ª Legislatura (2023–2027)", provMandato));

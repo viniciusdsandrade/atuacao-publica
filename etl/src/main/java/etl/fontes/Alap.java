@@ -142,7 +142,7 @@ public final class Alap implements Fonte {
         System.out.println("alap: coleta iniciada");
         HistoricoDeputados.registrar(ctx, nome(), extrairDeputadosAtuais(ctx), provLegislatura(ctx), Alap::paraSnapshot);
 
-        Coleta.Arquivo arqLeg = coleta.obter(URL_LEGISLATURA, "legislatura.html", HTML, Politica.SEMANAL);
+        Coleta.Arquivo arqLeg = coleta.obter(URL_LEGISLATURA, "legislatura.html", HTML, HistoricoDeputados.politicaDaLista(ctx, nome()));
         coleta.obterOuVazio(URL_MESA_DIRETORA, "mesa_diretora.html", HTML, Politica.SEMANAL);
 
         Prov provLeg = provLegislatura(ctx);
@@ -316,7 +316,7 @@ public final class Alap implements Fonte {
                     ent.partido(), ent.fotoUrl(), situacao, ent.emExercicio(), links);
             pessoas.add(pessoa);
 
-            List<Mandato> mandatos = List.of(new Mandato("deputado_estadual", "estadual", UF, UF,
+            List<Mandato> mandatos = ent.mandatos(new Mandato("deputado_estadual", "estadual", UF, UF,
                     INICIO_LEG_9, FIM_LEG_9, situacao, null, NUMERO_LEGISLATURA, 2022,
                     "Deputado Estadual na 9ª Legislatura (2023–2027)", provMandato));
 

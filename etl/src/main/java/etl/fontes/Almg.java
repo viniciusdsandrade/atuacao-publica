@@ -10,6 +10,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -33,6 +34,7 @@ import etl.Csv;
 import etl.Fonte;
 import etl.Guarda;
 import etl.Json;
+import etl.Meta;
 import etl.Registros.Despesa;
 import etl.Registros.FonteUsada;
 import etl.Registros.LinkOficial;
@@ -66,14 +68,17 @@ public final class Almg implements Fonte {
 
     private static final int LEGISLATURA_19 = 19;
     private static final int LEGISLATURA_20 = 20;
+    private static final int LEGISLATURA_21 = 21;
 
     private static final LocalDate INICIO_LEG_19 = LocalDate.of(2019, 2, 1);
     private static final LocalDate FIM_LEG_19 = LocalDate.of(2023, 1, 31);
     private static final LocalDate INICIO_LEG_20 = LocalDate.of(2023, 2, 1);
     private static final LocalDate FIM_LEG_20 = LocalDate.of(2027, 1, 31);
+    private static final LocalDate INICIO_LEG_21 = LocalDate.of(2027, 2, 1);
+    private static final LocalDate FIM_LEG_21 = LocalDate.of(2031, 1, 31);
 
     private static final LocalDate INICIO_COBERTURA = LocalDate.of(2022, 1, 1);
-    private static final LocalDate FIM_COBERTURA = FIM_LEG_20;
+    private static final LocalDate FIM_COBERTURA = FIM_LEG_21;
 
     private static final DateTimeFormatter[] FORMATOS_NASCIMENTO = {
             DateTimeFormatter.ofPattern("d/M/yyyy"),
@@ -97,7 +102,16 @@ public final class Almg implements Fonte {
         coleta.obter(API + "/legislaturas/pesquisa_deputados?leg=" + LEGISLATURA_20 + "&formato=json",
                 "pesquisa-leg-20.json", "application/json", Politica.SEMANAL);
 
+        if (!ctx.hoje().isBefore(INICIO_LEG_21)) {
+            // A pesquisa da legislatura seguinte já responde, vazia até a posse (conferido em 2026-12-22, ADR-0166).
+            coleta.obterOpcional(API + "/legislaturas/pesquisa_deputados?leg=" + LEGISLATURA_21 + "&formato=json",
+                    "pesquisa-leg-21.json", "application/json", Politica.SEMPRE);
+        }
+
         Map<Integer, DeputadoBasico> deputados = extrairDeputadosBasicos(ctx);
+        if (!ctx.hoje().isBefore(INICIO_LEG_21) && legislaturaAtual(deputados.values()) != LEGISLATURA_21) {
+            coleta.legislaturaNova(new Meta.LegislaturaNova(LEGISLATURA_21, LEGISLATURA_21, INICIO_LEG_21, FIM_LEG_21, null));
+        }
         for (DeputadoBasico dep : deputados.values()) {
             int id = dep.id();
             // Detalhes biográficos (só se temDetalhe for verdadeiro)
@@ -167,6 +181,7 @@ public final class Almg implements Fonte {
         Coleta.Arquivo arqLeg20 = Coleta.metadados(ctx, "almg", "pesquisa-leg-20.json");
         Coleta.Arquivo arqLeg19 = Coleta.metadados(ctx, "almg", "pesquisa-leg-19.json");
         Coleta.Arquivo arqBase = arqLeg20 != null ? arqLeg20 : arqLeg19;
+        int atual = legislaturaAtual(deputados.values());
 
         for (DeputadoBasico dep : deputados.values()) {
             int id = dep.id();
@@ -182,7 +197,7 @@ public final class Almg implements Fonte {
 
             String nome = det != null && det.hasNonNull("nome") ? det.get("nome").asText() : dep.nome();
             String partido = det != null && det.hasNonNull("partido") ? det.get("partido").asText() : dep.partido();
-            boolean naLegAtual = naLegislaturaAtual(dep, det);
+            boolean naLegAtual = naLegislatura(atual, dep, det);
             int codSituacao = det != null && det.hasNonNull("codigoSituacao") ? det.get("codigoSituacao").asInt() : dep.codSituacao();
             boolean emExercicio = naLegAtual && codSituacao == 1;
             String situacao = emExercicio
@@ -191,7 +206,8 @@ public final class Almg implements Fonte {
                             : (det != null && det.hasNonNull("situacao") ? det.get("situacao").asText().toLowerCase() : "mandato encerrado"));
 
             String fotoUrl = SITE + "/export/sites/portal/a-assembleia/deputados/fotos/" + id + ".jpg";
-            Coleta.Arquivo arqLista = dep.legislatura() == LEGISLATURA_19 && arqLeg19 != null ? arqLeg19 : arqBase;
+            Coleta.Arquivo arqLista = dep.legislatura() == LEGISLATURA_19 && arqLeg19 != null ? arqLeg19
+                    : dep.legislatura() == LEGISLATURA_21 ? Coleta.metadados(ctx, "almg", "pesquisa-leg-21.json") : arqBase;
             Prov provDep = Prov.de(FONTE_DEPUTADOS, API + "/deputados/" + id, arqDet != null && arqDet.bytes() > 0 ? arqDet : arqLista);
 
             List<LinkOficial> links = List.of(
@@ -202,8 +218,8 @@ public final class Almg implements Fonte {
                     partido, fotoUrl, situacao, emExercicio, links));
 
             // Mandatos
-            montarMandatos(id, dep, det, ac, provDep);
-            ac.fontes.computeIfAbsent("mandatos", k -> new ArrayList<>()).add(FonteUsada.de(FONTE_DEPUTADOS, arqDet != null && arqDet.bytes() > 0 ? arqDet : arqBase));
+            montarMandatos(dep, det, atual, ac, provDep);
+            ac.fontes.computeIfAbsent("mandatos", k -> new ArrayList<>()).add(FonteUsada.de(FONTE_DEPUTADOS, arqDet != null && arqDet.bytes() > 0 ? arqDet : arqLista));
 
             // Comissões
             processarComissoes(ctx, id, ac);
@@ -235,7 +251,9 @@ public final class Almg implements Fonte {
 
     private Map<Integer, DeputadoBasico> extrairDeputadosBasicos(Contexto ctx) {
         Map<Integer, DeputadoBasico> map = new LinkedHashMap<>();
-        for (String arqNome : List.of("pesquisa-leg-20.json", "pesquisa-leg-19.json")) {
+        List<String> pesquisas = ctx.hoje().isBefore(INICIO_LEG_21) ? List.of("pesquisa-leg-20.json", "pesquisa-leg-19.json")
+                : List.of("pesquisa-leg-21.json", "pesquisa-leg-20.json", "pesquisa-leg-19.json");
+        for (String arqNome : pesquisas) {
             Coleta.Arquivo arq = Coleta.metadados(ctx, "almg", arqNome);
             if (arq != null && Files.exists(Coleta.caminho(ctx, arq)) && arq.bytes() > 0) {
                 try {
@@ -267,58 +285,76 @@ public final class Almg implements Fonte {
         return map;
     }
 
-    private void montarMandatos(int id, DeputadoBasico dep, JsonNode det, Acumulado ac, Prov provDep) {
-        if (det != null && det.hasNonNull("legislaturas") && det.path("legislaturas").isArray()) {
-            JsonNode legList = det.path("legislaturas");
-            for (JsonNode leg : legList) {
+    /** A 21ª é a atual desde que a pesquisa dela traga alguém. Até lá, vale a 20ª. */
+    private static int legislaturaAtual(Collection<DeputadoBasico> deputados) {
+        for (DeputadoBasico dep : deputados) {
+            if (dep.legislatura() == LEGISLATURA_21) {
+                return LEGISLATURA_21;
+            }
+        }
+        return LEGISLATURA_20;
+    }
+
+    private static void montarMandatos(DeputadoBasico dep, JsonNode det, int atual, Acumulado ac, Prov provDep) {
+        Set<Integer> comMandato = new HashSet<>();
+        if (det != null && det.path("legislaturas").isArray()) {
+            for (JsonNode leg : det.path("legislaturas")) {
                 int numLeg = leg.path("numeroLegislatura").asInt();
-                if (numLeg != LEGISLATURA_19 && numLeg != LEGISLATURA_20) {
+                if (numLeg < LEGISLATURA_19 || numLeg > atual) {
                     continue;
                 }
-                LocalDate padraoInicio = numLeg == LEGISLATURA_19 ? INICIO_LEG_19 : INICIO_LEG_20;
-                LocalDate padraoFim = numLeg == LEGISLATURA_19 ? FIM_LEG_19 : FIM_LEG_20;
-
                 String iniStr = extrairData(leg.path("inicioLegislatura"));
-                LocalDate inicio = iniStr != null ? parseDataOu(iniStr, padraoInicio) : padraoInicio;
+                LocalDate inicio = iniStr != null ? parseDataOu(iniStr, inicioDa(numLeg)) : inicioDa(numLeg);
 
                 String fimStr = extrairData(leg.path("terminoLegislatura"));
-                LocalDate fim = fimStr != null ? parseDataOu(fimStr, padraoFim) : padraoFim;
+                LocalDate fim = fimStr != null ? parseDataOu(fimStr, fimDa(numLeg)) : fimDa(numLeg);
 
                 String condicao = leg.path("tipoMandato").asText(null);
                 String situacao = "mandato encerrado";
-                if (numLeg == LEGISLATURA_20) {
+                if (numLeg == atual) {
                     int codSit = det.path("codigoSituacao").asInt(0);
                     situacao = codSit == 1 ? "em exercício" : det.path("situacao").asText("mandato encerrado").toLowerCase();
                 }
-
-                int eleicao = numLeg == LEGISLATURA_19 ? 2018 : 2022;
-
+                comMandato.add(numLeg);
                 ac.mandatos.add(new Mandato("deputado_estadual", "estadual", UF, UF, inicio, fim,
-                        situacao, condicao, numLeg, eleicao, null, provDep));
+                        situacao, condicao, numLeg, eleicaoDa(numLeg), null, provDep));
             }
         }
-        if (ac.mandatos.isEmpty()) {
-            // Mandato sintetizado a partir da pesquisa
+        // Mandato montado a partir da pesquisa: sem a ficha, ou com a ficha ainda de antes da posse.
+        if (comMandato.isEmpty() || dep.legislatura() == LEGISLATURA_21 && !comMandato.contains(LEGISLATURA_21)) {
             int numLeg = dep.legislatura();
-            LocalDate inicio = numLeg == LEGISLATURA_19 ? INICIO_LEG_19 : INICIO_LEG_20;
-            LocalDate fim = numLeg == LEGISLATURA_19 ? FIM_LEG_19 : FIM_LEG_20;
-            String situacao = numLeg == LEGISLATURA_20 && dep.codSituacao() == 1 ? "em exercício" : "mandato encerrado";
-            int eleicao = numLeg == LEGISLATURA_19 ? 2018 : 2022;
-            ac.mandatos.add(new Mandato("deputado_estadual", "estadual", UF, UF, inicio, fim,
-                    situacao, "Efetivo", numLeg, eleicao, null, provDep));
+            String situacao = numLeg == atual && dep.codSituacao() == 1 ? "em exercício" : "mandato encerrado";
+            ac.mandatos.add(new Mandato("deputado_estadual", "estadual", UF, UF, inicioDa(numLeg), fimDa(numLeg),
+                    situacao, comMandato.isEmpty() ? "Efetivo" : null, numLeg, eleicaoDa(numLeg), null, provDep));
         }
     }
 
-    private static boolean naLegislaturaAtual(DeputadoBasico dep, JsonNode det) {
-        if (det != null && det.hasNonNull("legislaturas") && det.path("legislaturas").isArray()) {
+    private static LocalDate inicioDa(int legislatura) {
+        return legislatura == LEGISLATURA_19 ? INICIO_LEG_19 : legislatura == LEGISLATURA_20 ? INICIO_LEG_20 : INICIO_LEG_21;
+    }
+
+    private static LocalDate fimDa(int legislatura) {
+        return legislatura == LEGISLATURA_19 ? FIM_LEG_19 : legislatura == LEGISLATURA_20 ? FIM_LEG_20 : FIM_LEG_21;
+    }
+
+    private static int eleicaoDa(int legislatura) {
+        return inicioDa(legislatura).getYear() - 1;
+    }
+
+    private static boolean naLegislatura(int numero, DeputadoBasico dep, JsonNode det) {
+        if (dep.legislatura() == numero && numero == LEGISLATURA_21) {
+            // A ficha renova por semana e pode ser de antes da posse.
+            return true;
+        }
+        if (det != null && det.path("legislaturas").isArray()) {
             for (JsonNode leg : det.path("legislaturas")) {
-                if (leg.path("numeroLegislatura").asInt() == LEGISLATURA_20) {
+                if (leg.path("numeroLegislatura").asInt() == numero) {
                     return true;
                 }
             }
             return false;
         }
-        return dep.legislatura() == LEGISLATURA_20;
+        return dep.legislatura() == numero;
     }
 
     private void processarComissoes(Contexto ctx, int id, Acumulado ac) {

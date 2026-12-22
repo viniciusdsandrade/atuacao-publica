@@ -22,6 +22,7 @@ import etl.Registros.Prov;
 final class AlemaMesa {
 
     private static final String SESSOES = "mesa/sessoes.json";
+    private static final String SESSOES_DA_SEGUINTE = "mesa/sessoes-seguinte.json";
     private static final String JSON = "application/json";
 
     private AlemaMesa() {
@@ -30,7 +31,12 @@ final class AlemaMesa {
     static void coletar(Contexto ctx, Coleta coleta) throws IOException, InterruptedException {
         coleta.obterOpcional(AlemaProposicoes.API + "legislative-session/filter/legislature/" + Alema.NUMERO_LEGISLATURA, SESSOES, JSON,
                 Politica.SEMANAL);
-        for (JsonNode sessao : lista(ctx, SESSOES)) {
+        LegislaturaSeguinte seguinte = LegislaturaSeguinte.da(ctx, Alema.UF, Alema.NUMERO_LEGISLATURA, Alema.FIM_LEG_20);
+        if (seguinte != null && seguinte.comecou(ctx.hoje())) {
+            coleta.obterOpcional(AlemaProposicoes.API + "legislative-session/filter/legislature/" + seguinte.numero(), SESSOES_DA_SEGUINTE,
+                    JSON, Politica.SEMANAL);
+        }
+        for (JsonNode sessao : sessoes(ctx)) {
             int idSessao = sessao.path("id").asInt();
             coleta.obterOpcional(AlemaProposicoes.API + "board-directors/filter/legislative-session/" + idSessao, daSessao(idSessao), JSON,
                     Politica.SEMANAL);
@@ -42,11 +48,18 @@ final class AlemaMesa {
         }
     }
 
+    private static List<JsonNode> sessoes(Contexto ctx) {
+        List<JsonNode> sessoes = new ArrayList<>();
+        lista(ctx, SESSOES).forEach(sessoes::add);
+        lista(ctx, SESSOES_DA_SEGUINTE).forEach(sessoes::add);
+        return sessoes;
+    }
+
     /** Cargos na Mesa por deputado, com o período da sessão legislativa. */
     static Map<String, List<OrgaoOuFrente>> porDeputado(Contexto ctx, AutoriaPorNome nomes) {
         Map<String, List<OrgaoOuFrente>> porDeputado = new HashMap<>();
         Set<String> semPerfil = new TreeSet<>();
-        for (JsonNode sessao : lista(ctx, SESSOES)) {
+        for (JsonNode sessao : sessoes(ctx)) {
             for (JsonNode mesa : lista(ctx, daSessao(sessao.path("id").asInt()))) {
                 String arquivo = composicao(mesa.path("id").asInt());
                 for (JsonNode membro : lista(ctx, arquivo)) {

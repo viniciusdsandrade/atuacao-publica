@@ -319,7 +319,7 @@ class AlepaTest {
 
         JsonNode m1 = mandatos.get(0);
         assertEquals("deputado_estadual", m1.get("cargo").stringValue());
-        assertEquals(60, m1.get("legislatura").asInt());
+        assertEquals(61, m1.get("legislatura").asInt());
         assertEquals("Em exercício", m1.get("situacao").stringValue());
 
         JsonNode orgaos = bloco.get("orgaos_e_frentes");

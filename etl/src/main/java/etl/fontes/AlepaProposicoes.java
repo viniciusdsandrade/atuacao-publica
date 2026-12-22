@@ -30,7 +30,7 @@ import etl.Registros.Prov;
 import etl.Texto;
 
 /**
- * Proposições da ALEPA na 60ª legislatura, pelo painel DevExpress da página de proposições (ADR-0087). A primeira
+ * Proposições da ALEPA na 61ª legislatura, pelo painel DevExpress da página de proposições (ADR-0087). A primeira
  * página sai do callback do painel, com o filtro de tipo e ano; as seguintes, do callback da lista de cartões, com o
  * estado que a página anterior devolve e o cookie de sessão que o primeiro callback cria. Cada tipo e ano é uma cadeia
  * única, coletada inteira na mesma sessão.

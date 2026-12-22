@@ -159,7 +159,7 @@ public final class Alepe implements Fonte {
     public void fetch(Contexto ctx, Coleta coleta) throws Exception {
         System.out.println("alepe: coleta iniciada");
         HistoricoDeputados.registrar(ctx, nome(), extrairDeputados(ctx), provDeputados(ctx), Alepe::paraSnapshot);
-        coleta.obter(URL_DEPUTADOS, "deputados.html", "text/html", Politica.SEMANAL);
+        coleta.obter(URL_DEPUTADOS, "deputados.html", "text/html", HistoricoDeputados.politicaDaLista(ctx, nome()));
 
         List<HistoricoDeputados.Entrada> entradas = HistoricoDeputados.mesclar(
                 ctx, coleta, nome(), extrairDeputados(ctx), provDeputados(ctx), Alepe::paraSnapshot);
@@ -394,7 +394,7 @@ public final class Alepe implements Fonte {
                     partido, fotoUrl, situacao, ent.emExercicio(), links);
             pessoas.add(pessoa);
 
-            List<Mandato> mandatos = List.of(new Mandato("deputado_estadual", "estadual", UF, UF,
+            List<Mandato> mandatos = ent.mandatos(new Mandato("deputado_estadual", "estadual", UF, UF,
                     INICIO_LEG_20, FIM_LEG_20, situacao, null, LEGISLATURA_20, 2022,
                     "Deputado Estadual na 20ª Legislatura (2023–2027)", provMandato));
 

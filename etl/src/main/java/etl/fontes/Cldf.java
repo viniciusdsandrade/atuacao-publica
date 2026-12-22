@@ -128,7 +128,7 @@ public final class Cldf implements Fonte {
     public void fetch(Contexto ctx, Coleta coleta) throws Exception {
         System.out.println("cldf: coleta iniciada");
         HistoricoDeputados.registrar(ctx, nome(), extrairDeputados(ctx), provDeputados(ctx), Cldf::paraSnapshot);
-        coleta.obter(URL_DEPUTADOS, "deputados.html", "text/html", Politica.SEMANAL);
+        coleta.obter(URL_DEPUTADOS, "deputados.html", "text/html", HistoricoDeputados.politicaDaLista(ctx, nome()));
 
         List<HistoricoDeputados.Entrada> entradas = HistoricoDeputados.mesclar(
                 ctx, coleta, nome(), extrairDeputados(ctx), provDeputados(ctx), Cldf::paraSnapshot);
@@ -310,9 +310,9 @@ public final class Cldf implements Fonte {
             if (anterior != null) {
                 mandatos.add(anterior);
             }
-            mandatos.add(new Mandato("deputado_distrital", "estadual", UF, UF,
+            mandatos.addAll(ent.mandatos(new Mandato("deputado_distrital", "estadual", UF, UF,
                     INICIO_LEG_9, FIM_LEG_9, situacao, null, LEGISLATURA_9, 2022,
-                    "Deputado Distrital na 9ª Legislatura (2023–2026)", provMandato));
+                    "Deputado Distrital na 9ª Legislatura (2023–2026)", provMandato)));
 
             String chaveNome = normalizarChaveNome(nome);
             List<OrgaoOuFrente> orgaos = comissoesPorNome.getOrDefault(chaveNome, List.of());
@@ -349,7 +349,11 @@ public final class Cldf implements Fonte {
         }
         try {
             String html = Texto.lerArquivo(Coleta.caminho(ctx, arq));
-            return extrairDeputadosDeHtml(html);
+            LegislaturaSeguinte seguinte = LegislaturaSeguinte.da(ctx, UF, LEGISLATURA_9, FIM_LEG_9);
+            Integer daPagina = legislaturaDaPagina(html);
+            // Da posse em diante, vale também a lista da legislatura seguinte (ADR-0166).
+            boolean daSeguinte = seguinte != null && seguinte.comecou(ctx.hoje()) && daPagina != null && daPagina == seguinte.numero();
+            return extrairDeputadosDeHtml(html, daSeguinte ? seguinte.numero() : LEGISLATURA_9);
         } catch (Exception e) {
             System.err.println("cldf: erro ao extrair deputados: " + e.getMessage());
             return List.of();
@@ -361,9 +365,14 @@ public final class Cldf implements Fonte {
         return extrairDeputadosDeHtml(html, LEGISLATURA_9);
     }
 
-    private static List<DeputadoBruto> extrairDeputadosDeHtml(String html, int esperada) {
+    private static Integer legislaturaDaPagina(String html) {
         Matcher legislatura = LEGISLATURA_DA_PAGINA.matcher(html);
-        if (!legislatura.find() || Integer.parseInt(legislatura.group(1)) != esperada) {
+        return legislatura.find() ? Integer.valueOf(legislatura.group(1)) : null;
+    }
+
+    private static List<DeputadoBruto> extrairDeputadosDeHtml(String html, int esperada) {
+        Integer daPagina = legislaturaDaPagina(html);
+        if (daPagina == null || daPagina != esperada) {
             return List.of();
         }
         List<DeputadoBruto> lista = new ArrayList<>();

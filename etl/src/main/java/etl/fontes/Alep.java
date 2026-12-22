@@ -105,7 +105,7 @@ public final class Alep implements Fonte {
     public void fetch(Contexto ctx, Coleta coleta) throws Exception {
         HistoricoDeputados.registrar(ctx, nome(), extrairDeputados(ctx), provConheca(ctx), Alep::paraSnapshot);
         // Baixa a página principal com a listagem de todos os deputados
-        coleta.obter(SITE + "/deputados/conheca", "deputados/conheca.html", "text/html", Politica.SEMANAL);
+        coleta.obter(SITE + "/deputados/conheca", "deputados/conheca.html", "text/html", HistoricoDeputados.politicaDaLista(ctx, nome()));
 
         // Consolida o histórico e baixa os perfis individuais (apenas se ausentes para ex-deputados)
         List<HistoricoDeputados.Entrada> entradas = HistoricoDeputados.mesclar(
@@ -444,8 +444,8 @@ public final class Alep implements Fonte {
                     ent.partido(), fotoUrl, situacao, ent.emExercicio(), links));
 
             // Mandato da 20ª legislatura
-            ac.mandatos.add(new Mandato("deputado_estadual", "estadual", UF, UF, INICIO_LEG_20, FIM_LEG_20,
-                    situacao, ent.emExercicio() ? "Efetivo" : null, LEGISLATURA_20, 2022, null, provPerfil));
+            ac.mandatos.addAll(ent.mandatos(new Mandato("deputado_estadual", "estadual", UF, UF, INICIO_LEG_20, FIM_LEG_20,
+                    situacao, ent.emExercicio() ? "Efetivo" : null, LEGISLATURA_20, 2022, null, provPerfil)));
             FonteUsada fonteMandato = provMandato != null
                     ? ent.fonteUsada(provMandato)
                     : FonteUsada.de(FONTE_DEPUTADOS, arqConheca);

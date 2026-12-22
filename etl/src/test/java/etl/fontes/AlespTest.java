@@ -61,6 +61,17 @@ class AlespTest {
                 resumo(Alesp.mandatos(Json.FONTE.readTree("{\"listaMandatos\": [{\"idLegislatura\": 20, \"dtInicio\": null, \"dtTermino\": \"\"}]}"), true, hoje, PROV)));
     }
 
+    @Test
+    void legislaturaSeguinteSoContaDaPosseEmDiante() {
+        var reeleito = Json.FONTE.readTree("""
+                {"listaMandatos": [{"idLegislatura": 21, "dtInicio": "2027-02-01", "dtTermino": "2031-01-31"},
+                    {"idLegislatura": 20, "dtInicio": "2023-03-15", "dtTermino": "2027-01-31"}]}""");
+        assertEquals(List.of("2023-03-15 a 2027-01-31: Exercício"), resumo(Alesp.mandatos(reeleito, true, LocalDate.parse("2027-01-31"), PROV)));
+        List<Registros.Mandato> depois = Alesp.mandatos(reeleito, true, LocalDate.parse("2027-02-01"), PROV);
+        assertEquals(List.of("2023-03-15 a 2027-01-31: Fim de mandato", "2027-02-01 a 2031-01-31: Exercício"), resumo(depois));
+        assertEquals(2026, depois.getLast().eleicao());
+    }
+
     private static List<String> resumo(List<Registros.Mandato> mandatos) {
         return mandatos.stream().map(m -> m.inicio() + " a " + m.fim() + ": " + m.situacao()).toList();
     }
