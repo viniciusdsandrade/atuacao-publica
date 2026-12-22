@@ -1665,6 +1665,55 @@ Publicação (execução 50929088186, no ar em 2026-12-22 às 00:16 UTC):
 
 Limitações: as do ADR.
 
+## Orientação dos blocos e composição das casas (ADR-0146 e ADR-0147)
+
+De 2023 a 2026, a maioria dos votos da Câmara saía sem a orientação do partido: quem orientou foi o bloco, e a fonte não diz quais partidos estão nele. E o site não respondia quantas cadeiras cada partido tem em cada casa.
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Câmara | A composição de cada bloco, com as datas, vem do serviço antigo da Câmara, e o voto leva a orientação do bloco | concluída |
+| ETL | A votação publica a orientação de todas as bancadas que a fonte lista | concluída |
+| Site | Seção "Orientação das bancadas" na página da votação | concluída |
+| Site | Página `/casas`: cada casa por partido, hoje e nos eleitos de 2026 | concluída |
+| Site | No celular, as tabelas fora do perfil deixam de rolar dentro da página | concluída |
+
+Verificação em 2026-12-21 e 2026-12-22:
+
+- ETL com 698 testes e site com 43 unitários. Navegador: 165 testes no Chromium e 248 no Firefox, no Safari e no iPhone emulados, um pulado em cada grupo, nenhuma falha.
+- No ensaio, 228.939 votos da Câmara ganharam a orientação do partido, e 103.239 só ganharam o nome do bloco. A cobertura passou de 68,6% para 86,4%. Nenhuma orientação que já existia mudou.
+
+Publicação (execução 50934500330, no ar em 2026-12-22 às 00:53 UTC):
+
+- 3.095 perfis, sem queda. A única mudança no índice foi um deputado que trocou de partido na fonte.
+- O serviço dos blocos respondeu ao runner, e a Câmara saiu sem parcial.
+- Numa amostra de 45 deputados, os 63.577 votos que também estavam no ensaio saíram iguais.
+- As 33 casas foram lidas da página e comparadas com uma contagem feita em outra linguagem: nenhuma diferença.
+- Na conferência por amostra, 32 de 32 registros iguais.
+- O `publish` levou 9min13s, contra 7min34s na publicação anterior. O pacote passou de 437 para 439 MB.
+
+Limitações: as dos dois ADRs.
+
+## Busca nas votações, votos em comum e ementa (ADR-0148 a ADR-0150)
+
+As listas obrigavam a procurar ano por ano, o lado a lado não dizia como as duas pessoas votaram, e a sigla da proposição não dizia do que se tratava.
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Site | "Todos" os anos numa lista só, nas votações e nos registros do perfil, com a soma das despesas filtradas (ADR-0148) | concluída |
+| Site | O voto de cada pessoa nas mesmas votações, no lado a lado (ADR-0149) | concluída |
+| Câmara | Nome e ementa das matérias votadas pela consulta de proposições, também das anteriores a 2019 (ADR-0150) | concluída |
+| ETL | Ementa e página da matéria em cada votação da Câmara, do Senado e da ALESP (ADR-0150) | concluída |
+| Site | Ementa na página da votação, nas listas, no perfil e no lado a lado, e na busca (ADR-0150) | concluída |
+
+Verificação em 2026-12-22:
+
+- ETL com 701 testes e site com 44 unitários. Navegador: 195 testes no Chromium e 293 no Firefox, no Safari e no iPhone emulados, um pulado em cada grupo, nenhuma falha.
+- Treze buscas e doze pares de pessoas em sete casas deram as mesmas contagens que uma conta feita em outra linguagem.
+- No ensaio, têm ementa 3.915 das 3.916 votações da Câmara, as 1.165 do Senado e 7.141 das 7.147 da ALESP. Cada uma foi comparada com o arquivo bruto da fonte.
+- Na Câmara, a busca por "saneamento básico" passou de nenhuma para 23 votações, e a por "energia elétrica", de nenhuma para 33.
+
+Limitações: as dos três ADRs. A ementa das casas do SAPL e do piloto municipal é o próximo passo.
+
 ## Cache cifrado e padrões de privacidade no CI (ADR-0061 e ADR-0069)
 
 O workflow já cifrava o cache quando há o segredo `CACHE_CHAVE`, e o CI já lia o segredo `PRIVACY_PATTERNS`. Nenhum dos dois estava cadastrado.
