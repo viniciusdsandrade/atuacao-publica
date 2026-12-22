@@ -1442,7 +1442,7 @@ O que falta:
 - Em 2027-01-05, 2027-01-06 e 2027-02-01: conferir no site Presidente, governadores, vices, CLDF, ALERR, Câmara e Senado. O `scripts/virada-conferir.sh` dá as contagens da publicação do dia.
 - Primeira semana de fevereiro de 2027: conferir, casa por casa, se a listagem já traz a legislatura nova, e atualizar o adaptador com a fonte validada. Nas casas em SAPL, a virada é automática (ADR-0134), e falta só conferir o site.
 - Nos mesmos dias: conferir no site se os gastos e os votos do RS e as cotas do ES seguem nos perfis de quem saiu, e se a ALRS ficou parcial (ADR-0114).
-- O TSE não tem o resultado de 285 candidaturas do Amapá em 2026 (`#NULO`, reconferido em 2026-12-10). Os eleitos para a Assembleia e para a Câmara pelo Amapá ficam sem posse prevista até o TSE publicar.
+- Amapá: resolvido. O arquivo do TSE capturado em 2026-12-20 já traz o resultado das 285 candidaturas proporcionais de 2026, e os 8 eleitos à Câmara e os 24 à Assembleia estão no site com posse prevista.
 
 ## Tempo do job de dados (2026-11-21)
 
@@ -1614,12 +1614,12 @@ O site só mostrava o voto pelo lado da pessoa. Agora cada votação nominal tem
 
 | Frente | Entrega | Estado |
 |---|---|---|
-| Decretos da Bahia | A última página de cada mês vem do paginador da fonte: de 3.057 para 4.012 decretos (ADR-0141) | concluída no código |
-| ALEGO | O voto que a fonte lista duas vezes conta uma: de 82.400 para 53.609 votos (ADR-0142) | concluída no código |
-| ALRS | O identificador não junta mais duas votações do mesmo projeto no mesmo dia: 36.068 votos em 941 votações (ADR-0142) | concluída no código |
-| Câmara | A votação leva o nome da matéria, e não o do primeiro objeto possível: 3.601 das 3.916 mudam (ADR-0144) | concluída no código |
-| ETL | Um arquivo por votação, uma lista por casa e ano e o índice das casas, cada um com schema (ADR-0143) | concluída no código |
-| Site | Páginas `/votacoes` e `/votacao/{casa}/{id}`, com o caminho a partir do voto no perfil | concluída no código |
+| Decretos da Bahia | A última página de cada mês vem do paginador da fonte: de 3.057 para 4.012 decretos (ADR-0141) | concluída |
+| ALEGO | O voto que a fonte lista duas vezes conta uma: de 82.400 para 53.609 votos (ADR-0142) | concluída |
+| ALRS | O identificador não junta mais duas votações do mesmo projeto no mesmo dia: 36.068 votos em 941 votações (ADR-0142) | concluída |
+| Câmara | A votação leva o nome da matéria, e não o do primeiro objeto possível: 3.601 das 3.916 mudam (ADR-0144) | concluída |
+| ETL | Um arquivo por votação, uma lista por casa e ano e o índice das casas, cada um com schema (ADR-0143) | concluída |
+| Site | Páginas `/votacoes` e `/votacao/{casa}/{id}`, com o caminho a partir do voto no perfil | concluída |
 
 Verificação em 2026-12-21:
 
@@ -1629,12 +1629,41 @@ Verificação em 2026-12-21:
 - Contra o arquivo oficial da Câmara, 3.915 das 3.916 votações têm todas as contagens iguais. A que falta é de janeiro de 2019, da legislatura anterior.
 - Numa prova independente, 491 votações da Câmara citam por extenso uma única matéria na descrição. O site citava a mesma em 134, e passa a citar em 447. As outras 44 têm explicação no ADR.
 
-Não validado:
+Publicação (execução 50923533576, no ar em 2026-12-21 às 23:44 UTC):
 
-- A primeira publicação no CI com os arquivos novos: tamanho do pacote, tempo do `publish` e do deploy. No CI entram mais seis casas (ALEP, ALEAM, ALERO, ALPB, ALEPI e ALEAC).
-- Os 955 decretos que faltam da Bahia. Eles chegam pela coleta local (ADR-0034), na primeira que rodar com o código novo.
+- 26.729 votações de 16 casas: às do ensaio se somam ALEP, ALEAM, ALERO, ALPB, ALEPI e ALEAC. São 3.095 perfis, sem queda.
+- O `publish` levou 11min34s, contra 8min12s antes. O pacote foi de 390 para 437 MB, e o deploy levou 29 s.
+- As votações da Câmara, da ALEGO e da ALRS que estavam no ensaio saíram iguais. Na conferência por amostra (ADR-0136), 32 de 32 registros iguais.
+- A lista e uma votação de cada casa abriram no navegador sem erro e sem rolagem lateral.
+- O alerta abriu a issue #39, "menos registros" na ALEGO. Era a correção do ADR-0142, e a issue foi fechada com a explicação.
+- Os 4.012 decretos da Bahia vieram pela semente e saíram na publicação seguinte: 851 no perfil de quem governava em 2022 e 3.161 no do governador atual. A issue #37 fechou sozinha.
 
 Limitações: as dos quatro ADRs.
+
+## Eleitos de 2026 e grafia dos nomes (ADR-0145)
+
+O site já dava a cada eleito o mandato com posse prevista, mas não respondia quem foi eleito em 2026. Agora há uma página com a lista inteira.
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| ETL | `eleitos/2026.json` e `eleitos/2026.csv`, a partir das candidaturas já ligadas aos perfis, com schema | concluída |
+| Site | Página `/eleitos/2026`, com filtros no endereço e contagem por partido e cargo | concluída |
+| Site | Bloco "Pelo assunto" na página inicial: eleitos, votações e lado a lado | concluída |
+| Nomes | Nome que a fonte escreve todo em maiúsculas sai com iniciais maiúsculas, e a sigla fica em maiúsculas | concluída |
+| Contribuições | Os campos saem sempre na mesma ordem no JSON. Antes, a ordem mudava a cada execução | concluída |
+
+Verificação em 2026-12-21:
+
+- ETL com 689 testes e site com 40 unitários. Navegador: 155 testes no Chromium e 233 no Firefox, no Safari e no iPhone emulados, um pulado em cada grupo, nenhuma falha.
+- `publish` em pasta isolada, com os dados da coleta local: 1.650 eleitos, iguais aos do arquivo do TSE em cargo, estado, partido e resultado. Fora os nomes, nenhum arquivo que já existia mudou de conteúdo.
+
+Publicação (execução 50929088186, no ar em 2026-12-22 às 00:16 UTC):
+
+- 1.682 eleitos, todas as cadeiras em disputa, sem estado incompleto. A cópia do TSE é a de 2026-12-20: nesta execução, o servidor recusou o runner (HTTP 403).
+- 3.095 perfis, sem queda. 269 nomes mudaram de grafia, e só `JHC` segue todo em maiúsculas.
+- Na conferência por amostra, a Câmara e o Senado não responderam ao runner: 24 registros sem resposta. Do SAPL, 4 iguais e 4 sem resposta. Nenhuma divergência.
+
+Limitações: as do ADR.
 
 ## Cache cifrado e padrões de privacidade no CI (ADR-0061 e ADR-0069)
 
