@@ -4,9 +4,9 @@ import {
   ActivatedRouteSnapshot,
   PreloadingStrategy,
   Route,
+  TitleStrategy,
   ViewTransitionInfo,
   provideRouter,
-  withHashLocation,
   withInMemoryScrolling,
   withPreloading,
   withViewTransitions,
@@ -14,6 +14,7 @@ import {
 import { EMPTY, Observable, switchMap, timer } from 'rxjs';
 
 import { routes } from './app.routes';
+import { TituloDaRota } from './cabecalho';
 
 /** Espera antes de baixar as páginas secundárias: a primeira tela já chegou e o aparelho está livre. */
 const ESPERA_DA_PRECARGA_MS = 4000;
@@ -54,7 +55,9 @@ function aoCriarTransicao({ transition, from, to }: ViewTransitionInfo): void {
   }
 }
 
-// Rotas com hash: o GitHub Pages serve arquivos estáticos e não reescreve URLs.
+// Rotas no caminho do endereço (ADR-0165): cada página tem endereço próprio, que o buscador e o agente enxergam.
+// O servidor entrega um HTML por página (web/paginas) e, sem página própria, a casca do site em 404.html.
+// O endereço antigo, com a rota depois do "#/", é trocado pelo novo em public/arranque.js.
 // Voltar restaura a rolagem; página nova começa no topo; fragmento rola até o bloco.
 // As páginas fora da lista e do perfil vêm em arquivos separados, baixados em segundo plano (PrecargaTardia).
 export const appConfig: ApplicationConfig = {
@@ -63,10 +66,10 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withFetch()),
     provideRouter(
       routes,
-      withHashLocation(),
       withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' }),
       withPreloading(PrecargaTardia),
       withViewTransitions({ skipInitialTransition: true, onViewTransitionCreated: aoCriarTransicao }),
     ),
+    { provide: TitleStrategy, useClass: TituloDaRota },
   ],
 };

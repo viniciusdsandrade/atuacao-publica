@@ -10,7 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { marked } from 'marked';
 import { BehaviorSubject, catchError, combineLatest, map, of, startWith, switchMap } from 'rxjs';
 
@@ -18,12 +18,12 @@ import { Dados } from '../dados';
 import { Icone } from '../icone/icone';
 import { manterVisivel } from '../rolagem';
 
-/** Links entre documentos do repositório viram rotas do site. */
+/** Links entre documentos do repositório viram rotas do site, relativas ao <base> da página. */
 const ROTAS: Record<string, string> = {
-  'METODOLOGIA.md': '#/metodologia',
-  'FONTES.md': '#/fontes',
-  'POLITICA_EDITORIAL.md': '#/politica-editorial',
-  'CONTRIBUTING.md': '#/contribuir',
+  'METODOLOGIA.md': 'metodologia',
+  'FONTES.md': 'fontes',
+  'POLITICA_EDITORIAL.md': 'politica-editorial',
+  'CONTRIBUTING.md': 'contribuir',
 };
 
 type Carga = { estado: 'carregando' } | { estado: 'erro' } | { estado: 'pronto'; html: string };
@@ -58,6 +58,7 @@ function identificador(texto: string): string {
 })
 export class Doc {
   private readonly dados = inject(Dados);
+  private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly artigo = viewChild<ElementRef<HTMLElement>>('artigo');
   private readonly fragmento = toSignal(inject(ActivatedRoute).fragment, { initialValue: null });
@@ -237,6 +238,17 @@ export class Doc {
     alvo?.focus({ preventScroll: true });
     this.ativo.set(id);
     this.sumarioAberto.set(false);
+  }
+
+  /** Link do documento para outra página do site: troca de página sem recarregar. Com tecla de atalho, o navegador decide. */
+  protected aoClicar(evento: MouseEvent): void {
+    const rota = (evento.target as Element).closest('a')?.getAttribute('href');
+    const comAtalho = evento.button !== 0 || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey;
+    if (!rota || comAtalho || !Object.values(ROTAS).includes(rota)) {
+      return;
+    }
+    evento.preventDefault();
+    void this.router.navigateByUrl('/' + rota);
   }
 
   protected fecharSumario(botao: HTMLElement): void {

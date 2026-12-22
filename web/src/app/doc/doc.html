@@ -51,7 +51,7 @@
           </nav>
         </aside>
       }
-      <article #artigo class="doc-artigo prosa" [innerHTML]="html()"></article>
+      <article #artigo class="doc-artigo prosa" [innerHTML]="html()" (click)="aoClicar($event)"></article>
     </div>
     <p class="doc-topo">
       <button type="button" class="botao botao--discreto botao--pequeno" (click)="voltarAoTopo()">

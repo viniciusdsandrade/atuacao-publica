@@ -94,12 +94,12 @@ test('a planilha tem uma linha por pessoa, casa e ano, com a fonte de cada soma 
     [gasto('cam-0', 2026, 1, 5), gasto('cam-1', 2026, 2, 80.05), gasto('cam-1', 2025, 1, 7)],
     new Map([...NOMES, ['cam-0', 'Zuleica']]),
     CASAS,
-    (g) => `https://site.exemplo/#/politico/${g.politico_id}/despesas/${g.ano}?q=02012862`,
+    (g) => `https://site.exemplo/politico/${g.politico_id}/despesas/${g.ano}?q=02012862`,
   );
   assert.equal(colunas.length, linhas[0].length);
   assert.deepEqual(linhas.map((l) => [l[2], l[5]]), [['Érica', 2026], ['Érica', 2025], ['Zuleica', 2026]], 'a ordem é a da tela');
   assert.deepEqual(linhas[0], [
     ...['TAM', 'CNPJ 02.012.862', 'Érica', 'cam-1', 'Câmara dos Deputados', 2026, 2, 80.05],
-    ...['camara-cotas', 'https://exemplo.leg.br/2026', '2026-12-13T05:11:22Z', 'https://site.exemplo/#/politico/cam-1/despesas/2026?q=02012862'],
+    ...['camara-cotas', 'https://exemplo.leg.br/2026', '2026-12-13T05:11:22Z', 'https://site.exemplo/politico/cam-1/despesas/2026?q=02012862'],
   ]);
 });

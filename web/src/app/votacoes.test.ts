@@ -240,9 +240,9 @@ test('planilha de votações: uma coluna por voto, na ordem fixa, e zero onde ni
     { casa: CAMARA, v: naLista('1', '2026-03-10', { Ausente: 1, Não: 2 }) },
     { casa: ALEPB, v: { ...naLista('2', '2026-03-09', { Sim: 3 }), temas: ['Educação', 'Saúde'], autores: ['Ana Exemplo', 'Comissão Exemplo'] } },
   ];
-  const { colunas, linhas } = planilhaDeVotacoes('a.csv', votacoes, (casa, id) => `https://site.exemplo/#/votacao/${casa}/${id}`);
+  const { colunas, linhas } = planilhaDeVotacoes('a.csv', votacoes, (casa, id) => `https://site.exemplo/votacao/${casa}/${id}`);
   assert.deepEqual(colunas, ['Data', 'Casa', 'Órgão', 'Proposição', 'Descrição', 'Ementa', 'Temas', 'Autores', 'Sim', 'Não', 'Outros registros', 'Total', 'Página da votação']);
-  assert.deepEqual(linhas[0], ['2026-03-10', 'Câmara dos Deputados', 'Plenário', 'PL 1/2026', null, null, undefined, undefined, 0, 2, 1, 3, 'https://site.exemplo/#/votacao/camara/1']);
+  assert.deepEqual(linhas[0], ['2026-03-10', 'Câmara dos Deputados', 'Plenário', 'PL 1/2026', null, null, undefined, undefined, 0, 2, 1, 3, 'https://site.exemplo/votacao/camara/1']);
   assert.deepEqual(linhas[1].slice(6, 11), [['Educação', 'Saúde'], ['Ana Exemplo', 'Comissão Exemplo'], 3, 0, 0]);
 });
 

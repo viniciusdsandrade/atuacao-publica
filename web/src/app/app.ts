@@ -4,6 +4,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { catchError, filter, map, of, startWith } from 'rxjs';
 
+import { Cabecalho } from './cabecalho';
 import { Dados } from './dados';
 import { Icone } from './icone/icone';
 import { Marca } from './marca';
@@ -114,7 +115,7 @@ export class App {
     }
   }
 
-  /** A busca das páginas internas leva à lista, com a busca no endereço (#/?q=...). */
+  /** A busca das páginas internas leva à lista, com a busca no endereço (?q=...). */
   protected buscar(evento: Event, campo: HTMLInputElement): void {
     evento.preventDefault();
     const busca = campo.value.trim();
@@ -123,6 +124,7 @@ export class App {
   }
 
   constructor() {
+    inject(Cabecalho).iniciar();
     aplicarTemaNoDocumento(this.tema());
     atualizarCorDoNavegador(this.tema());
 

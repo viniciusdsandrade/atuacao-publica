@@ -39,8 +39,15 @@ export interface ManifestDumps {
   arquivos: ItemManifestDump[];
 }
 
-/** Na página inicial, public/arranque.js pede o índice antes de o site iniciar e deixa o pedido aqui. */
-type JanelaComIndice = Window & { indiceAdiantado?: Promise<Indice> };
+/**
+ * public/arranque.js pede o arquivo da página antes de o site iniciar e deixa o pedido aqui:
+ * o índice na página inicial e o perfil na página de um político.
+ */
+type JanelaComPedidos = Window & { indiceAdiantado?: Promise<Indice>; perfilAdiantado?: { id: string; pedido: Promise<Perfil> } };
+
+function janelaComPedidos(): JanelaComPedidos | null {
+  return typeof window === 'undefined' ? null : window;
+}
 
 /** Os últimos arquivos abertos ficam em memória: voltar a uma página já vista não baixa o arquivo de novo. */
 class Recentes<T> {
@@ -84,7 +91,7 @@ export class Dados {
    */
   readonly indice$: Observable<Indice> = defer(() => {
     const pedido$ = this.http.get<Indice>(this.base + 'index.json');
-    const janela: JanelaComIndice | null = typeof window === 'undefined' ? null : window;
+    const janela = janelaComPedidos();
     const adiantado = janela?.indiceAdiantado;
     if (!janela || !adiantado) {
       return pedido$;
@@ -104,7 +111,7 @@ export class Dados {
 
   readonly emendas$: Observable<IndiceDeEmendas> = this.compactado<IndiceDeEmendas>('emendas/index.json.gz').pipe(shareReplay(1));
 
-  private readonly perfis = new Recentes<Perfil>(6, (id) => this.http.get<Perfil>(this.enderecoDoPerfil(id)));
+  private readonly perfis = new Recentes<Perfil>(6, (id) => this.pedirPerfil(id));
   /** Cabem todas as casas com todos os anos: quem volta de uma votação não baixa dezenas de listas de novo. */
   private readonly listasDeVotacoes = new Recentes<ListaDeVotacoes>(160, (nome) => this.compactado(`votacoes/${nome}.json.gz`));
   private readonly listasDeEleitos = new Recentes<ListaDeEleitos>(2, (nome) => this.http.get<ListaDeEleitos>(this.enderecoDosEleitos(nome)));
@@ -115,6 +122,18 @@ export class Dados {
 
   perfil(id: string): Observable<Perfil> {
     return this.perfis.obter(id);
+  }
+
+  /** O pedido adiantado do perfil vale uma vez, e só para o perfil do endereço de chegada. Se falhar, vale o caminho normal. */
+  private pedirPerfil(id: string): Observable<Perfil> {
+    const pedido$ = this.http.get<Perfil>(this.enderecoDoPerfil(id));
+    const janela = janelaComPedidos();
+    const adiantado = janela?.perfilAdiantado;
+    if (!janela || adiantado?.id !== id) {
+      return pedido$;
+    }
+    janela.perfilAdiantado = undefined;
+    return from(adiantado.pedido).pipe(catchError(() => pedido$));
   }
 
   /** Votações das casas nos anos dados, sem os votos, da mais nova para a mais antiga. */

@@ -784,7 +784,7 @@ export function rotuloTipoProposicao(tipo: string): string {
   return `${limpo} · ${nome}`;
 }
 
-/** Âncora correspondente em docs/FONTES.md (#/fontes#<id>) para cada identificador de coleta em Estado. */
+/** Âncora correspondente em docs/FONTES.md (fontes#<id>) para cada identificador de coleta em Estado. */
 export const ANCORAS_FONTES: Record<string, string> = {
   camara: 'doc-camara-api-camara-dos-deputados-api-v2',
   senado: 'doc-senado-api-senado-federal-dados-abertos',

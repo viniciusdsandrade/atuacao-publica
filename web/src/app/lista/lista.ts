@@ -57,7 +57,7 @@ const PADRAO: Filtros = { busca: '', situacao: 'exercicio', esfera: '', cargo: '
 
 type Carga = { estado: 'carregando' } | { estado: 'erro' } | { estado: 'pronto'; indice: Indice };
 
-/** A busca vive no endereço: #/?q=ana&situacao=todos&esfera=municipal&lista=completa. Só o que difere do padrão entra. */
+/** A busca vive no endereço: ?q=ana&situacao=todos&esfera=municipal&lista=completa. Só o que difere do padrão entra. */
 function dosParametros(p: ParamMap): Filtros {
   const situacao = p.get('situacao');
   const mostrar = Number(p.get('mostrar'));
