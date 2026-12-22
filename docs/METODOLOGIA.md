@@ -289,7 +289,8 @@ O botão `Baixar em CSV` leva para uma planilha a lista filtrada na tela, inteir
 ### Minimização
 
 - CPF de fornecedor pessoa física é descartado. Só CNPJ (14 dígitos) é publicado.
-- O CPF no nome do fornecedor (caso do MEI) é removido, também quando a fonte o corta ou tira o zero da frente: sai a sequência de 9 a 11 dígitos e, no fim do nome, a de 7 ou 8.
+- O CPF no nome do fornecedor (caso do MEI) é removido, também quando a fonte o corta ou tira o zero da frente: sai a sequência de 9 a 13 dígitos e, no fim do nome, a de 7 ou 8.
+- O número do documento que é um CPF não é publicado. No aluguel e na diária, a fonte às vezes põe ali o CPF de quem recebeu. O número que por acaso tem dígitos de CPF também sai.
 - Nome de passageiro é descartado.
 
 ### Página do fornecedor

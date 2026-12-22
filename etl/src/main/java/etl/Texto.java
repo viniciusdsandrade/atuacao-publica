@@ -133,6 +133,23 @@ public final class Texto {
         return true;
     }
 
+    /** Onze algarismos com os dois últimos certos. A repetição de um algarismo só passa na conta, mas não é CPF. */
+    public static boolean cpfValido(String cpf) {
+        if (!cpf.matches("[0-9]{11}") || cpf.chars().distinct().count() == 1) {
+            return false;
+        }
+        for (int n = 9; n < 11; n++) {
+            int soma = 0;
+            for (int i = 0; i < n; i++) {
+                soma += (cpf.charAt(i) - '0') * (n + 1 - i);
+            }
+            if (cpf.charAt(n) - '0' != soma * 10 % 11 % 10) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** Valor em formato brasileiro ("1.234,56") ou com ponto decimal ("1234.56"). */
     public static BigDecimal valor(String texto) {
         if (texto == null || texto.isBlank()) {

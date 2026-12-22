@@ -140,6 +140,7 @@ public final class Registros {
 
         public Despesa {
             fornecedorNome = Guarda.nomeDeFornecedor(fornecedorNome);
+            documentoNumero = Guarda.numeroDeDocumento(documentoNumero);
         }
 
         /** Lançamento sem descrição: é o caso da maior parte das fontes. */

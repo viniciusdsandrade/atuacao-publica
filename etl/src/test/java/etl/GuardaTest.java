@@ -51,7 +51,7 @@ class GuardaTest {
 
     @Test
     void removeDoNomeDoFornecedorOCpfCortadoOuSemOZeroDaFrente() {
-        for (String cpf : List.of("12345678909", "123.456.789-09", "1234567890", "123456789", "123.456.789", "12345678", "1234567")) {
+        for (String cpf : List.of("12345678909", "123.456.789-09", "1234567890", "123456789", "123.456.789", "12345678", "1234567", "012345678909", "0012345678909")) {
             assertEquals("FULANO DE TAL", Guarda.nomeDeFornecedor("FULANO DE TAL " + cpf), cpf);
             assertEquals("FULANO DE TAL", Guarda.nomeDeFornecedor("FULANO DE TAL - " + cpf), cpf);
         }
@@ -59,6 +59,18 @@ class GuardaTest {
         assertEquals(null, Guarda.nomeDeFornecedor("1234567890"));
         assertEquals("FULANO DE TAL", new Registros.Despesa(null, 2026, 1, "Alimentação", "FULANO DE TAL 1234567890", null,
                 java.math.BigDecimal.ONE, null, null, null).fornecedorNome());
+    }
+
+    @Test
+    void numeroDoDocumentoQueECpfNaoSai() {
+        for (String cpf : List.of("12345678909", "123.456.789-09", "123456789/09", "012345678909", "00012345678909", "RECIBO 12345678909", "12345678909 05/2026")) {
+            assertEquals(null, Guarda.numeroDeDocumento(cpf), cpf);
+        }
+        for (String numero : List.of("12345678900", "00000000000", "00000000000191", "20260512345", "NF 1234", "1234567/89")) {
+            assertEquals(numero, Guarda.numeroDeDocumento(numero));
+        }
+        assertEquals(null, new Registros.Despesa(null, 2026, 1, "Locação de imóveis", null, null, java.math.BigDecimal.ONE, "12345678909", null, null)
+                .documentoNumero());
     }
 
     @Test

@@ -20,10 +20,11 @@ public final class Guarda {
 
     /**
      * CPF no nome de MEI, inteiro, sem o zero da frente ou cortado pelo tamanho do campo na fonte. Os nove primeiros algarismos
-     * bastam para calcular os dois últimos. No fim do nome, sai também o corte de sete ou oito.
+     * bastam para calcular os dois últimos. No fim do nome, sai também o corte de sete ou oito. Com zeros a mais na frente ou
+     * algarismo repetido, a sequência chega a 13.
      */
     private static final Pattern CPF_NO_NOME = Pattern.compile(
-            "(?<![0-9.])[0-9]{3}\\.?[0-9]{3}\\.?[0-9]{3}-?[0-9]{0,2}(?![0-9])|(?<![0-9])[0-9]{7,8}\\s*$");
+            "(?<![0-9.])[0-9]{3}\\.?[0-9]{3}\\.?[0-9]{3}-?[0-9]{0,4}(?![0-9])|(?<![0-9])[0-9]{7,8}\\s*$");
 
     private static final Map<String, Pattern> PADROES = Map.of("CPF", CPF, "telefone", TELEFONE, "e-mail", EMAIL);
 
@@ -49,6 +50,21 @@ public final class Guarda {
         }
         String limpo = CPF_NO_NOME.matcher(nome).replaceAll("");
         return limpo.equals(nome) ? nome : Texto.vazioParaNulo(limpo.replaceAll("\\s{2,}", " ").replaceAll("[\\s:/-]+$", ""));
+    }
+
+    /**
+     * Número do documento, ou null quando é um CPF. No aluguel e na diária, a fonte às vezes põe ali o CPF de quem recebeu, com ou
+     * sem zeros na frente. Um número de recibo que por acaso passe na conta dos dígitos também sai.
+     */
+    public static String numeroDeDocumento(String numero) {
+        if (numero == null) {
+            return null;
+        }
+        String algarismos = numero.replaceAll("[^0-9]", "");
+        int zeros = algarismos.length() - 11;
+        boolean cpf = zeros >= 0 && zeros <= 3 && algarismos.substring(0, zeros).matches("0*") && Texto.cpfValido(algarismos.substring(zeros))
+                && !Texto.cnpjValido(algarismos);
+        return cpf || CPF.matcher(numero).results().anyMatch(m -> Texto.cpfValido(m.group().replaceAll("[^0-9]", ""))) ? null : numero;
     }
 
     /** Remove CPF, telefone e e-mail do texto oficial mantendo o restante legível. */
