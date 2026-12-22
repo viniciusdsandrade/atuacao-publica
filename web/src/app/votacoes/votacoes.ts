@@ -4,6 +4,8 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { BehaviorSubject, Observable, catchError, combineLatest, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
 
+import { BaixarCsv, MontarPlanilha } from '../baixar-csv/baixar-csv';
+import { nomeDoArquivo } from '../csv';
 import { Dados } from '../dados';
 import { Icone } from '../icone/icone';
 import { CasaComVotacoes, IndiceDeVotacoes } from '../modelo';
@@ -15,6 +17,7 @@ import {
   anosDasCasas,
   nomeCurtoDaCasa,
   nomeDaVotacao,
+  planilhaDeVotacoes,
   resumoDosVotos,
   rotuloDoOrgao,
   siglasDaVotacao,
@@ -96,7 +99,7 @@ function textoDeBusca({ casa, v }: VotacaoDaCasa): string {
 /** Votações nominais de uma casa ou de todas, em um ano ou em todos (ADR-0143, ADR-0148 e ADR-0152). A escolha e a busca ficam no endereço. */
 @Component({
   selector: 'app-votacoes',
-  imports: [RouterLink, Icone],
+  imports: [RouterLink, Icone, BaixarCsv],
   templateUrl: './votacoes.html',
 })
 export class Votacoes {
@@ -206,6 +209,12 @@ export class Votacoes {
       limpar(() => clearTimeout(espera));
     });
   }
+
+  protected readonly planilha: MontarPlanilha = (endereco) => {
+    const { casa, ano } = this.escolha()!;
+    const arquivo = nomeDoArquivo('votacoes', casa.casa, ano, this.orgaoValido(), this.filtro());
+    return planilhaDeVotacoes(arquivo, this.filtradas(), (daCasa, id) => endereco(`/votacao/${daCasa}/${encodeURIComponent(id)}`));
+  };
 
   private carregar(escolha: Escolha): Observable<Carga> {
     return this.dados.votacoesDasCasas(escolha.casa.casas, escolha.anos).pipe(

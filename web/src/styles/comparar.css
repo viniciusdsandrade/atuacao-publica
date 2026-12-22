@@ -221,8 +221,17 @@ app-votos-em-comum {
 }
 
 .lado-contagem {
-  margin: 0 0 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin: 0 0 0.75rem;
   color: var(--texto-2);
+}
+
+.lado-contagem p {
+  margin: 0;
 }
 
 @media (min-width: 48rem) {

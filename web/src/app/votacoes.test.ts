@@ -11,6 +11,8 @@ import {
   materiasCitadas,
   nomeCurtoDaCasa,
   nomeDaVotacao,
+  planilhaDeVotacoes,
+  planilhaDosVotos,
   resumoDosVotos,
   rotuloDaBancada,
   rotuloDoOrgao,
@@ -176,4 +178,36 @@ test('todas as casas: anos somados e votações da mais nova para a mais antiga,
   assert.deepEqual(juntas.map(({ casa, v }) => `${casa.casa} ${v.id}`), ['alpb 1', 'camara 1', 'camara 2', 'alpb 3']);
   assert.equal(nomeCurtoDaCasa(ALEPB.nome), 'Assembleia da Paraíba');
   assert.equal(nomeCurtoDaCasa(CAMARA.nome), 'Câmara dos Deputados');
+});
+
+test('planilha de votações: uma coluna por voto, na ordem fixa, e zero onde ninguém votou assim (ADR-0153)', () => {
+  const votacoes = [
+    { casa: CAMARA, v: naLista('1', '2026-03-10', { Ausente: 1, Não: 2 }) },
+    { casa: ALEPB, v: naLista('2', '2026-03-09', { Sim: 3 }) },
+  ];
+  const { colunas, linhas } = planilhaDeVotacoes('a.csv', votacoes, (casa, id) => `https://site.exemplo/#/votacao/${casa}/${id}`);
+  assert.deepEqual(colunas, ['Data', 'Casa', 'Órgão', 'Proposição', 'Descrição', 'Ementa', 'Sim', 'Não', 'Outros registros', 'Total', 'Página da votação']);
+  assert.deepEqual(linhas[0], ['2026-03-10', 'Câmara dos Deputados', 'Plenário', 'PL 1/2026', null, null, 0, 2, 1, 3, 'https://site.exemplo/#/votacao/camara/1']);
+  assert.deepEqual(linhas[1].slice(6, 9), [3, 0, 0]);
+});
+
+test('planilha dos votos: cada linha tem a votação e o endereço na fonte, o do voto quando há (ADR-0153)', () => {
+  const votacao = {
+    ...naLista('9', '2026-03-10', { Sim: 2 }),
+    casa: 'alesp',
+    materia: null,
+    orientacao_governo: null,
+    orientacoes: [],
+    bancadas: [],
+    votos: [],
+    fonte_id: 'alesp-comissoes-votacoes',
+    url_origem: 'https://fonte.exemplo/votacao',
+    capturado_em: '2026-10-30T03:00:00Z',
+    gerado_em: '2026-10-30T04:00:00Z',
+  };
+  const voto = { politico_id: 'alesp-1', nome: 'Gabriela Exemplo', partido: null, voto: 'Sim', valor: 'Sim', detalhe: null };
+  const { colunas, linhas } = planilhaDosVotos('a.csv', 'Assembleia Exemplo', votacao, [voto, { ...voto, url_origem: 'https://fonte.exemplo/voto' }]);
+  assert.equal(colunas.length, linhas[0].length);
+  assert.deepEqual(linhas.map((l) => l[colunas.indexOf('Endereço na fonte')]), ['https://fonte.exemplo/votacao', 'https://fonte.exemplo/voto']);
+  assert.deepEqual(linhas[0].slice(0, 3), ['Assembleia Exemplo', '9', '2026-03-10']);
 });

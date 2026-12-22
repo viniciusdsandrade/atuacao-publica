@@ -1,4 +1,5 @@
-import type { Bancada, CasaComVotacoes, Registro, VotacaoNaLista } from './modelo';
+import type { Celula, Planilha } from './csv';
+import type { Bancada, CasaComVotacoes, Registro, Votacao, VotacaoNaLista, VotoNaVotacao } from './modelo';
 
 // Regras das votações nominais (ADR-0143). `casaDaFonte` e `arquivoDaVotacao` repetem etl/Votacoes.java:
 // o endereço da votação sai do próprio voto do perfil, sem consultar o índice.
@@ -173,6 +174,43 @@ export interface VotacaoDaCasa {
 /** Listas de várias casas numa só, da votação mais nova para a mais antiga. No mesmo dia, na ordem em que as casas vieram. */
 export function daMaisNova(votacoes: VotacaoDaCasa[]): VotacaoDaCasa[] {
   return [...votacoes].sort((a, b) => (a.v.data === b.v.data ? 0 : a.v.data < b.v.data ? 1 : -1));
+}
+
+/** Uma linha por votação, com uma coluna por voto (ADR-0153). A página da votação traz a fonte e a data de captura. */
+export function planilhaDeVotacoes(arquivo: string, votacoes: VotacaoDaCasa[], pagina: (casa: string, id: string) => string): Planilha {
+  const contagens = votacoes.map(({ v }) => new Map(resumoDosVotos(v.por_voto).map((c) => [c.voto, c.total])));
+  const votos = [...VOTOS, OUTROS_REGISTROS].filter((voto) => contagens.some((c) => c.has(voto)));
+  return {
+    arquivo,
+    colunas: ['Data', 'Casa', 'Órgão', 'Proposição', 'Descrição', 'Ementa', ...votos, 'Total', 'Página da votação'],
+    linhas: votacoes.map(({ casa, v }, i): Celula[] => [
+      v.data,
+      casa.nome,
+      rotuloDoOrgao(v.orgao),
+      v.proposicao,
+      v.descricao,
+      v.ementa,
+      ...votos.map((voto) => contagens[i].get(voto) ?? 0),
+      v.total,
+      pagina(casa.casa, v.id),
+    ]),
+  };
+}
+
+/** Uma linha por pessoa. A votação se repete em cada uma: quem junta planilhas não perde de onde o voto veio (ADR-0153). */
+export function planilhaDosVotos(arquivo: string, nomeDaCasa: string, v: Votacao, votos: (VotoNaVotacao & { valor: string; detalhe: string | null })[]): Planilha {
+  return {
+    arquivo,
+    colunas: [
+      ...['Casa', 'Id da votação', 'Data', 'Órgão', 'Proposição', 'Descrição', 'Ementa'],
+      ...['Pessoa', 'Id da pessoa', 'Partido na data', 'UF', 'Voto', 'Voto por extenso', 'Fonte', 'Endereço na fonte', 'Capturado em (UTC)'],
+    ],
+    linhas: votos.map((voto): Celula[] => [
+      ...[nomeDaCasa, v.id, v.data, rotuloDoOrgao(v.orgao), v.proposicao, v.descricao, v.materia?.ementa],
+      ...[voto.nome, voto.politico_id, voto.partido, voto.uf, voto.valor, voto.detalhe],
+      ...[v.fonte_id, voto.url_origem ?? v.url_origem, v.capturado_em],
+    ]),
+  };
 }
 
 /** Rótulo da bancada na tela: a Câmara abrevia "Bloco" e "Federação". */

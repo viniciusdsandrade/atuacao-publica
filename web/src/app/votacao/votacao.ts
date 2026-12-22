@@ -4,6 +4,8 @@ import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { BehaviorSubject, catchError, combineLatest, map, of, startWith, switchMap } from 'rxjs';
 
+import { BaixarCsv, MontarPlanilha } from '../baixar-csv/baixar-csv';
+import { nomeDoArquivo } from '../csv';
 import { Dados } from '../dados';
 import { Icone } from '../icone/icone';
 import { Votacao as VotacaoPublicada } from '../modelo';
@@ -12,6 +14,7 @@ import {
   VAZIO_NA_FONTE,
   bancadasPorOrientacao,
   contagemDosVotos,
+  planilhaDosVotos,
   rotuloDaBancada,
   rotuloDoOrgao,
   votoPorExtenso,
@@ -26,7 +29,7 @@ type Carga = { estado: 'carregando' } | { estado: 'erro' } | { estado: 'pronto';
 /** Uma votação nominal com o voto de cada pessoa que tem perfil no site (ADR-0143). */
 @Component({
   selector: 'app-votacao',
-  imports: [RouterLink, Icone],
+  imports: [RouterLink, Icone, BaixarCsv],
   templateUrl: './votacao.html',
 })
 export class Votacao {
@@ -153,6 +156,12 @@ export class Votacao {
   protected mostrarMais(todos: boolean): void {
     this.mostrar.update((atual) => (todos ? this.filtrados().length : atual + LOTE));
   }
+
+  protected readonly planilha: MontarPlanilha = () => {
+    const v = this.votacao()!;
+    const arquivo = nomeDoArquivo('votacao', v.casa, v.id, this.votoEscolhido(), this.filtro());
+    return planilhaDosVotos(arquivo, this.nomeDaCasa() ?? v.casa, v, this.filtrados());
+  };
 
   protected enderecoJson(v: VotacaoPublicada): string {
     return this.dados.enderecoDaVotacao(v.casa, v.id);

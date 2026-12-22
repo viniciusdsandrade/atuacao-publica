@@ -101,6 +101,9 @@
         <span><strong>{{ inteiro(filtradas().length) }}</strong> de {{ inteiro(l.votacoes.length) }} votações</span>
       </p>
     }
+    @if (filtradas().length) {
+      <app-baixar-csv [planilha]="planilha" />
+    }
     <p class="sr-only" role="status">{{ anuncio() }}</p>
   </div>
 

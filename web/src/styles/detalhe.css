@@ -13,6 +13,11 @@
   max-width: 34rem;
 }
 
+/* O botão acompanha a altura do campo, na mesma linha dele. */
+.detalhe-ferramentas app-baixar-csv {
+  margin-bottom: 0.25rem;
+}
+
 .detalhe-contagem {
   display: flex;
   flex-wrap: wrap;

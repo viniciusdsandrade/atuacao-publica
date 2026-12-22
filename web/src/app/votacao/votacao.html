@@ -185,6 +185,9 @@
           </div>
         </div>
       }
+      @if (filtrados().length) {
+        <app-baixar-csv [planilha]="planilha" />
+      }
       <p class="sr-only" role="status">{{ anuncio() }}</p>
     </div>
 

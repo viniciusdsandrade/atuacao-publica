@@ -4,6 +4,8 @@ import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-i
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BehaviorSubject, Observable, catchError, combineLatest, forkJoin, map, of, startWith, switchMap } from 'rxjs';
 
+import { BaixarCsv, MontarPlanilha } from '../baixar-csv/baixar-csv';
+import { nomeDoArquivo } from '../csv';
 import { Dados } from '../dados';
 import { Icone } from '../icone/icone';
 import { ArquivoAnual, Perfil } from '../modelo';
@@ -37,7 +39,7 @@ function arquivosDeVotos(p: Perfil): ArquivoAnual[] {
 /** Votações em que duas pessoas têm registro, com o voto de cada uma (ADR-0149). */
 @Component({
   selector: 'app-votos-em-comum',
-  imports: [RouterLink, Icone],
+  imports: [RouterLink, Icone, BaixarCsv],
   templateUrl: './votos-em-comum.html',
 })
 export class VotosEmComum {
@@ -161,6 +163,19 @@ export class VotosEmComum {
       .ementas(votacoes)
       .pipe(map((ementas) => votacoes.map((v) => ({ ...v, ementa: ementas.get(chaveDaVotacao(v.casa, v.id)) ?? null }))));
   }
+
+  protected readonly planilha: MontarPlanilha = (endereco) => ({
+    arquivo: nomeDoArquivo('votos', this.p1().id, this.p2().id, this.ano(), this.comparacao(), this.filtro()),
+    colunas: ['Data', 'Proposição', 'Descrição', 'Ementa', this.p1().nome, this.p2().nome, 'Página da votação'],
+    linhas: this.filtradas().map(({ v, votos }) => [
+      v.data,
+      v.proposicao,
+      v.descricao,
+      v.ementa,
+      ...votos.map((voto) => voto.texto),
+      endereco(`/votacao/${v.casa}/${encodeURIComponent(v.id)}`),
+    ]),
+  });
 
   protected trocarAno(ano: string): void {
     this.anoPedido.set(ano);

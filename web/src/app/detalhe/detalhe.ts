@@ -5,12 +5,26 @@ import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BehaviorSubject, Observable, catchError, combineLatest, map, of, startWith, switchMap, throwError } from 'rxjs';
 
+import { BaixarCsv, MontarPlanilha } from '../baixar-csv/baixar-csv';
+import { nomeDoArquivo, planilhaDeRegistros } from '../csv';
 import { Dados } from '../dados';
 import { Icone } from '../icone/icone';
 import { MemoriaLista } from '../lista/memoria-lista';
 import { Detalhe as DetalheAnual, Registro } from '../modelo';
 import { Tabela } from '../perfil/tabela';
-import { TODOS_OS_ANOS, chaveDeBusca, contemTermo, data, inteiro, moeda, notaDoBloco, periodoDosAnos, rotuloCurtoBloco, tituloDoBloco } from '../rotulos';
+import {
+  PRESENCAS,
+  TODOS_OS_ANOS,
+  chaveDeBusca,
+  contemTermo,
+  data,
+  inteiro,
+  moeda,
+  notaDoBloco,
+  periodoDosAnos,
+  rotuloCurtoBloco,
+  tituloDoBloco,
+} from '../rotulos';
 import { casaDaFonte, chaveDaVotacao, siglasDaVotacao, textoOuNulo } from '../votacoes';
 
 type Carga = { estado: 'carregando' } | { estado: 'erro' } | { estado: 'pronto'; detalhe: DetalheAnual };
@@ -44,7 +58,7 @@ function coletar(valor: unknown, saida: string[]): void {
 /** Todos os registros de um bloco, em um ano (politicos/{id}/{bloco}-{ano}.json.gz) ou em todos (ADR-0148). */
 @Component({
   selector: 'app-detalhe',
-  imports: [RouterLink, Tabela, Icone],
+  imports: [RouterLink, Tabela, Icone, BaixarCsv],
   templateUrl: './detalhe.html',
 })
 export class Detalhe {
@@ -100,6 +114,8 @@ export class Detalhe {
   protected readonly filtro = signal('');
   protected readonly anuncio = signal('');
   private readonly textos = new WeakMap<Registro, string>();
+  /** Siglas das matérias que o voto escreve por extenso (ADR-0151). Só para o filtro: não são campo publicado. */
+  private readonly siglas = new WeakMap<Registro, string[]>();
 
   /** Cada palavra do filtro precisa aparecer em algum campo do registro. */
   protected readonly filtrados = computed(() => {
@@ -164,12 +180,21 @@ export class Detalhe {
     });
   }
 
+  protected readonly planilha: MontarPlanilha = () => {
+    const { id, bloco, ano } = this.parametros();
+    const registros = this.filtrados().map((r) => {
+      const presenca = PRESENCAS[String(r['presenca'])];
+      return presenca ? { ...r, presenca } : r;
+    });
+    return planilhaDeRegistros(nomeDoArquivo(bloco, id, ano, this.filtro()), { nome: this.perfil()?.nome ?? id, id }, registros);
+  };
+
   private carregar(id: string, bloco: string, ano: string): Observable<DetalheAnual> {
     const detalhe$ = ano === TODOS_OS_ANOS ? this.carregarTodos(id, bloco) : this.dados.detalhe(`politicos/${id}/${bloco}-${ano}.json.gz`);
     return bloco === 'votos' ? detalhe$.pipe(switchMap((d) => this.comEmentas(d))) : detalhe$;
   }
 
-  /** O arquivo de votos não traz a ementa da matéria: ela sai da lista de votações da casa (ADR-0150). As siglas são só para o filtro. */
+  /** O arquivo de votos não traz a ementa da matéria: ela sai da lista de votações da casa (ADR-0150). */
   private comEmentas(detalhe: DetalheAnual): Observable<DetalheAnual> {
     const votos = detalhe.registros.map((r) => ({ r, casa: casaDaFonte(r.fonte_id), data: String(r['data']) }));
     return this.dados.ementas(votos).pipe(
@@ -177,8 +202,9 @@ export class Detalhe {
         ...detalhe,
         registros: votos.map(({ r, casa }) => {
           const ementa = ementas.get(chaveDaVotacao(casa, r['votacao_id'])) ?? null;
-          const siglas = siglasDaVotacao(casa, { proposicao: textoOuNulo(r['proposicao']), descricao: textoOuNulo(r['descricao']), ementa });
-          return { ...r, ementa, siglas };
+          const registro = { ...r, ementa };
+          this.siglas.set(registro, siglasDaVotacao(casa, { proposicao: textoOuNulo(r['proposicao']), descricao: textoOuNulo(r['descricao']), ementa }));
+          return registro;
         }),
       })),
     );
@@ -197,7 +223,7 @@ export class Detalhe {
   private textoDe(r: Registro): string {
     let texto = this.textos.get(r);
     if (texto === undefined) {
-      const partes: string[] = [];
+      const partes = [...(this.siglas.get(r) ?? [])];
       coletar(r, partes);
       texto = chaveDeBusca(partes.join(' '));
       this.textos.set(r, texto);

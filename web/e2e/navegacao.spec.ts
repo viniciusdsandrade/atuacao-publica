@@ -1,7 +1,19 @@
+import { readFile } from 'node:fs/promises';
+
 import { expect, test, type Page } from '@playwright/test';
 
 // Fluxos principais do site, com dados sintéticos (e2e/dados-sinteticos.mjs).
 // Os seletores usam papéis e rótulos acessíveis: se o teste não acha o controle, o leitor de tela também não acharia.
+
+/** Nome e linhas do CSV que o botão da página baixa, sem a marca de UTF-8 do começo. */
+async function baixarCsv(page: Page): Promise<{ nome: string; linhas: string[] }> {
+  const espera = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Baixar em CSV' }).click();
+  const arquivo = await espera;
+  const texto = await readFile(await arquivo.path(), 'utf-8');
+  expect(texto.startsWith('\uFEFF')).toBe(true);
+  return { nome: arquivo.suggestedFilename(), linhas: texto.slice(1).trimEnd().split('\r\n') };
+}
 
 test.describe('lista de políticos', () => {
   test('a página inicial começa pelas portas de entrada, sem listar ninguém', async ({ page }) => {
@@ -189,6 +201,19 @@ test.describe('perfil', () => {
     await expect(page.getByText('Soma dos valores:')).toContainText('-R$ 50,25');
   });
 
+  test('os registros filtrados saem em CSV, com a pessoa, a fonte e o valor que a planilha soma (ADR-0153)', async ({ page }) => {
+    await page.goto('/#/politico/cam-900001/despesas/todos?q=combust%C3%ADveis');
+    const { nome, linhas } = await baixarCsv(page);
+    expect(nome).toBe('despesas-cam-900001-todos-combustiveis.csv');
+    const colunas = linhas[0].split(';');
+    expect(colunas.slice(0, 2)).toEqual(['Pessoa', 'Id da pessoa']);
+    expect(colunas.slice(-3)).toEqual(['Fonte', 'Endereço na fonte', 'Capturado em (UTC)']);
+    const registros = linhas.slice(1).map((linha) => linha.split(';'));
+    expect(registros.map((r) => r[colunas.indexOf('Valor')])).toEqual(['250,75', '-50,25']);
+    expect(registros.every((r) => r[0] === 'Ana Exemplo' && r[1] === 'cam-900001')).toBe(true);
+    expect(registros[0][colunas.indexOf('CNPJ do fornecedor')]).toMatch(/^\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}$/);
+  });
+
   test('falha de rede no perfil oferece tentar de novo e recupera', async ({ page }) => {
     let falhar = true;
     await page.route('**/dados/politicos/cam-900001.json', (rota) => (falhar ? rota.abort('failed') : rota.continue()));
@@ -317,6 +342,24 @@ test.describe('votações nominais (ADR-0143)', () => {
     await page.unroute('**/votacoes/alesp-2026.json.gz');
     await page.getByRole('button', { name: 'Tentar de novo' }).click();
     await expect(page.getByRole('link', { name: 'PL 2/2026' })).toBeVisible();
+  });
+
+  test('a lista filtrada sai em CSV, com o endereço de cada votação (ADR-0153)', async ({ page }) => {
+    await page.goto('/#/votacoes?casa=todas&ano=todos&q=leitura');
+    const lista = await baixarCsv(page);
+    expect(lista.nome).toBe('votacoes-todas-todos-leitura.csv');
+    expect(lista.linhas[0]).toBe('Data;Casa;Órgão;Proposição;Descrição;Ementa;Sim;Não;Outros registros;Total;Página da votação');
+    expect(lista.linhas).toHaveLength(2);
+    expect(lista.linhas[1]).toMatch(/^2026-06-10;Câmara dos Deputados;Plenário;PL 1\/2026;Aprovado o projeto\.;Institui o Programa.*;1;1;1;3;http.*#\/votacao\/camara\/9000001-10$/);
+  });
+
+  test('os votos filtrados de uma votação saem em CSV, com a fonte em cada linha (ADR-0153)', async ({ page }) => {
+    await page.goto('/#/votacao/camara/9000001-10');
+    await page.getByRole('radio', { name: /^Não/ }).check({ force: true });
+    const votos = await baixarCsv(page);
+    expect(votos.nome).toBe('votacao-camara-9000001-10-nao.csv');
+    expect(votos.linhas).toHaveLength(2);
+    expect(votos.linhas[1]).toMatch(/^Câmara dos Deputados;9000001-10;2026-06-10;.*;Ana Exemplo;cam-900001;.*;Não;.*;https:/);
   });
 
   test('id com maiúscula chega ao arquivo certo, e a votação sem proposição usa a data', async ({ page }) => {
@@ -552,6 +595,11 @@ test.describe('lado a lado', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('PL 1/2026');
     await page.goBack();
     await expect(page.getByText('2 de 3 votações em comum')).toBeVisible();
+
+    const { nome, linhas: baixadas } = await baixarCsv(page);
+    expect(nome).toBe('votos-cam-900002-cam-900001-todos-diferente.csv');
+    expect(baixadas[0]).toBe('Data;Proposição;Descrição;Ementa;Bruno Exemplo;Ana Exemplo;Página da votação');
+    expect(baixadas[1]).toMatch(/^2026-06-10;PL 1\/2026;.*;Sim;Não;http.*#\/votacao\/camara\/9000001-10$/);
   });
 
   test('registro que não é voto aberto fica fora da comparação', async ({ page }) => {
