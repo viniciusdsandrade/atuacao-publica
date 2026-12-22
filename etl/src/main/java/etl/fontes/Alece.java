@@ -31,6 +31,8 @@ import etl.Json;
 import etl.Ligacao;
 import etl.Planilha;
 import etl.Registros;
+import etl.Registros.Autoria;
+import etl.Registros.DadosDaVotacao;
 import etl.Registros.Despesa;
 import etl.Registros.LinkOficial;
 import etl.Registros.Mandato;
@@ -287,7 +289,8 @@ public final class Alece implements Fonte {
     }
 
     /** Votos e participação por ano de cada deputado em exercício, pelas planilhas em cache. */
-    private record Votacoes(Map<String, List<Voto>> votos, Map<String, List<Participacao>> participacao, Prov provLista) {
+    private record Votacoes(Map<String, List<Voto>> votos, Map<String, List<Participacao>> participacao, Prov provLista,
+                            List<DadosDaVotacao> dados) {
     }
 
     private Votacoes votacoesPorSlug(Contexto ctx, Nomes nomes) {
@@ -296,10 +299,11 @@ public final class Alece implements Fonte {
         Map<String, Map<Integer, Map<String, Integer>>> porTipo = new HashMap<>();
         Coleta.Arquivo arqLista = Coleta.metadados(ctx, nome(), "votacoes/lista.html");
         if (arqLista == null || arqLista.bytes() == 0 || !Files.exists(Coleta.caminho(ctx, arqLista))) {
-            return new Votacoes(votos, Map.of(), null);
+            return new Votacoes(votos, Map.of(), null, List.of());
         }
         Prov provLista = Prov.de(FONTE_VOTACOES, URL_VOTACOES, arqLista);
         Ligacao ligacao = new Ligacao(FONTE_VOTACOES, "votos");
+        List<DadosDaVotacao> dados = new ArrayList<>();
         try {
             for (VotacaoListada v : votacoesDaLista(Texto.lerArquivo(Coleta.caminho(ctx, arqLista)))) {
                 Coleta.Arquivo arq = Coleta.metadados(ctx, nome(), arquivoDaPlanilha(v.planilha()));
@@ -308,13 +312,22 @@ public final class Alece implements Fonte {
                 }
                 Prov prov = Prov.de(FONTE_VOTACOES, v.planilha(), arq);
                 String numero = v.materia().contains(" - ") ? v.materia().substring(0, v.materia().indexOf(" - ")).strip() : null;
+                String id = arquivoDaPlanilha(v.planilha()).replace("votacoes/", "").replace(".xlsx", "");
+                // A autoria está no texto da lista: "Autoria do Poder Executivo", "PL de Autoria da Deputada X" (ADR-0167).
+                Autoria autoria = AutoresNoTexto.autoria(AutoresNoTexto.daDescricao(v.materia()), nome -> {
+                    String autor = nomes.slug(nome);
+                    return autor == null ? null : "alece:" + autor;
+                }, provLista);
+                if (autoria != null) {
+                    dados.add(new DadosDaVotacao(id, null, autoria));
+                }
                 for (VotoNaPlanilha voto : votosDaPlanilha(Planilha.linhas(Files.readAllBytes(Coleta.caminho(ctx, arq))))) {
                     String slug = ligacao.contar(v.data().toString(), nomes.slug(voto.deputado()));
                     if (slug == null) {
                         continue;
                     }
                     String texto = voto.voto() == null ? "Sem voto registrado" : voto.voto();
-                    votos.computeIfAbsent(slug, k -> new ArrayList<>()).add(new Voto(arquivoDaPlanilha(v.planilha()).replace("votacoes/", "").replace(".xlsx", ""),
+                    votos.computeIfAbsent(slug, k -> new ArrayList<>()).add(new Voto(id,
                             v.data().toString(), "PLEN", numero, v.materia(), texto, voto.partido(), null, null, null, prov));
                     int[] n = contagem.computeIfAbsent(slug, k -> new HashMap<>()).computeIfAbsent(v.data().getYear(), k -> new int[2]);
                     n[0]++;
@@ -340,7 +353,7 @@ public final class Alece implements Fonte {
         ligacao.gravar(ctx, nome());
         System.out.println("alece: " + total + " votos nominais em " + votos.size() + " deputados; " + ligacao.semPerfil()
                 + " linhas de quem não tem perfil em exercício");
-        return new Votacoes(votos, participacao, provLista);
+        return new Votacoes(votos, participacao, provLista, dados);
     }
 
     static String urlDespesas(int ano, int mes) {
@@ -767,6 +780,7 @@ public final class Alece implements Fonte {
         Nomes nomes = nomes(deputados, nomesCompletos);
         Map<String, List<Despesa>> despesasPorSlug = despesasPorSlug(ctx, nomes);
         Votacoes votacoes = votacoesPorSlug(ctx, nomes);
+        Json.gravar(ctx.normalizado().resolve("alece/votacoes.json"), Json.SAIDA.valueToTree(votacoes.dados()));
         Map<String, List<Proposicao>> proposicoesPorSlug = proposicoesPorSlug(ctx, nomes);
 
         for (HistoricoDeputados.Entrada ent : entradas) {

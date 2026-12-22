@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -24,6 +25,8 @@ import etl.Guarda;
 import etl.Json;
 import etl.Ligacao;
 import etl.Registros;
+import etl.Registros.Autoria;
+import etl.Registros.DadosDaVotacao;
 import etl.Registros.Despesa;
 import etl.Registros.LinkOficial;
 import etl.Registros.Mandato;
@@ -286,7 +289,8 @@ public final class Alego implements Fonte {
         return String.format(Locale.ROOT, "votacoes/%d.json", ano);
     }
 
-    public record Votacoes(Map<String, List<Voto>> votos, Map<String, List<Participacao>> participacao) {
+    /** Votos e participação por deputado, e a autoria de cada votação. */
+    public record Votacoes(Map<String, List<Voto>> votos, Map<String, List<Participacao>> participacao, List<DadosDaVotacao> dados) {
     }
 
     public static Votacoes votacoesPorId(Contexto ctx, List<DeputadoBruto> deputados) {
@@ -294,6 +298,9 @@ public final class Alego implements Fonte {
         for (DeputadoBruto d : deputados) {
             idPorNome.put(chaveDoNome(d.nome()), d.id());
         }
+        // A autoria o chama pelo nome curto. Nos votos, só há um deputado com esse nome (ADR-0167).
+        String pauloCezar = idPorNome.get("PAULO CEZAR MARTINS");
+        Map<String, DadosDaVotacao> dados = new LinkedHashMap<>();
 
         Map<String, List<Voto>> votos = new HashMap<>();
         Map<String, Map<Integer, int[]>> contagem = new HashMap<>();
@@ -345,11 +352,21 @@ public final class Alego implements Fonte {
                         anoVoto = LocalDate.parse(dataSessao).getYear();
                     } catch (Exception ignored) {
                     }
-                    String ementa = Guarda.semCpf(Json.texto(item, "ementa_projeto"));
+                    // O campo junta a autoria e o assunto ("AUTOR - ...", "ASSUNTO - ..."). Com o autor no lugar dele, fica o assunto (ADR-0167).
+                    String ementa = Json.texto(item, "ementa_projeto");
+                    Autoria autoria = AutoresNoTexto.autoria(AutoresNoTexto.dasLinhas(ementa), nome -> {
+                        String chave = chaveDoNome(nome);
+                        String autor = chave.equals("PAULO CEZAR") ? pauloCezar : idPorNome.get(chave);
+                        return autor == null ? null : "alego:" + autor;
+                    }, prov);
+                    if (autoria != null) {
+                        dados.putIfAbsent(idVotacao, new DadosDaVotacao(idVotacao, null, autoria));
+                        ementa = AutoresNoTexto.semAsLinhas(ementa);
+                    }
                     String partido = Json.texto(item, "partido_sigla");
 
                     votos.computeIfAbsent(id, k -> new ArrayList<>()).add(new Voto(
-                            idVotacao, dataSessao, "PLEN", null, ementa, votoTexto,
+                            idVotacao, dataSessao, "PLEN", null, Guarda.semCpf(ementa), votoTexto,
                             partido, null, null, null, prov));
 
                     int[] n = contagem.computeIfAbsent(id, k -> new HashMap<>())
@@ -393,7 +410,7 @@ public final class Alego implements Fonte {
         ligacao.gravar(ctx, "alego");
         System.out.println("alego: " + totalVotos + " votos nominais em " + votos.size() + " deputados; "
                 + ligacao.semPerfil() + " linhas de quem não tem perfil em exercício");
-        return new Votacoes(votos, participacao);
+        return new Votacoes(votos, participacao, List.copyOf(dados.values()));
     }
 
     public static String formatarVoto(String voto) {
@@ -443,6 +460,7 @@ public final class Alego implements Fonte {
         Map<String, List<OrgaoOuFrente>> comissoesPorDeputado = extrairComissoes(ctx);
         Map<String, List<Despesa>> despesasPorDeputado = despesasPorDeputado(ctx, deputados);
         Votacoes votacoes = votacoesPorId(ctx, deputados);
+        Json.gravar(ctx.normalizado().resolve("alego/votacoes.json"), Json.SAIDA.valueToTree(votacoes.dados()));
 
         List<Pessoa> pessoas = new ArrayList<>();
 

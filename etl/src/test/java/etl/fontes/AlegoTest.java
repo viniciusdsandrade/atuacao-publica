@@ -321,7 +321,7 @@ class AlegoTest {
                     "parlamentar": "George Morais",
                     "data_sessao": "2024-05-16",
                     "nome_sessao": "16ª Sessão Ordinária",
-                    "ementa_projeto": "Altera lei de incentivo fiscal.",
+                    "ementa_projeto": "AUTOR - DEPUTADO GEORGE MORAIS\\nASSUNTO - Altera lei de incentivo fiscal.",
                     "pauta_id": 12346,
                     "tipo_voto": "NÃO",
                     "partido_sigla": "PDT"
@@ -350,6 +350,9 @@ class AlegoTest {
         assertEquals("pauta-12345-2024-05-15", votos.get(0).votacaoId());
         assertEquals("2024-05-15", votos.get(0).data());
         assertEquals("Não", votos.get(1).voto());
+
+        assertEquals("Altera lei de incentivo fiscal.", votos.get(1).descricao());
+        assertEquals(List.of("alego:99"), resultado.dados().stream().map(d -> d.autoria().autores().getFirst().pessoa()).toList());
 
         List<Participacao> participacoes = resultado.participacao().get("99");
         assertNotNull(participacoes);

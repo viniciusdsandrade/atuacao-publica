@@ -9,6 +9,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -25,9 +26,12 @@ import etl.Fonte;
 import etl.Json;
 import etl.Ligacao;
 import etl.Registros;
+import etl.Registros.Autoria;
+import etl.Registros.DadosDaVotacao;
 import etl.Registros.FonteUsada;
 import etl.Registros.LinkOficial;
 import etl.Registros.Mandato;
+import etl.Registros.Materia;
 import etl.Registros.OrgaoOuFrente;
 import etl.Registros.Pessoa;
 import etl.Registros.Proposicao;
@@ -51,6 +55,8 @@ public final class Alep implements Fonte {
     public static final String FONTE_PROPOSICOES = "alep-proposicoes";
     /** API documentada da ALEP. O HTTPS do host tem certificado autoassinado; a URL documentada é HTTP. */
     public static final String API_PROPOSICOES = "http://webservices.assembleia.pr.leg.br/api/public/proposicao/filtrar";
+    /** Uma proposição, pelo código. A lista só aceita POST, e este endereço abre no navegador: é o que cada registro cita. */
+    public static final String API_PROPOSICAO = "http://webservices.assembleia.pr.leg.br/api/public/proposicao/";
     public static final String FONTE_VOTACOES = "alep-votacoes";
     public static final String API_VOTACOES = "https://transparencia.assembleia.pr.leg.br/api/votacoes";
     /** Primeiro ano das proposições: a 20ª legislatura começa em 2023. */
@@ -178,7 +184,7 @@ public final class Alep implements Fonte {
     }
 
     /** Item votado: cabeçalho do XLSX e os votos nominais. */
-    public record ItemVotado(String proposicao, String ementa, String resultado, LocalDate data, boolean nominal,
+    public record ItemVotado(String proposicao, String autores, String ementa, String resultado, LocalDate data, boolean nominal,
                              List<VotoNoItem> votos) {
     }
 
@@ -218,7 +224,7 @@ public final class Alep implements Fonte {
             }
         }
         String tipo = cabecalho.getOrDefault("TIPO VOTACAO", "");
-        return new ItemVotado(proposicao, cabecalho.get("EMENTA"), cabecalho.get("RESULTADO DA VOTACAO"), dia,
+        return new ItemVotado(proposicao, cabecalho.get("AUTORES"), cabecalho.get("EMENTA"), cabecalho.get("RESULTADO DA VOTACAO"), dia,
                 Texto.normalizarNome(tipo).equals("NOMINAL"), votos);
     }
 
@@ -242,7 +248,9 @@ public final class Alep implements Fonte {
      * Votos de todos os parlamentares, agrupados pelo nome civil, gravados em alep/votos/{nome}.json com votos,
      * participação por ano e fontes. O Vinculo liga cada arquivo ao perfil pelo nome civil da candidatura no TSE.
      */
-    private static void gravarVotosPorNomeCivil(Contexto ctx) throws Exception {
+    private static void gravarVotosPorNomeCivil(Contexto ctx, Map<String, String> slugPorChave) throws Exception {
+        Map<String, Votada> materias = materiasPorNome(ctx, slugPorChave);
+        Map<String, DadosDaVotacao> dados = new LinkedHashMap<>();
         Path pastaZip = ctx.raw().resolve("alep/votacoes/zip");
         if (!Files.isDirectory(pastaZip)) {
             return;
@@ -285,6 +293,11 @@ public final class Alep implements Fonte {
                     itens++;
                     Matcher codigo = codigoDoItem.matcher(entrada.getName());
                     String id = sessao + "-" + (codigo.find() ? codigo.group(1) : Integer.toHexString(entrada.getName().hashCode()));
+                    Votada votada = item.proposicao() == null ? null : materias.get(item.proposicao().strip());
+                    Autoria autoria = votada != null && votada.autoria() != null ? votada.autoria() : autoria(item.autores(), slugPorChave, prov);
+                    if (autoria != null || votada != null) {
+                        dados.put(id, new DadosDaVotacao(id, votada == null ? null : votada.materia(), autoria));
+                    }
                     for (VotoNoItem v : item.votos()) {
                         String texto = votoLegivel(v.voto());
                         votos.computeIfAbsent(v.nomeCivil(), k -> new ArrayList<>()).add(new Registros.Voto(id, item.data().toString(),
@@ -319,8 +332,53 @@ public final class Alep implements Fonte {
             blocos.set("fontes", Json.SAIDA.valueToTree(Registros.fontesDosBlocos(blocos)));
             Json.gravar(pasta.resolve(arquivoDeVotos(porNome.getKey()) + ".json"), blocos);
         }
+        Json.gravar(ctx.normalizado().resolve("alep/votacoes.json"), Json.SAIDA.valueToTree(dados.values()));
         System.out.println("alep: " + itens + " itens com votação nominal; votos de " + votos.size()
                 + " parlamentares, a ligar ao perfil pelo nome civil do TSE");
+    }
+
+    /** O que a lista anual diz da matéria votada. */
+    record Votada(Materia materia, Autoria autoria) {
+    }
+
+    /**
+     * A matéria pelo nome que a planilha da votação lhe dá ("PROJETO DE LEI 243/2024"), nas listas anuais em cache (ADR-0167).
+     * O nome que a fonte repete em duas proposições não identifica nenhuma. A emenda fica de fora: na planilha, o número ora é o
+     * dela, ora o do projeto.
+     */
+    static Map<String, Votada> materiasPorNome(Contexto ctx, Map<String, String> slugPorChave) {
+        Map<String, Votada> materias = new HashMap<>();
+        Set<String> repetidas = new HashSet<>();
+        for (int ano = PRIMEIRO_ANO_PROPOSICOES; ano <= ctx.hoje().getYear(); ano++) {
+            Coleta.Arquivo arq = Coleta.metadados(ctx, "alep", "proposicoes/" + ano + ".json");
+            if (arq == null || arq.bytes() == 0 || !Files.exists(Coleta.caminho(ctx, arq))) {
+                continue;
+            }
+            Prov prov = Prov.de(FONTE_PROPOSICOES, arq.url(), arq);
+            for (JsonNode p : Json.ler(Coleta.caminho(ctx, arq)).path("lista")) {
+                String tipo = Json.texto(p, "tipoProposicao");
+                String codigo = Json.texto(p, "codigo");
+                if (tipo == null || codigo == null || tipo.contains("EMENDA DE") || tipo.equals("EMENDA")) {
+                    continue;
+                }
+                String nome = tipo + " " + Json.inteiro(p, "numero") + "/" + Json.inteiro(p, "ano");
+                Prov daProposicao = daProposicao(codigo, prov);
+                Materia materia = Materia.de(codigo, Json.texto(p, "ementa"), daProposicao);
+                if (materia != null && materias.putIfAbsent(nome,
+                        new Votada(materia, autoria(Json.texto(p, "autor"), slugPorChave, daProposicao))) != null) {
+                    repetidas.add(nome);
+                }
+            }
+        }
+        repetidas.forEach(materias::remove);
+        return materias;
+    }
+
+    private static Autoria autoria(String autores, Map<String, String> slugPorChave, Prov prov) {
+        return AutoresNoTexto.autoria(AutoresNoTexto.nomes(autores), nome -> {
+            String slug = slugPorChave.get(chaveDeAutoria(nome));
+            return slug == null ? null : "alep:" + slug;
+        }, prov);
     }
 
     /**
@@ -348,6 +406,8 @@ public final class Alep implements Fonte {
             if (autoria == null || tipo == null || numero == null || ano == null) {
                 continue;
             }
+            String codigo = Json.texto(p, "codigo");
+            Prov daProposicao = daProposicao(codigo, prov);
             String recebimento = Json.texto(p, "dataRecebimento");
             String data = recebimento == null || recebimento.length() < 10 ? null : recebimento.substring(0, 10);
             String[] autores = autoria.split(",");
@@ -357,17 +417,21 @@ public final class Alep implements Fonte {
                 if (slug == null || !jaContados.add(slug)) {
                     continue;
                 }
-                porSlug.computeIfAbsent(slug, k -> new ArrayList<>()).add(new Proposicao(Json.texto(p, "codigo"), tipo, numero,
+                porSlug.computeIfAbsent(slug, k -> new ArrayList<>()).add(new Proposicao(codigo, tipo, numero,
                         ano, tipo + " " + numero + "/" + ano, Json.texto(p, "ementa"), Json.texto(p, "status"), null,
                         data, i + 1, null,
-                        null, prov));
+                        null, daProposicao));
             }
         }
         return porSlug;
     }
 
-    /** Proposições de cada deputado em exercício, pelas listas anuais em cache. */
-    private static Map<String, List<Proposicao>> proposicoesPorSlug(Contexto ctx, List<DeputadoBruto> deputados) {
+    private static Prov daProposicao(String codigo, Prov daLista) {
+        return codigo == null ? daLista : new Prov(daLista.fonteId(), API_PROPOSICAO + codigo, daLista.capturadoEm());
+    }
+
+    /** Slug do deputado pela chave do nome dele na autoria. */
+    private static Map<String, String> slugPorChave(List<DeputadoBruto> deputados) {
         Map<String, String> slugPorChave = new HashMap<>();
         for (DeputadoBruto d : deputados) {
             slugPorChave.put(chaveDeAutoria(formatarNome(d.nome())), d.slug());
@@ -379,6 +443,12 @@ public final class Alep implements Fonte {
                 slugPorChave.putIfAbsent(apelido, slug);
             }
         });
+        return slugPorChave;
+    }
+
+    /** Proposições de cada deputado em exercício, pelas listas anuais em cache. {@code fontes} recebe as listas que as trouxeram. */
+    private static Map<String, List<Proposicao>> proposicoesPorSlug(Contexto ctx, Map<String, String> slugPorChave,
+                                                                    Map<String, Set<FonteUsada>> fontes) {
         Map<String, List<Proposicao>> porSlug = new HashMap<>();
         Ligacao ligacao = new Ligacao(FONTE_PROPOSICOES, "proposicoes");
         int total = 0;
@@ -390,6 +460,7 @@ public final class Alep implements Fonte {
             for (var item : proposicoesDoAno(Json.ler(Coleta.caminho(ctx, arq)), slugPorChave,
                     Prov.de(FONTE_PROPOSICOES, arq.url(), arq), ligacao).entrySet()) {
                 porSlug.computeIfAbsent(item.getKey(), k -> new ArrayList<>()).addAll(item.getValue());
+                fontes.computeIfAbsent(item.getKey(), k -> new LinkedHashSet<>()).add(FonteUsada.de(FONTE_PROPOSICOES, arq));
                 total += item.getValue().size();
             }
         }
@@ -419,7 +490,9 @@ public final class Alep implements Fonte {
 
         List<Pessoa> pessoas = new ArrayList<>();
         Map<String, Acumulado> acumulados = new LinkedHashMap<>();
-        Map<String, List<Proposicao>> proposicoesPorSlug = proposicoesPorSlug(ctx, deputados);
+        Map<String, String> slugPorChave = slugPorChave(deputados);
+        Map<String, Set<FonteUsada>> listasPorSlug = new HashMap<>();
+        Map<String, List<Proposicao>> proposicoesPorSlug = proposicoesPorSlug(ctx, slugPorChave, listasPorSlug);
 
         for (HistoricoDeputados.Entrada ent : entradas) {
             String slug = ent.id();
@@ -484,16 +557,14 @@ public final class Alep implements Fonte {
             blocosNode.set("proposicoes", Json.SAIDA.valueToTree(proposicoes));
             // As fontes das proposições são as listas anuais que trouxeram os registros.
             Map<String, List<FonteUsada>> fontes = new LinkedHashMap<>(ac.fontes);
-            var deProposicoes = Registros.fontesDosBlocos(Json.SAIDA.createObjectNode().set("proposicoes",
-                    Json.SAIDA.valueToTree(proposicoes))).get("proposicoes");
-            if (deProposicoes != null) {
-                fontes.put("proposicoes", deProposicoes);
+            if (listasPorSlug.containsKey(slug)) {
+                fontes.put("proposicoes", List.copyOf(listasPorSlug.get(slug)));
             }
             blocosNode.set("fontes", Json.SAIDA.valueToTree(fontes));
             Json.gravar(pastaBlocos.resolve(slug + ".json"), blocosNode);
         }
 
-        gravarVotosPorNomeCivil(ctx);
+        gravarVotosPorNomeCivil(ctx, slugPorChave);
         System.out.println("alep: " + pessoas.size() + " deputados estaduais normalizados");
     }
 

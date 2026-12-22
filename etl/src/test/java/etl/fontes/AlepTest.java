@@ -20,6 +20,7 @@ import etl.Coleta;
 import etl.Contexto;
 import etl.Json;
 import etl.Ligacao;
+import etl.Registros.Autor;
 import etl.Registros.OrgaoOuFrente;
 import etl.Registros.Proposicao;
 import etl.Registros.Prov;
@@ -30,6 +31,7 @@ class AlepTest {
     void itemVotadoLeCabecalhoEVotosPeloNomeCivil() {
         List<Map<String, String>> linhas = List.of(
                 Map.of("A", "ITEM 10.0", "B", "PROJETO DE LEI 243/2024"),
+                Map.of("A", "AUTORES", "B", "DEPUTADA BELTRANA, PODER EXECUTIVO"),
                 Map.of("A", "SESSÃO / REUNIÃO:", "B", "20ª SESSÃO ORDINÁRIA"),
                 Map.of("A", "DATA:", "B", "31/03/2025 02:30:00"),
                 Map.of("A", "TIPO VOTAÇÃO:", "B", "NOMINAL"),
@@ -45,6 +47,7 @@ class AlepTest {
         assertEquals("PROJETO DE LEI 243/2024", item.proposicao());
         assertEquals(java.time.LocalDate.of(2025, 3, 31), item.data());
         assertEquals("APROVADO", item.resultado());
+        assertEquals("DEPUTADA BELTRANA, PODER EXECUTIVO", item.autores());
         assertEquals(2, item.votos().size());
         assertEquals("FULANO DE TAL SILVA", item.votos().getFirst().nomeCivil());
         assertEquals("Sim", Alep.votoLegivel(item.votos().getFirst().voto()));
@@ -84,7 +87,35 @@ class AlepTest {
         assertEquals("2025-02-17", doFulano.dataApresentacao());
         assertEquals(1, doFulano.ordemAssinatura());
         assertEquals(2, porSlug.get("doutora-beltrana").getFirst().ordemAssinatura());
-        assertEquals(prov, doFulano.prov());
+        assertEquals(new Prov(Alep.FONTE_PROPOSICOES, Alep.API_PROPOSICAO + "1", prov.capturadoEm()), doFulano.prov(),
+                "a lista só aceita POST: o registro cita a consulta da proposição");
+    }
+
+    @Test
+    void materiaVotadaSoELigadaQuandoONomeIdentificaUmaSo(@TempDir Path dados) throws Exception {
+        Contexto ctx = new Contexto(dados, dados, null, null, Instant.parse("2026-11-07T00:00:00Z"), null);
+        Path lista = ctx.raw().resolve("alep/proposicoes/2025.json");
+        Files.createDirectories(lista.getParent());
+        Files.writeString(lista, """
+                {"lista": [
+                  {"codigo": 1, "numero": 54, "ano": 2025, "tipoProposicao": "PROJETO DE LEI", "ementa": "Institui o dia do exemplo.",
+                   "autor": "DEPUTADO FULANO DE TAL, DEPUTADA BELTRANA"},
+                  {"codigo": 2, "numero": 7, "ano": 2025, "tipoProposicao": "VETO", "ementa": "Veto parcial."},
+                  {"codigo": 3, "numero": 7, "ano": 2025, "tipoProposicao": "VETO", "ementa": "Veto total."},
+                  {"codigo": 4, "numero": 54, "ano": 2025, "tipoProposicao": "EMENDA DE PLENÁRIO", "ementa": "Altera o art. 1º."}]}
+                """);
+        Json.gravar(ctx.raw().resolve("alep/proposicoes/2025.json.meta.json"), new Coleta.Arquivo(Alep.API_PROPOSICOES,
+                "raw/alep/proposicoes/2025.json", "abc", 100L, Instant.parse("2026-11-07T00:00:00Z")), true);
+
+        var materias = Alep.materiasPorNome(ctx, Map.of("FULANO DE TAL", "fulano-de-tal"));
+
+        assertEquals(java.util.Set.of("PROJETO DE LEI 54/2025"), materias.keySet());
+        Alep.Votada votada = materias.get("PROJETO DE LEI 54/2025");
+        assertEquals("1", votada.materia().idFonte());
+        assertEquals(Alep.API_PROPOSICAO + "1", votada.materia().prov().urlOrigem());
+        assertEquals(List.of(new Autor("DEPUTADO FULANO DE TAL", "alep:fulano-de-tal"), new Autor("DEPUTADA BELTRANA", null)),
+                votada.autoria().autores());
+        assertEquals(Alep.API_PROPOSICAO + "1", votada.autoria().prov().urlOrigem());
     }
 
     @Test
