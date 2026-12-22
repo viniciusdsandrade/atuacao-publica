@@ -1,0 +1,143 @@
+<h2>Votos nas mesmas votações</h2>
+<p class="nota-bloco">
+  Só as votações em que as duas pessoas têm registro na fonte, com o registro de cada uma.
+  <a routerLink="/metodologia" fragment="doc-lado-a-lado">Como o site compara</a>.
+</p>
+
+@if (anos().length === 0) {
+  <p class="vazio">As duas pessoas não têm votos publicados no mesmo ano.</p>
+} @else {
+  <div class="lado-filtros">
+    <div class="campo">
+      <label for="votos-ano">Ano</label>
+      <div class="selecao">
+        <select id="votos-ano" class="controle" (change)="trocarAno(valor($event))">
+          @if (anos().length > 1) {
+            <option [value]="TODOS_OS_ANOS" [selected]="ano() === TODOS_OS_ANOS">Todos</option>
+          }
+          @for (a of anos(); track a) {
+            <option [value]="a" [selected]="'' + a === ano()">{{ a }}</option>
+          }
+        </select>
+      </div>
+    </div>
+    <div class="campo">
+      <label for="votos-comparacao">Mostrar</label>
+      <div class="selecao">
+        <select id="votos-comparacao" class="controle" (change)="trocarComparacao(valor($event))">
+          @for (c of COMPARACOES; track c.valor) {
+            <option [value]="c.valor" [selected]="c.valor === comparacao()">{{ c.rotulo }}</option>
+          }
+        </select>
+      </div>
+    </div>
+    <div class="campo lado-filtro-texto">
+      <label for="votos-filtro">Filtrar nesta lista</label>
+      <div class="busca">
+        <app-icone class="icone-busca" nome="busca" />
+        <input
+          #campoFiltro
+          id="votos-filtro"
+          class="controle"
+          type="search"
+          name="votos-filtro"
+          placeholder="Proposição, assunto ou data"
+          autocomplete="off"
+          enterkeyhint="search"
+          [value]="filtro()"
+          (input)="filtrar(valor($event))"
+        />
+        @if (filtro()) {
+          <button type="button" class="busca-limpar" aria-label="Limpar o filtro" (click)="filtrar(''); campoFiltro.focus()">
+            <app-icone nome="fechar" />
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+  <p class="sr-only" role="status">{{ anuncio() }}</p>
+
+  @if (carga().estado === 'erro') {
+    <div class="caixa-vazia" role="alert">
+      <app-icone nome="alerta" />
+      <h3>Não foi possível carregar os votos</h3>
+      <p>O arquivo não respondeu. Confira a conexão e tente de novo.</p>
+      <button type="button" class="botao botao--primario" (click)="tentarDeNovo()">Tentar de novo</button>
+    </div>
+  } @else if (carga().estado === 'carregando') {
+    <p class="sr-only" role="status">Carregando os votos.</p>
+    <div class="detalhe-esqueleto" aria-hidden="true">
+      @for (n of esqueletos; track n) {
+        <span class="esqueleto esqueleto--texto"></span>
+      }
+    </div>
+  } @else if (filtradas().length === 0) {
+    <div class="caixa-vazia">
+      <app-icone nome="busca" />
+      <h3>{{ filtrando() ? 'Nenhuma votação com esse filtro' : 'Nenhuma votação em comum' }}</h3>
+      @if (!filtrando()) {
+        <p>As duas pessoas não têm registro na mesma votação {{ ano() === TODOS_OS_ANOS ? 'em nenhum ano' : 'em ' + ano() }}.</p>
+      }
+      <div class="mais-acoes">
+        @if (anos().length > 1 && ano() !== TODOS_OS_ANOS) {
+          <button type="button" class="botao botao--primario" (click)="trocarAno(TODOS_OS_ANOS)">Procurar em todos os anos</button>
+        }
+        @if (filtrando()) {
+          <button type="button" class="botao" (click)="limparFiltros()">Limpar o filtro</button>
+        }
+      </div>
+    </div>
+  } @else {
+    <p class="lado-contagem">
+      <strong>{{ inteiro(filtradas().length) }}</strong>
+      @if (filtrando()) {
+        de {{ inteiro(total()) }}
+      }
+      {{ total() === 1 ? 'votação em comum' : 'votações em comum' }}
+    </p>
+    <div class="tabela-rolagem" role="region" tabindex="0" aria-label="Votos nas mesmas votações, tabela rolável">
+      <table role="table" class="tabela-compacta">
+        <caption class="sr-only">Votos de {{ p1().nome }} e de {{ p2().nome }} nas mesmas votações</caption>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">Data</th>
+            <th scope="col" role="columnheader">Votação</th>
+            <th scope="col" role="columnheader">{{ p1().nome }}</th>
+            <th scope="col" role="columnheader">{{ p2().nome }}</th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          @for (l of visiveis(); track l.v.casa + l.v.id; let n = $index) {
+            <tr role="row">
+              <td role="cell" class="linha-inteira" data-label="Data"><span class="v">{{ data(l.v.data) }}</span></td>
+              <td role="cell" class="longo linha-inteira" data-label="Votação">
+                <span class="v">
+                  <a [routerLink]="['/votacao', l.v.casa, l.v.id]" [attr.aria-describedby]="l.descricao ? 'em-comum-' + n : null">{{ l.titulo }}</a>
+                  @if (l.descricao) {
+                    <span class="descricao-do-registro votacoes-descricao" [id]="'em-comum-' + n">{{ l.descricao }}</span>
+                  }
+                </span>
+              </td>
+              @for (voto of l.votos; track $index) {
+                <td role="cell" [attr.data-label]="($index === 0 ? p1() : p2()).nome">
+                  <span class="v">{{ voto.texto }}@if (voto.extenso) {<span class="votacao-extenso">{{ voto.extenso }}</span>}</span>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (restantes() > 0) {
+      <div class="mais">
+        <p>Exibindo {{ inteiro(visiveis().length) }} de {{ inteiro(filtradas().length) }} votações.</p>
+        <div class="mais-acoes">
+          <button type="button" class="botao botao--pequeno" (click)="mostrarMais(false)">Mostrar mais {{ restantes() < lote ? restantes() : lote }}</button>
+          @if (restantes() > lote) {
+            <button type="button" class="botao botao--discreto botao--pequeno" (click)="mostrarMais(true)">Mostrar todas</button>
+          }
+        </div>
+      </div>
+    }
+  }
+}

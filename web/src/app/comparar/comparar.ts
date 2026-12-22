@@ -1,8 +1,9 @@
+import { Location } from '@angular/common';
 import { Component, Injector, afterNextRender, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Observable, catchError, combineLatest, map, of, startWith, switchMap } from 'rxjs';
+import { Observable, catchError, combineLatest, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
 
 import { Dados } from '../dados';
 import { Icone } from '../icone/icone';
@@ -28,6 +29,7 @@ import {
   situacaoDe,
   tituloDoBloco,
 } from '../rotulos';
+import { VotosEmComum } from './votos-em-comum';
 
 /** Cada lado: vazio, carregando, identificador sem perfil ou perfil pronto. */
 type Lado = { estado: 'vazio' } | { estado: 'carregando' } | { estado: 'erro'; id: string } | { estado: 'pronto'; perfil: Perfil };
@@ -44,6 +46,7 @@ interface Resumo {
   perfil: Perfil;
   situacao: Situacao;
   local: string;
+  temVotos: boolean;
   votacoes: { votos: number; nominais: number | null; periodo: string; porValor: [string, number][] } | null;
   proposicoes: { total: number; periodo: string; porTipo: [string, number][] } | null;
   colegiados: { total: number; liderancas: Lideranca[] } | null;
@@ -128,6 +131,7 @@ function resumir(p: Perfil | null): Resumo | null {
     perfil: p,
     situacao: situacaoDe(p),
     local: rotuloLocal(p.esfera, p.ente, p.uf),
+    temVotos: (p.blocos['votos']?.arquivos ?? []).length > 0,
     votacoes: votacoesDe(p),
     proposicoes: proposicoes
       ? { total: proposicoes.total, periodo: periodoDosAnos(anosDosArquivos(proposicoes)), porTipo: emOrdemAlfabetica(proposicoes.por_tipo ?? {}) }
@@ -146,13 +150,14 @@ function resumir(p: Perfil | null): Resumo | null {
 /** Lado a lado de dois parlamentares da mesma casa (ADR-0036). A rota e os parâmetros p1 e p2 são os de antes. */
 @Component({
   selector: 'app-comparar',
-  imports: [RouterLink, Icone],
+  imports: [RouterLink, Icone, VotosEmComum],
   templateUrl: './comparar.html',
 })
 export class Comparar {
   private readonly dados = inject(Dados);
   private readonly router = inject(Router);
   private readonly rota = inject(ActivatedRoute);
+  private readonly location = inject(Location);
   private readonly injector = inject(Injector);
   protected readonly consulta = inject(MemoriaLista).consulta;
 
@@ -173,10 +178,9 @@ export class Comparar {
   /** Identificador antigo (fusão de perfis) vira o vigente pelo índice. */
   private readonly lados = toSignal(
     combineLatest([this.rota.queryParamMap, this.dados.indice$.pipe(catchError(() => of(null)))]).pipe(
-      switchMap(([parametros, indice]) => {
-        const vigente = (id: string) => indice?.aliases[id] ?? id;
-        return combineLatest([this.lado(vigente(parametros.get('p1') ?? '')), this.lado(vigente(parametros.get('p2') ?? ''))]);
-      }),
+      map(([parametros, indice]) => ['p1', 'p2'].map((chave) => parametros.get(chave) ?? '').map((id) => indice?.aliases[id] ?? id)),
+      distinctUntilChanged((a, b) => a[0] === b[0] && a[1] === b[1]),
+      switchMap(([p1, p2]) => combineLatest([this.lado(p1), this.lado(p2)])),
     ),
     { initialValue: [this.inicial('p1'), this.inicial('p2')] as [Lado, Lado] },
   );
@@ -363,7 +367,9 @@ export class Comparar {
     this.navegar(this.idDoParametro(2), this.idDoParametro(1));
   }
 
+  /** As escolhas dos votos em comum ficam: a página as escreve no endereço sem passar pelo roteador. */
   private navegar(p1: string, p2: string): void {
-    this.router.navigate([], { queryParams: { p1: p1 || null, p2: p2 || null } });
+    const atuais = this.router.parseUrl(this.location.path()).queryParams;
+    void this.router.navigate([], { queryParams: { ...atuais, p1: p1 || null, p2: p2 || null } });
   }
 }

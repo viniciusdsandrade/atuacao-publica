@@ -11,6 +11,7 @@ import {
   resumoDosVotos,
   rotuloDaBancada,
   rotuloDoOrgao,
+  votacoesEmComum,
   votoPorExtenso,
   votosPorPartido,
 } from './votacoes.ts';
@@ -100,4 +101,29 @@ test('sigla de voto por extenso só no Senado', () => {
   assert.equal(votoPorExtenso('camara', 'NA'), null);
   assert.equal(rotuloDoOrgao('PLEN'), 'Plenário');
   assert.equal(rotuloDoOrgao('CCJC'), 'CCJC');
+});
+
+test('votações em comum: mesma casa e mesmo id, e só voto aberto se compara', () => {
+  const voto = (casa: string, id: string, valor: string | null) => ({
+    fonte_id: `${casa}-arquivos`,
+    url_origem: '',
+    capturado_em: '',
+    votacao_id: id,
+    data: '2026-06-10',
+    proposicao: null,
+    descricao: null,
+    voto: valor,
+  });
+  const primeira = [voto('camara', '1', 'Sim'), voto('camara', '2', 'Obstrução'), voto('camara', '3', 'Sim'), voto('senado', '4', 'Votou'), voto('alesp', '5', 'Em separado'), voto('camara', '6', 'Sim')];
+  const segunda = [voto('camara', '1', 'Sim'), voto('camara', '2', 'Não'), voto('camara', '3', null), voto('senado', '4', 'Votou'), voto('alesp', '5', 'Em separado'), voto('senado', '6', 'Sim')];
+  assert.deepEqual(
+    votacoesEmComum(primeira, segunda).map((v) => [v.casa, v.id, v.comparacao]),
+    [
+      ['camara', '1', 'igual'],
+      ['camara', '2', 'diferente'],
+      ['camara', '3', null],
+      ['senado', '4', null],
+      ['alesp', '5', null],
+    ],
+  );
 });

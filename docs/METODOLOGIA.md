@@ -165,6 +165,18 @@ A página `Casas legislativas, por partido` conta pessoas, e não cadeiras (ADR-
 - **Ordem.** Alfabética, com "Sem partido" no fim. Não há percentual. A barra usa a mesma escala e a mesma cor para todos os partidos.
 - **Total menor que o número de cadeiras.** Acontece com cadeira vaga e com pessoa que a fonte ainda não lista.
 
+## Lado a lado
+
+A página `Lado a lado` põe dois parlamentares da mesma casa com os mesmos blocos do perfil (ADR-0036). Não há nota, diferença calculada nem destaque de valor maior ou menor.
+
+O bloco `Votos nas mesmas votações` junta os votos das duas pessoas pela casa e pelo identificador da votação (ADR-0149).
+
+- **Quais votações entram.** Só aquelas em que as duas pessoas têm registro na fonte. A falta de registro não quer dizer ausência.
+- **O registro.** Sai como a casa escreve. A sigla do Senado vem com o nome por extenso.
+- **Mesmo voto e votos diferentes.** O filtro compara só votos abertos: sim, não, favorável, contrário, abstenção, voto em branco e obstrução. Obstrução e voto contrário contam como diferentes.
+- **O que fica fora da comparação.** Ausência, licença, presidência da sessão, voto secreto, voto em separado e registro vazio. Essas votações aparecem na lista completa.
+- **Sem percentual.** O site não calcula índice de concordância entre pessoas.
+
 ## Orientação de voto
 
 - **Partido.** A orientação vale quando a sigla da bancada é a sigla do partido do parlamentar na data do voto. Também vale quando a bancada é uma federação (`Fdr PT-PCdoB-PV`) e o partido está no nome da federação. Comparação sem acento e sem diferença de maiúsculas. Rótulo truncado pela fonte (`Solidaried`) vale como prefixo de ao menos 6 letras. Apelidos fixos: `Progressistas` = `PP`, `PROGRES` = `PP`, `Podemos` = `PODE`, `Republica` = `REPUBLICANOS`, `União Brasil` = `UNIÃO`.

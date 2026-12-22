@@ -407,6 +407,44 @@ test.describe('lado a lado', () => {
     await expect(comparativo).toContainText('Ana Exemplo');
     await expect(comparativo).toContainText('Bruno Exemplo');
   });
+
+  test('mostra o voto de cada pessoa nas mesmas votações (ADR-0149)', async ({ page }) => {
+    await page.goto('/#/comparar?p1=cam-900001&p2=cam-900002');
+    const linhas = page.getByRole('region', { name: 'Votos nas mesmas votações, tabela rolável' }).getByRole('row');
+    await expect(linhas).toHaveCount(3);
+    await expect(linhas.nth(0).getByRole('columnheader')).toHaveText(['Data', 'Votação', 'Ana Exemplo', 'Bruno Exemplo']);
+    await expect(linhas.nth(1).getByRole('cell')).toHaveText(['10/06/2026', /^\s*PL 1\/2026/, 'Não', 'Sim']);
+
+    await page.getByLabel('Mostrar').selectOption({ label: 'Mesmo voto' });
+    await expect(linhas).toHaveCount(2);
+    await expect(linhas.nth(1).getByRole('cell')).toHaveText(['04/03/2026', /Votação de 04\/03\/2026/, 'Sim', 'Sim']);
+
+    await page.getByLabel('Ano', { exact: true }).selectOption({ label: 'Todos' });
+    await page.getByLabel('Mostrar').selectOption({ label: 'Votos diferentes' });
+    await expect(linhas).toHaveCount(3);
+    await expect(linhas.nth(2)).toContainText('PEC 3/2025');
+    await expect(page.getByText('2 de 3 votações em comum')).toBeVisible();
+
+    // As escolhas ficam no endereço, também depois de trocar os lados e de abrir uma votação.
+    await expect(page).toHaveURL(/p1=cam-900001&p2=cam-900002&ano=todos&votos=diferente$/);
+    await page.getByRole('button', { name: 'Trocar os lados' }).click();
+    await expect(linhas.nth(1).getByRole('cell')).toHaveText(['10/06/2026', /^\s*PL 1\/2026/, 'Sim', 'Não']);
+    await linhas.nth(1).getByRole('link', { name: 'PL 1/2026' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('PL 1/2026');
+    await page.goBack();
+    await expect(page.getByText('2 de 3 votações em comum')).toBeVisible();
+  });
+
+  test('registro que não é voto aberto fica fora da comparação', async ({ page }) => {
+    // Na única votação das duas, o voto de uma está vazio na fonte.
+    await page.goto('/#/comparar?p1=cam-900001&p2=cam-900003&ano=2026');
+    const votos = page.locator('app-votos-em-comum');
+    await expect(votos.getByText('(vazio na fonte)')).toBeVisible();
+    for (const opcao of ['Mesmo voto', 'Votos diferentes']) {
+      await votos.getByLabel('Mostrar').selectOption({ label: opcao });
+      await expect(votos.getByRole('heading', { name: 'Nenhuma votação com esse filtro' })).toBeVisible();
+    }
+  });
 });
 
 test.describe('dados abertos e documentos', () => {

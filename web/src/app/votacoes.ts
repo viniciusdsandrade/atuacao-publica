@@ -1,4 +1,4 @@
-import type { Bancada } from './modelo';
+import type { Bancada, Registro } from './modelo';
 
 // Regras das votações nominais (ADR-0143). `casaDaFonte` e `arquivoDaVotacao` repetem etl/Votacoes.java:
 // o endereço da votação sai do próprio voto do perfil, sem consultar o índice.
@@ -200,4 +200,54 @@ export function votosPorPartido(votos: { partido: string | null; voto: string | 
     (a, b) => Number(a.partido === '') - Number(b.partido === '') || a.partido.localeCompare(b.partido, 'pt-BR'),
   );
   return { colunas, temOutros: ordenadas.some((l) => l.outros > 0), linhas: ordenadas };
+}
+
+/**
+ * Votos que dizem como a pessoa votou. "Votou" e "Secreto" só dizem que votou, e o voto em separado é o texto de cada um:
+ * dois deles não são o mesmo voto.
+ */
+const VOTOS_ABERTOS = new Set(['Sim', 'Favorável', 'Não', 'Contrário', 'Abstenção', 'ABSTER', 'Em branco', 'Obstrução']);
+
+export interface VotacaoEmComum {
+  casa: string;
+  id: string;
+  data: string;
+  proposicao: string | null;
+  descricao: string | null;
+  votos: [string | null, string | null];
+  /** null: um dos registros não é voto aberto, e não há o que comparar. */
+  comparacao: 'igual' | 'diferente' | null;
+}
+
+function chaveDaVotacao(r: Registro): string {
+  return `${casaDaFonte(r.fonte_id)} ${r['votacao_id']}`;
+}
+
+function textoOuNulo(valor: unknown): string | null {
+  return typeof valor === 'string' && valor !== '' ? valor : null;
+}
+
+/** Votações em que as duas pessoas têm registro, na ordem dos votos da primeira (ADR-0149). */
+export function votacoesEmComum(daPrimeira: Registro[], daSegunda: Registro[]): VotacaoEmComum[] {
+  const segunda = new Map(daSegunda.map((r) => [chaveDaVotacao(r), r]));
+  return daPrimeira.flatMap((r) => {
+    const outro = segunda.get(chaveDaVotacao(r));
+    if (!outro) {
+      return [];
+    }
+    const a = textoOuNulo(r['voto']);
+    const b = textoOuNulo(outro['voto']);
+    const comparaveis = a !== null && b !== null && VOTOS_ABERTOS.has(a) && VOTOS_ABERTOS.has(b);
+    return [
+      {
+        casa: casaDaFonte(r.fonte_id),
+        id: String(r['votacao_id']),
+        data: String(r['data']),
+        proposicao: textoOuNulo(r['proposicao']),
+        descricao: textoOuNulo(r['descricao']),
+        votos: [a, b],
+        comparacao: comparaveis ? (a === b ? 'igual' : 'diferente') : null,
+      },
+    ];
+  });
 }

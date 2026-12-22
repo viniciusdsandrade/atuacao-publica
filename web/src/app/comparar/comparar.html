@@ -171,6 +171,10 @@
       </div>
     }
 
+    @if (rs[0].temVotos && rs[1].temVotos) {
+      <app-votos-em-comum class="lado-bloco painel" [p1]="rs[0].perfil" [p2]="rs[1].perfil" />
+    }
+
     @if (rs[0].proposicoes || rs[1].proposicoes) {
       <div class="lado-bloco painel">
         <h2>{{ tituloDoBloco('proposicoes') }}</h2>

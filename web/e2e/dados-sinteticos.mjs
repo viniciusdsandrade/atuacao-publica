@@ -141,8 +141,44 @@ function entradaDoIndice(perfil) {
   };
 }
 
+/** Os votos de cada perfil são os das votações publicadas, do mais novo para o mais antigo, como no ETL. */
+function montarVotosDosPerfis(perfis, votacoes, dados) {
+  for (const perfil of perfis) {
+    const registros = votacoes.flatMap((v) =>
+      v.votos
+        .filter((voto) => voto.politico_id === perfil.id)
+        .map((voto) => ({
+          votacao_id: v.id,
+          data: v.data,
+          orgao: v.orgao,
+          proposicao: v.proposicao,
+          descricao: v.descricao,
+          voto: voto.voto,
+          partido_na_data: voto.partido,
+          orientacao_partido: null,
+          orientacao_partido_bancada: null,
+          orientacao_governo: null,
+          fonte_id: v.fonte_id,
+          url_origem: v.url_origem,
+          capturado_em: v.capturado_em,
+        })),
+    );
+    if (registros.length === 0) {
+      continue;
+    }
+    const anos = [...new Set(registros.map((r) => Number(r.data.slice(0, 4))))];
+    perfil.blocos.votos.total = registros.length;
+    perfil.blocos.votos.arquivos = anos.map((ano) => {
+      const doAno = registros.filter((r) => r.data.startsWith(String(ano)));
+      const caminho = `politicos/${perfil.id}/votos-${ano}.json.gz`;
+      dados.set(caminho, gzipSync(JSON.stringify({ politico_id: perfil.id, tipo: 'votos', ano, gerado_em: GERADO_EM, registros: doAno })));
+      return { ano, caminho, total: doAno.length };
+    });
+  }
+}
+
 /** Índice, listas e votações nominais (ADR-0143). A casa e o ano de cada votação saem dela mesma, como no ETL. */
-async function montarVotacoes(raizSchemas, dados) {
+async function montarVotacoes(raizSchemas, dados, perfis) {
   const plenario = await lerJson(raizSchemas, 'votacao/votacao.json');
   const comissao = await lerJson(raizSchemas, 'votacao/comissao-sem-partido.json');
   const lista = await lerJson(raizSchemas, 'votacoes/lista.json');
@@ -168,6 +204,7 @@ async function montarVotacoes(raizSchemas, dados) {
   publicar('votacoes/camara/8000001-3.json.gz', anterior);
   publicar('votacoes/alesp-2026.json.gz', { ...lista, casa: 'alesp', votacoes: [cabecalho(comissao, 'votacoes/alesp/comissao-900-901.json.gz')] });
   publicar('votacoes/alesp/comissao-900-901.json.gz', comissao);
+  montarVotosDosPerfis(perfis, [plenario, semProposicao, anterior], dados);
 }
 
 /**
@@ -208,7 +245,7 @@ export async function montarDados(raizWeb) {
   }
   dados.set('index.json', { gerado_em: GERADO_EM, total: perfis.length, politicos: perfis.map(entradaDoIndice), aliases: {} });
   dados.set('fontes.json', FONTES);
-  await montarVotacoes(raizSchemas, dados);
+  await montarVotacoes(raizSchemas, dados, perfis);
   dados.set('eleitos/2026.json', await lerJson(raizSchemas, 'eleitos/2026.json'));
   dados.set('_meta/execucao.json', execucao);
 
