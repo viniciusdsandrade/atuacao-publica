@@ -17,6 +17,7 @@ jobs:
   privacidade:
     name: segredos e privacidade
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,10 +40,32 @@ jobs:
         run: |
           printf '%s\n' "$PADROES" > "$RUNNER_TEMP/padroes"
           PRIVACY_PATTERNS_FILE="$RUNNER_TEMP/padroes" scripts/privacy-check.sh
+      - name: análise dos workflows (actionlint e zizmor)
+        # Erro de sintaxe, expressão dentro de script, permissão sobrando e ação fixada num commit que não é dela (ADR-0168).
+        # As duas ferramentas vêm com hash conferido, como o gitleaks. O zizmor consulta a API do GitHub só para leitura.
+        env:
+          ACTIONLINT_VERSAO: 1.7.12
+          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+          ZIZMOR_VERSAO: 1.33.1
+          ZIZMOR_SHA256: 3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/actionlint.tar.gz" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSAO}/actionlint_${ACTIONLINT_VERSAO}_linux_amd64.tar.gz"
+          echo "${ACTIONLINT_SHA256}  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
+          # Sem o shellcheck do runner: a versão dele muda com a imagem, e o resultado deixaria de ser o mesmo em toda máquina.
+          "$RUNNER_TEMP/actionlint" -shellcheck= -pyflakes=
+          curl -sSfL -o "$RUNNER_TEMP/zizmor.tar.gz" \
+            "https://github.com/zizmorcore/zizmor/releases/download/v${ZIZMOR_VERSAO}/zizmor-x86_64-unknown-linux-gnu.tar.gz"
+          echo "${ZIZMOR_SHA256}  $RUNNER_TEMP/zizmor.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/zizmor.tar.gz" -C "$RUNNER_TEMP" zizmor
+          "$RUNNER_TEMP/zizmor" --persona=pedantic --no-progress --color=never .
 
   etl:
     name: etl (build e testes)
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -64,6 +87,8 @@ jobs:
   web:
     name: web (build, testes, E2E e acessibilidade)
     runs-on: ubuntu-24.04
+    # Sem limite, um passo parado segura o job por seis horas. Em 2026-12-22, a instalação do navegador ficou 16 min parada.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -83,6 +108,8 @@ jobs:
         working-directory: web
         run: npm run build
       - name: navegador dos testes E2E
+        # Leva cerca de 5 min. Parado além disso, o passo falha, e o job roda de novo.
+        timeout-minutes: 12
         working-directory: web
         run: npx playwright install --with-deps chromium
       - name: E2E e acessibilidade (WCAG 2.1 AA)
