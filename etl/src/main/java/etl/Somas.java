@@ -22,7 +22,7 @@ final class Somas {
     private static final BigDecimal PERDA_MAXIMA = new BigDecimal("0.80");
     private static final BigDecimal AUMENTO_MAXIMO = new BigDecimal("1.50");
 
-    /** O aviso é "aumentou" ou null. A soma anterior é null na primeira publicação da fonte ou do ano. */
+    /** O aviso é "aumentou", "negativa" ou null. A soma anterior é null na primeira publicação da fonte ou do ano. */
     record Linha(String fonteId, int ano, int registros, BigDecimal soma, BigDecimal somaAntes, String aviso) {
     }
 
@@ -73,7 +73,7 @@ final class Somas {
         todas.forEach((chave, agora) -> {
             BigDecimal anterior = antes.get(chave);
             String motivo = null;
-            if (agora.signum() < 0) {
+            if (agora.compareTo(MINIMO_PARA_COMPARAR.negate()) <= 0) {
                 motivo = "negativa";
             } else if (comparavel(anterior) && agora.compareTo(anterior.multiply(PERDA_MAXIMA)) < 0) {
                 motivo = "encolheu";
@@ -85,13 +85,17 @@ final class Somas {
         return problemas;
     }
 
-    /** O ano corrente cresce por natureza. O fechado que cresce muito é carga nova ou registro repetido: o alerta pede conferência. */
+    /**
+     * O ano corrente cresce por natureza. O fechado que cresce muito é carga nova ou registro repetido: o alerta pede conferência.
+     * A soma negativa pequena também só avisa: em janeiro, o primeiro lançamento do ano pode ser um estorno.
+     */
     List<Linha> linhas() {
         List<Linha> linhas = new ArrayList<>();
         somas.forEach((chave, soma) -> {
             BigDecimal anterior = antes.get(chave);
             boolean aumentou = chave.ano() < anoCorrente && comparavel(anterior) && soma.compareTo(anterior.multiply(AUMENTO_MAXIMO)) > 0;
-            linhas.add(new Linha(chave.fonteId(), chave.ano(), registros.get(chave), soma, anterior, aumentou ? "aumentou" : null));
+            linhas.add(new Linha(chave.fonteId(), chave.ano(), registros.get(chave), soma, anterior,
+                    soma.signum() < 0 ? "negativa" : aumentou ? "aumentou" : null));
         });
         return linhas;
     }

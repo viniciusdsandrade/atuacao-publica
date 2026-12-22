@@ -20,10 +20,10 @@ class SomasTest {
 
     @Test
     void somaNegativaOuQueEncolheuImpedeAPublicacao() {
-        Path anterior = anterior(despesa("negativa", 2026, "500"), despesa("encolheu", 2025, "200000"), despesa("sumiu", 2025, "200000"),
+        Path anterior = anterior(despesa("negativa", 2026, "50000"), despesa("encolheu", 2025, "200000"), despesa("sumiu", 2025, "200000"),
                 despesa("estavel", 2025, "200000"), despesa("pequena", 2025, "900"));
         Somas somas = new Somas(2026, anterior);
-        somas.ler(List.of(despesa("negativa", 2026, "100"), despesa("negativa", 2026, "-100.01"), despesa("encolheu", 2025, "159999"),
+        somas.ler(List.of(despesa("negativa", 2026, "100"), despesa("negativa", 2026, "-100100"), despesa("encolheu", 2025, "159999"),
                 despesa("estavel", 2025, "160000"), despesa("pequena", 2025, "1"), despesa("nova", 2026, "7")));
 
         assertEquals(List.of("encolheu 2025 encolheu", "negativa 2026 negativa", "sumiu 2025 encolheu"),
@@ -38,6 +38,15 @@ class SomasTest {
 
         assertEquals(List.of(), somas.problemas(Set.of()));
         assertEquals(List.of("casa 2025"), somas.linhas().stream().filter(l -> l.aviso() != null).map(l -> l.fonteId() + " " + l.ano()).toList());
+    }
+
+    @Test
+    void estornoQueAbreOAnoAvisaENaoBloqueia() {
+        Somas somas = new Somas(2027, tmp.resolve("nao-existe.json"));
+        somas.ler(List.of(despesa("casa", 2027, "-350.20")));
+
+        assertEquals(List.of(), somas.problemas(Set.of()));
+        assertEquals("negativa", somas.linhas().getFirst().aviso());
     }
 
     @Test

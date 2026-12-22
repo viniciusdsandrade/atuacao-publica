@@ -20,8 +20,8 @@
             "type": ["number", "null"]
           },
           "aviso": {
-            "description": "\"aumentou\" quando o ano fechado cresceu mais de 50% entre duas publicações.",
-            "enum": ["aumentou", null]
+            "description": "\"aumentou\" quando o ano fechado cresceu mais de 50% entre duas publicações; \"negativa\" quando a soma é menor que zero.",
+            "enum": ["aumentou", "negativa", null]
           }
         },
         "additionalProperties": false

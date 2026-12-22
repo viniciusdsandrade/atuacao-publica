@@ -14,7 +14,7 @@
 # - Divergência na conferência por amostra (ADR-0136): registro publicado diferente do registro oficial pedido de novo.
 # - Publicação bloqueada (ADR-0138): perfil da publicação anterior sumiria na nova (ADR-0006), ou a soma das despesas de
 #   uma fonte ficaria negativa ou perderia mais de 20% (ADR-0160).
-# - Soma das despesas de um ano fechado mais de 50% maior que na publicação anterior (ADR-0160).
+# - Soma das despesas de um ano fechado mais de 50% maior que na publicação anterior, ou negativa e pequena (ADR-0160).
 # - Publicação parada (ADR-0138): última publicação em _meta/execucao.json há mais de ALERTA_PUBLICACAO_DIAS dias
 #   (padrão: 3), sem bloqueio aberto.
 # Uma issue aberta por fonte e caso. As duas primeiras, a legislatura nova, a publicação bloqueada, a publicação parada
@@ -254,19 +254,21 @@ if [[ -f "$relatorio" && $(jq '(.quedas // []) | length' "$relatorio") -gt 0 ]];
   fi
 fi
 
-# Ano fechado com soma de despesas mais de 50% maior (ADR-0160). A queda e a soma negativa bloqueiam a publicação.
+# Ano fechado com soma de despesas mais de 50% maior, ou soma negativa pequena (ADR-0160). A queda e a soma negativa a partir
+# de R$ 100 mil bloqueiam a publicação.
 somas="$pasta/somas.json"
-if [[ -f "$somas" && $(jq '[.somas[] | select(.aviso == "aumentou")] | length' "$somas") -gt 0 ]]; then
-  titulo="despesas de ano fechado aumentaram na publicação de $(jq -r '.gerado_em' "$somas")"
+if [[ -f "$somas" && $(jq '[.somas[] | select(.aviso != null)] | length' "$somas") -gt 0 ]]; then
+  titulo="somas de despesas a conferir na publicação de $(jq -r '.gerado_em' "$somas")"
   if inedito "$titulo"; then
     corpo=$(jq -r --arg execucao "$execucao" '
-      "Soma de ano fechado mais de 50% maior que na publicação anterior:\n\n"
-      + ([.somas[] | select(.aviso == "aumentou") | "- `\(.fonte_id)`, \(.ano): de \(.soma_antes) para \(.soma), em \(.registros) registros"] | join("\n")) + "\n\n"
-      + "É o esperado quando a coleta carrega um ano que faltava. Se não for o caso, confira se há registro repetido.\n"
+      "Soma de ano fechado mais de 50% maior que na publicação anterior, ou soma negativa:\n\n"
+      + ([.somas[] | select(.aviso != null) | "- `\(.fonte_id)`, \(.ano): \(.aviso), de \(.soma_antes // "sem soma anterior") para \(.soma), em \(.registros) registros"] | join("\n")) + "\n\n"
+      + "O aumento é o esperado quando a coleta carrega um ano que faltava. Se não for o caso, confira se há registro repetido. "
+      + "A soma negativa pequena é o esperado quando o ano abre com um estorno. Se não for o caso, confira o sinal na fonte.\n"
       + "Esta issue não fecha sozinha.\n"
       + (if $execucao == "" then "" else "\n" + $execucao + "\n" end)' "$somas")
     abrir "$titulo" "$corpo"
-    echo "alerta-coleta: despesas de ano fechado aumentaram; issue aberta"
+    echo "alerta-coleta: somas de despesas a conferir; issue aberta"
   fi
 fi
 

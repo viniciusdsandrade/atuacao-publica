@@ -16,8 +16,8 @@ A trava do ADR-0006 só conta perfis. O aviso do ADR-0117 conta registros, e no 
 ## Decisão
 
 1. **A publicação soma as despesas por fonte e ano**, na cota dos parlamentares e na despesa do Executivo, e compara com a publicação anterior. As somas ficam em `_meta/somas.json`.
-2. **Duas situações bloqueiam a publicação inteira:** soma negativa, e soma que perde mais de 20%. Nada é gravado, e o site segue com a publicação anterior, como no ADR-0006.
-3. **Só compara a partir de R$ 100 mil.** Abaixo disso, um estorno já muda muito. A soma negativa bloqueia com qualquer valor.
+2. **Duas situações bloqueiam a publicação inteira:** soma negativa a partir de R$ 100 mil, e soma que perde mais de 20%. Nada é gravado, e o site segue com a publicação anterior, como no ADR-0006.
+3. **Só compara a partir de R$ 100 mil.** Abaixo disso, um estorno já muda muito. A soma negativa menor que isso avisa, e não bloqueia: em janeiro, o primeiro lançamento do ano pode ser um estorno.
 4. **O ano fechado que cresce mais de 50% avisa, e não bloqueia.** Carregar um ano que faltava é o caso comum. O registro repetido é o erro que o aviso procura.
 5. **O alerta abre issue** com a fonte, o ano e as duas somas, na mesma `publicação bloqueada` do ADR-0138.
 6. **Mudança legítima passa com `ETL_ACEITAR_SOMAS`**, variável do repositório com as fontes separadas por vírgula. Vale enquanto existir: é para uma execução, e depois se apaga.
