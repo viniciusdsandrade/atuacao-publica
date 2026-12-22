@@ -187,6 +187,8 @@ public final class Alpb implements Fonte {
         SaplSessao.DadosNormalizados sessoes = SaplSessao.normalize(
                 ctx, nome(), API, FONTE_VOTACOES, FONTE_PRESENCA, INICIO_LEG_20, anosLeg,
                 mandatosPorParlamentar.keySet(), pid -> extrairPartido(ctx, pid));
+        Json.gravar(ctx.normalizado().resolve("alpb/votacoes.json"),
+                SaplVotadas.dados(ctx, nome(), FONTE_PROPOSICOES, SITE, sessoes.votosPorParlamentar().values()));
 
         List<Pessoa> pessoas = new ArrayList<>();
         Map<String, String> nomesCivisPorId = new HashMap<>();

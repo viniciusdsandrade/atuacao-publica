@@ -159,7 +159,7 @@ class SaplTest {
     void registroDeVotacaoTrazResultadoEMateria() {
         JsonNode json = Json.FONTE.readTree("""
                 {"id": 27012, "__str__": "Ordem: 1 - Emenda fls. 55 a 57 - Votação: Aprovado - Matéria: Emenda fls. 55 a 57",
-                 "ordem": 15555, "expediente": null}
+                 "ordem": 15555, "expediente": null, "materia": 460123}
                 """);
         Sapl.RegistroVotacao reg = Sapl.registro(json);
         assertEquals(27012, reg.id());
@@ -167,6 +167,7 @@ class SaplTest {
         assertEquals(null, reg.expediente());
         assertEquals("Aprovado", reg.resultado());
         assertEquals("Emenda fls. 55 a 57", reg.materia());
+        assertEquals(460123, reg.materiaId());
     }
 
     @Test

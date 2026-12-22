@@ -134,6 +134,7 @@ public final class SaplSessao {
             }
         }
 
+        Set<String> votadas = new HashSet<>();
         for (int ano : anos) {
             if (coleta.orcamentoExaurido()) {
                 break;
@@ -144,11 +145,22 @@ public final class SaplSessao {
                 String url = apiUrl + "/sessao/votoparlamentar/?data_hora__year=" + ano
                         + "&page_size=" + PAGINA + "&page=" + p + "&format=json";
                 Coleta.Arquivo arq = coleta.obterDerivado(url, caminho, JSON, politica, SaplSessao::derivarSemIp);
-                if (coleta.orcamentoExaurido() || arq == null || proximaPagina(ctx, arq) == null) {
+                if (arq == null || !Files.exists(Coleta.caminho(ctx, arq))) {
+                    break;
+                }
+                JsonNode raiz = Json.ler(Coleta.caminho(ctx, arq));
+                for (JsonNode v : resultados(raiz)) {
+                    String votada = parseResumoVoto(Json.texto(v, "__str__"))[0];
+                    if (votada != null) {
+                        votadas.add(votada);
+                    }
+                }
+                if (coleta.orcamentoExaurido() || Sapl.proxima(raiz) == null) {
                     break;
                 }
             }
         }
+        SaplVotadas.fetch(ctx, coleta, apiUrl, votadas);
     }
 
     static void derivarSemIp(Path baixado, Path destino) throws IOException {

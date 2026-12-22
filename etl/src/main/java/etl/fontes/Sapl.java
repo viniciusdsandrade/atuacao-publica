@@ -93,7 +93,7 @@ public final class Sapl implements Fonte {
     }
 
     /** Registro de votação: liga o voto individual ao item votado. */
-    public record RegistroVotacao(int id, Integer ordem, Integer expediente, String resultado, String materia) {
+    public record RegistroVotacao(int id, Integer ordem, Integer expediente, String resultado, String materia, Integer materiaId) {
     }
 
     public record Filiacao(String partido, LocalDate inicio, LocalDate fim) {
@@ -236,7 +236,36 @@ public final class Sapl implements Fonte {
             }
         }
 
+        materiasVotadas(ctx, coleta, ids);
         coleta.periodo(new Meta.Periodo(inicioDaCobertura(cobertas), ctx.hoje()));
+    }
+
+    /** Matéria de cada votação com voto nominal (ADR-0151). A emenda e o substitutivo levam a matéria principal. */
+    private static void materiasVotadas(Contexto ctx, Coleta coleta, Set<String> vereadores) throws Exception {
+        Map<Integer, RegistroVotacao> registros = registros(ctx);
+        Set<String> votadas = new HashSet<>();
+        Set<Integer> emendas = new HashSet<>();
+        for (String id : vereadores) {
+            for (JsonNode voto : paginados(ctx, "votos/" + id)) {
+                RegistroVotacao reg = registros.get(Json.inteiro(voto, "votacao"));
+                if (reg == null || reg.materia() == null) {
+                    continue;
+                }
+                if (!SaplVotadas.emenda(reg.materia())) {
+                    votadas.add(reg.materia());
+                } else if (reg.materiaId() != null) {
+                    emendas.add(reg.materiaId());
+                }
+            }
+        }
+        SaplVotadas.fetchPrincipais(ctx, coleta, API, emendas);
+        Map<Integer, String> principais = SaplVotadas.principais(ctx, "sapl");
+        for (int emenda : emendas) {
+            if (principais.containsKey(emenda)) {
+                votadas.add(principais.get(emenda));
+            }
+        }
+        SaplVotadas.fetch(ctx, coleta, API, votadas);
     }
 
     /** Cópias de páginas da mesma lista com mais que isto de diferença são de coletas diferentes. */
@@ -381,6 +410,8 @@ public final class Sapl implements Fonte {
         Map<Integer, Item> ordens = itens(ctx, "ordens", realizadas);
         Map<Integer, Item> expedientes = itens(ctx, "expedientes", realizadas);
         Map<Integer, RegistroVotacao> registros = registros(ctx);
+        Map<Integer, String> principais = SaplVotadas.principais(ctx, "sapl");
+        List<List<Voto>> todosOsVotos = new ArrayList<>();
         Coleta.Arquivo arqTipos = Coleta.metadados(ctx, "sapl", "tipos-materia.json");
         Map<String, String[]> tipos = arqTipos == null ? Map.of() : tiposDeMateria(Json.ler(Coleta.caminho(ctx, arqTipos)));
         Map<String, String> idsTransparencia = idsTransparencia(ctx);
@@ -467,8 +498,14 @@ public final class Sapl implements Fonte {
                     }
                     String votoTxt = voto(Json.texto(v, "voto"));
                     String ano = String.valueOf(item.data().getYear());
-                    votos.add(new Voto(String.valueOf(regId), item.data().toString(), "PLEN", primeiro(reg.materia(), item.materia()),
-                            reg.resultado() == null ? null : "Resultado: " + reg.resultado(), votoTxt,
+                    String materia = primeiro(reg.materia(), item.materia());
+                    String descricao = reg.resultado() == null ? null : "Resultado: " + reg.resultado();
+                    String principal = materia != null && SaplVotadas.emenda(materia) ? principais.get(reg.materiaId()) : null;
+                    if (principal != null) {
+                        descricao = descricao == null ? materia : materia + ". " + descricao;
+                        materia = principal;
+                    }
+                    votos.add(new Voto(String.valueOf(regId), item.data().toString(), "PLEN", materia, descricao, votoTxt,
                             partidoEm(filiacoes, item.data()), null, null, null, provVotos));
                     int[] n = participacaoPorAno.computeIfAbsent(ano, k -> new int[2]);
                     n[0]++;
@@ -484,6 +521,7 @@ public final class Sapl implements Fonte {
                 fontesDoVereador.put("votos", List.of(FonteUsada.de(FONTE_ID, arqVotos)));
                 fontesDoVereador.put("participacao_votacoes", List.of(FonteUsada.de(FONTE_ID, arqVotos)));
                 votos.sort(Comparator.comparing(Voto::data).reversed());
+                todosOsVotos.add(votos);
             }
 
             List<Despesa> despesas = despesas(ctx, id, anos, idsTransparencia.get(id), fontesDoVereador);
@@ -499,6 +537,8 @@ public final class Sapl implements Fonte {
         List<Norma> normas = normas(ctx, anos);
         Json.gravar(saida.resolve("normas.json"), normas);
         Json.gravar(saida.resolve("pessoas.json"), pessoas);
+        // A pasta é a da casa das votações, tirada da fonte de cada voto, e não a do adaptador.
+        Json.gravar(ctx.normalizado().resolve("campinas/votacoes.json"), SaplVotadas.dados(ctx, "sapl", FONTE_ID, SITE, todosOsVotos));
         System.out.println("sapl: " + pessoas.size() + " vereadores e " + normas.size() + " normas normalizados"
                 + (votosSemData > 0 ? ", " + votosSemData + " votos de antes da cobertura ou sem item votado, fora" : ""));
     }
@@ -974,7 +1014,7 @@ public final class Sapl implements Fonte {
         Matcher m = str == null ? null : RESULTADO.matcher(str);
         boolean achou = m != null && m.find();
         return new RegistroVotacao(id, Json.inteiro(no, "ordem"), Json.inteiro(no, "expediente"),
-                achou ? m.group(1).strip() : null, achou ? m.group(2).strip() : null);
+                achou ? m.group(1).strip() : null, achou ? m.group(2).strip() : null, Json.inteiro(no, "materia"));
     }
 
     /** id -> {sigla, descrição} dos tipos de matéria. */
