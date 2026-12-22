@@ -45,12 +45,13 @@ final class AlepaProposicoes {
 
     /**
      * Tipo no filtro do painel (/Legislativo/GetTipoProposicoes), com a sigla publicada e o primeiro ano coletado. As
-     * votações nominais começam em 2022 e são de PEC e PLC, também do ano anterior: esses dois dão a ementa delas (ADR-0151).
+     * votações nominais começam em 2022 e são de PEC e PLC, às vezes de três ou mais anos antes: esses dois dão a ementa
+     * delas (ADR-0151).
      */
     record Tipo(String sigla, int codigo, int desde) {
     }
 
-    static final List<Tipo> TIPOS = List.of(new Tipo("PEC", 2, 2021), new Tipo("PLC", 4, 2021), new Tipo("PL", 3, ANO_INICIAL),
+    static final List<Tipo> TIPOS = List.of(new Tipo("PEC", 2, 2019), new Tipo("PLC", 4, 2019), new Tipo("PL", 3, ANO_INICIAL),
             new Tipo("PDL", 1, ANO_INICIAL), new Tipo("PR", 5, ANO_INICIAL));
 
     private static final Pattern CARTAO = Pattern.compile("(?s)onCardClick\\(\"(/Legislativo/DetalhesProposicao\\?IdProposicao=(\\d+)[^\"]*)\"\\)"
@@ -83,11 +84,15 @@ final class AlepaProposicoes {
 
     /**
      * Ano fechado com a cadeia completa fica no cache. O ano aberto renova uma vez por semana. A cadeia é inteira ou
-     * nada: o estado de cada página vale só na sessão em que foi criado.
+     * nada: o estado de cada página vale só na sessão em que foi criado. O painel também responde "nenhuma proposição"
+     * quando falha: o ano sem nenhum cartão é pedido de novo a cada coleta, mesmo fechado.
      */
-    private static boolean precisaRenovar(Contexto ctx, Tipo tipo, int ano) throws Exception {
+    static boolean precisaRenovar(Contexto ctx, Tipo tipo, int ano) throws Exception {
         Coleta.Arquivo primeira = Coleta.metadados(ctx, "alepa", caminho(tipo, ano, 1));
         if (primeira == null || !Files.exists(Coleta.caminho(ctx, primeira))) {
+            return true;
+        }
+        if (semCartoes(Coleta.caminho(ctx, primeira))) {
             return true;
         }
         int paginas = paginas(Texto.lerArquivo(Coleta.caminho(ctx, primeira)));

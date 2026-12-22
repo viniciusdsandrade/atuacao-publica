@@ -1730,7 +1730,7 @@ Em sete casas a votação só dizia "Veto nº 442 de 2026. Resultado: Rejeitado"
 |---|---|---|
 | SAPL | Matéria de cada votação da ALPB, da ALERO, da ALEAC, da ALEAM e da ALEPI, pedindo à API só os trechos com matéria votada | concluída |
 | Piloto municipal | O mesmo, e a emenda leva o projeto a que está anexada na fonte | concluída |
-| ALEPA | Matéria pelo id da proposição, com PEC e PLC desde 2021 | concluída |
+| ALEPA | Matéria pelo id da proposição, com PEC e PLC desde 2019 | concluída |
 | Site | A busca responde pela sigla da matéria escrita por extenso, também na ementa do veto, e o número casa do começo | concluída |
 
 A verificação está no ADR-0151. Limitações: uma emenda do piloto municipal está anexada a dois projetos e fica sem ementa.

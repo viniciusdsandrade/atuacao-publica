@@ -145,8 +145,8 @@ public final class Alepa implements Fonte {
         coleta.obterOuVazio(URL_COMISSOES, "comissoes.html", "text/html", Politica.SEMANAL);
 
         // Votações nominais: uma lista por mês, sem paginação, e um detalhe por votação. Lista vazia é comum (recesso)
-        // e detalhe sem seção de voto não deveria existir: os dois são confirmados quando baixados. O que veio do cache
-        // já passou pela confirmação na execução que o baixou, e o CI roda todo dia.
+        // e detalhe sem voto não deveria existir: os dois são confirmados quando baixados, e nenhum troca a cópia que tem
+        // dado (ADR-0131). O detalhe guardado sem voto é de uma falha da fonte: é pedido de novo a cada coleta.
         for (int ano = PRIMEIRO_ANO_VOTACOES; ano <= ctx.hoje().getYear(); ano++) {
             Politica politica = Politica.porAnoSemanal(ano, ctx.hoje());
             int ultimoMes = ano == ctx.hoje().getYear() ? ctx.hoje().getMonthValue() : 12;
@@ -154,18 +154,19 @@ public final class Alepa implements Fonte {
                 String url = urlDaLista(ano, mes);
                 String caminho = arquivoDaLista(ano, mes);
                 Coleta.Arquivo lista = Confirmacao.confirmandoVazio(
-                        nova -> coleta.obterOpcional(url, caminho, "text/html", nova), politica,
-                        arq -> baixadoAgora(ctx, arq) && semTexto(ctx, arq, "pauta-item-title' href"),
-                        coleta.obterOpcional(url, caminho, "text/html", politica), Confirmacao.TENTATIVAS, Confirmacao.PAUSA);
+                        nova -> coleta.obterSemPerder(url, caminho, "text/html", nova, Alepa::semVotacoes), politica,
+                        arq -> baixadoAgora(ctx, arq) && semDado(ctx, arq, Alepa::semVotacoes),
+                        coleta.obterSemPerder(url, caminho, "text/html", politica, Alepa::semVotacoes), Confirmacao.TENTATIVAS, Confirmacao.PAUSA);
                 if (lista == null || !Files.exists(Coleta.caminho(ctx, lista))) {
                     continue;
                 }
                 for (VotacaoListada v : votacoesDaLista(Texto.lerArquivo(Coleta.caminho(ctx, lista)))) {
                     String urlDetalhe = SITE + v.caminho();
                     String arquivo = arquivoDoDetalhe(v.idVotacao());
-                    Confirmacao.confirmandoVazio(nova -> coleta.obterOpcional(urlDetalhe, arquivo, "text/html", nova), politica,
-                            arq -> baixadoAgora(ctx, arq) && semTexto(ctx, arq, "section-title"),
-                            coleta.obterOpcional(urlDetalhe, arquivo, "text/html", politica), Confirmacao.TENTATIVAS, Confirmacao.PAUSA);
+                    Politica doDetalhe = semDado(ctx, Coleta.metadados(ctx, nome(), arquivo), Alepa::semVotos) ? Politica.SEMPRE : politica;
+                    Confirmacao.confirmandoVazio(nova -> coleta.obterSemPerder(urlDetalhe, arquivo, "text/html", nova, Alepa::semVotos), doDetalhe,
+                            arq -> baixadoAgora(ctx, arq) && semDado(ctx, arq, Alepa::semVotos),
+                            coleta.obterSemPerder(urlDetalhe, arquivo, "text/html", doDetalhe, Alepa::semVotos), Confirmacao.TENTATIVAS, Confirmacao.PAUSA);
                 }
             }
         }
@@ -190,13 +191,21 @@ public final class Alepa implements Fonte {
         return arq != null && ctx.agora().equals(arq.capturadoEm());
     }
 
-    /** Verdadeiro quando o arquivo existe e não traz o trecho esperado. */
-    private static boolean semTexto(Contexto ctx, Coleta.Arquivo arq, String trecho) {
+    /** Verdadeiro quando o arquivo existe e não traz dado. */
+    private static boolean semDado(Contexto ctx, Coleta.Arquivo arq, Coleta.SemDado regra) {
         try {
-            return arq != null && Files.exists(Coleta.caminho(ctx, arq)) && !Texto.lerArquivo(Coleta.caminho(ctx, arq)).contains(trecho);
+            return arq != null && Files.exists(Coleta.caminho(ctx, arq)) && regra.testar(Coleta.caminho(ctx, arq));
         } catch (java.io.IOException e) {
             return false;
         }
+    }
+
+    private static boolean semVotacoes(Path lista) throws java.io.IOException {
+        return votacoesDaLista(Texto.lerArquivo(lista)).isEmpty();
+    }
+
+    private static boolean semVotos(Path detalhe) throws java.io.IOException {
+        return detalheDaVotacao(Texto.lerArquivo(detalhe)).votos().isEmpty();
     }
 
     /** Votação listada no mês: o caminho do detalhe e os ids da proposição e da votação. */

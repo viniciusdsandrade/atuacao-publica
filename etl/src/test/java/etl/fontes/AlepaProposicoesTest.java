@@ -1,7 +1,9 @@
 package etl.fontes;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -48,17 +50,35 @@ class AlepaProposicoesTest {
     @Test
     void materiaPeloIdDaFonteEPelaIdentificacao(@TempDir Path pasta) throws Exception {
         Contexto ctx = new Contexto(pasta, pasta.resolve("data"), null, null, Instant.parse("2026-12-22T12:00:00Z"), null);
-        Path pagina = ctx.raw().resolve("alepa/proposicoes/PL-2025-1.html");
-        Files.createDirectories(pagina.getParent());
-        Files.writeString(pagina, HTML);
-        Json.gravar(pagina.resolveSibling("PL-2025-1.html.meta.json"),
-                new Coleta.Arquivo(AlepaProposicoes.PAINEL, "raw/alepa/proposicoes/PL-2025-1.html", "hash", 1, ctx.agora()));
+        primeiraPagina(ctx, HTML);
 
         Map<String, Materia> materias = AlepaProposicoes.materias(ctx);
         assertEquals("Cria cargos.", materias.get("15511").ementa());
         assertEquals(materias.get("15511"), materias.get("PL 882/2025"));
         assertEquals("https://www.alepa.pa.gov.br/Legislativo/DetalhesProposicao?IdProposicao=15511&tipo=PROJETO%20DE%20LEI%20ORDIN%C3%81RIA"
                 + "&situacao=0&decisao=0&veto=-1", materias.get("15511").prov().urlOrigem());
+    }
+
+    @Test
+    void anoFechadoFicaNoCacheMenosOQueVeioSemCartao(@TempDir Path pasta) throws Exception {
+        Contexto ctx = new Contexto(pasta, pasta.resolve("data"), null, null, Instant.parse("2026-12-22T12:00:00Z"), null);
+        AlepaProposicoes.Tipo pl = new AlepaProposicoes.Tipo("PL", 3, 2023);
+        assertTrue(AlepaProposicoes.precisaRenovar(ctx, pl, 2025));
+
+        primeiraPagina(ctx, HTML.replace("Página 2 de 89 (882 itens)", "Página 1 de 1 (2 itens)"));
+        assertFalse(AlepaProposicoes.precisaRenovar(ctx, pl, 2025));
+
+        // Resposta 200 do painel em 2026-12-22, também para anos com centenas de projetos.
+        primeiraPagina(ctx, "/*DX*/({'id':0,'result':'<div>Não foi encontrada nenhuma proposição</div>'})");
+        assertTrue(AlepaProposicoes.precisaRenovar(ctx, pl, 2025));
+    }
+
+    private static void primeiraPagina(Contexto ctx, String html) throws Exception {
+        Path pagina = ctx.raw().resolve("alepa/proposicoes/PL-2025-1.html");
+        Files.createDirectories(pagina.getParent());
+        Files.writeString(pagina, html);
+        Json.gravar(pagina.resolveSibling("PL-2025-1.html.meta.json"),
+                new Coleta.Arquivo(AlepaProposicoes.PAINEL, "raw/alepa/proposicoes/PL-2025-1.html", "hash", 1, ctx.agora()));
     }
 
     @Test

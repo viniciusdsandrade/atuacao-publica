@@ -1697,7 +1697,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - Quatro deputados em exercício aparecem com outra grafia, como "CARLOS BORDALO" para o perfil "Deputado Bordalo". A tabela `GRAFIAS_DAS_VOTACOES` liga cada grafia a um perfil. Cada uma foi conferida pelo nome completo, pelo partido e pelo período dos votos.
 - Votos de quem não tem perfil em exercício ficam fora. Na coleta de 2026-11-10, foram 21 nomes: 18 da legislatura anterior, com votos só em 2022, e 3 que deixaram a Casa depois, com o último voto em dezembro de 2024 ou em março de 2026.
 - O partido é o da página de votos, às vezes como federação (`FE PT PV PCdoB`).
-- Lista vazia e detalhe sem seção de voto são confirmados com novas consultas quando baixados.
+- Lista vazia e detalhe sem voto são confirmados com novas consultas quando baixados, e não trocam a cópia que tem dado (ADR-0131). O servidor responde 200 sem os votos quando falha.
 - Na coleta de 2026-11-10, 198 votações de 2022-03-22 a 2026-11-03. Em 22 dos 59 meses não houve votação nominal, entre eles janeiro e julho de todos os anos.
 - Mesmo host dos perfis, que o CI coleta desde 2026-11-06.
 
@@ -1708,7 +1708,9 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - Páginas seguintes: POST `/Legislativo/CardViewProposicoes` com `DXCallbackName=cardViewProposicoes`, o argumento prefixado pelos tamanhos ("c0:GB|20;12|PAGERONCLICK3|PN1;" para a página 2) e o `stateObject` da página anterior em `cardViewProposicoes`. Exige o cookie `ASP.NET_SessionId` do primeiro callback.
 - Cada cartão: autor em `<h3>`, "TIPO Nº n/AAAA, DE dd/mm/AAAA" em `<span>`, ementa em `<p>` e o link do detalhe (`DetalhesProposicao?IdProposicao=...`). Dez por página.
 - Em 2026-11-21: 880 PLs em 2023, 739 em 2024, 882 em 2025 e 710 em 2026.
-- PEC e PLC vêm desde 2021, para a ementa das votações nominais, que começam em 2022 (ADR-0151). As proposições de cada deputado seguem de 2023 em diante.
+- PEC e PLC vêm desde 2019, para a ementa das votações nominais, que começam em 2022 e às vezes são de projeto de anos antes (ADR-0151).
+- O painel também responde 200 com "Não foi encontrada nenhuma proposição" quando falha. O ano sem nenhum cartão é pedido de novo a cada coleta (ADR-0131).
+- As proposições de cada deputado seguem de 2023 em diante.
 - O link do detalhe traz três códigos, que a fonte não documenta: `situacao`, `decisao` e `veto` (ADR-0092). Conferido em 44 páginas de detalhe, em 2026-11-23: `decisao=0` é a sanção, `decisao=1` é o veto, total com `veto=0` e parcial com `veto=1`, e `decisao=-1` é a falta de decisão do Governo. `situacao=1` aparece em PEC, PDL e PR, que não vão à sanção. Nas 3.680 proposições: 1.806 com sanção, 72 com veto total e 58 com veto parcial.
 - A página de detalhe traz a situação ("EM ANDAMENTO", "ARQUIVADO", "RETIRADO") e a tramitação. Leva cerca de 7 s no servidor e não é coletada.
 

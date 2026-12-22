@@ -30,6 +30,21 @@ O ADR-0114 já tinha a regra de não trocar a cópia com dado pela resposta sem 
 - A lista vazia intermitente deixa de apagar dado, e a ALEP se recupera na primeira coleta depois da correção.
 - A ALEP e a CLDF pedem todo dia a lista do ano novo, até a primeira proposição.
 
+## Atualização em 2026-12-22: as votações da ALEPA
+
+Na coleta das 02:42 UTC, o servidor da ALEPA respondeu 200 com páginas sem dado, e a fonte saiu `ok`.
+
+- A página da votação 8888, de 2026-12-01, veio sem nenhum voto, e a votação saiu do site. Na fonte ela continua.
+- A lista de PEC de 2021, pedida pela primeira vez, veio vazia. A votação 7739, da PEC 5/2021, ficou sem ementa. O ano fechado não seria pedido de novo.
+
+As duas consultas passam a seguir a regra:
+
+1. A lista de votações do mês e a página de cada votação, que vêm por GET, não trocam a cópia que tem dado.
+2. Toda votação nominal tem voto. A cópia sem nenhum é pedida de novo a cada coleta. A lista do mês fica como está: mês sem votação é comum.
+3. A lista de proposições de um ano sem nenhum cartão também é pedida de novo a cada coleta, mesmo de ano fechado.
+
+No ensaio contra a fonte, às 03:25 UTC, o servidor ainda falhava: 15 páginas de votação vieram sem dado, e as 15 cópias ficaram.
+
 ## Limitações
 
 - A lista cortada, com parte dos itens, passa. O aviso de "encolheu" só a vê a partir de 20% dos registros da fonte.
