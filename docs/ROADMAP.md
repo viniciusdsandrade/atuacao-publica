@@ -1768,6 +1768,19 @@ Quem queria ver as votações de saúde precisava adivinhar as palavras da ement
 
 A verificação está no ADR-0154. Limitações: só essas duas casas classificam a matéria votada. A indicação de autoridade e o requerimento ficam sem tema.
 
+## Autoria e votações de cada matéria (ADR-0155)
+
+A página da votação dizia do que trata a matéria, e não de quem ela é nem que houve outras votações dela.
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Autoria | Autores da matéria votada na Câmara, no Senado, na ALESP, na ALEPA, na ALPB, na ALERO, na ALEAC, na ALEAM, na ALEPI e no piloto municipal, com o link do perfil | concluída |
+| Mesma matéria | Filtro por matéria nas votações, com o link na página da votação e nas proposições dos perfis | concluída |
+| Listas | Autores nas votações, nos votos de uma pessoa e no lado a lado, na busca e no CSV | concluída |
+| Apensadas | Aviso quando a descrição só cita outra matéria, e o número da matéria ao lado da ementa, da autoria e dos temas | concluída |
+
+A verificação está no ADR-0155. Limitações: ALEGO, ALEP, ALESC, ALRN, ALRS e ALECE ficam sem autoria. A emenda e a proposição apensada levam os autores da matéria principal.
+
 ## Cache cifrado e padrões de privacidade no CI (ADR-0061 e ADR-0069)
 
 O workflow já cifrava o cache quando há o segredo `CACHE_CHAVE`, e o CI já lia o segredo `PRIVACY_PATTERNS`. Nenhum dos dois estava cadastrado.
