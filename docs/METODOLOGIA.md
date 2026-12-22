@@ -133,6 +133,8 @@ A página de votações junta, por votação, os votos que já estão nos perfis
 
 A lista de uma casa pode juntar todos os anos (ADR-0148). São os mesmos arquivos anuais, baixados e juntados no navegador. O mesmo vale para os registros de um perfil. Nas despesas, a página soma os valores dos registros filtrados, com os estornos.
 
+`Todas as casas` junta as listas de todas elas, da votação mais nova para a mais antiga (ADR-0152). A mesma sigla aparece em várias casas: `PL 2/2025` é um projeto em cada uma. A falta de resultado numa casa não quer dizer que ela não votou o assunto. Só entra a votação nominal, e nem toda casa publica o voto de cada parlamentar.
+
 ## Proposição de cada votação da Câmara
 
 A Câmara não diz qual proposição foi votada. Ela lista os objetos possíveis: requerimentos, pareceres e emendas da mesma matéria, às vezes centenas.
@@ -179,6 +181,15 @@ O bloco `Votos nas mesmas votações` junta os votos das duas pessoas pela casa 
 - **Mesmo voto e votos diferentes.** O filtro compara só votos abertos: sim, não, favorável, contrário, abstenção, voto em branco e obstrução. Obstrução e voto contrário contam como diferentes.
 - **O que fica fora da comparação.** Ausência, licença, presidência da sessão, voto secreto, voto em separado e registro vazio. Essas votações aparecem na lista completa.
 - **Sem percentual.** O site não calcula índice de concordância entre pessoas.
+
+## Lista em CSV
+
+O botão `Baixar em CSV` leva para uma planilha a lista filtrada na tela, inteira (ADR-0153). O arquivo é montado no navegador, com os mesmos dados da página.
+
+- **Formato.** Ponto e vírgula entre as colunas, vírgula decimal e UTF-8. Os CSV da página de dados abertos usam vírgula entre as colunas.
+- **Origem de cada linha.** Nos registros do perfil e nos votos de uma votação: a fonte, o endereço na fonte e a data de captura. Nas listas de votações: o endereço da página da votação, que traz os três.
+- **O que muda de forma.** O CNPJ sai com a pontuação, para a planilha não cortar o zero da frente. A data com hora perde o `T`. O texto que começa com `=`, `+`, `-` ou `@` ganha um apóstrofo, para a planilha não o ler como fórmula.
+- **O que a planilha pode mudar sozinha.** Um documento `00123` vira 123, e `12/2025` vira data. Para o valor exato, importe a coluna como texto.
 
 ## Orientação de voto
 

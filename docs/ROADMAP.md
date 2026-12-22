@@ -1735,6 +1735,17 @@ Em sete casas a votação só dizia "Veto nº 442 de 2026. Resultado: Rejeitado"
 
 A verificação está no ADR-0151. Limitações: uma emenda do piloto municipal está anexada a dois projetos e fica sem ementa.
 
+## Todas as casas e lista em CSV (ADR-0152 e ADR-0153)
+
+A busca nas votações era de uma casa por vez, e o resultado de um filtro não saía da tela.
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Todas as casas | `/votacoes?casa=todas`, com a casa de cada votação, e a mesma busca a partir de uma casa ou da página inicial | concluída |
+| CSV | `Baixar em CSV` nas votações, nos votos de uma votação, nos registros do perfil e nos votos em comum | concluída |
+
+A verificação está nos dois ADRs. Limitações: não há filtro por estado nas votações, e o CSV não foi aberto no Excel.
+
 ## Cache cifrado e padrões de privacidade no CI (ADR-0061 e ADR-0069)
 
 O workflow já cifrava o cache quando há o segredo `CACHE_CHAVE`, e o CI já lia o segredo `PRIVACY_PATTERNS`. Nenhum dos dois estava cadastrado.
