@@ -644,13 +644,25 @@ jobs:
           PUBLISH_OUTCOME: ${{ steps.publish.outcome }}
         run: scripts/alerta-coleta.sh
       - name: site com os dados publicados
+        # Depois do build e da cópia dos dados, o gerador grava uma página HTML por endereço, o mapa do site,
+        # robots.txt e llms.txt (ADR-0165). O endereço público vem da variável URL_DO_SITE, com a barra no fim.
+        # Sem ela, vale o endereço do GitHub Pages do repositório. O caminho do endereço é o --base-href do build.
         working-directory: web
         env:
           REPOSITORIO: ${{ github.event.repository.name }}
+          URL_DO_SITE: ${{ vars.URL_DO_SITE }}
+          VERIFICACAO_GOOGLE: ${{ vars.VERIFICACAO_GOOGLE }}
+          VERIFICACAO_BING: ${{ vars.VERIFICACAO_BING }}
         run: |
+          if [ -z "$URL_DO_SITE" ]; then
+            URL_DO_SITE="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${REPOSITORIO}/"
+          fi
+          export URL_DO_SITE
+          BASE="$(node -e 'console.log(new URL(process.env.URL_DO_SITE).pathname)')"
           npm ci --no-audit --no-fund
-          npm run build -- --base-href "/${REPOSITORIO}/"
+          npm run build -- --base-href "$BASE"
           cp -R ../data/publicado dist/web/browser/dados
+          npm run paginas
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: web/dist/web/browser
