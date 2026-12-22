@@ -9,7 +9,8 @@
     "start": "ng serve",
     "prebuild": "npm run docs",
     "build": "ng build",
-    "test": "node --test src/app/*.test.ts",
+    "paginas": "node paginas/gerar.ts",
+    "test": "tsc -p tsconfig.paginas.json && node --test src/app/*.test.ts paginas/*.test.ts",
     "e2e": "npm run build && playwright test"
   },
   "private": true,

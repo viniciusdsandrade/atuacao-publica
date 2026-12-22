@@ -1,0 +1,13 @@
+/* Confere os tipos do gerador das páginas estáticas (ADR-0165). O Node roda os arquivos .ts direto, sem compilar: */
+/* aqui só entra sintaxe que some ao tirar os tipos. gerar.ts, modelo.ts e os testes usam a biblioteca do Node e ficam fora. */
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "types": []
+  },
+  "include": ["paginas/*.ts"],
+  "exclude": ["paginas/*.test.ts", "paginas/gerar.ts", "paginas/modelo.ts"]
+}
