@@ -1,0 +1,32 @@
+# Atualização de dependências (ADR-0168): uma vez por semana, um PR por ecossistema.
+# A versão nova espera sete dias antes de virar PR: é o prazo em que um pacote malicioso costuma ser descoberto.
+# A correção de segurança não espera: ela vem dos alertas do Dependabot, fora deste arquivo.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      acoes:
+        patterns: ['*']
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      site:
+        patterns: ['*']
+  - package-ecosystem: maven
+    directory: /etl
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      etl:
+        patterns: ['*']

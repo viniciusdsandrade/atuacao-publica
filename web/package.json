@@ -5,10 +5,8 @@
   "scripts": {
     "ng": "ng",
     "docs": "mkdir -p public/docs && cp ../docs/METODOLOGIA.md ../docs/FONTES.md ../docs/POLITICA_EDITORIAL.md ../CONTRIBUTING.md public/docs/",
-    "prestart": "npm run docs && ln -sfn ../../data/publicado public/dados",
-    "start": "ng serve",
-    "prebuild": "npm run docs",
-    "build": "ng build",
+    "start": "npm run docs && ln -sfn ../../data/publicado public/dados && ng serve",
+    "build": "npm run docs && ng build",
     "paginas": "node paginas/gerar.ts",
     "test": "tsc -p tsconfig.paginas.json && node --test src/app/*.test.ts paginas/*.test.ts",
     "e2e": "npm run build && playwright test"
@@ -32,5 +30,12 @@
     "@axe-core/playwright": "4.14.0",
     "@playwright/test": "1.64.1",
     "typescript": "~5.9.2"
+  },
+  "allowScripts": {
+    "@parcel/watcher": false,
+    "esbuild": false,
+    "fsevents": false,
+    "lmdb": false,
+    "msgpackr-extract": false
   }
 }
