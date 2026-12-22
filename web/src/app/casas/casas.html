@@ -46,7 +46,7 @@
           <dd>{{ inteiro(totais().eleitos) }}</dd>
         </div>
         <div class="estatistica">
-          <dt>Eleitos que já estão na casa</dt>
+          <dt>{{ depoisDaPosse() ? 'Eleitos que exercem o cargo' : 'Eleitos que já estão na casa' }}</dt>
           <dd>{{ inteiro(totais().jaNaCasa) }}</dd>
         </div>
       }
@@ -61,7 +61,7 @@
             <th scope="col" role="columnheader">Em exercício hoje</th>
             @if (totais().eleitos) {
               <th scope="col" role="columnheader">Eleitos em {{ eleicao }}</th>
-              <th scope="col" role="columnheader">Já na casa</th>
+              <th scope="col" role="columnheader">{{ depoisDaPosse() ? 'Destes, em exercício' : 'Já na casa' }}</th>
             }
           </tr>
         </thead>
@@ -90,7 +90,7 @@
                     <span class="casas-barra" aria-hidden="true"><span [style.width.%]="largura(l.eleitos)"></span></span>
                   </span>
                 </td>
-                <td role="cell" data-label="Já na casa"><span class="v casas-medida"><span>{{ inteiro(l.jaNaCasa) }}</span></span></td>
+                <td role="cell" [attr.data-label]="depoisDaPosse() ? 'Destes, em exercício' : 'Já na casa'"><span class="v casas-medida"><span>{{ inteiro(l.jaNaCasa) }}</span></span></td>
               }
             </tr>
           }
@@ -100,7 +100,12 @@
 
     <p class="nota-bloco casas-nota">
       @if (totais().eleitos) {
-        O partido de quem exerce o cargo é o atual, e o dos eleitos é o da eleição. “Já na casa” conta os eleitos que hoje exercem o mesmo cargo aqui.
+        O partido de quem exerce o cargo é o atual, e o dos eleitos é o da eleição.
+        @if (depoisDaPosse()) {
+          “Destes, em exercício” conta os eleitos que exercem o cargo hoje.
+        } @else {
+          “Já na casa” conta os eleitos que hoje exercem o mesmo cargo aqui.
+        }
         @if (c.cargo === 'senador') {
           Em {{ eleicao }}, a eleição foi para dois terços do Senado: um terço das cadeiras não estava em disputa.
         }

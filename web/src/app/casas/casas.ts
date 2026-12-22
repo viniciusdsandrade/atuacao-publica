@@ -113,6 +113,14 @@ export class Casas {
       { hoje: 0, eleitos: 0, jaNaCasa: 0 },
     ),
   );
+  /** Da posse em diante, quase todo eleito exerce o cargo, e "já na casa" diria outra coisa (ADR-0147). */
+  protected readonly depoisDaPosse = computed(() => {
+    const id = this.casa()?.id;
+    const p = this.pronto();
+    const posse = p?.eleitos.eleitos.find((e) => casaLegislativa(e.cargo, e.uf, null) === id)?.posse;
+    return !!p && !!posse && p.indice.gerado_em.slice(0, 10) >= posse;
+  });
+
   /** A maior contagem da casa enche a barra: as duas colunas têm a mesma escala. */
   private readonly maior = computed(() => Math.max(1, ...this.linhas().flatMap((l) => [l.hoje, l.eleitos])));
 

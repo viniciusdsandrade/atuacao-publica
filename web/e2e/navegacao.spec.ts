@@ -344,6 +344,15 @@ test.describe('casas legislativas por partido (ADR-0147)', () => {
     await expect(page.getByText('Não houve eleição municipal em 2026')).toBeVisible();
   });
 
+  test('depois da posse, a última coluna fala de quem exerce o cargo', async ({ page }) => {
+    await page.route('**/dados/index.json', async (rota) => {
+      const resposta = await rota.fetch();
+      await rota.fulfill({ response: resposta, json: { ...(await resposta.json()), gerado_em: '2027-02-01T03:10:00Z' } });
+    });
+    await page.goto('/#/casas/camara-dos-deputados');
+    await expect(tabela(page).getByRole('columnheader')).toHaveText(['Partido', 'Em exercício hoje', 'Eleitos em 2026', 'Destes, em exercício']);
+  });
+
   test('casa que não existe abre a primeira, com o endereço dela', async ({ page }) => {
     await page.goto('/#/casas/nao-existe');
     await expect(page.getByRole('heading', { level: 2, name: 'Câmara dos Deputados' })).toBeVisible();

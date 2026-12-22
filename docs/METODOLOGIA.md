@@ -156,7 +156,7 @@ A página `Casas legislativas, por partido` conta pessoas, e não cadeiras (ADR-
 
 - **Em exercício hoje.** Quem exerce o cargo na casa, no dia da publicação, com o partido atual. O suplente em exercício conta. O titular licenciado, não.
 - **Eleitos em 2026.** Quem o TSE dá como eleito para a casa, com o partido da eleição. Vale o mesmo que na lista dos eleitos.
-- **Já na casa.** Os eleitos que hoje exercem o mesmo cargo na mesma casa. Inclui o suplente em exercício. Por isso, a página não usa a palavra "reeleito".
+- **Já na casa.** Os eleitos que hoje exercem o mesmo cargo na mesma casa. Inclui o suplente em exercício. Por isso, a página não usa a palavra "reeleito". Depois da posse, a coluna passa a se chamar `Destes, em exercício`.
 - **Comparação.** O partido atual e o da eleição podem ser diferentes. A diferença entre as duas contagens não diz quem trocou de partido.
 - **Senado.** Em 2026 foram eleitos dois terços do Senado. O outro terço tem mandato até 2031.
 - **Câmaras municipais.** Não houve eleição municipal em 2026. A página mostra só quem exerce o cargo.

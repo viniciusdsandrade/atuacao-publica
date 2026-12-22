@@ -38,6 +38,11 @@ Em 2026-12-22, com o índice e a lista de eleitos que estavam no ar (3.095 perfi
 - As 16 casas com votações nominais têm o caminho para elas.
 - Site com 43 testes unitários. Navegador: 165 testes no Chromium, no computador e no celular emulado, e 248 no Firefox, no Safari e no iPhone emulados. Um pulado em cada grupo, nenhuma falha.
 
+## Atualização de 2026-12-22: depois da posse
+
+"Já na casa" só faz sentido antes da posse. Depois dela, quase todo eleito exerce o cargo, e o nome da coluna diria que todos já estavam lá.
+A partir da data da posse, que vem na lista de eleitos, a coluna passa a se chamar "Destes, em exercício". A conta é a mesma: os eleitos que exercem o cargo na casa no dia da publicação.
+
 ## Limitações
 
 - Titular licenciado não conta: conta quem exerce o cargo.
