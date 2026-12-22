@@ -1978,6 +1978,53 @@ Falta, em ordem de efeito (`docs/planos/SEO_E_AGENTES.md`):
 2. HTML próprio por votação e por município das emendas.
 3. Imagem de prévia por perfil.
 
+## Segurança do deploy, fase 0 (ADR-0168 a ADR-0172)
+
+O plano está em `docs/planos/SEGURANCA_DO_DEPLOY.md`.
+A fase 0 endurece o que já existe, sem domínio e sem custo.
+As fases 1 (domínio próprio e borda), 2 (origem própria) e 3 (verificação contínua e roteiro de incidente) não começaram.
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Repositório | Relato privado de vulnerabilidade, varredura de segredos com bloqueio de push, alertas e correções do Dependabot, análise de código e política de ações só do GitHub, com SHA obrigatório (ADR-0168) | concluída |
+| Dependências | `dependabot.yml`, scripts de instalação do npm desligados, idade mínima de sete dias e hash da distribuição do Maven (ADR-0168) | concluída |
+| Workflows | actionlint e zizmor no CI, limite de tempo nos jobs e motivo em cada permissão (ADR-0168) | concluída |
+| Deploy | O `dados` só coleta e só publica o commit que passou no CI (ADR-0169) | concluída |
+| Site sem segredo | O site é montado num job sem segredo e sem os dados brutos (ADR-0169) | concluída |
+| Depois do deploy | Conferência do site no ar, medida do tamanho, alertas com o rótulo `site` e workflow `reverter` (ADR-0169) | concluída |
+| Coleta | Certificado de toda conexão HTTPS validado pela JDK, com cinco intermediários embarcados e nenhuma exceção (ADR-0170) | concluída |
+| Texto | Filtro único de caractere invisível na gravação, na guarda de dado pessoal, no CSV e na conferência (ADR-0171) | concluída |
+| Agentes | Regras no `AGENTS.md` e aviso no `llms.txt` (ADR-0171) | concluída |
+| Navegador | `object-src 'none'` e Trusted Types na política de conteúdo (ADR-0172) | concluída |
+| XML | Teste que impede a volta de DTD e de entidade externa nos quatro leitores | concluída |
+
+Limitações:
+
+- Os segredos do cache, da semente e do túnel são do repositório, e não de um ambiente restrito à `main`.
+- O push direto na `main` continua. O que mudou é que o `dados` não publica o commit sem o CI verde.
+- Duas fontes são lidas por HTTP, sem TLS: a API de proposições da ALEP e o acervo de decretos do Rio Grande do Norte.
+- Os intermediários embarcados vencem, o primeiro em 2027-11-02. O certificado de `dool.egba.ba.gov.br` vence em 2027-01-05: se a renovação trocar de autoridade, a fonte fica parcial até o intermediário novo entrar.
+- A validação de certificado foi medida de uma rede só. A primeira coleta completa no runner mostra, no log, o host que responde de outro jeito.
+- As ferramentas de build do site têm 18 vulnerabilidades conhecidas (13 moderadas e 5 altas, em 2026-12-22). Nenhuma chega ao site publicado. A correção pede o Angular 22.
+- O actionlint roda sem o shellcheck: o script dentro de `run` não é analisado.
+- O commit com `[skip ci]` fecha o portão do deploy. A execução do `dados` fora da `main` abre o alerta de site não publicado.
+- Não há cabeçalho de segurança por HTTP: o GitHub Pages não deixa configurar. `frame-ancestors` e os demais ficam para a fase 1.
+- O estilo segue com `'unsafe-inline'`, e o hash dos pacotes no HTML não entrou (ADR-0172).
+- Os testes de Firefox e WebKit rodam fora do CI.
+- O cache e a semente usam cifra sem autenticação do conteúdo. A troca fica para a fase 3.
+- Não há `security.txt`: o arquivo só vale na raiz do domínio.
+
+Passos do mantenedor (`docs/MAINTAINER_CHECKLIST.md`):
+
+1. Proteger a conta: chave física ou passkey, códigos de recuperação e revisão de tokens, chaves e aplicativos.
+2. Decidir se toda mudança passa a entrar por PR.
+3. Mover os segredos para um ambiente restrito à `main`.
+4. Instalar o gitleaks na máquina de trabalho.
+5. Atualizar o site para o Angular 22.
+6. Escolher o domínio, que abre a fase 1.
+
+A verificação com o site no ar entra aqui depois da primeira execução do `dados`.
+
 ## Cache cifrado e padrões de privacidade no CI (ADR-0061 e ADR-0069)
 
 O workflow já cifrava o cache quando há o segredo `CACHE_CHAVE`, e o CI já lia o segredo `PRIVACY_PATTERNS`. Nenhum dos dois estava cadastrado.

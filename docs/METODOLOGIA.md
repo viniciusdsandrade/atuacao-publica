@@ -37,6 +37,8 @@ As fontes estão descritas em `docs/FONTES.md`.
 - **Partido (ADR-0058).** O perfil mostra a sigla como o TSE a grafa no arquivo de candidaturas da eleição mais recente em que o partido aparece. A comparação com a grafia da casa ignora caixa, acento, espaço e pontuação. Nome por extenso e abreviação que não são a sigla entram por uma tabela curta, em `Partidos.java`. "Sem partido" é o que a casa informa quando não há filiação, e não ausência de registro. Sigla antiga de partido que mudou de nome ou se fundiu fica como está. O partido na data de cada voto e o de cada candidatura continuam com a grafia do registro.
 - **Nome.** É o nome parlamentar da casa ou o nome de urna do TSE. Nome que a fonte escreve todo em maiúsculas sai com iniciais maiúsculas. Grafia mista fica como a fonte escreve. Palavra sem vogal é sigla e sai em maiúsculas (`JHC`, `TV`), fora tratamento e patente (`Dr.`, `Jr.`, `Sgt`).
 - **Fotos.** O site não embute a foto oficial: carregar a imagem faria o navegador do visitante chamar o servidor da fonte. O perfil traz o link para a foto.
+- **Texto.** O texto sai como o leitor o vê. A publicação tira o caractere invisível: espaço de largura zero, hífen opcional, marca de direção e os demais que o Unicode manda não desenhar. O caractere de controle vira espaço, e a quebra de linha do Windows vira a quebra comum. O texto visível não muda, e o site não o corrige nem o julga (ADR-0171).
+- **Conexão com a fonte.** O ETL só aceita a resposta do servidor que prova quem é: o certificado tem de valer para o nome do portal, estar no prazo e chegar a uma autoridade conhecida. Sem isso, a fonte fica com a cópia anterior e o status `parcial` (ADR-0170). Duas fontes são lidas sem TLS, porque o portal não o oferece de forma válida: a API de proposições da ALEP e o acervo de decretos do Rio Grande do Norte.
 
 ## Participação em votações nominais
 
@@ -447,5 +449,5 @@ As páginas de município, de governo de estado e de emenda dizem quem recebeu o
 
 1. Schema JSON de cada arquivo publicado.
 2. Campos obrigatórios de proveniência.
-3. Regex de bloqueio para CPF, telefone e e-mail em todo texto publicado.
+3. Regex de bloqueio para CPF, telefone e e-mail em todo texto publicado. O texto é avaliado como vai ser publicado, sem o caractere invisível (ADR-0171).
 4. Arquivo que falha na validação não é publicado. A falha aparece em `_meta/execucao.json`.

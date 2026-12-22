@@ -72,6 +72,53 @@ Os dois códigos de verificação são públicos: aparecem no HTML da página in
 
 Para refazer a imagem de prévia e os ícones, rode `cd web && node paginas/imagens.mjs`. Só é preciso quando o logotipo, as cores ou a frase mudam.
 
+## Segurança da conta e do deploy (ADR-0168 e ADR-0169)
+
+### Conta
+
+O repositório não alcança a conta. Estes passos são só do mantenedor.
+
+1. Nas configurações da conta, em **Password and authentication**, use chave física ou passkey como segundo fator. Guarde os códigos de recuperação fora do computador.
+2. Em **Developer settings**, revise os tokens pessoais. Apague o que não usa e dê prazo ao que fica.
+3. Revise as chaves SSH, os aplicativos autorizados e as sessões abertas.
+4. Instale o gitleaks na máquina de trabalho. Sem ele, o hook de commit só roda o `privacy-check`.
+
+### O que já está ligado no repositório
+
+Aplicado em 2026-12-22. Para conferir, abra a página de segurança do repositório, em **Settings**, e **Settings > Actions > General**.
+
+- Relato privado de vulnerabilidade.
+- Varredura de segredos e bloqueio de push com segredo.
+- Alertas e correções de segurança do Dependabot.
+- Análise de código do GitHub (CodeQL, configuração padrão).
+- Ações: só as do GitHub, fixadas pelo SHA completo.
+
+O Dependabot abre um PR por semana e por ecossistema. Cada PR passa pelos três checks antes da fusão.
+
+### Alertas do site
+
+O workflow `dados` abre issue com o rótulo `site` em quatro casos. Cada uma fecha sozinha quando a execução seguinte passa naquele ponto.
+
+| Issue | O que fazer |
+|---|---|
+| Deploy bloqueado | O CI não passou no commit. Corrija o commit ou rode o `ci` de novo. O site anterior continua no ar. |
+| Site não publicado | Abra a execução e rode de novo só os jobs que falharam (**Re-run failed jobs**). A coleta não repete. |
+| Site no ar não confere | Abra o job da conferência e veja qual item falhou. Se o site está com defeito, reverta. |
+| Site perto do limite | O GitHub Pages aceita até 1 GB. O resumo do job `site` traz o tamanho por pasta. |
+
+### Voltar o site para uma publicação anterior
+
+1. Em **Actions > dados**, abra a última execução boa e copie o número no fim do endereço.
+2. Em **Actions > reverter > Run workflow**, informe o número. Só vale execução dos últimos sete dias, na `main`, com sucesso.
+3. Para a execução seguinte do `dados` não publicar por cima, ponha `PUBLICAR_PAGES = false` até a correção entrar.
+4. Depois da correção, volte `PUBLICAR_PAGES = true` e dispare o `dados`.
+
+### Decisões em aberto
+
+- **Mudança só por PR.** Hoje o push direto na `main` continua, e o `dados` só publica o commit que passou no CI. Para fechar também o push: em **Settings > Branches**, faça a regra valer para administradores, tire a exigência de aprovação, porque o projeto tem um mantenedor só, e ligue a fusão automática.
+- **Segredos num ambiente.** Os segredos do cache, da semente e do túnel são do repositório. Num ambiente restrito à `main`, o workflow de outro ramo não os lê. Pede criar o ambiente, mover os segredos e declarar o ambiente no job `coleta`.
+- **Angular 22.** As ferramentas de build têm vulnerabilidades conhecidas que só saem com a versão maior. Nenhuma chega ao site publicado.
+
 ## Atualizar a semente da coleta local (ADR-0034)
 
 ALMG, ALRS, ALES, ALEPE, CLDF, ALEMA e ALAP recusam conexão de fora do Brasil; na ALBA e na ALERR, as APIs respondem 403 ao runner do GitHub. Na ALESE, o sistema legislativo (`aleselegis.al.se.leg.br`) não aceita conexão do runner. Na Câmara Municipal de Caraguatatuba, o sistema legislativo (`sistema.camaracaragua.sp.gov.br`) também não. Na ALEGO, o portal e a API de transparência não completam a conexão com o runner desde 2026-11-09 (ADR-0096). Enquanto o túnel não estiver ativo, os dados dessas doze casas vêm da sua rede. Com elas vêm os decretos de Minas Gerais e de Pernambuco, publicados pela ALMG e pela Alepe, os de Sergipe e do Rio Grande do Norte, cujos portais também recusam conexão de fora do país (ADR-0109 e ADR-0110), o Executivo da Bahia, cujo portal de dados abertos (`dados.ba.gov.br`) deixou de aceitar conexão do runner em 2026-12-04 (ADR-0083), e os decretos de Rondônia e do Tocantins, cujos portais respondem de forma instável a redes de fora do país (ADR-0125 e ADR-0126).
