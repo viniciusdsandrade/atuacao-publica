@@ -213,7 +213,7 @@ export class Detalhe {
     return bloco === 'votos' ? detalhe$.pipe(switchMap((d) => this.comMaterias(d))) : detalhe$;
   }
 
-  /** O arquivo de votos não traz a ementa nem os temas da matéria: eles saem da lista de votações da casa (ADR-0150 e ADR-0154). */
+  /** O arquivo de votos não traz a ementa, os temas nem os autores da matéria: eles saem da lista de votações da casa (ADR-0150, ADR-0154 e ADR-0155). */
   private comMaterias(detalhe: DetalheAnual): Observable<DetalheAnual> {
     const votos = detalhe.registros.map((r) => ({ r, casa: casaDaFonte(r.fonte_id), data: String(r['data']) }));
     return this.dados.materias(votos).pipe(
@@ -222,7 +222,7 @@ export class Detalhe {
         registros: votos.map(({ r, casa }) => {
           const materia = materias.get(chaveDaVotacao(casa, r['votacao_id']));
           const ementa = materia?.ementa ?? null;
-          const registro = { ...r, ementa, ...(materia?.temas ? { temas: materia.temas } : {}) };
+          const registro = { ...r, ementa, ...(materia?.temas ? { temas: materia.temas } : {}), ...(materia?.autores ? { autores: materia.autores } : {}) };
           this.siglas.set(registro, siglasDaVotacao(casa, { proposicao: textoOuNulo(r['proposicao']), descricao: textoOuNulo(r['descricao']), ementa }));
           return registro;
         }),

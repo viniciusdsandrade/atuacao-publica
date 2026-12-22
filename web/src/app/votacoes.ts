@@ -123,6 +123,28 @@ export function siglasDaVotacao(casa: string, v: { proposicao: string | null; de
   return [nome, v.descricao, v.ementa].flatMap((texto) => materiasCitadas(casa, texto));
 }
 
+/** Número e ano de cada matéria de um texto: "nº 4.162, de 2019" e "PL 4162/2019" dão "4162/2019". */
+function numerosDeMateria(texto: string): string[] {
+  const limpo = texto.replace(/(\d)\.(?=\d{3})/g, '$1').replace(/(\d)(?:-[A-Z])?,? de (?=\d{4}\b)/g, '$1/');
+  return limpo.match(/\d+\/\d{4}\b/g) ?? [];
+}
+
+/**
+ * Matérias citadas na descrição quando ela não cita a da votação: a proposição apensada é votada na matéria principal (ADR-0155).
+ * Só o número e o ano contam: "PDC 861/2017" e "Projeto de Decreto Legislativo nº 861, de 2017" são a mesma matéria.
+ */
+export function outrasMateriasCitadas(casa: string, v: { proposicao: string | null; descricao: string | null }): string[] {
+  const daVotacao = numerosDeMateria(v.proposicao ?? '');
+  const citadas = [...new Set(materiasCitadas(casa, v.descricao))];
+  const naDescricao = [...citadas, v.descricao ?? ''].flatMap(numerosDeMateria);
+  return naDescricao.some((numero) => daVotacao.includes(numero)) ? [] : citadas;
+}
+
+/** " (PEC 293/2004)", para a lista dizer de qual matéria são a ementa, a autoria e os temas. Vazio quando não há dúvida. */
+export function marcaDaMateria(casa: string, v: { proposicao: string | null; descricao: string | null }): string {
+  return v.proposicao && outrasMateriasCitadas(casa, v).length > 0 ? ` (${v.proposicao})` : '';
+}
+
 export interface ContagemDeVoto {
   voto: string;
   total: number;
@@ -166,8 +188,26 @@ export function temasDoRegistro(r: Registro): string[] {
 }
 
 /** "Tema: Saúde" ou "Temas: Educação; Saúde", para a linha de uma votação. */
-export function textoDosTemas(temas: string[] | undefined): string | null {
-  return temas?.length ? `${temas.length === 1 ? 'Tema' : 'Temas'}: ${temas.join('; ')}` : null;
+export function textoDosTemas(temas: string[] | undefined, marca = ''): string | null {
+  return temas?.length ? `${temas.length === 1 ? 'Tema' : 'Temas'}${marca}: ${temas.join('; ')}` : null;
+}
+
+/** Quantos autores uma linha mostra pelo nome. Há proposta de emenda com mais de cem. */
+const AUTORES_NA_LINHA = 3;
+
+/** "Autoria: Ana, Bruno e Carla" ou "Autoria: Ana, Bruno, Carla e mais 9" (ADR-0155). O perfil traz só os primeiros nomes e o total. */
+export function textoDaAutoria(autores: string[] | undefined, marca = '', total = autores?.length ?? 0): string | null {
+  if (!autores?.length) {
+    return null;
+  }
+  const nomes = autores.slice(0, AUTORES_NA_LINHA);
+  const resto = total > nomes.length ? `mais ${total - nomes.length}` : nomes.length > 1 ? nomes.pop() : null;
+  return `Autoria${marca}: ${nomes.join(', ')}${resto ? ` e ${resto}` : ''}`;
+}
+
+/** Matéria da votação, como vai no endereço: o id da fonte ou, na casa que não o publica, o nome (ADR-0155). */
+export function chaveDaMateria(v: Pick<VotacaoNaLista, 'materia_id' | 'proposicao'>): string | null {
+  return v.materia_id ?? v.proposicao;
 }
 
 /** No endereço, no lugar da casa: todas numa lista só (ADR-0152). */
@@ -204,7 +244,7 @@ export function planilhaDeVotacoes(arquivo: string, votacoes: VotacaoDaCasa[], p
   const votos = [...VOTOS, OUTROS_REGISTROS].filter((voto) => contagens.some((c) => c.has(voto)));
   return {
     arquivo,
-    colunas: ['Data', 'Casa', 'Órgão', 'Proposição', 'Descrição', 'Ementa', 'Temas', ...votos, 'Total', 'Página da votação'],
+    colunas: ['Data', 'Casa', 'Órgão', 'Proposição', 'Descrição', 'Ementa', 'Temas', 'Autores', ...votos, 'Total', 'Página da votação'],
     linhas: votacoes.map(({ casa, v }, i): Celula[] => [
       v.data,
       casa.nome,
@@ -213,6 +253,7 @@ export function planilhaDeVotacoes(arquivo: string, votacoes: VotacaoDaCasa[], p
       v.descricao,
       v.ementa,
       v.temas,
+      v.autores,
       ...votos.map((voto) => contagens[i].get(voto) ?? 0),
       v.total,
       pagina(casa.casa, v.id),
@@ -225,11 +266,11 @@ export function planilhaDosVotos(arquivo: string, nomeDaCasa: string, v: Votacao
   return {
     arquivo,
     colunas: [
-      ...['Casa', 'Id da votação', 'Data', 'Órgão', 'Proposição', 'Descrição', 'Ementa', 'Temas'],
+      ...['Casa', 'Id da votação', 'Data', 'Órgão', 'Proposição', 'Descrição', 'Ementa', 'Temas', 'Autores'],
       ...['Pessoa', 'Id da pessoa', 'Partido na data', 'UF', 'Voto', 'Voto por extenso', 'Fonte', 'Endereço na fonte', 'Capturado em (UTC)'],
     ],
     linhas: votos.map((voto): Celula[] => [
-      ...[nomeDaCasa, v.id, v.data, rotuloDoOrgao(v.orgao), v.proposicao, v.descricao, v.materia?.ementa, v.temas?.nomes],
+      ...[nomeDaCasa, v.id, v.data, rotuloDoOrgao(v.orgao), v.proposicao, v.descricao, v.materia?.ementa, v.temas?.nomes, v.autoria?.autores.map((a) => a.nome)],
       ...[voto.nome, voto.politico_id, voto.partido, voto.uf, voto.valor, voto.detalhe],
       ...[v.fonte_id, voto.url_origem ?? v.url_origem, v.capturado_em],
     ]),
@@ -327,9 +368,10 @@ export interface VotacaoEmComum {
   data: string;
   proposicao: string | null;
   descricao: string | null;
-  /** Não vem nos votos, nem os temas: a página os busca na lista da casa (ADR-0150 e ADR-0154). */
+  /** Não vem nos votos, nem os temas, nem os autores: a página os busca na lista da casa (ADR-0150, ADR-0154 e ADR-0155). */
   ementa: string | null;
   temas?: string[];
+  autores?: string[];
   votos: [string | null, string | null];
   /** null: um dos registros não é voto aberto, e não há o que comparar. */
   comparacao: 'igual' | 'diferente' | null;

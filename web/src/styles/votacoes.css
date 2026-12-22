@@ -52,6 +52,11 @@
   white-space: pre-line;
 }
 
+.votacao-aviso {
+  max-width: 72ch;
+  margin: 1rem 0 0;
+}
+
 .votacao-ementa {
   max-width: 72ch;
   margin: 0 0 0.5rem;
@@ -70,6 +75,34 @@
 /* O nome mais comprido passa de uma linha no celular. */
 .votacao-temas .chip-link {
   padding-block: 0.35rem;
+}
+
+/* Os nomes correm em linha, como as bancadas. */
+.votacao-autores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 1.25rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.votacao-autores li {
+  display: flex;
+  align-items: center;
+  min-height: 1.75rem;
+}
+
+.votacao-autores + .botao {
+  margin-bottom: 0.5rem;
+}
+
+.votacoes-materia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 1rem 0;
 }
 
 .votacao-meta {

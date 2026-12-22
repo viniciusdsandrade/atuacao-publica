@@ -54,11 +54,8 @@
                   @if (r['proposicao'] && r['descricao']) {
                     <span class="descricao-do-registro votacoes-descricao">{{ r['descricao'] }}</span>
                   }
-                  @if (r['ementa']) {
-                    <span class="descricao-do-registro votacoes-descricao">Ementa: {{ r['ementa'] }}</span>
-                  }
-                  @if (temasDaMateria(r); as temas) {
-                    <span class="descricao-do-registro votacoes-descricao">{{ temas }}</span>
+                  @for (linha of linhasDaMateria(r); track $index) {
+                    <span class="descricao-do-registro votacoes-descricao">{{ linha }}</span>
                   }
                   <span class="voto-votacao"><a [routerLink]="['/votacao', casaDaFonte(r.fonte_id), r['votacao_id']]">todos os votos<span class="sr-only">: votação de {{ data(r['data']) }}, {{ texto(nome) }}</span></a></span>
                 </span>
@@ -99,7 +96,12 @@
         <tbody role="rowgroup">
           @for (r of visiveis(); track $index) {
             <tr role="row">
-              <td role="cell" data-label="Proposição"><span class="v"><a [href]="r.url_origem" rel="noopener noreferrer" target="_blank">{{ r['identificacao'] }}</a></span></td>
+              <td role="cell" data-label="Proposição"><span class="v">
+                <a [href]="r.url_origem" rel="noopener noreferrer" target="_blank">{{ r['identificacao'] }}</a>
+                @if (numero(r['votacoes']); as n) {
+                  <span class="voto-votacao"><a routerLink="/votacoes" [queryParams]="{ casa: casaDaFonte(r.fonte_id), ano: TODOS_OS_ANOS, materia: r['id_fonte'] }">{{ n === 1 ? '1 votação nominal' : inteiro(n) + ' votações nominais' }}<span class="sr-only"> de {{ r['identificacao'] }}</span></a></span>
+                }
+              </span></td>
               <td role="cell" data-label="Apresentação"><span class="v">{{ data(r['data_apresentacao']) }}</span></td>
               <td role="cell" data-label="Ementa"><span class="v" [class.ausente]="ausente(r['ementa'])">{{ texto(r['ementa']) }}</span></td>
               <td role="cell" data-label="Situação"><span class="v" [class.ausente]="ausente(r['situacao'])">{{ texto(r['situacao']) }}</span></td>

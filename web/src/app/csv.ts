@@ -56,6 +56,7 @@ const TITULOS: Record<string, string> = {
   acao: 'Ação',
   ano: 'Ano',
   autor_na_fonte: 'Autor na fonte',
+  autores: 'Autores',
   categoria: 'Categoria',
   codigo: 'Código',
   data: 'Data',
@@ -104,6 +105,7 @@ const TITULOS: Record<string, string> = {
   valor_liquidado: 'Valor liquidado',
   valor_pago: 'Valor pago',
   votacao_id: 'Id da votação',
+  votacoes: 'Votações nominais',
   voto: 'Voto',
 };
 const PROVENIENCIA: Record<string, string> = {

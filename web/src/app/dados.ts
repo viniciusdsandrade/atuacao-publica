@@ -115,8 +115,9 @@ export class Dados {
   }
 
   /**
-   * Ementa e temas da matéria de cada votação (ADR-0150 e ADR-0154), pela chave da votação. O arquivo de votos de uma pessoa
-   * não os traz: eles saem das listas das casas, e só das que publicam a ementa. Sem resposta, a página mostra os votos sem eles.
+   * Ementa, temas e autores da matéria de cada votação (ADR-0150, ADR-0154 e ADR-0155), pela chave da votação. O arquivo de votos
+   * de uma pessoa não os traz: eles saem das listas das casas, e só das que publicam a ementa. Sem resposta, a página mostra os
+   * votos sem eles.
    */
   materias(votacoes: { casa: string; data: string }[]): Observable<Map<string, MateriaDaVotacao>> {
     const nomes = new Set(votacoes.map((v) => `${v.casa}-${v.data.slice(0, 4)}`));

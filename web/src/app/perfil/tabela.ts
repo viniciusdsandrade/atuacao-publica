@@ -14,8 +14,9 @@ import {
   rotuloLocal,
   rotuloTipoOrgao,
   SEM_REGISTRO,
+  TODOS_OS_ANOS,
 } from '../rotulos';
-import { casaDaFonte, nomeDaVotacao, rotuloDaBancada, temasDoRegistro, textoDosTemas } from '../votacoes';
+import { casaDaFonte, marcaDaMateria, nomeDaVotacao, rotuloDaBancada, temasDoRegistro, textoDaAutoria, textoDosTemas } from '../votacoes';
 
 /** Tabela de registros de um bloco. Usada no perfil (mais recentes) e no detalhe anual (todos). */
 @Component({
@@ -94,6 +95,7 @@ export class Tabela {
   protected readonly ePapelLideranca = ePapelLideranca;
   protected readonly semRegistro = SEM_REGISTRO;
   protected readonly casaDaFonte = casaDaFonte;
+  protected readonly TODOS_OS_ANOS = TODOS_OS_ANOS;
   protected readonly rotuloDaBancada = rotuloDaBancada;
 
   protected definirFiltroOrgao(filtro: string): void {
@@ -112,8 +114,16 @@ export class Tabela {
     return nomeDaVotacao(this.textoOuNulo(r['proposicao']), this.textoOuNulo(r['descricao']));
   }
 
-  protected temasDaMateria(r: Registro): string | null {
-    return textoDosTemas(temasDoRegistro(r));
+  /** Linhas da matéria do voto, abaixo da descrição. */
+  protected linhasDaMateria(r: Registro): string[] {
+    const ementa = this.textoOuNulo(r['ementa']);
+    const marca = marcaDaMateria(casaDaFonte(r.fonte_id), { proposicao: this.textoOuNulo(r['proposicao']), descricao: this.textoOuNulo(r['descricao']) });
+    const autores = Array.isArray(r['autores']) ? r['autores'] : undefined;
+    return [
+      ementa && `Ementa${marca}: ${ementa}`,
+      textoDaAutoria(autores, marca, this.numero(r['autores_total']) ?? undefined),
+      textoDosTemas(temasDoRegistro(r), marca),
+    ].filter((linha) => linha !== null);
   }
 
   protected textoOuNulo(valor: unknown): string | null {

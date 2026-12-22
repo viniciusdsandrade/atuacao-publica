@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, linkedSignal, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -13,7 +13,9 @@ import { SEM_REGISTRO, TODOS_OS_ANOS, chaveDeBusca, data, inteiro, nomeDoPartido
 import {
   VAZIO_NA_FONTE,
   bancadasPorOrientacao,
+  chaveDaMateria,
   contagemDosVotos,
+  outrasMateriasCitadas,
   planilhaDosVotos,
   rotuloDaBancada,
   rotuloDoOrgao,
@@ -23,6 +25,8 @@ import {
 
 /** Quantos votos entram a cada "Mostrar mais". */
 const LOTE = 100;
+/** Autores que aparecem antes do botão. Há proposta de emenda com mais de cem. */
+const AUTORES_NO_COMECO = 12;
 
 type Carga = { estado: 'carregando' } | { estado: 'erro' } | { estado: 'pronto'; votacao: VotacaoPublicada };
 
@@ -71,6 +75,23 @@ export class Votacao {
     return v ? (v.proposicao ?? `Votação de ${data(v.data)}`) : 'Votação';
   });
   protected readonly orgao = computed(() => rotuloDoOrgao(this.votacao()?.orgao ?? null));
+
+  /** Volta ao começo quando a votação muda. */
+  protected readonly todosOsAutores = linkedSignal({ source: this.votacao, computation: () => false });
+  protected readonly autores = computed(() => {
+    const autores = this.votacao()?.autoria?.autores ?? [];
+    return this.todosOsAutores() ? autores : autores.slice(0, AUTORES_NO_COMECO);
+  });
+  /** Só quando a descrição não cita a matéria da votação: aí a ementa e a autoria parecem ser da citada. */
+  protected readonly outrasCitadas = computed(() => {
+    const v = this.votacao();
+    return v?.materia ? outrasMateriasCitadas(v.casa, v) : [];
+  });
+  /** Endereço das outras votações da mesma matéria (ADR-0155). */
+  protected readonly daMateria = computed(() => {
+    const v = this.votacao();
+    return v ? { casa: v.casa, ano: TODOS_OS_ANOS, materia: chaveDaMateria({ materia_id: v.materia?.id_fonte, proposicao: v.proposicao }) } : {};
+  });
 
   protected readonly contagem = computed(() =>
     contagemDosVotos(this.votacao()?.por_voto ?? {}).map((c) => ({ ...c, extenso: votoPorExtenso(this.parametros().casa, c.voto) })),

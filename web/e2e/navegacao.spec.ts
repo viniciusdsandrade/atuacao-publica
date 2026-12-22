@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { gunzipSync } from 'node:zlib';
 
 import { expect, test, type Page } from '@playwright/test';
 
@@ -350,9 +351,9 @@ test.describe('votações nominais (ADR-0143)', () => {
     await page.goto('/#/votacoes?casa=todas&ano=todos&q=leitura');
     const lista = await baixarCsv(page);
     expect(lista.nome).toBe('votacoes-todas-todos-leitura.csv');
-    expect(lista.linhas[0]).toBe('Data;Casa;Órgão;Proposição;Descrição;Ementa;Temas;Sim;Não;Outros registros;Total;Página da votação');
+    expect(lista.linhas[0]).toBe('Data;Casa;Órgão;Proposição;Descrição;Ementa;Temas;Autores;Sim;Não;Outros registros;Total;Página da votação');
     expect(lista.linhas).toHaveLength(2);
-    expect(lista.linhas[1]).toMatch(/^2026-06-10;Câmara dos Deputados;Plenário;PL 1\/2026;Aprovado o projeto\.;Institui o Programa.*;"Arte, Cultura e Religião; Educação";1;1;1;3;http.*#\/votacao\/camara\/9000001-10$/);
+    expect(lista.linhas[1]).toMatch(/^2026-06-10;Câmara dos Deputados;Plenário;PL 1\/2026;Aprovado o projeto\.;Institui o Programa.*;"Arte, Cultura e Religião; Educação";"Bruno Exemplo; Comissão Exemplo";1;1;1;3;http.*#\/votacao\/camara\/9000001-10$/);
   });
 
   test('os votos filtrados de uma votação saem em CSV, com a fonte em cada linha (ADR-0153)', async ({ page }) => {
@@ -431,7 +432,7 @@ test.describe('votações nominais (ADR-0143)', () => {
     const linhas = page.getByRole('table', { name: 'Câmara dos Deputados, 2025 a 2026' }).getByRole('row');
     await expect(linhas).toHaveCount(3);
     await expect(linhas.nth(1)).toContainText('Temas: Arte, Cultura e Religião; Educação');
-    await expect(linhas.nth(2)).toContainText('Tema: Educação');
+    await expect(linhas.nth(2)).toContainText('Tema (PEC 3/2025): Educação');
     await expect(tema).toHaveValue('Educação');
 
     // Com o texto, os dois filtros valem juntos, e o botão da lista vazia limpa os dois.
@@ -513,6 +514,110 @@ test.describe('votações nominais (ADR-0143)', () => {
     await expect(page.getByRole('heading', { level: 1, name: /Despesas/ })).toBeVisible();
     await expect(page.getByLabel('Filtrar nesta lista')).toBeVisible();
     await expect(tema).toHaveCount(0);
+  });
+
+  test('a votação diz de quem é a matéria, com o perfil de quem tem um (ADR-0155)', async ({ page }) => {
+    const autoria = page.getByRole('region', { name: 'Autoria da matéria' });
+    await page.goto('/#/votacao/camara/9000001-10');
+    await expect(autoria.getByRole('listitem')).toHaveText(['Bruno Exemplo', 'Comissão Exemplo']);
+    await expect(autoria.getByRole('listitem').getByRole('link')).toHaveCount(1);
+    await expect(autoria).toContainText('Mais 171 pessoas assinam em apoio.');
+    await expect(autoria.getByRole('button')).toHaveCount(0);
+    await expect(autoria.getByRole('link', { name: /Ver a autoria na fonte/ })).toHaveAttribute('href', 'https://www.camara.leg.br/propostas-legislativas/9000001');
+    await autoria.getByRole('link', { name: 'Bruno Exemplo' }).click();
+    await expect(page).toHaveURL(/#\/politico\/cam-900002$/);
+
+    // A lista longa abre pelo botão, e volta fechada em outra votação.
+    await page.goto('/#/votacao/camara/8000001-3');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('PEC 3/2025');
+    await expect(autoria.getByRole('listitem')).toHaveCount(12);
+    await expect(autoria).not.toContainText('em apoio');
+    await autoria.getByRole('button', { name: 'Mostrar os 14 autores' }).click();
+    await expect(autoria.getByRole('listitem')).toHaveCount(14);
+    await expect(autoria.getByRole('button')).toHaveCount(0);
+
+    // A descrição só cita outra matéria: a página diz de qual são a ementa e os autores.
+    const aviso = page.getByRole('note').filter({ hasText: 'A descrição cita outra matéria: PL 1234/2024.' });
+    await expect(aviso).toContainText('são os de PEC 3/2025, em que a votação foi registrada.');
+    await page.goto('/#/votacao/camara/9000001-10');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('PL 1/2026');
+    await expect(aviso).toHaveCount(0);
+
+    // Sem autoria na fonte, a seção não aparece.
+    await page.goto('/#/votacao/camara/5QgL2');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Votação de 04/03/2026');
+    await expect(page.getByRole('heading', { name: 'Votos publicados no site' })).toBeVisible();
+    await expect(autoria).toHaveCount(0);
+  });
+
+  test('os autores aparecem nas listas e respondem à busca (ADR-0155)', async ({ page }) => {
+    const autoria = 'Autoria: Bruno Exemplo e Comissão Exemplo';
+    await page.goto('/#/votacoes?casa=camara&ano=todos&q=autora 14');
+    await expect(page.getByText('1 de 3 votações')).toBeVisible();
+    await expect(page.getByRole('table').getByRole('row').nth(1)).toContainText('Autoria (PEC 3/2025): Ana Exemplo, Pessoa Autora 2, Pessoa Autora 3 e mais 11');
+    await expect(page.getByPlaceholder('Proposição, autor ou assunto')).toBeVisible();
+
+    // A casa sem autoria não sugere procurar por autor.
+    await page.goto('/#/votacoes?casa=alesp&ano=2026');
+    await expect(page.getByRole('link', { name: 'PL 2/2026' })).toBeVisible();
+    await expect(page.getByPlaceholder('Proposição, assunto ou data')).toBeVisible();
+
+    await page.goto('/#/politico/cam-900001');
+    await expect(page.locator('#bloco-votos')).toContainText('Autoria: Bruno Exemplo, Comissão Exemplo, Carla Exemplo e mais 9');
+
+    await page.goto('/#/politico/cam-900001/votos/todos?q=comissão exemplo');
+    await expect(page.getByText('1 de 3 registros')).toBeVisible();
+    await expect(page.getByRole('table').getByRole('row').nth(1)).toContainText(autoria);
+
+    await page.goto('/#/comparar?p1=cam-900001&p2=cam-900002&q=comissão exemplo');
+    await expect(page.getByText('1 de 2 votações em comum')).toBeVisible();
+    await expect(page.locator('app-votos-em-comum')).toContainText(autoria);
+  });
+
+  test('as votações da mesma matéria abrem numa lista só, até a pessoa tirar o filtro (ADR-0155)', async ({ page }) => {
+    // A segunda votação do projeto só existe aqui: nos outros testes, a conta da lista é a do exemplo do schema.
+    await page.route('**/dados/votacoes/camara-2026.json.gz', async (rota) => {
+      const lista = JSON.parse(gunzipSync(await (await rota.fetch()).body()).toString('utf-8'));
+      lista.votacoes.splice(1, 0, { ...lista.votacoes[0], id: '9000001-4', data: '2026-05-20', descricao: 'Aprovada a urgência.' });
+      await rota.fulfill({ json: lista });
+    });
+    await page.goto('/#/votacao/camara/9000001-10');
+    await page.getByRole('link', { name: 'Ver as 2 votações nominais desta matéria' }).click();
+    await expect(page).toHaveURL(/#\/votacoes\?casa=camara&ano=todos&materia=9000001$/);
+    const linhas = page.getByRole('table', { name: 'Câmara dos Deputados, 2025 a 2026' }).getByRole('row');
+    await expect(linhas).toHaveCount(3);
+    await expect(page.getByText('Só as votações da matéria PL 1/2026.')).toBeVisible();
+    await expect(page.getByText('2 de 4 votações')).toBeVisible();
+    expect((await baixarCsv(page)).nome).toBe('votacoes-camara-todos-pl-1-2026.csv');
+
+    // O filtro segue na troca de ano. No ano sem a matéria, a saída é procurar em todos.
+    await page.getByRole('navigation', { name: 'Anos com votações' }).getByRole('link', { name: /2025/ }).click();
+    await expect(page.getByRole('heading', { name: 'Nenhuma votação com esse filtro' })).toBeVisible();
+    await expect(page.getByText('Só as votações da matéria escolhida.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Procurar em todas as casas' })).toHaveCount(0);
+    await page.getByRole('link', { name: 'Procurar em todos os anos' }).click();
+    await expect(linhas).toHaveCount(3);
+    await page.getByRole('button', { name: 'Ver todas as matérias' }).click();
+    await expect(linhas).toHaveCount(5);
+    await expect(page).toHaveURL(/#\/votacoes\?casa=camara&ano=todos$/);
+
+    // O id é de cada casa: na troca, o filtro sai.
+    await page.goto('/#/votacoes?casa=camara&ano=2026&materia=9000001');
+    await expect(page.getByText('2 de 3 votações')).toBeVisible();
+    await page.getByLabel('Casa legislativa').selectOption({ label: 'Todas as casas' });
+    await expect(page).toHaveURL(/casa=todas&ano=2026$/);
+    await expect(page.getByRole('button', { name: 'Ver todas as matérias' })).toHaveCount(0);
+  });
+
+  test('a proposição votada leva às votações dela (ADR-0155)', async ({ page }) => {
+    await page.goto('/#/politico/cam-900001/proposicoes/todos');
+    const linhas = page.getByRole('table').getByRole('row');
+    await expect(linhas).toHaveCount(4);
+    await expect(page.getByRole('link', { name: /votaç(ão|ões) nomina/ })).toHaveCount(1);
+    await linhas.nth(3).getByRole('link', { name: '1 votação nominal de PEC 3/2025' }).click();
+    await expect(page).toHaveURL(/#\/votacoes\?casa=camara&ano=todos&materia=8000001$/);
+    await expect(page.getByText('1 de 3 votações')).toBeVisible();
+    await expect(page.getByRole('table').getByRole('link', { name: 'PEC 3/2025' })).toBeVisible();
   });
 
   test('a matéria escrita por extenso responde pela sigla nas três buscas de votos (ADR-0151)', async ({ page }) => {
@@ -698,7 +803,7 @@ test.describe('lado a lado', () => {
 
     const { nome, linhas: baixadas } = await baixarCsv(page);
     expect(nome).toBe('votos-cam-900002-cam-900001-todos-diferente.csv');
-    expect(baixadas[0]).toBe('Data;Proposição;Descrição;Ementa;Temas;Bruno Exemplo;Ana Exemplo;Página da votação');
+    expect(baixadas[0]).toBe('Data;Proposição;Descrição;Ementa;Temas;Autores;Bruno Exemplo;Ana Exemplo;Página da votação');
     expect(baixadas[1]).toMatch(/^2026-06-10;PL 1\/2026;.*;Sim;Não;http.*#\/votacao\/camara\/9000001-10$/);
   });
 

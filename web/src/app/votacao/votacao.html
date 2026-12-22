@@ -34,6 +34,21 @@
     <span>Capturado em {{ data(v.capturado_em) }}.</span>
     <a [href]="enderecoJson(v)" download>JSON da votação (compactado)</a>
   </p>
+  @if (v.votacoes_da_materia > 1) {
+    <p class="votacao-meta">
+      <a routerLink="/votacoes" [queryParams]="daMateria()">Ver as {{ inteiro(v.votacoes_da_materia) }} votações nominais desta matéria</a>
+    </p>
+  }
+
+  @if (outrasCitadas().length) {
+    <p class="callout votacao-aviso" role="note">
+      <app-icone nome="info" />
+      <span>
+        A descrição cita outra matéria: {{ outrasCitadas().join(', ') }}. A ementa e os outros dados da matéria, abaixo, são os de
+        <strong>{{ v.proposicao }}</strong>, em que a votação foi registrada.
+      </span>
+    </p>
+  }
 
   @if (v.materia; as m) {
     <section aria-labelledby="titulo-ementa">
@@ -43,6 +58,34 @@
         <span>Do que trata a matéria, e não o que esta votação decidiu.</span>
         <a [href]="m.url_origem" rel="noopener noreferrer" target="_blank">Ver a matéria na fonte <app-icone nome="externo" [pequeno]="true" /><span class="sr-only">(abre em nova aba)</span></a>
         <span>Capturada em {{ data(m.capturado_em) }}.</span>
+      </p>
+    </section>
+  }
+
+  @if (v.autoria; as a) {
+    <section aria-labelledby="titulo-autoria">
+      <h2 id="titulo-autoria" class="votacao-subtitulo">Autoria da matéria</h2>
+      <ul class="votacao-autores">
+        @for (autor of autores(); track $index) {
+          <li>
+            @if (autor.politico_id) {
+              <a [routerLink]="['/politico', autor.politico_id]">{{ autor.nome }}</a>
+            } @else {
+              {{ autor.nome }}
+            }
+          </li>
+        }
+      </ul>
+      @if (a.autores.length > autores().length) {
+        <button type="button" class="botao botao--pequeno" (click)="todosOsAutores.set(true)">Mostrar os {{ inteiro(a.autores.length) }} autores</button>
+      }
+      <p class="meta-pagina votacao-meta">
+        @if (a.apoiadores) {
+          <span>{{ a.apoiadores === 1 ? 'Mais 1 pessoa assina em apoio' : 'Mais ' + inteiro(a.apoiadores) + ' pessoas assinam em apoio' }}.</span>
+        }
+        <span>Quem propôs a matéria, e não quem decidiu a votação. <a routerLink="/metodologia" fragment="doc-autoria-da-materia">Quem conta como autor</a>.</span>
+        <a [href]="a.url_origem" rel="noopener noreferrer" target="_blank">Ver a autoria na fonte <app-icone nome="externo" [pequeno]="true" /><span class="sr-only">(abre em nova aba)</span></a>
+        <span>Capturada em {{ data(a.capturado_em) }}.</span>
       </p>
     </section>
   }

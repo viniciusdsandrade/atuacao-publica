@@ -44,7 +44,7 @@
           class="controle"
           type="search"
           name="votos-filtro"
-          placeholder="Proposição, assunto ou data"
+          [placeholder]="temAutores() ? 'Proposição, autor ou assunto' : 'Proposição, assunto ou data'"
           autocomplete="off"
           enterkeyhint="search"
           [value]="filtro()"
@@ -128,8 +128,11 @@
                   @if (l.descricao) {
                     <span class="descricao-do-registro votacoes-descricao" [id]="'em-comum-' + n">{{ l.descricao }}</span>
                   }
-                  @if (l.v.ementa) {
-                    <span class="descricao-do-registro votacoes-descricao">Ementa: {{ l.v.ementa }}</span>
+                  @if (l.ementa) {
+                    <span class="descricao-do-registro votacoes-descricao">{{ l.ementa }}</span>
+                  }
+                  @if (l.autoria) {
+                    <span class="descricao-do-registro votacoes-descricao">{{ l.autoria }}</span>
                   }
                   @if (l.temas) {
                     <span class="descricao-do-registro votacoes-descricao">{{ l.temas }}</span>

@@ -75,6 +75,12 @@
     <button type="button" class="botao botao--primario" (click)="tentarDeNovo()">Tentar de novo</button>
   </div>
 } @else if (lista(); as l) {
+  @if (materiaValida()) {
+    <p class="votacoes-materia">
+      <span>Só as votações da matéria <strong>{{ nomeDaMateria() ?? 'escolhida' }}</strong>.</span>
+      <button type="button" class="botao botao--pequeno" (click)="alterar('materia', '')">Ver todas as matérias</button>
+    </p>
+  }
   <div class="detalhe-ferramentas">
     <div class="campo">
       <label for="filtro">Filtrar nesta lista</label>
@@ -86,7 +92,7 @@
           class="controle"
           type="search"
           name="filtro"
-          placeholder="Proposição, assunto ou data"
+          [placeholder]="temAutores() ? 'Proposição, autor ou assunto' : 'Proposição, assunto ou data'"
           autocomplete="off"
           enterkeyhint="search"
           [value]="filtro()"
@@ -130,8 +136,8 @@
         @if (l.escolha.anos.length < l.escolha.casa.anos.length) {
           <a class="botao botao--primario" routerLink="/votacoes" [queryParams]="consulta(l.escolha.casa.casa, TODOS_OS_ANOS)">Procurar em todos os anos</a>
         }
-        @if (!todasAsCasas()) {
-          <a class="botao" routerLink="/votacoes" [queryParams]="consulta(TODAS_AS_CASAS, l.escolha.ano, '')">Procurar em todas as casas</a>
+        @if (!todasAsCasas() && !materiaValida()) {
+          <a class="botao" routerLink="/votacoes" [queryParams]="consulta(TODAS_AS_CASAS, l.escolha.ano)">Procurar em todas as casas</a>
         }
         <button type="button" class="botao" (click)="limparFiltros()">Limpar o filtro</button>
       </div>
@@ -163,8 +169,11 @@
                   @if (r.descricao) {
                     <span class="descricao-do-registro votacoes-descricao" [id]="'descricao-' + n">{{ r.descricao }}</span>
                   }
-                  @if (r.v.ementa) {
-                    <span class="descricao-do-registro votacoes-descricao">Ementa: {{ r.v.ementa }}</span>
+                  @if (r.ementa) {
+                    <span class="descricao-do-registro votacoes-descricao">{{ r.ementa }}</span>
+                  }
+                  @if (r.autoria) {
+                    <span class="descricao-do-registro votacoes-descricao">{{ r.autoria }}</span>
                   }
                   @if (r.temas) {
                     <span class="descricao-do-registro votacoes-descricao">{{ r.temas }}</span>

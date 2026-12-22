@@ -173,10 +173,14 @@ export interface VotacaoNaLista extends CabecalhoDeVotacao {
   ementa: string | null;
   /** Só na votação de matéria que a casa classifica por tema (ADR-0154). */
   temas?: string[];
+  /** O id da matéria na fonte (ADR-0155). Só quando a votação traz a matéria. */
+  materia_id?: string;
+  /** Nomes, na ordem da fonte. Só quando o site tem a autoria. */
+  autores?: string[];
 }
 
-/** Do que trata a matéria de uma votação, para quem só tem o voto. */
-export type MateriaDaVotacao = Pick<VotacaoNaLista, 'ementa' | 'temas'>;
+/** Do que trata a matéria de uma votação e de quem ela é, para quem só tem o voto. */
+export type MateriaDaVotacao = Pick<VotacaoNaLista, 'ementa' | 'temas' | 'autores'>;
 
 /** votacoes/{casa}-{ano}.json.gz: as votações de uma casa em um ano, da mais nova para a mais antiga. */
 export interface ListaDeVotacoes {
@@ -205,6 +209,7 @@ export interface Bancada {
 
 /** Matéria votada (ADR-0150): do que ela trata, e não o que foi decidido. */
 export interface Materia {
+  id_fonte: string;
   ementa: string;
   fonte_id: string;
   url_origem: string;
@@ -219,12 +224,26 @@ export interface TemasDaMateria {
   capturado_em: string;
 }
 
+/** Quem propôs a matéria votada (ADR-0155). `politico_id` só vem para quem tem perfil no site. */
+export interface Autoria {
+  autores: { nome: string; politico_id?: string }[];
+  /** Quantos assinam em apoio, sem propor. */
+  apoiadores: number;
+  fonte_id: string;
+  url_origem: string;
+  capturado_em: string;
+}
+
 /** votacoes/{casa}/{arquivo}.json.gz: uma votação com o voto de cada pessoa com perfil no site. */
 export interface Votacao extends CabecalhoDeVotacao {
   casa: string;
   materia: Materia | null;
   /** null quando a fonte não classifica a matéria. */
   temas: TemasDaMateria | null;
+  /** null quando a fonte não diz de quem é a matéria ou o site não a coleta. */
+  autoria: Autoria | null;
+  /** Votações nominais da matéria na casa, com esta. */
+  votacoes_da_materia: number;
   orientacao_governo: string | null;
   orientacoes: { partido: string; orientacao: string; bancada: string | null }[];
   bancadas: Bancada[];

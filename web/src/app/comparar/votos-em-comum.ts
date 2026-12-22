@@ -15,9 +15,11 @@ import {
   VAZIO_NA_FONTE,
   VotacaoEmComum,
   chaveDaVotacao,
+  marcaDaMateria,
   nomeDaVotacao,
   siglasDaVotacao,
   temasDaLista,
+  textoDaAutoria,
   textoDosTemas,
   votacoesEmComum,
   votoPorExtenso,
@@ -39,7 +41,9 @@ interface Linha {
   titulo: string;
   /** Vazia quando já é o título. */
   descricao: string | null;
+  ementa: string | null;
   temas: string | null;
+  autoria: string | null;
   votos: { texto: string; extenso: string | null }[];
   chave: string;
 }
@@ -102,13 +106,16 @@ export class VotosEmComum {
       ? []
       : c.votacoes.map((v) => {
           const dia = data(v.data);
+          const marca = marcaDaMateria(v.casa, v);
           return {
             v,
             titulo: nomeDaVotacao(v.proposicao, v.descricao) ?? `Votação de ${dia}`,
             descricao: v.proposicao ? v.descricao : null,
-            temas: textoDosTemas(v.temas),
+            ementa: v.ementa && `Ementa${marca}: ${v.ementa}`,
+            temas: textoDosTemas(v.temas, marca),
+            autoria: textoDaAutoria(v.autores, marca),
             votos: v.votos.map((voto) => ({ texto: voto ?? VAZIO_NA_FONTE, extenso: voto === null ? null : votoPorExtenso(v.casa, voto) })),
-            chave: chaveDeBusca([dia, v.data, v.proposicao, v.descricao, v.ementa, ...(v.temas ?? []), ...siglasDaVotacao(v.casa, v)].join(' ')),
+            chave: chaveDeBusca([dia, v.data, v.proposicao, v.descricao, v.ementa, ...(v.temas ?? []), ...(v.autores ?? []), ...siglasDaVotacao(v.casa, v)].join(' ')),
           };
         });
   });
@@ -116,6 +123,7 @@ export class VotosEmComum {
   /** Vazia quando nenhuma das votações tem tema: o seletor nem aparece. */
   protected readonly temas = computed(() => temasDaLista(this.linhas().map((l) => l.v.temas), this.tema()));
   protected readonly semTema = computed(() => this.linhas().filter((l) => !l.v.temas).length);
+  protected readonly temAutores = computed(() => this.linhas().some((l) => l.autoria));
   protected readonly filtradas = computed(() => {
     const comparacao = this.comparacao();
     const tema = this.tema();
@@ -185,7 +193,7 @@ export class VotosEmComum {
       map((materias) =>
         votacoes.map((v) => {
           const materia = materias.get(chaveDaVotacao(v.casa, v.id));
-          return { ...v, ementa: materia?.ementa ?? null, temas: materia?.temas };
+          return { ...v, ementa: materia?.ementa ?? null, temas: materia?.temas, autores: materia?.autores };
         }),
       ),
     );
@@ -193,13 +201,14 @@ export class VotosEmComum {
 
   protected readonly planilha: MontarPlanilha = (endereco) => ({
     arquivo: nomeDoArquivo('votos', this.p1().id, this.p2().id, this.ano(), this.comparacao(), this.tema(), this.filtro()),
-    colunas: ['Data', 'Proposição', 'Descrição', 'Ementa', 'Temas', this.p1().nome, this.p2().nome, 'Página da votação'],
+    colunas: ['Data', 'Proposição', 'Descrição', 'Ementa', 'Temas', 'Autores', this.p1().nome, this.p2().nome, 'Página da votação'],
     linhas: this.filtradas().map(({ v, votos }) => [
       v.data,
       v.proposicao,
       v.descricao,
       v.ementa,
       v.temas,
+      v.autores,
       ...votos.map((voto) => voto.texto),
       endereco(`/votacao/${v.casa}/${encodeURIComponent(v.id)}`),
     ]),

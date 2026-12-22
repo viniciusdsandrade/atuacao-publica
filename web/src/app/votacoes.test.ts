@@ -6,11 +6,14 @@ import {
   arquivoDaVotacao,
   bancadasPorOrientacao,
   casaDaFonte,
+  chaveDaMateria,
   contagemDosVotos,
   daMaisNova,
+  marcaDaMateria,
   materiasCitadas,
   nomeCurtoDaCasa,
   nomeDaVotacao,
+  outrasMateriasCitadas,
   planilhaDeVotacoes,
   planilhaDosVotos,
   resumoDosVotos,
@@ -18,6 +21,7 @@ import {
   rotuloDoOrgao,
   siglasDaVotacao,
   temasDaLista,
+  textoDaAutoria,
   textoDosTemas,
   votacoesEmComum,
   votoPorExtenso,
@@ -170,6 +174,43 @@ test('o seletor lista os temas presentes, em ordem alfabética, e o escolhido me
   assert.equal(textoDosTemas(undefined), null);
 });
 
+test('a autoria leva até três nomes e quantos faltam (ADR-0155)', () => {
+  assert.equal(textoDaAutoria(undefined), null);
+  assert.equal(textoDaAutoria([]), null);
+  assert.equal(textoDaAutoria(['Poder Executivo']), 'Autoria: Poder Executivo');
+  assert.equal(textoDaAutoria(['Ana', 'Bruno']), 'Autoria: Ana e Bruno');
+  assert.equal(textoDaAutoria(['Ana', 'Bruno', 'Carla']), 'Autoria: Ana, Bruno e Carla');
+  assert.equal(textoDaAutoria(['Ana', 'Bruno', 'Carla', 'Davi', 'Elis']), 'Autoria: Ana, Bruno, Carla e mais 2');
+  // O perfil só traz os primeiros nomes, com o total.
+  assert.equal(textoDaAutoria(['Ana', 'Bruno', 'Carla'], '', 12), 'Autoria: Ana, Bruno, Carla e mais 9');
+});
+
+test('a ementa e a autoria dizem de qual matéria são quando a descrição só cita outra (ADR-0155)', () => {
+  const outras = (proposicao: string, descricao: string | null) => outrasMateriasCitadas('camara', { proposicao, descricao });
+  const apensada = { proposicao: 'PEC 293/2004', descricao: 'Aprovada, em segundo turno, a Proposta de Emenda à Constituição nº 45, de 2019.' };
+  assert.deepEqual(outrasMateriasCitadas('camara', apensada), ['PEC 45/2019']);
+  assert.equal(marcaDaMateria('camara', apensada), ' (PEC 293/2004)');
+  assert.equal(textoDaAutoria(['Poder Executivo'], marcaDaMateria('camara', apensada)), 'Autoria (PEC 293/2004): Poder Executivo');
+  assert.equal(textoDosTemas(['Economia'], ' (PEC 293/2004)'), 'Tema (PEC 293/2004): Economia');
+  assert.deepEqual(outras('PL 11/2026', 'Aprovado o Projeto de Lei nº 1, de 2026.'), ['PL 1/2026']);
+
+  // Cita também a própria matéria, cita só o número antigo dela ou escreve o tipo de outro jeito.
+  assert.deepEqual(outras('MPV 890/2019', 'Aprovada a Medida Provisória nº 890 de 2019, na forma do Projeto de Lei de Conversão nº 25, de 2019.'), []);
+  assert.deepEqual(outras('PL 5029/2019 (Nº Anterior: PL 11021/2018)', 'Aprovado o Projeto de Lei nº 11.021, de 2018.'), []);
+  assert.deepEqual(outras('PDC 861/2017', 'Aprovado o Projeto de Decreto Legislativo nº 861, de 2017.'), []);
+  assert.deepEqual(outras('MPV 982/2020', 'Votação do Projeto de Lei de Conversão nº 39, de 2020 e Pressupostos de Relevância da MPV 982/2020.'), []);
+  assert.deepEqual(outras('REQ 1649/2021', 'Aprovado o Requerimento nº 1.649/2021, para a Proposta de Emenda à Constituição nº 125, de 2011.'), []);
+  assert.deepEqual(outrasMateriasCitadas('campinas', { proposicao: 'PL 12/2025', descricao: 'Projeto de Lei nº 12/25' }), []);
+  assert.equal(marcaDaMateria('camara', { proposicao: 'PEC 6/2019', descricao: 'Mantido o texto.' }), '');
+  assert.equal(marcaDaMateria('camara', { proposicao: null, descricao: 'Aprovado o Projeto de Lei nº 1, de 2026.' }), '');
+});
+
+test('a matéria é o id da fonte ou, sem ele, o nome (ADR-0155)', () => {
+  assert.equal(chaveDaMateria({ materia_id: '2192459', proposicao: 'PEC 6/2019' }), '2192459');
+  assert.equal(chaveDaMateria({ proposicao: 'PL 12/2025' }), 'PL 12/2025');
+  assert.equal(chaveDaMateria({ proposicao: null }), null);
+});
+
 const CAMARA = { casa: 'camara', nome: 'Câmara dos Deputados', esfera: 'federal', ente: 'BR', total: 5, ementas: 0, temas: 0, anos: [{ ano: 2026, caminho: '', total: 2 }, { ano: 2025, caminho: '', total: 3 }] };
 const ALEPB = { ...CAMARA, casa: 'alpb', nome: 'Assembleia Legislativa do Estado da Paraíba', anos: [{ ano: 2026, caminho: '', total: 4 }, { ano: 2023, caminho: '', total: 1 }] };
 
@@ -197,12 +238,12 @@ test('todas as casas: anos somados e votações da mais nova para a mais antiga,
 test('planilha de votações: uma coluna por voto, na ordem fixa, e zero onde ninguém votou assim (ADR-0153)', () => {
   const votacoes = [
     { casa: CAMARA, v: naLista('1', '2026-03-10', { Ausente: 1, Não: 2 }) },
-    { casa: ALEPB, v: { ...naLista('2', '2026-03-09', { Sim: 3 }), temas: ['Educação', 'Saúde'] } },
+    { casa: ALEPB, v: { ...naLista('2', '2026-03-09', { Sim: 3 }), temas: ['Educação', 'Saúde'], autores: ['Ana Exemplo', 'Comissão Exemplo'] } },
   ];
   const { colunas, linhas } = planilhaDeVotacoes('a.csv', votacoes, (casa, id) => `https://site.exemplo/#/votacao/${casa}/${id}`);
-  assert.deepEqual(colunas, ['Data', 'Casa', 'Órgão', 'Proposição', 'Descrição', 'Ementa', 'Temas', 'Sim', 'Não', 'Outros registros', 'Total', 'Página da votação']);
-  assert.deepEqual(linhas[0], ['2026-03-10', 'Câmara dos Deputados', 'Plenário', 'PL 1/2026', null, null, undefined, 0, 2, 1, 3, 'https://site.exemplo/#/votacao/camara/1']);
-  assert.deepEqual(linhas[1].slice(6, 10), [['Educação', 'Saúde'], 3, 0, 0]);
+  assert.deepEqual(colunas, ['Data', 'Casa', 'Órgão', 'Proposição', 'Descrição', 'Ementa', 'Temas', 'Autores', 'Sim', 'Não', 'Outros registros', 'Total', 'Página da votação']);
+  assert.deepEqual(linhas[0], ['2026-03-10', 'Câmara dos Deputados', 'Plenário', 'PL 1/2026', null, null, undefined, undefined, 0, 2, 1, 3, 'https://site.exemplo/#/votacao/camara/1']);
+  assert.deepEqual(linhas[1].slice(6, 11), [['Educação', 'Saúde'], ['Ana Exemplo', 'Comissão Exemplo'], 3, 0, 0]);
 });
 
 test('planilha dos votos: cada linha tem a votação e o endereço na fonte, o do voto quando há (ADR-0153)', () => {
@@ -211,6 +252,8 @@ test('planilha dos votos: cada linha tem a votação e o endereço na fonte, o d
     casa: 'alesp',
     materia: null,
     temas: null,
+    autoria: { autores: [{ nome: 'Ana Exemplo', politico_id: 'alesp-2' }, { nome: 'Comissão Exemplo' }], apoiadores: 0, fonte_id: '', url_origem: '', capturado_em: '' },
+    votacoes_da_materia: 1,
     orientacao_governo: null,
     orientacoes: [],
     bancadas: [],
@@ -225,4 +268,5 @@ test('planilha dos votos: cada linha tem a votação e o endereço na fonte, o d
   assert.equal(colunas.length, linhas[0].length);
   assert.deepEqual(linhas.map((l) => l[colunas.indexOf('Endereço na fonte')]), ['https://fonte.exemplo/votacao', 'https://fonte.exemplo/voto']);
   assert.deepEqual(linhas[0].slice(0, 3), ['Assembleia Exemplo', '9', '2026-03-10']);
+  assert.deepEqual(linhas[0][colunas.indexOf('Autores')], ['Ana Exemplo', 'Comissão Exemplo']);
 });
