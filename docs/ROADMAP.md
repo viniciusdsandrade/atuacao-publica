@@ -1894,12 +1894,13 @@ O Senado e quatro assembleias não responderam ao runner em 5 das 16 coletas com
 A verificação está no ADR-0161. A publicação 51109249752 já restaurou a reserva no CI, com a fonte respondendo.
 
 Em 2026-12-23, a coleta diária (51265732310) rodou com as cinco fontes fora do ar para o runner, e a reserva não ajudou: não havia cópia mais nova. A máquina do mantenedor estava desligada no horário, e o envio do dia só chegou às 14:16 UTC. O site ficou com a coleta de 2026-12-22.
-Falta ver no CI uma execução com a fonte fora do ar e a reserva do dia já enviada.
+No mesmo dia, a execução 51358712743, disparada só para a Câmara, levou a reserva já enviada: 588 arquivos do Senado, 438 da ALEAM, 220 da ALERO, 48 da ALEAC e 21 da ALEPI. As cinco fontes ficaram em dia no site sem nenhuma coleta delas no CI.
+Falta ver uma coleta diária com a fonte fora do ar e a reserva do dia já enviada.
 
 A falha de conexão não segue a hora, a nuvem nem a região do runner. De 2026-12-14 a 2026-12-23, seis das 12 coletas completas não completaram a conexão com o Senado e as assembleias do SAPL. Foram duas nuvens e cinco regiões, e três dessas regiões funcionaram em outros dias do mesmo período. Nas coletas completas de 2026-11-28 a 2026-12-13, isso não aconteceu.
 
 As issues #50 a #53 (ALEAC, ALEAM, ALEPI e ALERO) vêm da primeira reserva, de 2026-12-22. Ela trouxe só parte das páginas das listas de matérias de 2023 a 2025. As outras páginas ficaram com a cópia do CI, do começo de dezembro. Lista com páginas de datas diferentes renova inteira (ADR-0120), e a renovação caiu num dia sem conexão.
-A coleta local de 2026-12-23 refez essas listas inteiras. A contagem confere: 31, 218 e 4 arquivos em três casas. Na ALERO, são 202 no CI e 204 na coleta local.
+A coleta local de 2026-12-23 refez essas listas inteiras. A contagem confere: 31, 218 e 4 arquivos em três casas. Na ALERO, são 202 no CI e 204 na coleta local. As quatro issues fecharam sozinhas na execução 51358712743.
 
 ## Lista de acompanhados (ADR-0162)
 
