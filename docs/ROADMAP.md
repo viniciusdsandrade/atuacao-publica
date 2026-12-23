@@ -2014,7 +2014,7 @@ Limitações:
 - O push direto na `main` continua. O que mudou é que o `dados` não publica o commit sem o CI verde.
 - Duas fontes são lidas por HTTP, sem TLS: a API de proposições da ALEP e o acervo de decretos do Rio Grande do Norte.
 - Os intermediários embarcados vencem, o primeiro em 2027-11-02. O certificado de `dool.egba.ba.gov.br` vence em 2027-01-05: se a renovação trocar de autoridade, a fonte fica parcial até o intermediário novo entrar.
-- A validação de certificado foi medida de uma rede só. A primeira coleta completa no runner mostra, no log, o host que responde de outro jeito.
+- A validação de certificado ainda não alcançou no runner toda fonte: a que fica sem conexão não chega a mostrar o certificado. O log da coleta diz o host recusado, na linha `tls: certificado recusado`.
 - As ferramentas de build do site têm 18 vulnerabilidades conhecidas (13 moderadas e 5 altas, em 2026-12-22). Nenhuma chega ao site publicado. A correção pede o Angular 22.
 - O actionlint roda sem o shellcheck: o script dentro de `run` não é analisado.
 - O commit com `[skip ci]` fecha o portão do deploy. A execução do `dados` fora da `main` abre o alerta de site não publicado.
@@ -2033,7 +2033,19 @@ Passos do mantenedor (`docs/MAINTAINER_CHECKLIST.md`):
 5. Atualizar o site para o Angular 22.
 6. Escolher o domínio, que abre a fase 1.
 
-A verificação com o site no ar entra aqui depois da primeira execução do `dados`.
+Verificação com o site no ar, em 2026-12-22 e 2026-12-23:
+
+- CI do commit `621e39d` (execução 51195274115): três jobs verdes, com o actionlint e o zizmor no runner. Os dois alertas da análise de código fecharam.
+- Primeira publicação pelos cinco jobs (execução 51195420144, `fonte=contrib`): o portão esperou 4 minutos pelo CI do commit, e a conferência deu 16 de 16.
+- Primeira coleta completa (execução 51265732310, agendada): 98 minutos, com 16 de 16 na conferência. O site montado tem 83.792 arquivos e 747 MB. O alerta dispara em 900 MB.
+- Certificado: nessa coleta, 20 fontes baixaram 3.096 arquivos, e nenhum certificado foi recusado. Entre elas está a ALERJ, que depende de um intermediário embarcado.
+- Quinze fontes ficaram sem conexão com aquele runner. Quase o mesmo grupo já caía antes da mudança, como em 2026-12-18.
+- Câmara: era uma das quinze. Em outro runner (execução 51358712743, `fonte=camara`), ela baixou 1.951 arquivos sem falha e sem certificado recusado.
+- Site no ar: a política com Trusted Types está nas páginas servidas. Dezesseis páginas abrem sem violação e sem erro de console no Chromium, no Firefox e no WebKit. O HTML por texto cru é recusado nos três.
+- Texto: os 75 arquivos JSON da amostra saem limpos, entre eles quatro que tinham caractere invisível na véspera.
+- `reverter` (execuções 51359114184 e 51359429685): o site voltou para a publicação da véspera e depois para a mais nova. Cada troca levou 1 min 15 s, com 16 de 16 conferências.
+- Um 503 passageiro do GitHub Pages apareceu durante a verificação. A conferência passou a tentar cada busca três vezes (ADR-0169).
+- Alertas de dependência abertos: 25, todos em ferramenta de build. Nenhum é crítico.
 
 ## Cache cifrado e padrões de privacidade no CI (ADR-0061 e ADR-0069)
 

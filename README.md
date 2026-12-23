@@ -98,6 +98,8 @@ Cada fonte tem um limite de tempo. Se uma fonte estourar o limite, o cursor regi
 
 Uma fonte com mais de 3 dias sem coleta válida abre uma issue com o rótulo `coleta`. A issue fecha sozinha quando a coleta volta.
 
+O workflow só coleta e só publica o commit que passou no CI (ADR-0169). Depois do deploy, ele confere o site no ar. A falha nesse caminho abre uma issue com o rótulo `site`, e o workflow `reverter` volta o site para uma publicação dos últimos sete dias.
+
 A execução diária (06:17 UTC) e o deploy no GitHub Pages ficam desligados até o mantenedor ativar. Passos em `docs/MAINTAINER_CHECKLIST.md`.
 
 ## Rodar o site na sua máquina

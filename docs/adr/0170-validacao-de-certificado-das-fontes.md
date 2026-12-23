@@ -50,12 +50,12 @@ Quem estivesse no caminho da rede trocava o dado de uma fonte oficial, e o site 
 - O intermediário vence. O primeiro é o GeoTrust TLS RSA CA G1, em 2027-11-02. Vencido, ele deixa de completar a cadeia, e a fonte fica parcial até a troca.
 - O portal que troca de autoridade certificadora é recusado até o intermediário novo entrar. O certificado de `dool.egba.ba.gov.br` vence em 2027-01-05.
 - O Legisla Bahia só negocia TLS com troca de chave RSA (ADR-0090). A exceção é de protocolo, e o certificado dele é validado.
-- A medição saiu de uma rede só. Host que responde de outro jeito ao runner aparece no log da primeira coleta completa.
+- A medição dos 174 hosts saiu de uma rede só. No runner, a primeira coleta completa não recusou nenhum certificado, mas parte das fontes ficou sem conexão (`docs/ROADMAP.md`). O host recusado aparece no log.
 - Sem consulta de revogação, o certificado revogado antes do prazo ainda passa.
 
 ## Alternativas consideradas
 
 - **Manter a tolerância e só registrar a falha**: descartada. É o achado.
-- **Exceção por impressão digital do certificado**: descartada. Nenhum host medido precisa, e toda exceção vira dívida.
-- **Raiz própria por fonte, como a ICP-Brasil**: descartada. Nenhum host medido usa raiz fora da lista da JDK.
+- **Exceção por impressão digital do certificado**: descartada. Nenhum host que a coleta lê por HTTPS precisa, e toda exceção vira dívida.
+- **Raiz própria por fonte, como a ICP-Brasil**: descartada. Nenhum host que a coleta lê por HTTPS usa raiz fora da lista da JDK.
 - **Busca automática do intermediário (`com.sun.security.enableAIAcaIssuers`)**: descartada. Não resolveu no servidor de teste, e faria o ETL baixar certificado de um endereço escrito pelo próprio servidor.
