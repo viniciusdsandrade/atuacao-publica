@@ -1,0 +1,55 @@
+# ADR-0175: Segunda tentativa da coleta do dia
+
+- **Status**: Aceita
+- **Data**: 2026-12-23
+- **Amplia**: ADR-0161 e ADR-0173
+
+## Contexto
+
+Em parte dos dias, o runner do GitHub não alcança um grupo de portais oficiais. A conexão nem se completa.
+Das dez execuções diárias de 2026-12-14 a 2026-12-23, isso aconteceu em seis. Ficaram sem conexão de sete a dez fontes por vez, entre elas o Senado, a Câmara, o Executivo federal e assembleias que usam o SAPL.
+
+- As seis falhas foram na execução diária, por volta das 06:30 UTC.
+- No mesmo período, as três coletas completas em outro horário alcançaram o Senado e as assembleias. Em duas delas, a Câmara falhou.
+- Em 2026-12-23, a Câmara falhou às 06:31 UTC e respondeu às 14:43 UTC, em outro runner, com 1.951 arquivos.
+
+São poucos casos. Eles não provam que o horário é a causa, mas mostram que outra execução, horas depois, costuma conectar.
+
+A reserva da coleta local cobre cinco fontes (ADR-0161) e depende da máquina do mantenedor. A Câmara e o Executivo federal não estão nela.
+
+## Decisão
+
+1. **Um workflow à parte, `segunda-coleta`, roda às 14:23 UTC.** Ele lê no site no ar o cursor de cada fonte com falha ou coleta parcial.
+2. **A marca é a mensagem que o ETL grava ao desistir de um host**: "sem resposta: 3 conexões seguidas não completaram". Portal que responde com erro (403, 500) não conta, nem certificado recusado.
+3. **Havendo fonte com a marca, ele pede ao `dados` uma coleta só dela e das outras.** Entra também a fonte com algum arquivo que esgotou o tempo de conexão. Sozinha, essa não dispara nada: a ALMT tem três páginas assim todo dia.
+4. **A fonte que só vem da coleta local fica fora** (ADR-0034). A lista é lida de `scripts/semente-enviar.sh`.
+5. **Ele espera a fila do `dados` esvaziar**, até 60 minutos, e só então lê o site. O grupo guarda uma execução pendente só, e um pedido novo tiraria da fila a que espera. A publicação pedida pela coleta local atrasada (ADR-0173) também muda o que falta.
+6. **O `dados` ganha a entrada `fontes`**, uma lista separada por espaço. Cada passo de coleta confere se a fonte dele está na lista. O limite de tempo e as opções de cada fonte seguem num lugar só.
+7. **É uma tentativa por dia.** Se ela também falhar, o site fica com a última coleta válida, como antes.
+
+## Consequências
+
+- Nos dias bons, o workflow termina em segundos, sem coletar nem publicar.
+- Nos dias ruins, o site é publicado duas vezes. A segunda coleta passa pelo mesmo portão do CI, pela mesma trava e pela mesma conferência.
+- O workflow tem permissão para disparar outros (`actions: write`). Ele não recebe segredo do repositório.
+- `ETL_AGENDADO = false` desliga também a segunda tentativa.
+- A entrada `fontes` serve para o mantenedor coletar à mão mais de uma fonte.
+
+## Verificação
+
+- Registro das execuções de 2026-12-13 a 2026-12-23: a marca não aparece em nenhuma fonte nos quatro dias bons (13, 15, 16 e 19).
+- `scripts/segunda-coleta.sh` com um `gh` simulado: dia ruim, dia bom, fonte só da coleta local, certificado recusado, fila que esvazia, fila presa, API fora do ar, cursor ausente e nome de fonte malformado.
+- actionlint e zizmor sem achado.
+- A execução real no GitHub está no `docs/ROADMAP.md`.
+
+## Limitações
+
+- O horário vem de poucas medições. Se as falhas passarem a acontecer à tarde, ele precisa mudar.
+- O agendamento do GitHub pode atrasar.
+
+## Alternativas consideradas
+
+- Repetir na mesma execução: descartado no ADR-0161. A falha dura a execução inteira.
+- Coletar tudo de novo à tarde: descartado. Repetiria mais de uma hora de chamadas às fontes que já responderam.
+- Um segundo horário dentro do próprio `dados`: descartado. Nos dias bons, a execução vazia passaria pelos cinco jobs e precisaria de exceção no alerta do site.
+- Túnel por uma máquina no Brasil (ADR-0029): segue possível. Tem custo e depende do mantenedor.

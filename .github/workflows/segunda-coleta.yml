@@ -1,0 +1,38 @@
+name: segunda-coleta
+
+# Segunda tentativa da coleta do dia (ADR-0175). Se a execução diária do `dados` caiu num runner que não alcança parte
+# dos portais oficiais, pede ao `dados` uma coleta só dessas fontes. Nos outros dias, termina sem pedir nada.
+# O horário fica longe do da execução diária: de 2026-12-14 a 2026-12-23, as falhas em bloco foram por volta das 06:30 UTC,
+# e as coletas das 14 h UTC conectaram.
+on:
+  schedule:
+    - cron: '23 14 * * *'
+  workflow_dispatch:
+
+# Nenhuma permissão por padrão: o job declara as suas.
+permissions: {}
+
+concurrency:
+  group: segunda-coleta
+  cancel-in-progress: false
+
+jobs:
+  segunda:
+    name: fontes sem conexão no dia
+    if: github.event_name == 'workflow_dispatch' || vars.ETL_AGENDADO == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    permissions:
+      actions: write # lê a fila do workflow `dados` e dispara a coleta
+      contents: read # baixa o script
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: pede a coleta das fontes que ficaram sem conexão
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REPOSITORIO: ${{ github.event.repository.name }}
+          SITE: ${{ vars.URL_DO_SITE }}
+        run: scripts/segunda-coleta.sh

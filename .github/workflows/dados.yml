@@ -16,6 +16,10 @@ on:
         type: choice
         options: [todas, camara, senado, tse, executivo, sapl, tcesp, cgu, agenda, contrib, alesp, executivosp, executivomg, executivogo, executivoes, executivors, executivoba, executivope, executivosc, executivoms, executivodf, executivoac, executivopr, executivose, executivorn, executivoro, executivoto, executivopi, almg, alep, alba, alerj, alrs, alece, alesc, alego, ales, alepa, alepe, cldf, almt, alems, alpb, aleam, aleal, alero, alepi, alrn, aleto, alese, alema, aleac, alerr, alap, cmsp, caraguatatuba, paulinia, nenhuma]
         default: todas
+      fontes:
+        description: Lista de fontes, separadas por espaço. Preenchida, vale no lugar da escolha acima.
+        type: string
+        default: ''
 
 # Nenhuma permissão por padrão: cada job declara as suas.
 permissions: {}
@@ -56,7 +60,8 @@ jobs:
       contents: read # baixa o código e a semente da coleta local, guardada num release (ADR-0034)
       issues: write # abre e fecha os alertas da coleta
     env:
-      FONTE: ${{ inputs.fonte || 'todas' }}
+      # As fontes desta execução, cada uma entre espaços: a lista da entrada `fontes` ou, sem ela, a escolha em `fonte`.
+      FONTES: " ${{ inputs.fontes || inputs.fonte || 'todas' }} "
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -122,7 +127,7 @@ jobs:
         run: ./mvnw -B -ntp -q package -DskipTests
       - name: túnel pelo Brasil para casas bloqueadas fora do país
         # Esses sites recusam conexão de fora do país (ADR-0029). Sem os segredos, o passo não faz nada.
-        if: env.FONTE == 'todas' || env.FONTE == 'almg' || env.FONTE == 'alrs' || env.FONTE == 'ales' || env.FONTE == 'cldf' || env.FONTE == 'alema' || env.FONTE == 'aleac' || env.FONTE == 'alerr' || env.FONTE == 'alap' || env.FONTE == 'alese'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' almg ') || contains(env.FONTES, ' alrs ') || contains(env.FONTES, ' ales ') || contains(env.FONTES, ' cldf ') || contains(env.FONTES, ' alema ') || contains(env.FONTES, ' aleac ') || contains(env.FONTES, ' alerr ') || contains(env.FONTES, ' alap ') || contains(env.FONTES, ' alese ')
         continue-on-error: true
         timeout-minutes: 3
         env:
@@ -134,21 +139,21 @@ jobs:
       # ETL_ORCAMENTO_MINUTOS fica abaixo do limite do passo: esgotado, o restante vem do cache, a fonte fica parcial,
       # e o cursor e o cache são gravados. Falha ou limite estourado não derruba o job.
       - name: fetch tse
-        if: env.FONTE == 'todas' || env.FONTE == 'tse'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' tse ')
         continue-on-error: true
         timeout-minutes: 20
         env:
           ETL_ORCAMENTO_MINUTOS: '15'
         run: java -Xmx4g -jar etl/target/etl.jar fetch tse
       - name: fetch executivo
-        if: env.FONTE == 'todas' || env.FONTE == 'executivo'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' executivo ')
         continue-on-error: true
         timeout-minutes: 10
         env:
           ETL_ORCAMENTO_MINUTOS: '7'
         run: java -Xmx4g -jar etl/target/etl.jar fetch executivo
       - name: fetch senado
-        if: env.FONTE == 'todas' || env.FONTE == 'senado'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' senado ')
         continue-on-error: true
         timeout-minutes: 30
         env:
@@ -157,7 +162,7 @@ jobs:
       - name: fetch camara
         # Em dia normal, a coleta leva de 10 a 16 min. Com a API respondendo 504, ela gasta o orçamento inteiro:
         # com 75 min, a execução de 2026-11-23 terminou a 2 min do limite do job.
-        if: env.FONTE == 'todas' || env.FONTE == 'camara'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' camara ')
         continue-on-error: true
         timeout-minutes: 50
         env:
@@ -165,7 +170,7 @@ jobs:
         run: java -Xmx4g -jar etl/target/etl.jar fetch camara
       - name: fetch sapl
         # Câmara municipal do piloto: cerca de mil chamadas na primeira carga, renovadas em rodízio semanal.
-        if: env.FONTE == 'todas' || env.FONTE == 'sapl'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' sapl ')
         continue-on-error: true
         timeout-minutes: 90
         env:
@@ -173,7 +178,7 @@ jobs:
         run: java -Xmx4g -jar etl/target/etl.jar fetch sapl
       - name: fetch tcesp
         # Despesas dos municípios paulistas cobertos, no TCE-SP: um arquivo por mês do mandato, os 6 últimos renovados toda semana.
-        if: env.FONTE == 'todas' || env.FONTE == 'tcesp'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' tcesp ')
         continue-on-error: true
         timeout-minutes: 20
         env:
@@ -181,7 +186,7 @@ jobs:
         run: java -Xmx4g -jar etl/target/etl.jar fetch tcesp
       - name: fetch cgu
         # Cartão de pagamento e viagens da Presidência: um ZIP pequeno por mês e um grande por ano, filtrado antes do cache.
-        if: env.FONTE == 'todas' || env.FONTE == 'cgu'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' cgu ')
         continue-on-error: true
         timeout-minutes: 30
         env:
@@ -189,7 +194,7 @@ jobs:
         run: java -Xmx4g -jar etl/target/etl.jar fetch cgu
       - name: fetch agenda
         # Agenda da Presidência: uma página por dia do mandato; 2022 vem do Internet Archive, a 4 s por chamada.
-        if: env.FONTE == 'todas' || env.FONTE == 'agenda'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' agenda ')
         continue-on-error: true
         timeout-minutes: 45
         env:
@@ -198,7 +203,7 @@ jobs:
       - name: fetch alesp
         # Assembleia Legislativa do Estado de São Paulo: deputados, despesas, comissões, proposições, votações e presença. A
         # primeira carga da presença em plenário (ADR-0111) passa de uma execução: 6 mil listas.
-        if: env.FONTE == 'todas' || env.FONTE == 'alesp'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' alesp ')
         continue-on-error: true
         timeout-minutes: 30
         env:
@@ -206,7 +211,7 @@ jobs:
         run: java -Xmx4g -jar etl/target/etl.jar fetch alesp
       - name: fetch executivosp
         # Poder Executivo do Estado de São Paulo: atos normativos (ADR-0094 e ADR-0115).
-        if: env.FONTE == 'todas' || env.FONTE == 'executivosp'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' executivosp ')
         continue-on-error: true
         timeout-minutes: 20
         env:
@@ -215,7 +220,7 @@ jobs:
       - name: fetch executivomg
         # Poder Executivo do Estado de Minas Gerais: agenda do Governador e decretos numerados (ADR-0075).
         # Os decretos vêm da ALMG, que recusa conexão de fora do país: a semente da coleta local traz o cache (ADR-0034).
-        if: (env.FONTE == 'todas' || env.FONTE == 'executivomg') && !contains(env.SEMENTE, ' executivomg ')
+        if: (contains(env.FONTES, ' todas ') || contains(env.FONTES, ' executivomg ')) && !contains(env.SEMENTE, ' executivomg ')
         continue-on-error: true
         timeout-minutes: 20
         env:
@@ -223,7 +228,7 @@ jobs:
         run: java -Xmx2g -jar etl/target/etl.jar fetch executivomg
       - name: fetch executivogo
         # Poder Executivo do Estado de Goiás: decretos numerados e execução orçamentária mensal por órgão (ADR-0076).
-        if: env.FONTE == 'todas' || env.FONTE == 'executivogo'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' executivogo ')
         continue-on-error: true
         timeout-minutes: 20
         env:
@@ -231,7 +236,7 @@ jobs:
         run: java -Xmx2g -jar etl/target/etl.jar fetch executivogo
       - name: fetch executivoes
         # Poder Executivo do Estado do Espírito Santo: agenda do Governador, no calendário público do governo (ADR-0077).
-        if: env.FONTE == 'todas' || env.FONTE == 'executivoes'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' executivoes ')
         continue-on-error: true
         timeout-minutes: 10
         env:
@@ -241,7 +246,7 @@ jobs:
         # Poder Executivo do Estado do Rio Grande do Sul: despesa paga por mês e órgão (ADR-0082). Cada arquivo mensal
         # tem 15 MB; a coleta guarda só a soma, e a carga inicial se espalha por mais de uma execução.
         # Orçamento de 15 min: com as cargas iniciais de ALRN, ALMT e RS no mesmo dia, o job fica longe do limite de 180 min.
-        if: env.FONTE == 'todas' || env.FONTE == 'executivors'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' executivors ')
         continue-on-error: true
         timeout-minutes: 20
         env:
@@ -251,7 +256,7 @@ jobs:
         # Poder Executivo do Estado da Bahia: despesa paga por mês e órgão (ADR-0083) e decretos (ADR-0090).
         # O arquivo único de despesa tem 230 MB e renova uma vez por semana; a coleta guarda só a soma.
         # dados.ba.gov.br não completa a conexão do runner desde 2026-12-04: a semente da coleta local traz o cache (ADR-0034).
-        if: (env.FONTE == 'todas' || env.FONTE == 'executivoba') && !contains(env.SEMENTE, ' executivoba ')
+        if: (contains(env.FONTES, ' todas ') || contains(env.FONTES, ' executivoba ')) && !contains(env.SEMENTE, ' executivoba ')
         continue-on-error: true
         timeout-minutes: 25
         env:
@@ -261,7 +266,7 @@ jobs:
       - name: fetch executivope
         # Poder Executivo do Estado de Pernambuco: decretos do Executivo na legislação da Alepe, uma página por ano (ADR-0089).
         # A Alepe recusa conexão de fora do país: a semente da coleta local traz o cache (ADR-0034).
-        if: (env.FONTE == 'todas' || env.FONTE == 'executivope') && !contains(env.SEMENTE, ' executivope ')
+        if: (contains(env.FONTES, ' todas ') || contains(env.FONTES, ' executivope ')) && !contains(env.SEMENTE, ' executivope ')
         continue-on-error: true
         timeout-minutes: 15
         env:
@@ -270,7 +275,7 @@ jobs:
       - name: fetch executivosc
         # Poder Executivo do Estado de Santa Catarina: decretos do Executivo no sistema de legislação da ALESC, pela pesquisa
         # por tipo e ano, 50 por página (ADR-0093). O ano aberto renova todo dia: menos de dez páginas.
-        if: env.FONTE == 'todas' || env.FONTE == 'executivosc'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' executivosc ')
         continue-on-error: true
         timeout-minutes: 10
         env:
@@ -279,7 +284,7 @@ jobs:
       - name: fetch executivoms
         # Poder Executivo do Estado de Mato Grosso do Sul: decretos na base de legislação do Governo do Estado, uma
         # consulta por ano e por série (ADR-0095). O ano aberto renova todo dia: quatro consultas.
-        if: env.FONTE == 'todas' || env.FONTE == 'executivoms'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' executivoms ')
         continue-on-error: true
         timeout-minutes: 10
         env:
@@ -288,7 +293,7 @@ jobs:
       - name: fetch executivodf
         # Poder Executivo do Distrito Federal: decretos no SINJ-DF, pela pesquisa de normas por tipo e ano de assinatura,
         # 500 por página (ADR-0099). O ano aberto renova todo dia: até quatro páginas.
-        if: env.FONTE == 'todas' || env.FONTE == 'executivodf'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' executivodf ')
         continue-on-error: true
         timeout-minutes: 10
         env:
@@ -297,7 +302,7 @@ jobs:
       - name: fetch executivoac
         # Poder Executivo do Estado do Acre: decretos no LEGIS, o portal da legislação do Estado, pela tabela de decretos
         # da página do menu (ADR-0101). A página tem 12 MB; o cache guarda só a tabela.
-        if: env.FONTE == 'todas' || env.FONTE == 'executivoac'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' executivoac ')
         continue-on-error: true
         timeout-minutes: 10
         env:
@@ -306,7 +311,7 @@ jobs:
       - name: fetch executivopr
         # Poder Executivo do Estado do Paraná: decretos no Sistema Estadual de Legislação, uma lista por ano fechado e por
         # mês do ano aberto (ADR-0108). O portal bloqueia quem faz muitas consultas seguidas: 15 s entre elas.
-        if: env.FONTE == 'todas' || env.FONTE == 'executivopr'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' executivopr ')
         continue-on-error: true
         timeout-minutes: 20
         env:
@@ -315,7 +320,7 @@ jobs:
       - name: fetch executivose
         # Poder Executivo do Estado de Sergipe: decretos numerados no LegisOn (ADR-0109). A API recusa conexão de parte das
         # redes de fora do país: a semente da coleta local traz o cache (ADR-0034).
-        if: (env.FONTE == 'todas' || env.FONTE == 'executivose') && !contains(env.SEMENTE, ' executivose ')
+        if: (contains(env.FONTES, ' todas ') || contains(env.FONTES, ' executivose ')) && !contains(env.SEMENTE, ' executivose ')
         continue-on-error: true
         timeout-minutes: 10
         env:
@@ -324,7 +329,7 @@ jobs:
       - name: fetch executivorn
         # Poder Executivo do Estado do Rio Grande do Norte: decretos normativos no acervo do Gabinete Civil (ADR-0110). O
         # acervo não aceita conexão de fora do país: a semente da coleta local traz o cache (ADR-0034).
-        if: (env.FONTE == 'todas' || env.FONTE == 'executivorn') && !contains(env.SEMENTE, ' executivorn ')
+        if: (contains(env.FONTES, ' todas ') || contains(env.FONTES, ' executivorn ')) && !contains(env.SEMENTE, ' executivorn ')
         continue-on-error: true
         timeout-minutes: 10
         env:
@@ -333,7 +338,7 @@ jobs:
       - name: fetch executivoro
         # Poder Executivo do Estado de Rondônia: decretos numerados no Consulegis, da Casa Civil (ADR-0125). Fora do
         # país, a resposta do portal é instável: a semente da coleta local traz o cache (ADR-0034).
-        if: (env.FONTE == 'todas' || env.FONTE == 'executivoro') && !contains(env.SEMENTE, ' executivoro ')
+        if: (contains(env.FONTES, ' todas ') || contains(env.FONTES, ' executivoro ')) && !contains(env.SEMENTE, ' executivoro ')
         continue-on-error: true
         timeout-minutes: 10
         env:
@@ -342,7 +347,7 @@ jobs:
       - name: fetch executivoto
         # Poder Executivo do Estado do Tocantins: decretos numerados no Acervo Digital de Decretos, da Casa Civil
         # (ADR-0126). Fora do país, a resposta do acervo é instável: a semente da coleta local traz o cache (ADR-0034).
-        if: (env.FONTE == 'todas' || env.FONTE == 'executivoto') && !contains(env.SEMENTE, ' executivoto ')
+        if: (contains(env.FONTES, ' todas ') || contains(env.FONTES, ' executivoto ')) && !contains(env.SEMENTE, ' executivoto ')
         continue-on-error: true
         timeout-minutes: 15
         env:
@@ -351,7 +356,7 @@ jobs:
       - name: fetch executivopi
         # Poder Executivo do Estado do Piauí: decretos numerados no LEGIBUS, da Procuradoria-Geral do Estado (ADR-0127).
         # A pesquisa leva o token da página pública: a abertura da página e uma pesquisa por página de 300 decretos.
-        if: env.FONTE == 'todas' || env.FONTE == 'executivopi'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' executivopi ')
         continue-on-error: true
         timeout-minutes: 15
         env:
@@ -359,7 +364,7 @@ jobs:
         run: java -Xmx2g -jar etl/target/etl.jar fetch executivopi
       - name: fetch almg
         # Assembleia Legislativa do Estado de Minas Gerais: deputados, comissões e verbas indenizatórias.
-        if: (env.FONTE == 'todas' || env.FONTE == 'almg') && !contains(env.SEMENTE, ' almg ')
+        if: (contains(env.FONTES, ' todas ') || contains(env.FONTES, ' almg ')) && !contains(env.SEMENTE, ' almg ')
         continue-on-error: true
         timeout-minutes: 30
         env:
@@ -367,7 +372,7 @@ jobs:
         run: java -Xmx4g -jar etl/target/etl.jar fetch almg
       - name: fetch alep
         # Assembleia Legislativa do Estado do Paraná: deputados, comissões e perfis biográficos.
-        if: env.FONTE == 'todas' || env.FONTE == 'alep'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' alep ')
         continue-on-error: true
         timeout-minutes: 20
         env:
@@ -377,7 +382,7 @@ jobs:
         # Assembleia Legislativa do Estado da Bahia: deputados, comissões, perfis biográficos, verba indenizatória e
         # proposições. A primeira carga baixa cerca de mil páginas da verba e setecentas da API do NoPaper, a 2 s cada;
         # depois, só o ano aberto renova. Com a semente (ADR-0034), o passo não roda.
-        if: (env.FONTE == 'todas' || env.FONTE == 'alba') && !contains(env.SEMENTE, ' alba ')
+        if: (contains(env.FONTES, ' todas ') || contains(env.FONTES, ' alba ')) && !contains(env.SEMENTE, ' alba ')
         continue-on-error: true
         timeout-minutes: 40
         env:
@@ -389,7 +394,7 @@ jobs:
         # o que responde (ADR-0092). A tramitação das proposições são 133 consultas, renovadas uma vez por semana.
         # A verba de gabinete pede de 43 a 69 páginas por dia, a cada 2 s. A primeira execução no formato novo do DOCIGP pede
         # cerca de 400 (ADR-0112).
-        if: env.FONTE == 'todas' || env.FONTE == 'alerj'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' alerj ')
         continue-on-error: true
         timeout-minutes: 35
         env:
@@ -397,7 +402,7 @@ jobs:
         run: java -Xmx2g -jar etl/target/etl.jar fetch alerj
       - name: fetch alrs
         # Assembleia Legislativa do Estado do Rio Grande do Sul: deputados em exercício e perfis.
-        if: (env.FONTE == 'todas' || env.FONTE == 'alrs') && !contains(env.SEMENTE, ' alrs ')
+        if: (contains(env.FONTES, ' todas ') || contains(env.FONTES, ' alrs ')) && !contains(env.SEMENTE, ' alrs ')
         continue-on-error: true
         timeout-minutes: 20
         env:
@@ -405,7 +410,7 @@ jobs:
         run: java -Xmx2g -jar etl/target/etl.jar fetch alrs
       - name: fetch alece
         # Assembleia Legislativa do Estado do Ceará: deputados em exercício e perfis.
-        if: env.FONTE == 'todas' || env.FONTE == 'alece'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' alece ')
         continue-on-error: true
         timeout-minutes: 20
         env:
@@ -415,7 +420,7 @@ jobs:
         # Assembleia Legislativa do Estado de Santa Catarina: deputados em exercício, comissões, perfis, despesas,
         # proposições e votações nominais. A primeira carga das votações baixa cerca de 900 páginas do e-Legis, a cerca de
         # uma por segundo; depois, só as primeiras páginas da lista renovam todo dia, e o ano aberto, por semana.
-        if: env.FONTE == 'todas' || env.FONTE == 'alesc'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' alesc ')
         continue-on-error: true
         timeout-minutes: 30
         env:
@@ -425,7 +430,7 @@ jobs:
         # Assembleia Legislativa do Estado de Goiás: deputados em exercício, comissões, frentes e perfis.
         # O portal não completa a conexão com o runner desde 2026-11-09 e responde a uma rede no Brasil: a semente da
         # coleta local traz o cache (ADR-0034 e ADR-0096). Sem a semente, o passo roda e para na terceira conexão sem resposta.
-        if: (env.FONTE == 'todas' || env.FONTE == 'alego') && !contains(env.SEMENTE, ' alego ')
+        if: (contains(env.FONTES, ' todas ') || contains(env.FONTES, ' alego ')) && !contains(env.SEMENTE, ' alego ')
         continue-on-error: true
         timeout-minutes: 20
         env:
@@ -433,7 +438,7 @@ jobs:
         run: java -Xmx2g -jar etl/target/etl.jar fetch alego
       - name: fetch ales
         # Assembleia Legislativa do Estado do Espírito Santo: 30 deputados, comissões e perfis.
-        if: (env.FONTE == 'todas' || env.FONTE == 'ales') && !contains(env.SEMENTE, ' ales ')
+        if: (contains(env.FONTES, ' todas ') || contains(env.FONTES, ' ales ')) && !contains(env.SEMENTE, ' ales ')
         continue-on-error: true
         timeout-minutes: 20
         env:
@@ -442,7 +447,7 @@ jobs:
       - name: fetch alepa
         # Assembleia Legislativa do Estado do Pará: 41 deputados, comissões, perfis e votações nominais desde 2022.
         # A primeira carga das votações baixa cerca de 300 páginas lentas; depois, só o ano aberto renova, por semana.
-        if: env.FONTE == 'todas' || env.FONTE == 'alepa'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' alepa ')
         continue-on-error: true
         timeout-minutes: 30
         env:
@@ -450,7 +455,7 @@ jobs:
         run: java -Xmx2g -jar etl/target/etl.jar fetch alepa
       - name: fetch alepe
         # Assembleia Legislativa do Estado de Pernambuco: 49 deputados, comissões e perfis.
-        if: (env.FONTE == 'todas' || env.FONTE == 'alepe') && !contains(env.SEMENTE, ' alepe ')
+        if: (contains(env.FONTES, ' todas ') || contains(env.FONTES, ' alepe ')) && !contains(env.SEMENTE, ' alepe ')
         continue-on-error: true
         timeout-minutes: 20
         env:
@@ -458,7 +463,7 @@ jobs:
         run: java -Xmx2g -jar etl/target/etl.jar fetch alepe
       - name: fetch cldf
         # Câmara Legislativa do Distrito Federal: 24 deputados distritais, comissões e perfis.
-        if: (env.FONTE == 'todas' || env.FONTE == 'cldf') && !contains(env.SEMENTE, ' cldf ')
+        if: (contains(env.FONTES, ' todas ') || contains(env.FONTES, ' cldf ')) && !contains(env.SEMENTE, ' cldf ')
         continue-on-error: true
         timeout-minutes: 20
         env:
@@ -469,7 +474,7 @@ jobs:
         # A pesquisa de proposições tem dez itens por página: a carga inicial tem cerca de 1.300 páginas (ADR-0085).
         # Orçamento de 25 min: a tramitação de cerca de 12.700 proposições renova uma vez por semana, cerca de 1.800 páginas
         # por dia. Com os pedidos a 600 ms, o passo baixa até 2.500 (ADR-0121).
-        if: env.FONTE == 'todas' || env.FONTE == 'almt'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' almt ')
         continue-on-error: true
         timeout-minutes: 30
         env:
@@ -477,7 +482,7 @@ jobs:
         run: java -Xmx2g -jar etl/target/etl.jar fetch almt
       - name: fetch alems
         # Assembleia Legislativa do Estado de Mato Grosso do Sul: 24 deputados estaduais, perfis e Mesa Diretora.
-        if: env.FONTE == 'todas' || env.FONTE == 'alems'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' alems ')
         continue-on-error: true
         timeout-minutes: 20
         env:
@@ -485,7 +490,7 @@ jobs:
         run: java -Xmx2g -jar etl/target/etl.jar fetch alems
       - name: fetch alpb
         # Assembleia Legislativa da Paraíba (SAPL 3): deputados, perfis, Mesa Diretora, proposições, votações e presença.
-        if: env.FONTE == 'todas' || env.FONTE == 'alpb'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' alpb ')
         continue-on-error: true
         timeout-minutes: 20
         env:
@@ -493,7 +498,7 @@ jobs:
         run: java -Xmx2g -jar etl/target/etl.jar fetch alpb
       - name: fetch aleam
         # Assembleia Legislativa do Estado do Amazonas (SAPL): deputados, perfis, Mesa Diretora, proposições, votações (>63 mil) e presença.
-        if: env.FONTE == 'todas' || env.FONTE == 'aleam'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' aleam ')
         continue-on-error: true
         timeout-minutes: 30
         env:
@@ -501,7 +506,7 @@ jobs:
         run: java -Xmx2g -jar etl/target/etl.jar fetch aleam
       - name: fetch aleal
         # Assembleia Legislativa do Estado de Alagoas (SAPL): 27 deputados estaduais, perfis e Mesa Diretora.
-        if: env.FONTE == 'todas' || env.FONTE == 'aleal'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' aleal ')
         continue-on-error: true
         timeout-minutes: 20
         env:
@@ -509,7 +514,7 @@ jobs:
         run: java -Xmx2g -jar etl/target/etl.jar fetch aleal
       - name: fetch alero
         # Assembleia Legislativa do Estado de Rondônia (SAPL): deputados, perfis, Mesa Diretora, proposições, votações e presença.
-        if: env.FONTE == 'todas' || env.FONTE == 'alero'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' alero ')
         continue-on-error: true
         timeout-minutes: 20
         env:
@@ -517,7 +522,7 @@ jobs:
         run: java -Xmx2g -jar etl/target/etl.jar fetch alero
       - name: fetch alepi
         # Assembleia Legislativa do Estado do Piauí (SAPL): deputados, perfis, Mesa Diretora, proposições, votações e presença.
-        if: env.FONTE == 'todas' || env.FONTE == 'alepi'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' alepi ')
         continue-on-error: true
         timeout-minutes: 20
         env:
@@ -527,7 +532,7 @@ jobs:
         # Assembleia Legislativa do Estado do Rio Grande do Norte: deputados, perfis, Mesa Diretora, proposições e votos.
         # O detalhe de cada votação vem uma vez e fica no cache: a carga inicial se espalha por mais de uma execução (ADR-0081).
         # Orçamento de 15 min: com as cargas iniciais de ALRN, ALMT e RS no mesmo dia, o job fica longe do limite de 180 min.
-        if: env.FONTE == 'todas' || env.FONTE == 'alrn'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' alrn ')
         continue-on-error: true
         timeout-minutes: 20
         env:
@@ -535,7 +540,7 @@ jobs:
         run: java -Xmx2g -jar etl/target/etl.jar fetch alrn
       - name: fetch aleto
         # Assembleia Legislativa do Estado do Tocantins: 24 deputados estaduais, perfis, proposições e Mesa Diretora via SAPL.
-        if: env.FONTE == 'todas' || env.FONTE == 'aleto'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' aleto ')
         continue-on-error: true
         timeout-minutes: 20
         env:
@@ -544,7 +549,7 @@ jobs:
       - name: fetch alese
         # Assembleia Legislativa do Estado de Sergipe: 24 deputados estaduais, perfis, comissões, proposições e Mesa Diretora.
         # O sistema legislativo (aleselegis) não aceita conexão do runner. Com a semente (ADR-0034), o passo não roda.
-        if: (env.FONTE == 'todas' || env.FONTE == 'alese') && !contains(env.SEMENTE, ' alese ')
+        if: (contains(env.FONTES, ' todas ') || contains(env.FONTES, ' alese ')) && !contains(env.SEMENTE, ' alese ')
         continue-on-error: true
         timeout-minutes: 35
         env:
@@ -552,7 +557,7 @@ jobs:
         run: java -Xmx2g -jar etl/target/etl.jar fetch alese
       - name: fetch alema
         # Assembleia Legislativa do Estado do Maranhão: 42 deputados estaduais, perfis e Mesa Diretora.
-        if: (env.FONTE == 'todas' || env.FONTE == 'alema') && !contains(env.SEMENTE, ' alema ')
+        if: (contains(env.FONTES, ' todas ') || contains(env.FONTES, ' alema ')) && !contains(env.SEMENTE, ' alema ')
         continue-on-error: true
         timeout-minutes: 20
         env:
@@ -560,7 +565,7 @@ jobs:
         run: java -Xmx2g -jar etl/target/etl.jar fetch alema
       - name: fetch aleac
         # Assembleia Legislativa do Estado do Acre (SAPL): deputados, perfis, Mesa Diretora, proposições, votações e presença.
-        if: env.FONTE == 'todas' || env.FONTE == 'aleac'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' aleac ')
         continue-on-error: true
         timeout-minutes: 20
         env:
@@ -568,7 +573,7 @@ jobs:
         run: java -Xmx2g -jar etl/target/etl.jar fetch aleac
       - name: fetch alerr
         # Assembleia Legislativa do Estado de Roraima: 24 deputados estaduais, perfis e Mesa Diretora.
-        if: (env.FONTE == 'todas' || env.FONTE == 'alerr') && !contains(env.SEMENTE, ' alerr ')
+        if: (contains(env.FONTES, ' todas ') || contains(env.FONTES, ' alerr ')) && !contains(env.SEMENTE, ' alerr ')
         continue-on-error: true
         timeout-minutes: 20
         env:
@@ -576,7 +581,7 @@ jobs:
         run: java -Xmx2g -jar etl/target/etl.jar fetch alerr
       - name: fetch alap
         # Assembleia Legislativa do Estado do Amapá: 24 deputados estaduais, perfis e Mesa Diretora.
-        if: (env.FONTE == 'todas' || env.FONTE == 'alap') && !contains(env.SEMENTE, ' alap ')
+        if: (contains(env.FONTES, ' todas ') || contains(env.FONTES, ' alap ')) && !contains(env.SEMENTE, ' alap ')
         continue-on-error: true
         timeout-minutes: 20
         env:
@@ -584,7 +589,7 @@ jobs:
         run: java -Xmx2g -jar etl/target/etl.jar fetch alap
       - name: fetch cmsp
         # Câmara Municipal de São Paulo (segundo município piloto): vereadores em exercício, gabinetes e comissões.
-        if: env.FONTE == 'todas' || env.FONTE == 'cmsp'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' cmsp ')
         continue-on-error: true
         timeout-minutes: 20
         env:
@@ -595,7 +600,7 @@ jobs:
         # Cerca de 200 chamadas na primeira carga, a 1 segundo por servidor; depois, rodízio semanal.
         # O sistema legislativo da Câmara não aceita conexão do runner: a casa vem da coleta local cifrada (ADR-0034),
         # e este passo só roda sem a semente.
-        if: (env.FONTE == 'todas' || env.FONTE == 'caraguatatuba') && !contains(env.SEMENTE, ' caraguatatuba ')
+        if: (contains(env.FONTES, ' todas ') || contains(env.FONTES, ' caraguatatuba ')) && !contains(env.SEMENTE, ' caraguatatuba ')
         continue-on-error: true
         timeout-minutes: 25
         env:
@@ -604,7 +609,7 @@ jobs:
       - name: fetch paulinia
         # Câmara Municipal de Paulínia (ADR-0066): quatro páginas do portal, com vereadores em exercício, legislaturas,
         # Mesa e comissões. O sistema legislativo (SISCAM) não é coletado: o robots.txt dele recusa o projeto.
-        if: env.FONTE == 'todas' || env.FONTE == 'paulinia'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' paulinia ')
         continue-on-error: true
         timeout-minutes: 5
         env:
@@ -612,7 +617,7 @@ jobs:
         run: java -jar etl/target/etl.jar fetch paulinia
       - name: fetch contrib
         # Confere se as URLs de origem e os snapshots dos registros manuais ainda respondem.
-        if: env.FONTE == 'todas' || env.FONTE == 'contrib'
+        if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' contrib ')
         continue-on-error: true
         timeout-minutes: 10
         env:
