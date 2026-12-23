@@ -187,7 +187,8 @@ public final class Alece implements Fonte {
         }
 
         // Votações nominais: a lista traz a data e a planilha de cada matéria. Planilha publicada não muda.
-        Coleta.Arquivo lista = coleta.obterOpcional(URL_VOTACOES, "votacoes/lista.html", "text/html", Politica.SEMANAL);
+        // A lista é uma página só e renova todo dia: com o rodízio, a votação nova levava até uma semana para entrar.
+        Coleta.Arquivo lista = coleta.obterOpcional(URL_VOTACOES, "votacoes/lista.html", "text/html", Politica.SEMPRE);
         if (lista != null && lista.bytes() > 0 && Files.exists(Coleta.caminho(ctx, lista))) {
             for (VotacaoListada v : votacoesDaLista(Texto.lerArquivo(Coleta.caminho(ctx, lista)))) {
                 coleta.obterOpcional(v.planilha(), arquivoDaPlanilha(v.planilha()),

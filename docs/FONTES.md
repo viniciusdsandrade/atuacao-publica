@@ -1493,6 +1493,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - O nome da matéria traz a autoria, como em "06/2026 - Autoria do Poder Executivo – Altera..." (ADR-0167).
 - Na validação: 61 votações de 2023 a 2026 e 2.427 votos nos 54 deputados em exercício. 377 linhas de quem não está em exercício ficaram fora.
 - Em 2026-12-03, 2.473 votos, 46 deles pelo nome completo.
+- A lista renova todo dia desde 2026-12-23. Antes, renovava uma vez por semana, e nesse dia o portal tinha 63 planilhas, contra 61 no site.
 - O ETL lê a planilha com `Planilha.java`: só a primeira aba, sem DTD nem entidade externa.
 
 ### `alece-proposicoes`: proposições
