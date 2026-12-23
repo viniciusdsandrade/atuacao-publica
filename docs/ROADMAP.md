@@ -1891,7 +1891,15 @@ O Senado e quatro assembleias não responderam ao runner em 5 das 16 coletas com
 | Coleta local | As cinco fontes vão no pacote da semente, na pasta `reserva/` | concluída no código |
 | CI | A reserva entra no cache antes da coleta, só com o que é mais novo | concluída no código |
 
-A verificação está no ADR-0161. A publicação 51109249752 já restaurou a reserva no CI, com a fonte respondendo. Falta ver no CI uma execução com a fonte fora do ar.
+A verificação está no ADR-0161. A publicação 51109249752 já restaurou a reserva no CI, com a fonte respondendo.
+
+Em 2026-12-23, a coleta diária (51265732310) rodou com as cinco fontes fora do ar para o runner, e a reserva não ajudou: não havia cópia mais nova. A máquina do mantenedor estava desligada no horário, e o envio do dia só chegou às 14:16 UTC. O site ficou com a coleta de 2026-12-22.
+Falta ver no CI uma execução com a fonte fora do ar e a reserva do dia já enviada.
+
+A falha de conexão não segue a hora, a nuvem nem a região do runner. De 2026-12-14 a 2026-12-23, seis das 12 coletas completas não completaram a conexão com o Senado e as assembleias do SAPL. Foram duas nuvens e cinco regiões, e três dessas regiões funcionaram em outros dias do mesmo período. Nas coletas completas de 2026-11-28 a 2026-12-13, isso não aconteceu.
+
+As issues #50 a #53 (ALEAC, ALEAM, ALEPI e ALERO) vêm da primeira reserva, de 2026-12-22. Ela trouxe só parte das páginas das listas de matérias de 2023 a 2025. As outras páginas ficaram com a cópia do CI, do começo de dezembro. Lista com páginas de datas diferentes renova inteira (ADR-0120), e a renovação caiu num dia sem conexão.
+A coleta local de 2026-12-23 refez essas listas inteiras. A contagem confere: 31, 218 e 4 arquivos em três casas. Na ALERO, são 202 no CI e 204 na coleta local.
 
 ## Lista de acompanhados (ADR-0162)
 
@@ -1936,7 +1944,8 @@ A lista mensal de votações mostra 12 por vez e só carrega as outras quando a 
 
 Em 2026-12-22, a coleta passou a ler todas as páginas e a conferir a conta. Se ela não bate, a fonte sai parcial. No ensaio com a fonte, são 217 votações, contra 204 no site.
 No ar desde a publicação 51191959970, de 2026-12-22: as cinco votações que faltavam entraram, e são 209. As outras oito são da sessão de 2026-12-16, posterior à última renovação da lista de dezembro. A lista do ano aberto renova uma vez por semana, e a de dezembro renova em 2026-12-23.
-Falta: conferir as oito no ar. Mês com mais de 24 votações ainda não existiu.
+As oito entraram na coleta diária de 2026-12-23 (51265732310): são 217 no ar, todas com matéria, ementa e autoria.
+Mês com mais de 24 votações ainda não existiu.
 
 ## Mandato anterior na CLDF (ADR-0164)
 
