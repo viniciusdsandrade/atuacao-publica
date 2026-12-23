@@ -1183,10 +1183,10 @@ public final class Alesc implements Fonte {
         if (contasNorm == null || contasNorm.isEmpty()) {
             return false;
         }
-        Map<String, String> mapa = Map.of(
-                Texto.normalizarNome(nome), slug,
-                Texto.normalizarNome(formatarNome(nome)), slug
-        );
+        // As duas formas costumam dar a mesma chave, e Map.of recusa chave repetida.
+        Map<String, String> mapa = new HashMap<>();
+        mapa.put(Texto.normalizarNome(nome), slug);
+        mapa.put(Texto.normalizarNome(formatarNome(nome)), slug);
         for (String conta : contasNorm) {
             if (slug.equals(resolverSlugPorNome(conta, mapa))) {
                 return true;
