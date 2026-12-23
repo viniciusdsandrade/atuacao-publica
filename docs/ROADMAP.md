@@ -1927,6 +1927,20 @@ Adiado: um arquivo RSS por pessoa. O motivo está no ADR-0162.
 As três casas passam a ter matéria e autoria na votação. No ar desde a publicação 51109249752, de 2026-12-22: ALRS, 941 de 941 votações com autoria; ALRN, 904 de 905; ALESC, 331 de 331.
 ALEGO, ALEP e ALECE entraram depois, pelo ADR-0167.
 
+## Filtro de iniciativa na ALESC (ADR-0177)
+
+O e-Legis devolve a lista da casa inteira quando não conhece a iniciativa do filtro. Quatro perfis de ex-deputados mostravam as mesmas 3.273 proposições. A lista agora só vale quando a página traz marcada a iniciativa pedida.
+
+Verificação em 2026-12-23, com coleta real numa cópia isolada:
+
+- Proposições: de 15.498 para 2.423. Saem 13.092 autorias erradas e entram 17 certas. Os outros 57 deputados ficam iguais.
+- `profa-vanessa-da-rosa` tem 5, `daniel-netto-candido`, 2, e `pedraeo-silvestre`, 10. `delegado-egidio` não está no filtro e fica sem o bloco.
+- Nenhum nome de votação nem de presença fica sem perfil. Antes, ficavam dois.
+- Páginas de proposições: de 1.616 para 310, em cinco minutos. A renovação semanal passava do limite de 22 minutos em 2026-12-16 e em 2026-12-23.
+- Listas repetidas nas outras casas: nenhuma, na comparação dos 3.095 perfis no ar.
+
+Limitação: as proposições de `delegado-egidio` só aparecem com a autoria nas votações.
+
 ## Autoria na ALEP, na ALEGO e na ALECE (ADR-0167)
 
 Eram as três casas que faltavam. A autoria está escrita no texto da própria votação, que a coleta já baixava.
