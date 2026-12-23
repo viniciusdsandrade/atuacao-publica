@@ -1897,7 +1897,11 @@ Em 2026-12-23, a coleta diária (51265732310) rodou com as cinco fontes fora do 
 No mesmo dia, a execução 51358712743, disparada só para a Câmara, levou a reserva já enviada: 588 arquivos do Senado, 438 da ALEAM, 220 da ALERO, 48 da ALEAC e 21 da ALEPI. As cinco fontes ficaram em dia no site sem nenhuma coleta delas no CI.
 Falta ver uma coleta diária com a fonte fora do ar e a reserva do dia já enviada.
 
-A falha de conexão não segue a hora, a nuvem nem a região do runner. De 2026-12-14 a 2026-12-23, seis das 12 coletas completas não completaram a conexão com o Senado e as assembleias do SAPL. Foram duas nuvens e cinco regiões, e três dessas regiões funcionaram em outros dias do mesmo período. Nas coletas completas de 2026-11-28 a 2026-12-13, isso não aconteceu.
+Desde 2026-12-23, o envio que chega depois da execução diária pede ao CI uma publicação sem coleta (ADR-0173). Falta ver o pedido feito pelo agendador num dia de atraso.
+
+De 2026-12-14 a 2026-12-23, seis das 13 coletas completas não completaram a conexão com o Senado e as assembleias do SAPL. Nas 18 coletas completas conferidas de 2026-11-28 a 2026-12-13, isso não aconteceu.
+A falha não segue a nuvem nem a região do runner: foram duas nuvens e cinco regiões, e três dessas regiões funcionaram em outros dias do mesmo período.
+O horário pode contar. As seis foram na execução diária, por volta das 06:30 UTC, que conectou em outros quatro dias. As três coletas completas em outro horário conectaram, às 01:56, às 02:05 e às 14:13 UTC. São poucos casos para concluir.
 
 As issues #50 a #53 (ALEAC, ALEAM, ALEPI e ALERO) vêm da primeira reserva, de 2026-12-22. Ela trouxe só parte das páginas das listas de matérias de 2023 a 2025. As outras páginas ficaram com a cópia do CI, do começo de dezembro. Lista com páginas de datas diferentes renova inteira (ADR-0120), e a renovação caiu num dia sem conexão.
 A coleta local de 2026-12-23 refez essas listas inteiras. A contagem confere: 31, 218 e 4 arquivos em três casas. Na ALERO, são 202 no CI e 204 na coleta local. As quatro issues fecharam sozinhas na execução 51358712743.
@@ -1947,6 +1951,8 @@ Em 2026-12-22, a coleta passou a ler todas as páginas e a conferir a conta. Se 
 No ar desde a publicação 51191959970, de 2026-12-22: as cinco votações que faltavam entraram, e são 209. As outras oito são da sessão de 2026-12-16, posterior à última renovação da lista de dezembro. A lista do ano aberto renova uma vez por semana, e a de dezembro renova em 2026-12-23.
 As oito entraram na coleta diária de 2026-12-23 (51265732310): são 217 no ar, todas com matéria, ementa e autoria.
 Mês com mais de 24 votações ainda não existiu.
+
+Em 2026-12-23, a lista do mês corrente passou a renovar todo dia, e a do mês anterior também, na primeira semana do mês. Antes, a votação levava até uma semana para entrar.
 
 ## Mandato anterior na CLDF (ADR-0164)
 
