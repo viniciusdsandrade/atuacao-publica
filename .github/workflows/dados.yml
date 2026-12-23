@@ -11,9 +11,10 @@ on:
   workflow_dispatch:
     inputs:
       fonte:
-        description: Fonte a coletar. As demais seguem do cache de dados brutos.
+        # A opção `nenhuma` só restaura o cache e a semente da coleta local, normaliza e publica (ADR-0173).
+        description: Fonte a coletar. As demais seguem do cache de dados brutos. Com "nenhuma", só publica.
         type: choice
-        options: [todas, camara, senado, tse, executivo, sapl, tcesp, cgu, agenda, contrib, alesp, executivosp, executivomg, executivogo, executivoes, executivors, executivoba, executivope, executivosc, executivoms, executivodf, executivoac, executivopr, executivose, executivorn, executivoro, executivoto, executivopi, almg, alep, alba, alerj, alrs, alece, alesc, alego, ales, alepa, alepe, cldf, almt, alems, alpb, aleam, aleal, alero, alepi, alrn, aleto, alese, alema, aleac, alerr, alap, cmsp, caraguatatuba, paulinia]
+        options: [todas, camara, senado, tse, executivo, sapl, tcesp, cgu, agenda, contrib, alesp, executivosp, executivomg, executivogo, executivoes, executivors, executivoba, executivope, executivosc, executivoms, executivodf, executivoac, executivopr, executivose, executivorn, executivoro, executivoto, executivopi, almg, alep, alba, alerj, alrs, alece, alesc, alego, ales, alepa, alepe, cldf, almt, alems, alpb, aleam, aleal, alero, alepi, alrn, aleto, alese, alema, aleac, alerr, alap, cmsp, caraguatatuba, paulinia, nenhuma]
         default: todas
 
 # Nenhuma permissão por padrão: cada job declara as suas.

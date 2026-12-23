@@ -26,14 +26,15 @@ Pôr as cinco na semente do ADR-0034 resolveria, mas o CI deixaria de coletar. C
 ## Consequências
 
 - Uma falha do runner deixa de atrasar essas fontes, se a coleta local do dia rodou.
-- Com a máquina desligada, nada piora: fica como antes.
+- Com a máquina desligada, nada piora: fica como antes. O envio que chega depois da execução diária pede uma publicação própria (ADR-0173).
 - O pacote cresce cerca de 10%, e a coleta local leva alguns minutos a mais.
 
 ## Verificação
 
 - Ensaio do envio e da restauração em pasta à parte, com `gh` falso e dado de teste: o arquivo mais novo do CI ficou, o mais velho foi trocado, o que faltava entrou, o histórico de deputados se juntou e a variável `SEMENTE` não ganhou nenhuma das cinco.
 - Com o cache real do Senado, 2.097 arquivos entram em 21 s na primeira vez. Na segunda, nenhum, em menos de 1 s.
-- Não validado: execução no CI com a fonte fora do ar.
+- Em 2026-12-23, a execução 51358712743 levou ao site a cópia das cinco fontes, que tinham ficado sem conexão na execução diária.
+- Não validado: coleta diária com a fonte fora do ar e a reserva do dia já enviada.
 
 ## Alternativas consideradas
 

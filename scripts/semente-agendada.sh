@@ -4,7 +4,8 @@
 # O clone de trabalho fica livre: nada aqui mexe nele, e uma compilação lá não derruba a coleta daqui.
 #
 # Uma trava impede duas coletas ao mesmo tempo. Trava com mais de seis horas é de execução que morreu, e é desfeita.
-# SEMENTE_SIMULAR=1 passa para o envio: atualiza e compila, mas não coleta, não envia e não troca o segredo.
+# SEMENTE_SIMULAR=1 passa para o envio e para o pedido de publicação: atualiza e compila, mas não coleta, não envia,
+# não troca o segredo e não pede a publicação.
 # SEMENTE_RAMO troca o ramo seguido, para ensaio (padrão: main).
 # SEMENTE_HORA (HH:MM, horário local da coleta diária) e SEMENTE_ESTADO (arquivo com a hora UTC do último envio) vêm
 # do agendamento, que roda também na entrada da sessão. Com os dois, não há coleta quando o último envio já cobre o
@@ -84,4 +85,6 @@ fim=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 if [[ -n "$estado" && "${SEMENTE_SIMULAR:-}" != 1 ]]; then
   printf '%s\n' "$fim" > "$estado"
 fi
+# O envio já está feito e registrado: se o pedido falhar, ele entra no site pela execução diária seguinte.
+scripts/semente-publicar.sh || echo "semente agendada: a publicação não foi pedida; o envio entra na próxima execução diária"
 echo "semente agendada: fim em $fim"

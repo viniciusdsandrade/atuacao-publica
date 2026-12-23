@@ -136,7 +136,7 @@ O mesmo envio leva a reserva do Senado, da ALERO, da ALEAC, da ALEAM e da ALEPI 
 O envio à mão acima vira uma coleta diária, feita pelo launchd num clone separado do de trabalho.
 
 1. Na raiz do clone de trabalho, com o `gh` autenticado: `scripts/semente-agendar.sh --copiar-cache`. Ele cria o clone em `~/.atuacao-publica/semente/repo`, leva para lá o cache das doze casas e agenda a coleta para as 01:30, no horário da máquina, e para a entrada na sessão. `--hora HH:MM` muda o horário, e `--destino PASTA` muda a pasta.
-2. A cada execução, o clone vai para a `main` remota, o ETL é compilado e `scripts/semente-enviar.sh` roda. O registro fica em `~/.atuacao-publica/semente/logs/semente.log`. Cada envio grava a hora UTC em `~/.atuacao-publica/semente/ultimo-envio`.
+2. A cada execução, o clone vai para a `main` remota, o ETL é compilado e `scripts/semente-enviar.sh` roda. O registro fica em `~/.atuacao-publica/semente/logs/semente.log`. Cada envio grava a hora UTC em `~/.atuacao-publica/semente/ultimo-envio`. O envio que chega depois da execução diária do CI pede uma publicação sem coleta (ADR-0173). Depois de um envio à mão, `scripts/semente-publicar.sh` faz o mesmo pedido.
 3. Para rodar na hora: `launchctl kickstart gui/$(id -u)/atuacao-publica.semente`. A coleta só acontece se o último envio não cobre o horário diário. Para forçar, apague antes `~/.atuacao-publica/semente/ultimo-envio`.
 4. Para ensaiar sem coletar e sem enviar: `launchctl setenv SEMENTE_SIMULAR 1`, rode como no passo 3 e depois `launchctl unsetenv SEMENTE_SIMULAR`. A simulação ignora o registro de envio.
 5. Para tirar o agendamento: `scripts/semente-agendar.sh --remover`. O clone e o cache ficam na pasta.
@@ -153,7 +153,7 @@ Por padrão, o cache de `data/raw`, `data/publicado/_meta` e `data/publicado/ind
 3. A chave fica só no segredo: o GitHub não mostra o valor, e ninguém precisa guardá-lo.
 4. Para trocar a chave, sem precisar da antiga:
    1. gere a nova e cadastre como `CACHE_CHAVE_NOVA`: `chave=$(openssl rand -base64 48); printf '%s' "$chave" | gh secret set CACHE_CHAVE_NOVA`;
-   2. rode `gh workflow run dados -f fonte=contrib` e espere terminar: a execução abre o pacote com a atual e grava com a nova;
+   2. rode `gh workflow run dados -f fonte=nenhuma` e espere terminar: a execução abre o pacote com a atual e grava com a nova;
    3. no mesmo terminal, conclua: `printf '%s' "$chave" | gh secret set CACHE_CHAVE; gh secret delete CACHE_CHAVE_NOVA; unset chave`.
 5. O pacote que nenhuma chave abre para a execução antes da coleta (ADR-0069), para não recomeçar do zero por cima do cache bom. Para recomeçar do zero de propósito, apague os caches `dados-cifrado-*`.
 
