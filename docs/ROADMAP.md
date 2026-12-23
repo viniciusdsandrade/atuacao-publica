@@ -1899,9 +1899,9 @@ Falta ver uma coleta diária com a fonte fora do ar e a reserva do dia já envia
 
 Desde 2026-12-23, o envio que chega depois da execução diária pede ao CI uma publicação sem coleta (ADR-0173). Falta ver o pedido feito pelo agendador num dia de atraso.
 
-De 2026-12-14 a 2026-12-23, seis das 13 coletas completas não completaram a conexão com o Senado e as assembleias do SAPL. Nas 18 coletas completas conferidas de 2026-11-28 a 2026-12-13, isso não aconteceu.
+De 2026-12-14 a 2026-12-23, sete das 14 coletas completas não completaram a conexão com o Senado e as assembleias do SAPL. Nas 18 coletas completas conferidas de 2026-11-28 a 2026-12-13, isso não aconteceu.
 A falha não segue a nuvem nem a região do runner: foram duas nuvens e cinco regiões, e três dessas regiões funcionaram em outros dias do mesmo período.
-O horário pode contar. As seis foram na execução diária, por volta das 06:30 UTC, que conectou em outros quatro dias. As três coletas completas em outro horário conectaram, às 01:56, às 02:05 e às 14:13 UTC. São poucos casos para concluir.
+O horário não explica: caíram seis das dez execuções diárias, por volta das 06:30 UTC, e uma das quatro em outro horário, às 16:49 UTC de 2026-12-23. A região da máquina também não separa os casos (atualização do ADR-0175).
 
 As issues #50 a #53 (ALEAC, ALEAM, ALEPI e ALERO) vêm da primeira reserva, de 2026-12-22. Ela trouxe só parte das páginas das listas de matérias de 2023 a 2025. As outras páginas ficaram com a cópia do CI, do começo de dezembro. Lista com páginas de datas diferentes renova inteira (ADR-0120), e a renovação caiu num dia sem conexão.
 A coleta local de 2026-12-23 refez essas listas inteiras. A contagem confere: 31, 218 e 4 arquivos em três casas. Na ALERO, são 202 no CI e 204 na coleta local. As quatro issues fecharam sozinhas na execução 51358712743.
@@ -2020,7 +2020,7 @@ Verificação em 2026-12-23:
 Limitações:
 
 - A execução agendada do `segunda-coleta` ainda não rodou. O teste real foi pelo disparo manual.
-- A falta de conexão depende da máquina que o GitHub sorteia, e não do horário (atualização do ADR-0175). A segunda coleta também pode cair numa máquina assim. Nesse dia, o site fica com a última cópia válida.
+- O horário e a região não explicam a falta de conexão. A hipótese é a máquina que o GitHub sorteia, sem prova (atualização do ADR-0175). A segunda coleta também pode ficar sem conexão. Nesse dia, o site fica com a última cópia válida.
 - Os componentes do site declaram a detecção de mudança `Eager`, o padrão antigo. A troca para `OnPush` pede verificação própria.
 - 84 decretos do Rio Grande do Norte seguem com o link do acervo antigo, em HTTP: um não está no portal, e os outros estão lá sem ementa.
 
