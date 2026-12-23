@@ -27,7 +27,26 @@ function conferir(nome, passou, detalhe = '') {
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
-async function buscar(caminho, { semCache = false } = {}) {
+const pausa = (ms) => new Promise((resolver) => setTimeout(resolver, ms));
+
+// O GitHub Pages às vezes responde 5xx ou derruba a conexão uma vez só (visto em 2026-12-23). A busca tenta três vezes,
+// e só a falha que persiste conta: sem isso, um soluço abriria o alerta de site que não confere.
+async function buscar(caminho, opcoes = {}) {
+  for (const espera of [5_000, 10_000]) {
+    try {
+      const resposta = await buscarUmaVez(caminho, opcoes);
+      if (resposta.status < 500) {
+        return resposta;
+      }
+    } catch {
+      // Sem resposta: vale a próxima tentativa.
+    }
+    await pausa(espera);
+  }
+  return buscarUmaVez(caminho, opcoes);
+}
+
+async function buscarUmaVez(caminho, { semCache = false } = {}) {
   const url = new URL(caminho, site);
   if (semCache) {
     // A borda guarda cada endereço por dez minutos. O parâmetro muda a chave do cache, e o arquivo servido é o mesmo.
@@ -65,7 +84,7 @@ async function esperarPublicacao() {
     if (vistos.every((visto, i) => visto === esperados[i].sha) || Date.now() >= fim) {
       break;
     }
-    await new Promise((resolver) => setTimeout(resolver, 15_000));
+    await pausa(15_000);
   }
   esperados.forEach((esperado, i) => {
     const igual = vistos[i] === esperado.sha;

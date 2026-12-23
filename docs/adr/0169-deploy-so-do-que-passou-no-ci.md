@@ -26,7 +26,7 @@ O diagnóstico de 2026-12-22 achou quatro falhas nesse caminho.
 5. O job `site` monta o que vai ao ar sem segredo e sem cache de dependência. Entram o código do commit, o artefato dos dados e os pacotes do registro, presos ao `package-lock.json`.
 6. O job `site` mede o número de arquivos e o tamanho, e calcula o SHA-256 da página inicial e do `dados/_meta/execucao.json`.
 7. O artefato do Pages passa a ser guardado por sete dias.
-8. O job `conferencia` roda `scripts/conferir-site.mjs` contra o endereço público. Ele espera até cinco minutos a publicação nova chegar à borda e compara os dois hashes com o que foi montado. Depois confere a página inicial, um perfil, o índice, o mapa do site, o `robots.txt`, o `llms.txt`, a falta de cookie, o HSTS e a resposta 404.
+8. O job `conferencia` roda `scripts/conferir-site.mjs` contra o endereço público. Ele espera até cinco minutos a publicação nova chegar à borda e compara os dois hashes com o que foi montado. Depois confere a página inicial, um perfil, o índice, o mapa do site, o `robots.txt`, o `llms.txt`, a falta de cookie, o HSTS e a resposta 404. Cada busca tenta até três vezes diante de resposta 5xx ou de conexão que cai: só a falha que persiste reprova.
 9. `scripts/alerta-site.sh` abre uma issue com o rótulo `site` em quatro casos: deploy bloqueado pelo CI, site não publicado, site no ar que não confere e site acima de 900 MB. Cada issue fecha sozinha quando a execução seguinte passa naquele ponto.
 10. O workflow `reverter`, de disparo manual, repõe a publicação de uma execução anterior do `dados`. Ele só aceita execução do próprio `dados`, na `main` deste repositório, com sucesso. Baixa o artefato, publica e roda a mesma conferência.
 11. O deploy do `dados` e o do `reverter` usam o mesmo grupo de concorrência: um por vez.
@@ -39,8 +39,10 @@ O push direto na `main` continua. Levar toda mudança por PR, com a regra valend
 - `scripts/ci-conferido.sh`, com um `gh` simulado: 11 cenários, entre eles CI que passou, que falhou, cancelado, falha seguida de sucesso, em fila, em curso, execução que só aparece depois, nenhuma execução e execução só de pull request.
 - `scripts/alerta-site.sh`, em simulação: 11 combinações de resultado dos jobs, com a abertura e o fechamento de cada alerta.
 - `scripts/conferir-site.mjs` contra o site no ar em 2026-12-22: as 14 conferências passam. Contra um servidor de ensaio, com os dois hashes: as 15 passam, e o hash trocado falha.
+- A repetição da busca entrou em 2026-12-23, depois de um 503 passageiro visto no site no ar. No servidor de ensaio, o 503 que some na terceira tentativa e a conexão que cai uma vez passam. O 503 e a queda que persistem reprovam.
 - actionlint e zizmor nos três workflows: nenhum achado (ADR-0168).
-- A execução real, com o site no ar, fica registrada em `docs/ROADMAP.md`.
+- `reverter` no site no ar em 2026-12-23: voltou para a publicação da véspera e devolveu a mais nova. Cada troca levou 1 min 15 s, com 16 de 16 conferências.
+- As execuções reais do `dados`, com o site no ar, ficam registradas em `docs/ROADMAP.md`.
 
 ## Limitações
 
