@@ -66,6 +66,11 @@ A hipótese que resta é a máquina de cada execução, ou o IP dela. Ela não f
 
 O que segue valendo: outra execução sai de outra máquina e pode conectar. O que muda: o horário das 14:23 UTC não garante nada, e uma tentativa só pode não bastar.
 
+## Atualização em 2026-12-23: a causa é a máquina (ADR-0178)
+
+Medidas 16 máquinas no mesmo minuto: 11 alcançaram os portais, e 5 não. Na mesma região houve máquina boa e máquina ruim. Falta provar que o motivo é o IP.
+A coleta passou a testar a conexão antes de começar e a trocar de máquina, até três vezes. A segunda tentativa usa o mesmo `dados` e ganha a mesma troca.
+
 ## Alternativas consideradas
 
 - Repetir na mesma execução: descartado no ADR-0161. A falha dura a execução inteira.

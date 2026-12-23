@@ -2,8 +2,8 @@ name: segunda-coleta
 
 # Segunda tentativa da coleta do dia (ADR-0175). Se a execução diária do `dados` caiu num runner que não alcança parte
 # dos portais oficiais, pede ao `dados` uma coleta só dessas fontes. Nos outros dias, termina sem pedir nada.
-# O horário não explica a falha, e a hipótese é a máquina de cada execução. A segunda tentativa sai de outra máquina, que
-# também pode não conectar. O horário só dá tempo de a execução diária terminar.
+# A falha vem da máquina que o GitHub sorteia. O `dados` já troca de máquina até três vezes (ADR-0178): esta tentativa
+# serve ao dia em que as três não alcançam os portais. O horário só dá tempo de a execução diária terminar.
 on:
   schedule:
     - cron: '23 14 * * *'

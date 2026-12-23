@@ -114,6 +114,13 @@ Todo dia, às 14:23 UTC, o workflow `segunda-coleta` vê se alguma fonte ficou s
 - Para coletar à mão uma lista de fontes: `gh workflow run dados -f fontes="camara senado"`.
 - `ETL_AGENDADO = false` desliga também este agendamento.
 
+### Máquina que não alcança os portais
+
+Parte das máquinas do GitHub não conecta com o Senado, a Câmara e outros portais. O `dados` testa a conexão antes de coletar e troca de máquina, até três vezes (ADR-0178). Não há nada a fazer.
+
+- O resumo da execução diz quantos portais cada máquina alcançou. Job da máquina 2 ou 3 pulado é o normal.
+- Portal que mudou de endereço: corrija `scripts/portais-da-sonda.txt`.
+
 ### Voltar o site para uma publicação anterior
 
 1. Em **Actions > dados**, abra a última execução boa e copie o número no fim do endereço.

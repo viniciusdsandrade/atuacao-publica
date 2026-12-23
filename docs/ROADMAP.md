@@ -1902,6 +1902,7 @@ Desde 2026-12-23, o envio que chega depois da execução diária pede ao CI uma 
 De 2026-12-14 a 2026-12-23, sete das 14 coletas completas não completaram a conexão com o Senado e as assembleias do SAPL. Nas 18 coletas completas conferidas de 2026-11-28 a 2026-12-13, isso não aconteceu.
 A falha não segue a nuvem nem a região do runner: foram duas nuvens e cinco regiões, e três dessas regiões funcionaram em outros dias do mesmo período.
 O horário não explica: caíram seis das dez execuções diárias, por volta das 06:30 UTC, e uma das quatro em outro horário, às 16:49 UTC de 2026-12-23. A região da máquina também não separa os casos (atualização do ADR-0175).
+A causa é a máquina que o GitHub sorteia, medida em 16 delas no mesmo minuto. Desde 2026-12-23, a coleta testa a conexão e troca de máquina, até três vezes (ADR-0178).
 
 As issues #50 a #53 (ALEAC, ALEAM, ALEPI e ALERO) vêm da primeira reserva, de 2026-12-22. Ela trouxe só parte das páginas das listas de matérias de 2023 a 2025. As outras páginas ficaram com a cópia do CI, do começo de dezembro. Lista com páginas de datas diferentes renova inteira (ADR-0120), e a renovação caiu num dia sem conexão.
 A coleta local de 2026-12-23 refez essas listas inteiras. A contagem confere: 31, 218 e 4 arquivos em três casas. Na ALERO, são 202 no CI e 204 na coleta local. As quatro issues fecharam sozinhas na execução 51358712743.
@@ -1995,13 +1996,14 @@ Falta, em ordem de efeito (`docs/planos/SEO_E_AGENTES.md`):
 2. HTML próprio por votação e por município das emendas.
 3. Imagem de prévia por perfil.
 
-## Angular 22, segunda coleta e decretos do RN por HTTPS (ADR-0174 a ADR-0176)
+## Angular 22, segunda coleta, troca de máquina e decretos do RN por HTTPS (ADR-0174 a ADR-0176 e ADR-0178)
 
 | Frente | Entrega | Estado |
 |---|---|---|
 | Site | Angular 22.3 e TypeScript 6.0. Os 25 alertas de dependência foram a zero (ADR-0174) | concluída |
 | Dependências | Maven 3.10.3, Jackson 3.3.1, validador de JSON Schema 3.0.9 e ações `setup-java` e `setup-node`. Dez PRs do Dependabot fechados: dois incorporados e oito substituídos | concluída |
 | Coleta | Workflow `segunda-coleta`: às 14:23 UTC, pede ao `dados` só as fontes que ficaram sem conexão no dia (ADR-0175) | concluída |
+| Coleta | Teste de conexão antes da coleta e troca de máquina, até três (ADR-0178) | concluída no código e ensaiada; falta a execução real |
 | Rio Grande do Norte | Decretos pelo portal com HTTPS: 4.864, com 120 que o acervo antigo não tinha (ADR-0176) | código concluído; os 120 entram no site depois da próxima coleta local |
 | ALEP | Proposições por HTTPS | sem alternativa: o único endereço válido exige reCAPTCHA, que o projeto não contorna |
 
@@ -2020,7 +2022,7 @@ Verificação em 2026-12-23:
 Limitações:
 
 - A execução agendada do `segunda-coleta` ainda não rodou. O teste real foi pelo disparo manual.
-- O horário e a região não explicam a falta de conexão. A hipótese é a máquina que o GitHub sorteia, sem prova (atualização do ADR-0175). A segunda coleta também pode ficar sem conexão. Nesse dia, o site fica com a última cópia válida.
+- As três máquinas da coleta e as três da segunda coleta podem ficar sem conexão no mesmo dia. Nesse caso, o site fica com a última cópia válida.
 - Os componentes do site declaram a detecção de mudança `Eager`, o padrão antigo. A troca para `OnPush` pede verificação própria.
 - 84 decretos do Rio Grande do Norte seguem com o link do acervo antigo, em HTTP: um não está no portal, e os outros estão lá sem ementa.
 
