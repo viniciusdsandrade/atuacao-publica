@@ -1549,6 +1549,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - URL base: `https://portalelegis.alesc.sc.gov.br/proposicoes/processo-legislativo?iniciativa={slug}&page={p}`
 - Ingestão das listagens em HTML paginadas do portal e-Legis para os 40 parlamentares da 20ª legislatura (2023–2027).
 - Mapeamento de apelidos e patentes institucionais de iniciativa (`SLUG_PARA_INICIATIVA`) para garantir 100% de cobertura dos deputados em exercício.
+- O portal não recusa a iniciativa que não conhece: devolve a lista da casa inteira. A lista só vale quando a página traz marcada a iniciativa pedida (ADR-0177).
 - Paginador interrompe a coleta de páginas anteriores assim que a última data da listagem for anterior ao início da legislatura (01/02/2023), economizando requisições.
 - Extração de tipo, número, ano, identificação oficial, data de apresentação, ementa, situação e autores com detecção de proponente principal.
 - No site em 2026-11-09, 2.103 proposições da 20ª legislatura em 40 deputados.

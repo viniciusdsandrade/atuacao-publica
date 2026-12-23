@@ -1,5 +1,6 @@
 package etl.fontes;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -145,10 +146,17 @@ public final class Alesc implements Fonte {
     public static final Pattern IDENTIFICACAO_PATTERN = Pattern.compile(
             "([A-Za-z]+)\\.?/0*(\\d+)/(\\d{4})");
 
+    /** Filtro de iniciativa da lista de proposições: as opções que o e-Legis conhece e a que ele aplicou. */
+    private static final Pattern FILTRO_DE_INICIATIVA = Pattern.compile("<select name=\"iniciativa\".*?</select>", Pattern.DOTALL);
+    private static final Pattern OPCAO_DE_INICIATIVA = Pattern.compile("<option value=\"([^\"]+)\"([^>]*)>");
+
     private static final Map<String, String> SLUG_PARA_INICIATIVA = Map.of(
             "antidio-lunelli", "lunelli",
             "padre-pedro-baldissera", "pedro-baldissera",
-            "dr-vicente-caropreso", "vicente-caropreso"
+            "dr-vicente-caropreso", "vicente-caropreso",
+            "daniel-netto-candido", "daniel-candido",
+            "pedraeo-silvestre", "pedrao-silvestre",
+            "profa-vanessa-da-rosa", "vanessa-da-rosa"
     );
 
     private static final Set<String> PREPOSICOES = Set.of("de", "da", "do", "das", "dos", "del", "e");
@@ -175,7 +183,9 @@ public final class Alesc implements Fonte {
             Map.entry("PEDRO BALDISSERA", "padre-pedro-baldissera"),
             Map.entry("CARLOS HUMBERTO METZNER SILVA", "carlos-humberto"),
             Map.entry("CARLOS HUMBERTO", "carlos-humberto"),
-            Map.entry("JERRY EDSON COMPER", "jerry-comper")
+            Map.entry("JERRY EDSON COMPER", "jerry-comper"),
+            Map.entry("PROF. VANESSA DA ROSA", "profa-vanessa-da-rosa"),
+            Map.entry("DANIEL CANDIDO", "daniel-netto-candido")
     );
 
     @Override
@@ -219,20 +229,21 @@ public final class Alesc implements Fonte {
         }
 
         // Proposições da 20ª legislatura por iniciativa (e-Legis). A lista desloca a cada proposição nova, e todas as páginas
-        // renovam no mesmo dia.
+        // renovam no mesmo dia. O nome que o portal não conhece não filtra nada: vem a lista da casa inteira (ADR-0177).
         for (DeputadoBruto d : deputados) {
             String inic = iniciativaParaSlug(d.slug());
             int p = 1;
             while (true) {
                 String url = URL_PROPOSICOES + "?iniciativa=" + inic + "&page=" + p;
                 String nomeArquivo = arquivoDeProposicoes(d.slug(), p);
-                coleta.obterOuVazio(url, nomeArquivo, "text/html", Politica.SEMANAL_EM_LISTA);
+                coleta.obterOuVazioConferido(url, nomeArquivo, "text/html", Politica.SEMANAL_EM_LISTA,
+                        baixado -> conferirFiltro(Texto.lerArquivo(baixado), inic));
                 Coleta.Arquivo arq = Coleta.metadados(ctx, nome(), nomeArquivo);
                 if (arq == null || arq.bytes() == 0) {
                     break;
                 }
                 Path caminho = Coleta.caminho(ctx, arq);
-                if (!Files.exists(caminho) || devePararPaginacao(caminho)) {
+                if (!Files.exists(caminho) || !inic.equals(iniciativaAplicada(Texto.lerArquivo(caminho))) || devePararPaginacao(caminho)) {
                     break;
                 }
                 p++;
@@ -1261,6 +1272,38 @@ public final class Alesc implements Fonte {
         return SLUG_PARA_INICIATIVA.getOrDefault(slug, slug);
     }
 
+    /** Iniciativa que o portal aplicou na página, ou null quando nenhuma opção do filtro vem marcada. */
+    static String iniciativaAplicada(String html) {
+        return iniciativas(html).entrySet().stream().filter(Map.Entry::getValue).map(Map.Entry::getKey).findFirst().orElse(null);
+    }
+
+    /** Opções do filtro de iniciativa, cada uma com a marca de aplicada. */
+    private static Map<String, Boolean> iniciativas(String html) {
+        Map<String, Boolean> opcoes = new java.util.LinkedHashMap<>();
+        Matcher filtro = FILTRO_DE_INICIATIVA.matcher(html == null ? "" : html);
+        if (filtro.find()) {
+            Matcher opcao = OPCAO_DE_INICIATIVA.matcher(filtro.group());
+            while (opcao.find()) {
+                opcoes.put(opcao.group(1), opcao.group(2).contains("selected"));
+            }
+        }
+        return opcoes;
+    }
+
+    /**
+     * Recusa a página que não traz o filtro, ou que conhece a iniciativa pedida e não a aplicou: o portal mudou, e a cópia
+     * anterior vale. A iniciativa que não está entre as opções não tem lista no portal, e a página dela não é usada.
+     */
+    static void conferirFiltro(String html, String iniciativa) throws IOException {
+        Map<String, Boolean> opcoes = iniciativas(html);
+        if (opcoes.isEmpty()) {
+            throw new IOException("lista de proposições sem o filtro de iniciativa");
+        }
+        if (Boolean.FALSE.equals(opcoes.get(iniciativa))) {
+            throw new IOException("lista de proposições sem o filtro pedido, " + iniciativa);
+        }
+    }
+
     public static String nomeTipo(String sigla) {
         if (sigla == null || sigla.isBlank()) {
             return null;
@@ -1325,6 +1368,7 @@ public final class Alesc implements Fonte {
 
     public static Map<String, List<Proposicao>> extrairProposicoes(Contexto ctx, List<DeputadoBruto> deputados) {
         Map<String, List<Proposicao>> resultado = new HashMap<>();
+        List<String> semLista = new ArrayList<>();
         int total = 0;
         for (DeputadoBruto d : deputados) {
             String slug = d.slug();
@@ -1342,6 +1386,13 @@ public final class Alesc implements Fonte {
                 }
                 try {
                     String html = Texto.lerArquivo(caminho);
+                    if (!inic.equals(iniciativaAplicada(html))) {
+                        // Lista da casa inteira: não diz nada sobre este deputado.
+                        if (p == 1) {
+                            semLista.add(slug);
+                        }
+                        break;
+                    }
                     String urlOrigem = URL_PROPOSICOES + "?iniciativa=" + inic + "&page=" + p;
                     Prov prov = Prov.de(FONTE_PROPOSICOES, urlOrigem, arq);
                     List<Proposicao> props = extrairProposicoesDoHtml(html, slug, prov);
@@ -1358,6 +1409,9 @@ public final class Alesc implements Fonte {
             }
         }
         System.out.println("alesc: " + total + " proposições da 20ª legislatura em " + resultado.size() + " deputados");
+        if (!semLista.isEmpty()) {
+            System.out.println("alesc: sem lista própria de proposições no e-Legis: " + String.join(", ", semLista));
+        }
         return resultado;
     }
 

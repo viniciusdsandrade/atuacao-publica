@@ -3,6 +3,7 @@ package etl.fontes;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -330,6 +331,9 @@ class AlescTest {
         );
         assertEquals("paulinha", Alesc.resolverSlugPorNome("Ana Paula da Silva (Paulinha)", mapa));
         assertEquals("antidio-lunelli", Alesc.resolverSlugPorNome("Antídio Lunelli", mapa));
+        // O e-Legis e o portal grafam o nome de modo diferente. As datas de despesa, presença e proposição coincidem.
+        assertEquals("profa-vanessa-da-rosa", Alesc.resolverSlugPorNome("Prof. Vanessa da Rosa", Map.of()));
+        assertEquals("daniel-netto-candido", Alesc.resolverSlugPorNome("Daniel Cândido", Map.of()));
     }
 
     @Test
@@ -404,6 +408,53 @@ class AlescTest {
                 </div>
                 """;
         org.junit.jupiter.api.Assertions.assertFalse(Alesc.devePararPaginacaoDoHtml(htmlAtual));
+    }
+
+    /** Página da lista do e-Legis em 2026-12-23: o filtro marca a iniciativa aplicada, e nenhuma quando não conhece o nome. */
+    private static String paginaDeProposicoes(String aplicada, String proposicao) {
+        String marca = " selected=\"selected\"";
+        return """
+                <select name="iniciativa" class="form-select" id="iniciativa"><option value="">Todos</option>\
+                <option value="lunelli"%s>Deputado Lunelli</option><option value="vanessa-da-rosa"%s>Deputada Prof. Vanessa da Rosa</option></select>
+                <div class="card card-alesc mb-3">
+                  <h4 class="card-title"> <a href="/proposicoes/%s">PL./0001/2023</a></h4>
+                  <div class="col-lg-2">Entrada</div> <div class="col-lg-10">24/10/2023</div>
+                </div>
+                """.formatted("lunelli".equals(aplicada) ? marca : "", "vanessa-da-rosa".equals(aplicada) ? marca : "", proposicao);
+    }
+
+    @Test
+    void listaDaCasaInteiraNaoViraListaDoDeputado(@TempDir Path temp) throws Exception {
+        assertEquals("vanessa-da-rosa", Alesc.iniciativaParaSlug("profa-vanessa-da-rosa"));
+        assertEquals("pedrao-silvestre", Alesc.iniciativaParaSlug("pedraeo-silvestre"));
+        assertEquals("daniel-candido", Alesc.iniciativaParaSlug("daniel-netto-candido"));
+        assertEquals("lunelli", Alesc.iniciativaAplicada(paginaDeProposicoes("lunelli", "a1")));
+        assertNull(Alesc.iniciativaAplicada(paginaDeProposicoes(null, "a1")));
+
+        // O nome que o portal não conhece é aceito, mas não usado. O que ele conhece e não aplicou é falha: vale a cópia anterior.
+        Alesc.conferirFiltro(paginaDeProposicoes("lunelli", "a1"), "lunelli");
+        Alesc.conferirFiltro(paginaDeProposicoes(null, "a1"), "delegado-egidio");
+        assertThrows(IOException.class, () -> Alesc.conferirFiltro(paginaDeProposicoes(null, "a1"), "lunelli"));
+        assertThrows(IOException.class, () -> Alesc.conferirFiltro("<main></main>", "lunelli"));
+
+        Path raw = temp.resolve("data/raw/alesc");
+        Files.createDirectories(raw.resolve("proposicoes"));
+        Map<String, String> paginas = Map.of(
+                "antidio-lunelli", paginaDeProposicoes("lunelli", "a1"),
+                "delegado-egidio", paginaDeProposicoes(null, "b2"),
+                "profa-vanessa-da-rosa", paginaDeProposicoes(null, "b2"));
+        for (Map.Entry<String, String> pagina : paginas.entrySet()) {
+            String arquivo = Alesc.arquivoDeProposicoes(pagina.getKey(), 1);
+            Files.writeString(raw.resolve(arquivo), pagina.getValue());
+            gravarMetadado(raw, arquivo, Alesc.URL_PROPOSICOES + "?iniciativa=" + pagina.getKey() + "&page=1");
+        }
+        Contexto ctx = new Contexto(temp, temp.resolve("data"), null, null, Instant.parse("2026-12-23T12:00:00Z"), "https://github.com/org/repo");
+        List<Alesc.DeputadoBruto> deputados = paginas.keySet().stream().map(s -> new Alesc.DeputadoBruto(s, s, null, null)).toList();
+
+        Map<String, List<Proposicao>> porDeputado = Alesc.extrairProposicoes(ctx, deputados);
+
+        assertEquals(Set.of("antidio-lunelli"), porDeputado.keySet());
+        assertEquals("a1", porDeputado.get("antidio-lunelli").get(0).idFonte());
     }
 
     @Test
