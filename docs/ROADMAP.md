@@ -2013,13 +2013,14 @@ Verificação em 2026-12-23:
 - Publicação pedida por ela (51377678020), em 23 minutos. Sete das oito fontes voltaram ao status `ok`: Presidência, agenda da Presidência, TCE-SP, ALEAL e os governos de Goiás, de Mato Grosso do Sul e do Acre.
 - A oitava, a ALMT, conectou, mas respondeu com a página de verificação de acesso, já conhecida (ADR-0124). Ela segue `parcial`, com a cópia anterior.
 - Site no ar com o Angular 22: conferência do deploy com 16 de 16, parte estática com 10 de 10, três navegadores com 25 de 25 e roteiro geral com 61 de 61.
+- Coleta completa do commit `19c5ff3` (51385634178), às 16:45 UTC, com a ação `upload-pages-artifact` 5.0.1: publicou e passou nas mesmas conferências. Ficou sem conexão com 13 portais, e as fontes deles seguiram com as cópias do mesmo dia.
 - Alertas abertos de dependência e de análise de código: zero.
 - Decretos do Rio Grande do Norte: até a próxima coleta local, saem da cópia do acervo antigo, com os mesmos 4.744 de antes.
 
 Limitações:
 
 - A execução agendada do `segunda-coleta` ainda não rodou. O teste real foi pelo disparo manual.
-- O horário da segunda coleta vem de poucas medições. As falhas podem mudar de hora.
+- A falta de conexão depende da máquina que o GitHub sorteia, e não do horário (atualização do ADR-0175). A segunda coleta também pode cair numa máquina assim. Nesse dia, o site fica com a última cópia válida.
 - Os componentes do site declaram a detecção de mudança `Eager`, o padrão antigo. A troca para `OnPush` pede verificação própria.
 - 84 decretos do Rio Grande do Norte seguem com o link do acervo antigo, em HTTP: um não está no portal, e os outros estão lá sem ementa.
 

@@ -44,8 +44,25 @@ A reserva da coleta local cobre cinco fontes (ADR-0161) e depende da máquina do
 
 ## Limitações
 
-- O horário vem de poucas medições. Se as falhas passarem a acontecer à tarde, ele precisa mudar.
+- A segunda tentativa também pode cair numa máquina sem conexão (veja a atualização abaixo).
 - O agendamento do GitHub pode atrasar.
+
+## Atualização em 2026-12-23: a falha é da máquina, e não do horário
+
+A coleta completa das 16:45 UTC ficou sem conexão com 13 portais, entre eles o Senado e a Câmara. Meia hora antes, outra execução alcançou o Executivo federal, o TCE-SP e a ALEAL, que falharam nesta.
+
+O registro de cada execução diz a nuvem e a região da máquina. Entre 2026-12-15 e 2026-12-23, doze execuções consultaram o Senado:
+
+| Nuvem | Execuções | Alcançaram o Senado |
+|---|---|---|
+| Azure | 8 | 5 |
+| AWS | 4 | 1 |
+
+- A mesma região aparece com e sem a falha: `westus` e `westcentralus`, no Azure, e `us-west-2`, na AWS.
+- Das três execuções fora do horário diário, duas alcançaram o Senado.
+- São poucos casos para dizer que uma nuvem falha mais que a outra.
+
+O que segue valendo: outra execução sai de outra máquina e pode conectar. O que muda: o horário das 14:23 UTC não garante nada, e uma tentativa só pode não bastar.
 
 ## Alternativas consideradas
 
