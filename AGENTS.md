@@ -54,6 +54,7 @@ Leia também `docs/POLITICA_EDITORIAL.md` e `docs/METODOLOGIA.md`.
 ## Segurança da pipeline e do dado
 
 - Workflow novo ou alterado passa pelo actionlint e pelo zizmor, que o CI roda (ADR-0168): ação fixada pelo SHA completo, permissão declarada por job, com o motivo na mesma linha, e nenhum `${{ }}` dentro de `run`.
+- Passo novo no job `coleta` do `dados.yml` leva `env.FONTES` no `if`, também com `always()`. Na máquina que não alcança os portais, `FONTES` fica vazia, e nada pode rodar depois do teste (ADR-0178).
 - Não renomeie os três jobs do `ci.yml`. Os nomes são os checks exigidos na `main`.
 - `web/.npmrc` desliga os scripts de instalação dos pacotes e os scripts `pre` e `post` do `package.json`. O passo que precisa rodar antes fica escrito no próprio script.
 - O ETL valida o certificado de toda conexão HTTPS, e não há exceção por código (ADR-0170). Para o portal que não envia o intermediário, o certificado público dele entra em `etl/src/main/resources/tls/`.

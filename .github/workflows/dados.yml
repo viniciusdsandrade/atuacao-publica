@@ -1,7 +1,8 @@
 name: dados
 
 # Coleta, normaliza e publica os dados; monta o site com os JSON publicados; publica e confere o site no ar.
-# Cinco jobs em fila (ADR-0169): o CI do commit, a coleta, o site, o deploy e a conferência do site no ar.
+# Cinco etapas em fila (ADR-0169): o CI do commit, a coleta, o site, o deploy e a conferência do site no ar.
+# A coleta tem até três jobs iguais, um por máquina: só passa ao seguinte se a máquina não alcança os portais (ADR-0178).
 # Só a coleta recebe segredos. O job que monta o site não recebe nenhum.
 # O agendamento só roda com a variável ETL_AGENDADO = true, e o deploy só com PUBLICAR_PAGES = true
 # (docs/MAINTAINER_CHECKLIST.md). Sem as variáveis, só o disparo manual roda, e sem deploy.
@@ -55,29 +56,46 @@ jobs:
     needs: ci
     runs-on: ubuntu-24.04
     timeout-minutes: 180
-    permissions:
+    permissions: &permissoes-da-coleta
       actions: read # lista os caches de dados brutos, para saber se a restauração falhou (ADR-0069)
       contents: read # baixa o código e a semente da coleta local, guardada num release (ADR-0034)
       issues: write # abre e fecha os alertas da coleta
+    outputs: &saidas-da-coleta
+      trocar: ${{ steps.sonda.outputs.trocar }}
     env:
-      # As fontes desta execução, cada uma entre espaços: a lista da entrada `fontes` ou, sem ela, a escolha em `fonte`.
-      FONTES: " ${{ inputs.fontes || inputs.fonte || 'todas' }} "
-    steps:
+      MAQUINA: '1'
+    # Os jobs `coleta-2` e `coleta-3` repetem estes passos.
+    steps: &passos-da-coleta
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: testa a conexão com os portais (ADR-0178)
+        # Grava em FONTES as fontes desta execução, cada uma entre espaços: a lista da entrada `fontes` ou, sem ela, a
+        # escolha em `fonte`. Se a máquina não alcança os portais, FONTES fica vazia, e a coleta passa para o job seguinte.
+        # Por isso todo passo daqui para baixo confere FONTES no `if`, também os que levam always(): sem a conferência, a
+        # máquina que não coletou guardaria um cache vazio por cima do bom.
+        id: sonda
+        timeout-minutes: 5
+        env:
+          SONDA_FONTES: ${{ inputs.fontes || inputs.fonte || 'todas' }}
+          SONDA_MAQUINA: ${{ env.MAQUINA }}
+          SONDA_MAQUINAS: '3'
+        run: scripts/sonda-conexao.sh
       - name: prazo da coleta
+        if: env.FONTES != ''
         # A soma dos orçamentos dos passos de coleta passa do limite do job. Job que estoura o limite não grava o cache,
         # e a coleta do dia se perde. Depois deste instante, nenhum passo de coleta começa, e o passo em curso para.
         # Sobram 30 min para normalizar, publicar, empacotar os dados e guardar o cache: até 12 min nas execuções medidas,
         # ainda com a montagem do site neste job.
         run: echo "ETL_PRAZO_JOB=$(date -u -d '+150 minutes' +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: env.FONTES != ''
         with:
           distribution: temurin
           java-version: '25'
           cache: maven
       - name: baixa pacote cifrado do cache (se houver)
+        if: env.FONTES != ''
         id: pacote-cifrado
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -85,6 +103,7 @@ jobs:
           key: dados-cifrado-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: dados-cifrado-
       - name: abre cache cifrado (ADR-0061)
+        if: env.FONTES != ''
         id: cache-cifrado
         env:
           CACHE_CHAVE: ${{ secrets.CACHE_CHAVE }}
@@ -93,7 +112,7 @@ jobs:
         run: scripts/cache-restaurar.sh
       - name: restaura dados brutos e cursores (fallback sem cifra)
         id: cache-aberto
-        if: steps.cache-cifrado.outputs.cifrado_restaurado != 'true'
+        if: env.FONTES != '' && steps.cache-cifrado.outputs.cifrado_restaurado != 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -106,7 +125,7 @@ jobs:
         # A restauração pode falhar com o cache existente, por exemplo no limite de tráfego da conta ou com a chave trocada.
         # Sem esta parada, a coleta recomeça do zero e guarda um cache parcial por cima do bom.
         id: confere-cache
-        if: steps.cache-cifrado.outputs.cifrado_restaurado != 'true'
+        if: env.FONTES != '' && steps.cache-cifrado.outputs.cifrado_restaurado != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           CACHE_CHAVE: ${{ secrets.CACHE_CHAVE }}
@@ -116,6 +135,7 @@ jobs:
         # Essas casas recusam conexão ou respondem 403 de fora do Brasil.
         # O mantenedor coleta na rede dele e envia o cache cifrado (ADR-0034). Sem o segredo, o passo não faz nada.
         # As casas restauradas pulam a coleta abaixo.
+        if: env.FONTES != ''
         continue-on-error: true
         timeout-minutes: 5
         env:
@@ -123,6 +143,7 @@ jobs:
           SEMENTE_CHAVE: ${{ secrets.SEMENTE_CHAVE }}
         run: scripts/semente-restaurar.sh
       - name: build do ETL
+        if: env.FONTES != ''
         working-directory: etl
         run: ./mvnw -B -ntp -q package -DskipTests
       - name: túnel pelo Brasil para casas bloqueadas fora do país
@@ -624,9 +645,11 @@ jobs:
           ETL_ORCAMENTO_MINUTOS: '7'
         run: java -jar etl/target/etl.jar fetch contrib
       - name: normalize
+        if: env.FONTES != ''
         continue-on-error: true
         run: java -Xmx4g -jar etl/target/etl.jar normalize
       - name: publish
+        if: env.FONTES != ''
         id: publish
         env:
           ETL_PERMITIR_REMOCAO: ${{ vars.ETL_PERMITIR_REMOCAO }}
@@ -635,10 +658,12 @@ jobs:
       - name: conferência por amostra com a fonte (ADR-0136)
         # Sorteia registros publicados e pede de novo o registro oficial. Grava _meta/conferencia.json, que o alerta lê.
         # Não segura o site: a falha do passo não derruba o job.
+        if: env.FONTES != ''
         continue-on-error: true
         timeout-minutes: 10
         run: java -jar etl/target/etl.jar conferir
       - name: relatório da execução
+        if: env.FONTES != ''
         run: |
           {
             echo "## Execução do ETL"
@@ -658,7 +683,7 @@ jobs:
         # A falha de uma fonte não derruba o job; sem este passo, ela só apareceria no resumo da execução.
         # Também avisa quando o publish é bloqueado pela trava do ADR-0006 ou a publicação para por dias (ADR-0138).
         # O alerta não segura o site: se a API do GitHub não responder, o passo falha sem derrubar o job, e o deploy segue.
-        if: always()
+        if: always() && env.FONTES != ''
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -670,8 +695,10 @@ jobs:
         run: scripts/alerta-coleta.sh
       - name: empacota os dados publicados para o job do site
         # O site é montado em outro job, sem os segredos deste (ADR-0169). O pacote leva data/publicado inteiro.
+        if: env.FONTES != ''
         run: tar --zstd -cf "$RUNNER_TEMP/publicado.tar.zst" -C data publicado
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: env.FONTES != ''
         with:
           name: dados-publicados
           path: ${{ runner.temp }}/publicado.tar.zst
@@ -681,7 +708,7 @@ jobs:
           retention-days: 3
           if-no-files-found: error
       - name: prepara cache cifrado (ADR-0061)
-        if: always()
+        if: always() && env.FONTES != ''
         id: prepara-cache
         env:
           CACHE_CHAVE: ${{ secrets.CACHE_CHAVE }}
@@ -689,14 +716,14 @@ jobs:
         run: scripts/cache-preparar.sh
       - name: guarda cache cifrado
         # Roda mesmo se um passo falhar ou estourar o limite: a próxima execução reaproveita o que já foi baixado.
-        if: always() && steps.confere-cache.outcome != 'failure' && steps.prepara-cache.outputs.usar_cifrado == 'true'
+        if: always() && env.FONTES != '' && steps.confere-cache.outcome != 'failure' && steps.prepara-cache.outputs.usar_cifrado == 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache-cifrado
           key: dados-cifrado-${{ github.run_id }}-${{ github.run_attempt }}
       - name: guarda dados brutos e cursores (sem cifra)
         # Fallback quando CACHE_CHAVE não está configurada.
-        if: always() && steps.confere-cache.outcome != 'failure' && steps.prepara-cache.outputs.usar_cifrado != 'true'
+        if: always() && env.FONTES != '' && steps.confere-cache.outcome != 'failure' && steps.prepara-cache.outputs.usar_cifrado != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -705,11 +732,43 @@ jobs:
             data/publicado/index.json
           key: dados-${{ github.run_id }}-${{ github.run_attempt }}
 
+  # A máquina 1 não alcançou os portais: a coleta sai de outra (ADR-0178). Job que falha não passa para o seguinte.
+  coleta-2:
+    name: coleta e publicação (máquina 2)
+    needs: coleta
+    if: needs.coleta.outputs.trocar == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions: *permissoes-da-coleta
+    outputs: *saidas-da-coleta
+    env:
+      MAQUINA: '2'
+    steps: *passos-da-coleta
+
+  coleta-3:
+    # A última coleta de qualquer jeito, mesmo sem alcançar os portais.
+    name: coleta e publicação (máquina 3)
+    needs: coleta-2
+    if: needs.coleta-2.outputs.trocar == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions: *permissoes-da-coleta
+    outputs: *saidas-da-coleta
+    env:
+      MAQUINA: '3'
+    steps: *passos-da-coleta
+
   site:
     # Monta o que vai ao ar. Roda sem segredo e sem cache de dependência (ADR-0169): entram o código do commit, os dados
     # do job anterior e os pacotes do registro, conferidos pelo hash do package-lock.json.
     name: site com os dados publicados
-    needs: coleta
+    needs: [coleta, coleta-2, coleta-3]
+    # A coleta passou: a primeira máquina terminou bem, e cada uma das outras terminou bem ou não foi necessária.
+    # Sem o !cancelled(), o GitHub pularia este job e os seguintes sempre que uma das outras não fosse necessária.
+    if: >-
+      !cancelled() && needs.coleta.result == 'success'
+      && (needs.coleta-2.result == 'success' || needs.coleta-2.result == 'skipped')
+      && (needs.coleta-3.result == 'success' || needs.coleta-3.result == 'skipped')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -790,8 +849,9 @@ jobs:
     # Mantém os pacotes de dados mais novos e apaga os demais (ADR-0133). O limite do GitHub é de 10 GB por repositório,
     # e cada pacote tem cerca de 1,2 GB. Os anteriores ao mais novo são a reserva quando o último vem com defeito.
     name: poda do cache de dados
-    needs: coleta
-    if: needs.coleta.result == 'success'
+    # O job `site` só roda quando a coleta passou.
+    needs: site
+    if: ${{ !cancelled() && needs.site.result != 'skipped' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -817,7 +877,7 @@ jobs:
   deploy:
     name: deploy no GitHub Pages
     needs: site
-    if: vars.PUBLICAR_PAGES == 'true'
+    if: ${{ !cancelled() && needs.site.result == 'success' && vars.PUBLICAR_PAGES == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     # Um deploy por vez: o do workflow `reverter` usa o mesmo grupo e espera este.
@@ -838,7 +898,7 @@ jobs:
     # Prova que o site no ar é o que esta execução montou e abre ou fecha os alertas do site (ADR-0169).
     # Roda também quando um job anterior falha: é este job que avisa.
     name: conferência do site no ar
-    needs: [ci, coleta, site, deploy]
+    needs: [ci, coleta, coleta-2, coleta-3, site, deploy]
     if: ${{ !cancelled() && needs.ci.result != 'skipped' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -868,7 +928,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RESULTADO_CI: ${{ needs.ci.result }}
-          RESULTADO_COLETA: ${{ needs.coleta.result }}
+          # Vale o último job da coleta que rodou.
+          RESULTADO_COLETA: >-
+            ${{ needs.coleta-3.result != 'skipped' && needs.coleta-3.result
+            || needs.coleta-2.result != 'skipped' && needs.coleta-2.result
+            || needs.coleta.result }}
           RESULTADO_SITE: ${{ needs.site.result }}
           RESULTADO_DEPLOY: ${{ needs.deploy.result }}
           RESULTADO_NO_AR: ${{ steps.no-ar.outcome }}

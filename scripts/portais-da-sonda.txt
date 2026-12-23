@@ -1,0 +1,21 @@
+# Portais que scripts/sonda-conexao.sh testa antes da coleta (ADR-0178): fonte e host, um par por linha.
+# Entram só os que respondem a parte das máquinas do GitHub e não a outras. Em 2026-12-23, no mesmo minuto, 11 de 16
+# máquinas alcançaram todos, e 5 perderam de 4 a 14 deles.
+# Portal que nenhuma máquina alcança não entra: trocar de máquina não resolve. É o caso de www.al.mt.gov.br.
+# Fonte que vem da coleta local (ADR-0034) também não entra.
+camara dadosabertos.camara.leg.br
+camara www.camara.leg.br
+senado legis.senado.leg.br
+executivo legis.senado.leg.br
+agenda www.gov.br
+tcesp transparencia.tce.sp.gov.br
+executivogo dadosabertos.go.gov.br
+executivogo legisla.casacivil.go.gov.br
+executivoms aacpdappls.net.ms.gov.br
+executivoac legis.ac.gov.br
+aleac sapl.al.ac.leg.br
+aleal sapl.al.al.leg.br
+aleam sapl.al.am.leg.br
+alepi sapl.al.pi.leg.br
+alero sapl.al.ro.leg.br
+alerj www.alerj.rj.gov.br
