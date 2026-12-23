@@ -1,6 +1,6 @@
 import { Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -58,6 +58,7 @@ function textoDeHoje(hoje: Eleito['hoje']): string | null {
 @Component({
   selector: 'app-eleitos',
   imports: [RouterLink, Icone],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './eleitos.html',
 })
 export class Eleitos {

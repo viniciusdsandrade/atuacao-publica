@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -24,6 +24,7 @@ type Carga = { estado: 'carregando' } | { estado: 'erro' } | { estado: 'pronto';
 @Component({
   selector: 'app-emenda',
   imports: [RouterLink, Icone, BaixarCsv],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './emenda.html',
 })
 export class Emenda {

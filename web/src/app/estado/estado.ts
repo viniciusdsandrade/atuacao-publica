@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
@@ -17,6 +17,7 @@ type Fonte = Execucao['fontes'][number];
 @Component({
   selector: 'app-estado',
   imports: [RouterLink, Icone],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <nav class="migalhas" aria-label="Você está em">
       <ol>

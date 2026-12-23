@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 import { Icone } from '../icone/icone';
 import { Bloco } from '../modelo';
@@ -8,6 +8,7 @@ import { data, inteiro } from '../rotulos';
 @Component({
   selector: 'app-proveniencia',
   imports: [Icone],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (bloco().desatualizado) {
       <p class="callout callout--aviso" role="note">

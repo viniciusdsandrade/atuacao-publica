@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BehaviorSubject, Observable, catchError, combineLatest, forkJoin, map, of, startWith, switchMap } from 'rxjs';
@@ -56,6 +56,7 @@ function arquivosDeVotos(p: Perfil): ArquivoAnual[] {
 @Component({
   selector: 'app-votos-em-comum',
   imports: [RouterLink, Icone, BaixarCsv, FiltroDeTema],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './votos-em-comum.html',
 })
 export class VotosEmComum {

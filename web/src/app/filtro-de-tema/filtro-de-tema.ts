@@ -1,9 +1,10 @@
-import { Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
 /** Seletor de tema oficial das listas de votações e de proposições (ADR-0154). As opções são os temas presentes na lista. */
 @Component({
   selector: 'app-filtro-de-tema',
   host: { class: 'campo' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <label [for]="campo()">Tema</label>
     <div class="selecao">

@@ -1,4 +1,5 @@
 import {
+  ChangeDetectionStrategy,
   Component,
   DestroyRef,
   ElementRef,
@@ -54,6 +55,7 @@ function identificador(texto: string): string {
 @Component({
   selector: 'app-doc',
   imports: [RouterLink, Icone],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './doc.html',
 })
 export class Doc {

@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, catchError, combineLatest, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
@@ -21,6 +21,7 @@ const LINHAS = 30;
 @Component({
   selector: 'app-acompanhados',
   imports: [RouterLink, Icone],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './acompanhados.html',
 })
 export class Acompanhados {

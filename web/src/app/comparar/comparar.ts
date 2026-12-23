@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { Component, Injector, afterNextRender, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, afterNextRender, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -151,6 +151,7 @@ function resumir(p: Perfil | null): Resumo | null {
 @Component({
   selector: 'app-comparar',
   imports: [RouterLink, Icone, VotosEmComum],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './comparar.html',
 })
 export class Comparar {

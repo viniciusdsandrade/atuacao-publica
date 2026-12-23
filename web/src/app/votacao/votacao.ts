@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, linkedSignal, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, linkedSignal, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -34,6 +34,7 @@ type Carga = { estado: 'carregando' } | { estado: 'erro' } | { estado: 'pronto';
 @Component({
   selector: 'app-votacao',
   imports: [RouterLink, Icone, BaixarCsv],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './votacao.html',
 })
 export class Votacao {

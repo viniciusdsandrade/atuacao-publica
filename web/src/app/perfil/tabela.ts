@@ -1,4 +1,4 @@
-import { Component, computed, input, linkedSignal, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { autorDaEmenda } from '../emendas';
@@ -24,6 +24,7 @@ import { casaDaFonte, marcaDaMateria, nomeDaVotacao, rotuloDaBancada, temasDoReg
 @Component({
   selector: 'app-tabela',
   imports: [RouterLink],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './tabela.html',
 })
 export class Tabela {

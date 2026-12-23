@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -55,6 +55,7 @@ function casasDoIndice(politicos: EntradaIndice[]): Casa[] {
 @Component({
   selector: 'app-casas',
   imports: [RouterLink, Icone],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './casas.html',
 })
 export class Casas {

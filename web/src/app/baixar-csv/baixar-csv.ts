@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 
 import { Planilha, csv } from '../csv';
 import { Icone } from '../icone/icone';
@@ -11,6 +11,7 @@ export type MontarPlanilha = (endereco: (rota: string) => string) => Planilha;
 @Component({
   selector: 'app-baixar-csv',
   imports: [Icone],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <button type="button" class="botao botao--pequeno" (click)="baixar()">
       <app-icone nome="seta-baixo" [pequeno]="true" />

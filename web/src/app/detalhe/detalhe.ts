@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -61,6 +61,7 @@ function coletar(valor: unknown, saida: string[]): void {
 @Component({
   selector: 'app-detalhe',
   imports: [RouterLink, Tabela, Icone, BaixarCsv, FiltroDeTema],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './detalhe.html',
 })
 export class Detalhe {

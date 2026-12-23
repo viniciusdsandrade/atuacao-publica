@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { BehaviorSubject, Observable, catchError, combineLatest, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
@@ -118,6 +118,7 @@ function textoDeBusca({ casa, v }: VotacaoDaCasa): string {
 @Component({
   selector: 'app-votacoes',
   imports: [RouterLink, Icone, BaixarCsv, FiltroDeTema],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './votacoes.html',
 })
 export class Votacoes {

@@ -1,6 +1,6 @@
 import { Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, Injector, afterNextRender, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, afterNextRender, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -76,6 +76,7 @@ interface DespesaDoAno {
 @Component({
   selector: 'app-perfil',
   imports: [RouterLink, Proveniencia, Tabela, Icone],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './perfil.html',
 })
 export class Perfil {
