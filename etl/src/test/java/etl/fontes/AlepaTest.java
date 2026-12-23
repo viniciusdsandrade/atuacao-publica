@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import etl.Coleta;
+import etl.Coleta.Politica;
 import etl.Contexto;
 import etl.Json;
 import etl.Registros.OrgaoOuFrente;
@@ -59,6 +61,17 @@ class AlepaTest {
         assertEquals(List.of(new Alepa.VotacaoListada("/Legislativo/DetalhesVotacaoNominal?IdProposicao=13206&IdVotacao=8038", "13206", "8038")),
                 Alepa.votacoesDaLista(segunda));
         assertEquals("{\"callbackState\":\"abc=\",\"selection\":\"\"}", AlepaProposicoes.estado(segunda));
+    }
+
+    @Test
+    void listaDoMesCorrenteRenovaTodoDia() {
+        LocalDate fimDoAno = LocalDate.of(2026, 12, 23);
+        assertEquals(Politica.SEMPRE, Alepa.politicaDaLista(2026, 12, fimDoAno));
+        assertEquals(Politica.SEMANAL, Alepa.politicaDaLista(2026, 11, fimDoAno));
+        assertEquals(Politica.SE_AUSENTE, Alepa.politicaDaLista(2025, 12, fimDoAno));
+        // A sessão de 31 de dezembro pode entrar na lista depois da virada: a semana seguinte ainda renova.
+        assertEquals(Politica.SEMPRE, Alepa.politicaDaLista(2026, 12, LocalDate.of(2027, 1, 7)));
+        assertEquals(Politica.SEMANAL, Alepa.politicaDaLista(2026, 12, LocalDate.of(2027, 1, 8)));
     }
 
     @Test

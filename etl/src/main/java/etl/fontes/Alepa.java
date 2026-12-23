@@ -4,6 +4,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.text.Normalizer;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -54,6 +55,8 @@ public final class Alepa implements Fonte {
     private static final String PAGINA_SEGUINTE = "c0:GB|10;8|NEXTPAGE;";
     private static final Pattern PAGINAS_DA_LISTA = Pattern.compile("'pageIndex':0,'pageCount':(\\d+)");
     private static final int VOTACOES_POR_PAGINA = 12;
+    /** Dias depois do fim do mês em que a lista dele ainda renova todo dia. */
+    private static final int DIAS_DA_LISTA_RECENTE = 7;
     /** Da segunda página em diante, a lista vem dentro de um texto em JavaScript, com as aspas escapadas. */
     private static final Pattern ITEM_DA_LISTA = Pattern.compile("class=\\\\*'pauta-item-title\\\\*' "
             + "href=\\\\*'(/Legislativo/DetalhesVotacaoNominal\\?IdProposicao=([0-9]+)&(?:amp;)?IdVotacao=([0-9]+))\\\\*'");
@@ -159,10 +162,11 @@ public final class Alepa implements Fonte {
             for (int mes = 1; mes <= ultimoMes; mes++) {
                 String url = urlDaLista(ano, mes);
                 String caminho = arquivoDaLista(ano, mes);
+                Politica daLista = politicaDaLista(ano, mes, ctx.hoje());
                 Coleta.Arquivo lista = Confirmacao.confirmandoVazio(
-                        nova -> coleta.obterSemPerder(url, caminho, "text/html", nova, Alepa::semVotacoes), politica,
+                        nova -> coleta.obterSemPerder(url, caminho, "text/html", nova, Alepa::semVotacoes), daLista,
                         arq -> baixadoAgora(ctx, arq) && semDado(ctx, arq, Alepa::semVotacoes),
-                        coleta.obterSemPerder(url, caminho, "text/html", politica, Alepa::semVotacoes), Confirmacao.TENTATIVAS, Confirmacao.PAUSA);
+                        coleta.obterSemPerder(url, caminho, "text/html", daLista, Alepa::semVotacoes), Confirmacao.TENTATIVAS, Confirmacao.PAUSA);
                 if (lista == null || !Files.exists(Coleta.caminho(ctx, lista))) {
                     continue;
                 }
@@ -179,6 +183,15 @@ public final class Alepa implements Fonte {
         }
         // Proposições pelo painel DevExpress, com sessão (ADR-0087).
         AlepaProposicoes.coletar(ctx, coleta);
+    }
+
+    /**
+     * A lista do mês corrente renova todo dia: pelo rodízio semanal, a votação levava até uma semana para entrar. A do mês
+     * que acabou há até uma semana também, pelas sessões dos últimos dias dele. As demais seguem a política do ano.
+     */
+    static Politica politicaDaLista(int ano, int mes, LocalDate hoje) {
+        boolean recente = !YearMonth.of(ano, mes).atEndOfMonth().isBefore(hoje.minusDays(DIAS_DA_LISTA_RECENTE));
+        return recente ? Politica.SEMPRE : Politica.porAnoSemanal(ano, hoje);
     }
 
     static String urlDaLista(int ano, int mes) {

@@ -48,3 +48,15 @@ Quatro dos 60 meses, de janeiro de 2022 a dezembro de 2026, passam de 12. Cinco 
 Coleta real em 2026-12-22: as quatro segundas páginas responderam. São 217 votações com voto: as 204 que estavam no site, as 5 que faltavam e as 8 de 2026-12-16. As 217 têm matéria e autoria.
 
 Limitação: nenhum mês passou de 24 votações. A terceira página usa o mesmo pedido, mas não foi validada com a fonte.
+
+## Atualização em 2026-12-23: a lista do mês corrente renova todo dia
+
+Pelo rodízio semanal, a votação levava até uma semana para entrar no site. As oito de 2026-12-16 entraram em 2026-12-23.
+
+1. A lista do mês corrente renova todo dia, com todas as páginas.
+2. A do mês que acabou há até uma semana também. A sessão do último dia pode entrar na lista depois da virada do mês.
+3. As demais listas e o detalhe de cada votação seguem no rodízio semanal. O detalhe que ainda não está no cache é pedido na hora.
+
+O custo é de um pedido por página da lista: dois por dia em dezembro de 2026. O mês sem votação custa até três, porque a lista vazia é confirmada.
+
+Coleta real em 2026-12-23, em pasta à parte, duas vezes seguidas. Na segunda, a lista de dezembro renovou de novo, com as duas páginas. Das outras 11 listas do ano, só veio a que estava no dia de rodízio.
