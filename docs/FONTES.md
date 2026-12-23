@@ -895,24 +895,24 @@ A API não aceita conexão de parte das redes de fora do país: em 2026-12-03, a
 
 ## Governo do Estado do Rio Grande do Norte (Executivo Estadual)
 
-Poder Executivo do Estado do Rio Grande do Norte (ADR-0110).
-Validação em 2026-12-03, com um cliente genérico e com o cliente do projeto, numa rede no Brasil.
-O acervo não aceita conexão de fora do país: em 2026-12-03, as sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha, não conectaram. A fonte vem da semente da coleta local (ADR-0034).
+Poder Executivo do Estado do Rio Grande do Norte (ADR-0110 e ADR-0176).
+Validação em 2026-12-23, com o cliente do projeto, numa rede no Brasil.
+O portal não aceita conexão de fora do país: em 2026-12-23, as sondas do Globalping na Microsoft e na AWS, nos EUA, e na Hetzner, na Alemanha, não conectaram. A fonte vem da semente da coleta local (ADR-0034).
 
 | id | Fonte | Nível | Formato | Autenticação | Status | Validado em |
 |---|---|---|---|---|---|---|
-| `rn-gabinete-civil` | Acervo do Gabinete Civil do Rio Grande do Norte | T0 | HTML | nenhuma | validado com limitação | 2026-12-03 |
+| `rn-gabinete-civil` | Documentos do Gabinete Civil do Rio Grande do Norte | T0 | HTML | nenhuma | validado com limitação | 2026-12-23 |
 
 ### `rn-gabinete-civil`: decretos normativos do Governador
 
-- Acervo: `http://adcon.rn.gov.br/ACERVO/gac/`. **Responde só por HTTP, sem cifra**: a porta 443 não aceita conexão.
-- Catálogo: `Conteudo.asp?TRAN=CATALG&TARG=111`, com uma pasta por ano ("Decretos Normativos em 2026").
-- Pasta: `Conteudo.asp?TRAN=PASTAC&TARG={pasta}&PAGE={n}`, 50 documentos por página, do mais novo para o mais antigo.
-- Cada documento: a data de publicação por extenso, o título com número e data ("Decreto Normativo 32.388 de 30.12.2022"), a ementa e o arquivo (PDF, em geral).
-- Em 2026-12-03: 4.850 documentos de 2022 a 2026 (1.159, 954, 973, 970 e 794 por ano).
-- O título é digitado à mão: cerca de 2% têm a data com erro ("08.04.022", "10.11.3023"). A data de publicação está sempre completa.
+- Pasta do ano: `https://www.gabinetecivil.rn.gov.br/documentos/Decretos%20Normativos/DECRETOS%20NORMATIVOS%20EM%20{ano}/`, com `?pagina={n}` a partir da segunda. São 25 documentos por página, do envio mais novo para o mais antigo.
+- Cada documento: o título com número e data ("Decreto Normativo 32.388 de 30.12.2022"), a ementa na maioria, o arquivo (PDF, em geral) e o dia do envio ao portal.
+- O dia do envio não é o da publicação: o mesmo documento foi reenviado até anos depois.
+- O título é digitado à mão: cerca de 2% têm a data com erro ("24.03.3023"). A regra da data está no ADR-0176.
 - A retificação entra na pasta como outro documento, com o número do decreto que corrige.
-- O site declara ISO-8859-1 e usa caracteres do Windows-1252. Não tem `robots.txt`.
+- A pasta de ano que não existe responde 200, sem documento.
+- O `robots.txt` só fecha a área administrativa.
+- Até 2026-12-23, a fonte era o acervo `http://adcon.rn.gov.br/ACERVO/gac/`, sem HTTPS. Ele parou no Decreto nº 36.028, de 2026-11-12.
 
 ## Governo do Estado de Rondônia (Executivo Estadual)
 

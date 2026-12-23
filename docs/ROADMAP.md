@@ -1995,6 +1995,22 @@ Falta, em ordem de efeito (`docs/planos/SEO_E_AGENTES.md`):
 2. HTML próprio por votação e por município das emendas.
 3. Imagem de prévia por perfil.
 
+## Angular 22, segunda coleta e decretos do RN por HTTPS (ADR-0174 a ADR-0176)
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Site | Angular 22.3 e TypeScript 6.0. Os 25 alertas de dependência foram a zero (ADR-0174) | concluída |
+| Dependências | Maven 3.10.3, Jackson 3.3.1, validador de JSON Schema 3.0.9 e ações `setup-java` e `setup-node`. Dez PRs do Dependabot fechados: dois incorporados e oito substituídos | concluída |
+| Coleta | Workflow `segunda-coleta`: às 14:23 UTC, pede ao `dados` só as fontes que ficaram sem conexão no dia (ADR-0175) | concluída |
+| Rio Grande do Norte | Decretos pelo portal com HTTPS: 4.864, com 120 que o acervo antigo não tinha (ADR-0176) | código concluído; os 120 entram no site depois da próxima coleta local |
+| ALEP | Proposições por HTTPS | sem alternativa: o único endereço válido exige reCAPTCHA, que o projeto não contorna |
+
+Limitações:
+
+- O horário da segunda coleta vem de poucas medições. As falhas podem mudar de hora.
+- Os componentes do site declaram a detecção de mudança `Eager`, o padrão antigo. A troca para `OnPush` pede verificação própria.
+- 84 decretos do Rio Grande do Norte seguem com o link do acervo antigo, em HTTP, porque o portal os traz sem ementa.
+
 ## Segurança do deploy, fase 0 (ADR-0168 a ADR-0172)
 
 O plano está em `docs/planos/SEGURANCA_DO_DEPLOY.md`.
@@ -2019,10 +2035,9 @@ Limitações:
 
 - Os segredos do cache, da semente e do túnel são do repositório, e não de um ambiente restrito à `main`.
 - O push direto na `main` continua. O que mudou é que o `dados` não publica o commit sem o CI verde.
-- Duas fontes são lidas por HTTP, sem TLS: a API de proposições da ALEP e o acervo de decretos do Rio Grande do Norte.
+- Uma fonte é lida por HTTP, sem TLS: a API de proposições da ALEP. Os decretos do Rio Grande do Norte passaram para HTTPS (ADR-0176).
 - Os intermediários embarcados vencem, o primeiro em 2027-11-02. O certificado de `dool.egba.ba.gov.br` vence em 2027-01-05: se a renovação trocar de autoridade, a fonte fica parcial até o intermediário novo entrar.
 - A validação de certificado ainda não alcançou no runner toda fonte: a que fica sem conexão não chega a mostrar o certificado. O log da coleta diz o host recusado, na linha `tls: certificado recusado`.
-- As ferramentas de build do site têm 18 vulnerabilidades conhecidas (13 moderadas e 5 altas, em 2026-12-22). Nenhuma chega ao site publicado. A correção pede o Angular 22.
 - O actionlint roda sem o shellcheck: o script dentro de `run` não é analisado.
 - O commit com `[skip ci]` fecha o portão do deploy. A execução do `dados` fora da `main` abre o alerta de site não publicado.
 - Não há cabeçalho de segurança por HTTP: o GitHub Pages não deixa configurar. `frame-ancestors` e os demais ficam para a fase 1.
@@ -2037,8 +2052,7 @@ Passos do mantenedor (`docs/MAINTAINER_CHECKLIST.md`):
 2. Decidir se toda mudança passa a entrar por PR.
 3. Mover os segredos para um ambiente restrito à `main`.
 4. Instalar o gitleaks na máquina de trabalho.
-5. Atualizar o site para o Angular 22.
-6. Escolher o domínio, que abre a fase 1.
+5. Escolher o domínio, que abre a fase 1.
 
 Verificação com o site no ar, em 2026-12-22 e 2026-12-23:
 
@@ -2052,7 +2066,7 @@ Verificação com o site no ar, em 2026-12-22 e 2026-12-23:
 - Texto: os 75 arquivos JSON da amostra saem limpos, entre eles quatro que tinham caractere invisível na véspera.
 - `reverter` (execuções 51359114184 e 51359429685): o site voltou para a publicação da véspera e depois para a mais nova. Cada troca levou 1 min 15 s, com 16 de 16 conferências.
 - Um 503 passageiro do GitHub Pages apareceu durante a verificação. A conferência passou a tentar cada busca três vezes (ADR-0169).
-- Alertas de dependência abertos: 25, todos em ferramenta de build. Nenhum é crítico.
+- Alertas de dependência abertos: 25, todos em ferramenta de build. Nenhum é crítico. Foram a zero em 2026-12-23, com o Angular 22 (ADR-0174).
 
 ## Cache cifrado e padrões de privacidade no CI (ADR-0061 e ADR-0069)
 

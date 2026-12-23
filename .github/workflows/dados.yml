@@ -327,8 +327,8 @@ jobs:
           ETL_ORCAMENTO_MINUTOS: '5'
         run: java -Xmx2g -jar etl/target/etl.jar fetch executivose
       - name: fetch executivorn
-        # Poder Executivo do Estado do Rio Grande do Norte: decretos normativos no acervo do Gabinete Civil (ADR-0110). O
-        # acervo não aceita conexão de fora do país: a semente da coleta local traz o cache (ADR-0034).
+        # Poder Executivo do Estado do Rio Grande do Norte: decretos normativos no portal do Gabinete Civil (ADR-0176). O
+        # portal não aceita conexão de fora do país: a semente da coleta local traz o cache (ADR-0034).
         if: (contains(env.FONTES, ' todas ') || contains(env.FONTES, ' executivorn ')) && !contains(env.SEMENTE, ' executivorn ')
         continue-on-error: true
         timeout-minutes: 10

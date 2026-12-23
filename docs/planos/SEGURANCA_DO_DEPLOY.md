@@ -106,7 +106,7 @@ Medido no commit `a6c4e7c`, nas configurações do repositório pela API do GitH
 
 | # | Estado |
 |---|---|
-| 1 | Corrigido (ADR-0170). Duas fontes seguem por HTTP, sem TLS |
+| 1 | Corrigido (ADR-0170). Uma fonte segue por HTTP, sem TLS: a API de proposições da ALEP (ADR-0176) |
 | 2 | Corrigido: o relato privado está ligado |
 | 3 | Corrigido: varredura e bloqueio de push ligados |
 | 4 | Corrigido no mínimo do item 0.2 (ADR-0169). O push direto continua |
