@@ -106,6 +106,14 @@ O workflow `dados` abre issue com o rótulo `site` em quatro casos. Cada uma fec
 | Site no ar não confere | Abra o job da conferência e veja qual item falhou. Se o site está com defeito, reverta. |
 | Site perto do limite | O GitHub Pages aceita até 1 GB. O resumo do job `site` traz o tamanho por pasta. |
 
+### Segunda tentativa da coleta
+
+Todo dia, às 14:23 UTC, o workflow `segunda-coleta` vê se alguma fonte ficou sem conexão na coleta do dia e pede ao `dados` uma coleta só dela (ADR-0175). Sem fonte nesse estado, ele termina sem pedir nada.
+
+- Para rodar na hora: `gh workflow run segunda-coleta`.
+- Para coletar à mão uma lista de fontes: `gh workflow run dados -f fontes="camara senado"`.
+- `ETL_AGENDADO = false` desliga também este agendamento.
+
 ### Voltar o site para uma publicação anterior
 
 1. Em **Actions > dados**, abra a última execução boa e copie o número no fim do endereço.
@@ -117,7 +125,6 @@ O workflow `dados` abre issue com o rótulo `site` em quatro casos. Cada uma fec
 
 - **Mudança só por PR.** Hoje o push direto na `main` continua, e o `dados` só publica o commit que passou no CI. Para fechar também o push: em **Settings > Branches**, faça a regra valer para administradores, tire a exigência de aprovação, porque o projeto tem um mantenedor só, e ligue a fusão automática.
 - **Segredos num ambiente.** Os segredos do cache, da semente e do túnel são do repositório. Num ambiente restrito à `main`, o workflow de outro ramo não os lê. Pede criar o ambiente, mover os segredos e declarar o ambiente no job `coleta`.
-- **Angular 22.** As ferramentas de build têm vulnerabilidades conhecidas que só saem com a versão maior. Nenhuma chega ao site publicado.
 
 ## Atualizar a semente da coleta local (ADR-0034)
 
