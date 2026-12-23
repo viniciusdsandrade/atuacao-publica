@@ -2005,11 +2005,23 @@ Falta, em ordem de efeito (`docs/planos/SEO_E_AGENTES.md`):
 | Rio Grande do Norte | Decretos pelo portal com HTTPS: 4.864, com 120 que o acervo antigo não tinha (ADR-0176) | código concluído; os 120 entram no site depois da próxima coleta local |
 | ALEP | Proposições por HTTPS | sem alternativa: o único endereço válido exige reCAPTCHA, que o projeto não contorna |
 
+Verificação em 2026-12-23:
+
+- Testes: 797 do ETL e 110 unitários do site. E2E com acessibilidade: 375 em Chromium, em tela de computador e de celular, e 563 em Firefox, WebKit e iPhone.
+- CI do commit `03caf0e` (execução 51376891608): três jobs verdes.
+- Primeira execução real do `segunda-coleta` (51376096537), disparada à mão: esperou a publicação em curso terminar e pediu oito fontes ao `dados`.
+- Publicação pedida por ela (51377678020), em 23 minutos. Sete das oito fontes voltaram ao status `ok`: Presidência, agenda da Presidência, TCE-SP, ALEAL e os governos de Goiás, de Mato Grosso do Sul e do Acre.
+- A oitava, a ALMT, conectou, mas respondeu com a página de verificação de acesso, já conhecida (ADR-0124). Ela segue `parcial`, com a cópia anterior.
+- Site no ar com o Angular 22: conferência do deploy com 16 de 16, parte estática com 10 de 10, três navegadores com 25 de 25 e roteiro geral com 61 de 61.
+- Alertas abertos de dependência e de análise de código: zero.
+- Decretos do Rio Grande do Norte: até a próxima coleta local, saem da cópia do acervo antigo, com os mesmos 4.744 de antes.
+
 Limitações:
 
+- A execução agendada do `segunda-coleta` ainda não rodou. O teste real foi pelo disparo manual.
 - O horário da segunda coleta vem de poucas medições. As falhas podem mudar de hora.
 - Os componentes do site declaram a detecção de mudança `Eager`, o padrão antigo. A troca para `OnPush` pede verificação própria.
-- 84 decretos do Rio Grande do Norte seguem com o link do acervo antigo, em HTTP, porque o portal os traz sem ementa.
+- 84 decretos do Rio Grande do Norte seguem com o link do acervo antigo, em HTTP: um não está no portal, e os outros estão lá sem ementa.
 
 ## Segurança do deploy, fase 0 (ADR-0168 a ADR-0172)
 
