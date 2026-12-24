@@ -55,6 +55,22 @@ Que o bloqueio seja pelo IP da máquina é o mais provável, mas não foi provad
 - O teste vale para o começo da execução. Portal que cai no meio da coleta segue com a regra de antes.
 - A medida é de um dia só.
 
+## Atualização em 2026-12-24: o TSE recusa parte das máquinas
+
+O TSE aceita a conexão e responde HTTP 403 a parte das máquinas. O teste de conexão não via isso.
+
+Medida às 00:48 UTC, em outras 16 máquinas, com o agente identificado do projeto:
+
+- Quatro receberam 403 nas duas voltas, nos arquivos de 2022 e de 2026. As outras 12 receberam 200.
+- As quatro também não alcançavam os outros portais: de 1 a 2, dos 15. Duas máquinas alcançavam poucos portais e eram aceitas pelo TSE.
+- Nas coletas de 2026-12-17 a 2026-12-23, a recusa apareceu em seis, uma delas sem outra falha de conexão.
+
+O que muda:
+
+1. A lista do teste aceita um caminho por portal. Com ele, o teste pede o cabeçalho do arquivo, e o 403 conta como portal sem acesso. Só o TSE usa.
+2. A segunda coleta do dia (ADR-0175) pede também o TSE quando ele recusou a máquina.
+3. O agente continua identificado, e o limite de três máquinas vale também aqui. Se as três forem recusadas, fica a cópia anterior.
+
 ## Alternativas consideradas
 
 - Testar num job à parte: descartado. O job seguinte sairia de outra máquina, e o teste não valeria para ela.

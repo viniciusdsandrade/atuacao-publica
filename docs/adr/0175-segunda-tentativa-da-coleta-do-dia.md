@@ -70,6 +70,7 @@ O que segue valendo: outra execução sai de outra máquina e pode conectar. O q
 
 Medidas 16 máquinas no mesmo minuto: 11 alcançaram os portais, e 5 não. Na mesma região houve máquina boa e máquina ruim. Falta provar que o motivo é o IP.
 A coleta passou a testar a conexão antes de começar e a trocar de máquina, até três vezes. A segunda tentativa usa o mesmo `dados` e ganha a mesma troca.
+O TSE passa a ser exceção ao item 2 da decisão: o HTTP 403 dele também depende da máquina, e a segunda tentativa o pede de novo.
 
 ## Alternativas consideradas
 

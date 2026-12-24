@@ -1,4 +1,6 @@
 # Portais que scripts/sonda-conexao.sh testa antes da coleta (ADR-0178): fonte e host, um par por linha.
+# O terceiro campo é opcional: um caminho para pedir só o cabeçalho. Serve ao portal que aceita a conexão de toda máquina
+# e responde 403 a parte delas. É o caso do TSE, que recusou 4 de 16 máquinas em 2026-12-24.
 # Entram só os que respondem a parte das máquinas do GitHub e não a outras. Em 2026-12-23, no mesmo minuto, 11 de 16
 # máquinas alcançaram todos, e 5 perderam de 4 a 14 deles.
 # Portal que nenhuma máquina alcança não entra: trocar de máquina não resolve. É o caso de www.al.mt.gov.br.
@@ -19,3 +21,4 @@ aleam sapl.al.am.leg.br
 alepi sapl.al.pi.leg.br
 alero sapl.al.ro.leg.br
 alerj www.alerj.rj.gov.br
+tse cdn.tse.jus.br /estatistica/sead/odsele/consulta_cand/consulta_cand_2022.zip

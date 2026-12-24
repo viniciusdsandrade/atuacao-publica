@@ -4,7 +4,8 @@
 # só delas, que sai de outra máquina. Sem fonte nesse estado, não faz nada.
 #
 # A marca é a mensagem que o ETL grava no cursor da fonte quando desiste do host: "sem resposta: 3 conexões seguidas não
-# completaram". Portal que responde com erro (HTTP 403, 500) não conta: repetir no mesmo dia não resolve.
+# completaram". Portal que responde com erro (HTTP 403, 500) não conta: repetir no mesmo dia não resolve. A exceção é o
+# TSE, que responde 403 a parte das máquinas do GitHub e aceita as outras (ADR-0178).
 # Achada uma, entra na lista também a fonte com algum arquivo que esgotou o tempo de conexão ("connect timed out").
 # Fonte que só vem da coleta local (ADR-0034) fica fora: o runner não a alcança em dia nenhum.
 #
@@ -63,7 +64,7 @@ com_falta=()
 for fonte in $candidatas; do
   [[ "$fonte" =~ ^[a-z0-9]+$ && "$locais" != *" $fonte "* ]] || continue
   erros=$(baixar "$fonte" | jq -r '.erros[]?')
-  if [[ "$erros" == *"sem resposta: "* ]]; then
+  if [[ "$erros" == *"sem resposta: "* || "$erros" == *"HTTP 403 em https://cdn.tse.jus.br/"* ]]; then
     sem_conexao+=("$fonte")
   elif [[ "$erros" == *"connect timed out"* ]]; then
     com_falta+=("$fonte")
