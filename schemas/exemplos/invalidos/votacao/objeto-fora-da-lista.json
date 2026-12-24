@@ -1,0 +1,57 @@
+{
+  "id": "9000001-10",
+  "data": "2026-06-10",
+  "orgao": "PLEN",
+  "proposicao": "PL 1/2026",
+  "descricao": "Aprovado o projeto.",
+  "casa": "camara",
+  "objeto": "a favor do projeto",
+  "materia": {
+    "id_fonte": "9000001",
+    "ementa": "Institui o Programa Exemplo de Leitura nas Escolas.",
+    "fonte_id": "camara-api",
+    "url_origem": "https://www.camara.leg.br/propostas-legislativas/9000001",
+    "capturado_em": "2026-10-29T03:00:00Z"
+  },
+  "temas": {
+    "nomes": ["Arte, Cultura e Religião", "Educação"],
+    "fonte_id": "camara-arquivos",
+    "url_origem": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/9000001/temas",
+    "capturado_em": "2026-10-30T03:00:00Z"
+  },
+  "autoria": {
+    "autores": [
+      { "nome": "Bruno Exemplo", "politico_id": "cam-900002" },
+      { "nome": "Comissão Exemplo" }
+    ],
+    "apoiadores": 171,
+    "fonte_id": "camara-arquivos",
+    "url_origem": "https://www.camara.leg.br/propostas-legislativas/9000001",
+    "capturado_em": "2026-10-30T03:00:00Z"
+  },
+  "votacoes_da_materia": 2,
+  "orientacao_governo": "Sim",
+  "orientacoes": [
+    { "partido": "MDB", "orientacao": "Sim", "bancada": "MDB" },
+    { "partido": "PL", "orientacao": "Não", "bancada": "Bl PlPp..." }
+  ],
+  "bancadas": [
+    { "bancada": "Governo", "orientacao": "Sim" },
+    { "bancada": "Minoria", "orientacao": "Liberado" },
+    { "bancada": "Oposição", "orientacao": "Não" },
+    { "bancada": "Bl PlPp...", "orientacao": "Não", "partidos": ["PL", "PP"] },
+    { "bancada": "MDB", "orientacao": "Sim" },
+    { "bancada": "PSB", "orientacao": null }
+  ],
+  "por_voto": { "(vazio na fonte)": 1, "Não": 1, "Sim": 1 },
+  "total": 3,
+  "votos": [
+    { "politico_id": "cam-900001", "nome": "Ana Exemplo", "uf": "SP", "partido": "PL", "voto": "Não" },
+    { "politico_id": "cam-900002", "nome": "Bruno Exemplo", "uf": "SP", "partido": "MDB", "voto": "Sim" },
+    { "politico_id": "cam-900003", "nome": "Carla Exemplo", "uf": "RJ", "partido": null, "voto": null }
+  ],
+  "fonte_id": "camara-arquivos",
+  "url_origem": "https://dadosabertos.camara.leg.br/api/v2/votacoes/9000001-10",
+  "capturado_em": "2026-10-30T03:00:00Z",
+  "gerado_em": "2026-11-06T03:10:00Z"
+}

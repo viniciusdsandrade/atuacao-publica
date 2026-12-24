@@ -194,6 +194,7 @@ final class Votacoes {
             int daCasa = 0;
             int ementas = 0;
             int comTema = 0;
+            int comObjeto = 0;
             Map<String, Integer> daMateria = new HashMap<>();
             porAno.values().forEach(votacoes -> votacoes.forEach(v -> daMateria.merge(materia(casa.getKey(), v), 1, Integer::sum)));
             for (var ano : porAno.entrySet()) {
@@ -214,6 +215,7 @@ final class Votacoes {
                         itens.add(item.put("total", v.votos.size()).put("caminho", "votacoes/" + caminho).set("por_voto", porVoto));
                         ementas += item.get("ementa").isNull() ? 0 : 1;
                         comTema += item.has("temas") ? 1 : 0;
+                        comObjeto += item.has("objeto") ? 1 : 0;
                     }
                 }
                 String caminho = casa.getKey() + "-" + ano.getKey() + ".json.gz";
@@ -225,7 +227,7 @@ final class Votacoes {
             if (!anos.isEmpty()) {
                 casasDoIndice.add(Json.SAIDA.createObjectNode().put("casa", casa.getKey()).put("nome", fonte.orgao())
                         .put("esfera", fonte.esfera()).put("ente", fonte.ente()).put("total", daCasa).put("ementas", ementas).put("temas", comTema)
-                        .set("anos", anos));
+                        .put("objetos", comObjeto).set("anos", anos));
                 total += daCasa;
             }
         }
@@ -299,9 +301,13 @@ final class Votacoes {
         return comMateria((ObjectNode) voto.deepCopy(), casa(Json.texto(voto, "fonte_id")), Json.texto(voto, "votacao_id"), AUTORES_NO_PERFIL);
     }
 
-    /** O campo dos temas e o dos autores só entram quando há: a maior parte das casas não os publica. */
+    /** O objeto, os temas e os autores só entram quando há: a maior parte das casas não os publica. */
     private ObjectNode comMateria(ObjectNode destino, String casa, String votacaoId, int limiteDeAutores) {
         JsonNode daVotacao = dados(casa, votacaoId);
+        String objeto = objeto(destino, casa, daVotacao.path("materia"));
+        if (objeto != null) {
+            destino.put("objeto", objeto);
+        }
         destino.put("ementa", Json.texto(daVotacao.path("materia"), "ementa"));
         semRepetirAEmenta(destino, daVotacao.path("materia"));
         JsonNode temas = daVotacao.path("temas").path("nomes");
@@ -319,6 +325,12 @@ final class Votacoes {
             }
         }
         return destino;
+    }
+
+    /** O que foi votado (ADR-0182). Lê a descrição da fonte: vem antes de {@link #semRepetirAEmenta}, que pode tirá-la. */
+    private static String objeto(ObjectNode votacao, String casa, JsonNode materia) {
+        return ObjetoDaVotacao.de(casa, Json.texto(votacao, "orgao"), Json.texto(votacao, "proposicao"), Json.texto(votacao, "descricao"),
+                Json.texto(materia, "ementa"));
     }
 
     /**
@@ -398,6 +410,7 @@ final class Votacoes {
         String url = v.votos.getFirst().url();
         boolean umaUrl = v.votos.stream().allMatch(voto -> url.equals(voto.url()));
         ObjectNode doc = cabecalho(v).put("casa", casa);
+        doc.put("objeto", objeto(doc, casa, dados.path("materia")));
         doc.set("materia", dados.path("materia").isObject() ? dados.get("materia") : Json.SAIDA.nullNode());
         semRepetirAEmenta(doc, doc.get("materia"));
         doc.set("temas", dados.path("temas").isObject() ? dados.get("temas") : Json.SAIDA.nullNode());

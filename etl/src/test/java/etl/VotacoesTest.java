@@ -127,6 +127,30 @@ class VotacoesTest {
     }
 
     @Test
+    void oQueFoiVotadoSaiDaDescricaoNaVotacaoNaListaENoVotoRecente() {
+        JsonNode requerimento = votoDescrito("10-1", "2026-06-10", "Aprovado o Requerimento de Urgência (Art. 155 do RICD).");
+        votacoes.ler(perfil("cam-1", "Ana", "SP"), List.of(), List.of(requerimento,
+                votoDescrito("10-2", "2026-06-11", "Aprovado o Projeto de Lei nº 1, de 2026. Sim: 300; não: 90."), votoDescrito("10-3", "2026-06-12", "Aprovado.")));
+
+        assertEquals(List.of(), votacoes.gravar(tmp, Set.of("cam-1"), catalogo));
+
+        assertEquals("requerimento", Json.ler(tmp.resolve("camara/10-1.json.gz")).get("objeto").stringValue());
+        assertEquals("texto", Json.ler(tmp.resolve("camara/10-2.json.gz")).get("objeto").stringValue());
+        assertTrue(Json.ler(tmp.resolve("camara/10-3.json.gz")).get("objeto").isNull());
+        JsonNode daLista = Json.ler(tmp.resolve("camara-2026.json.gz")).get("votacoes");
+        assertFalse(daLista.get(0).has("objeto"), "a descrição não diz o que foi votado");
+        assertEquals("texto", daLista.get(1).get("objeto").stringValue());
+        assertEquals(2, Json.ler(tmp.resolve("index.json")).get("casas").get(0).get("objetos").asInt());
+        assertEquals("requerimento", votacoes.comMateria(requerimento).get("objeto").stringValue());
+        assertFalse(requerimento.has("objeto"), "o mesmo registro vai também no arquivo do ano");
+    }
+
+    private static JsonNode votoDescrito(String votacao, String data, String descricao) {
+        return ((tools.jackson.databind.node.ObjectNode) voto(votacao, data, "Sim", "PL", null, "camara-arquivos", "https://exemplo.invalid/" + votacao))
+                .put("orgao", "PLEN").put("descricao", descricao);
+    }
+
+    @Test
     void autorComPerfilLevaAoPerfilPublicado() {
         List<Publicador.Perfil> perfis = List.of(perfil("cam-1", "Ana", "SP"), perfil("cam-3", "Carla", "RJ"));
         perfis.getFirst().ids.put("camara", "1");

@@ -10,6 +10,7 @@
       "proposicao": "PL 1/2026",
       "descricao": "Aprovado o projeto.",
       "ementa": "Institui o Programa Exemplo de Leitura nas Escolas.",
+      "objeto": "texto",
       "temas": ["Arte, Cultura e Religião", "Educação"],
       "materia_id": "9000001",
       "autores": ["Bruno Exemplo", "Comissão Exemplo"],

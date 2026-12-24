@@ -3,7 +3,7 @@
   "title": "Votação nominal (votacoes/{casa}/{arquivo}.json.gz, conteúdo descompactado)",
   "description": "Os votos que os perfis publicam, juntados por votação (ADR-0143). Só entra quem tem perfil no site: o placar oficial é o da fonte.",
   "type": "object",
-  "required": ["id", "casa", "data", "orgao", "proposicao", "descricao", "materia", "temas", "autoria", "votacoes_da_materia", "orientacao_governo", "orientacoes", "bancadas", "por_voto", "total", "votos", "fonte_id", "url_origem", "capturado_em", "gerado_em"],
+  "required": ["id", "casa", "data", "orgao", "proposicao", "descricao", "objeto", "materia", "temas", "autoria", "votacoes_da_materia", "orientacao_governo", "orientacoes", "bancadas", "por_voto", "total", "votos", "fonte_id", "url_origem", "capturado_em", "gerado_em"],
   "properties": {
     "id": { "description": "O votacao_id dos votos do perfil.", "type": "string", "minLength": 1 },
     "casa": { "$ref": "#/$defs/casa" },
@@ -11,6 +11,10 @@
     "orgao": { "$ref": "comum.schema.json#/$defs/texto_ou_nulo" },
     "proposicao": { "$ref": "comum.schema.json#/$defs/texto_ou_nulo" },
     "descricao": { "$ref": "comum.schema.json#/$defs/texto_ou_nulo" },
+    "objeto": {
+      "description": "O que foi posto em votação, na classificação do site (ADR-0182). null quando a descrição da fonte não diz ou a casa não é federal.",
+      "oneOf": [{ "$ref": "#/$defs/objeto" }, { "type": "null" }]
+    },
     "materia": {
       "description": "Matéria votada (ADR-0150): do que ela trata, e não o que foi decidido. null quando a fonte não publica a ementa.",
       "type": ["object", "null"],
@@ -125,6 +129,10 @@
   "additionalProperties": false,
   "$defs": {
     "casa": { "description": "Começo do fonte_id, até o primeiro hífen.", "type": "string", "pattern": "^[a-z0-9]{2,32}$" },
+    "objeto": {
+      "description": "texto: o texto principal. parte: destaque ou emenda. requerimento: pedido sobre o andamento. parecer: o do relator, em comissão. indicacao: escolha de autoridade. outro: outra decisão, como a redação final.",
+      "enum": ["texto", "parte", "requerimento", "parecer", "indicacao", "outro"]
+    },
     "temas": {
       "description": "Nomes que a casa usa. No Senado, a classe da matéria vem depois das classes de cima.",
       "type": "array",

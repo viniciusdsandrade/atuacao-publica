@@ -10,7 +10,7 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["casa", "nome", "esfera", "ente", "total", "ementas", "temas", "anos"],
+        "required": ["casa", "nome", "esfera", "ente", "total", "ementas", "temas", "objetos", "anos"],
         "properties": {
           "casa": { "$ref": "votacao.schema.json#/$defs/casa" },
           "nome": { "$ref": "comum.schema.json#/$defs/texto" },
@@ -19,6 +19,7 @@
           "total": { "$ref": "comum.schema.json#/$defs/contagem" },
           "ementas": { "description": "Quantas delas trazem a ementa da matéria (ADR-0150).", "$ref": "comum.schema.json#/$defs/contagem" },
           "temas": { "description": "Quantas delas trazem o tema da matéria (ADR-0154).", "$ref": "comum.schema.json#/$defs/contagem" },
+          "objetos": { "description": "Em quantas delas a descrição diz o que foi votado (ADR-0182).", "$ref": "comum.schema.json#/$defs/contagem" },
           "anos": {
             "description": "Do mais novo para o mais antigo.",
             "type": "array",

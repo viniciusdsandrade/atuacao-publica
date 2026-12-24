@@ -5,6 +5,7 @@
   "proposicao": "PL 1/2026",
   "descricao": "Aprovado o projeto.",
   "casa": "camara",
+  "objeto": "texto",
   "materia": {
     "id_fonte": "9000001",
     "ementa": "Institui o Programa Exemplo de Leitura nas Escolas.",
