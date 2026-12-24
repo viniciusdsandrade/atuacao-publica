@@ -60,3 +60,24 @@
 .representantes-mais {
   padding-left: 1.25rem;
 }
+
+/* Apoios a emendas de comissão e de relator (ADR-0186). O número do empenho é uma palavra só, de 23 letras. */
+.apoios-empenho {
+  overflow-wrap: anywhere;
+}
+
+.apoios-nome {
+  display: inline-block;
+}
+
+.callout > div > p {
+  margin: 0;
+}
+
+.callout > div > p + p {
+  margin-top: 0.5rem;
+}
+
+.apoios-demais summary {
+  cursor: pointer;
+}

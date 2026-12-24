@@ -7,6 +7,7 @@ import {
   ArquivoDeFornecedores,
   CasaComVotacoes,
   Detalhe,
+  EmendasApoiadas,
   EmendasDoAutor,
   EmendasDoLugar,
   Execucao,
@@ -118,6 +119,7 @@ export class Dados {
   private readonly arquivosDeFornecedores = new Recentes<ArquivoDeFornecedores>(6, (prefixo) => this.compactado(`fornecedores/${prefixo}.json.gz`));
 
   private readonly lugares = new Recentes<EmendasDoLugar>(6, (id) => this.compactado(`emendas/lugares/${encodeURIComponent(id)}.json.gz`));
+  private readonly apoios = new Recentes<EmendasApoiadas>(6, (id) => this.compactado(`emendas/apoios/${encodeURIComponent(id)}.json.gz`));
   private readonly autoresDeEmendas = new Recentes<EmendasDoAutor>(6, (codigo) => this.compactado(`emendas/autores/${encodeURIComponent(codigo)}.json.gz`));
 
   perfil(id: string): Observable<Perfil> {
@@ -181,6 +183,11 @@ export class Dados {
   /** O que um município ou um governo de estado recebeu de emendas individuais. */
   emendasDoLugar(id: string): Observable<EmendasDoLugar> {
     return this.lugares.obter(id);
+  }
+
+  /** Os empenhos de emendas de comissão e de relator que uma pessoa apoiou. */
+  emendasApoiadas(politicoId: string): Observable<EmendasApoiadas> {
+    return this.apoios.obter(politicoId);
   }
 
   /** As emendas de um autor, pelo código dele na fonte, com quem recebeu cada uma. */

@@ -1,0 +1,285 @@
+@if (conteudo(); as c) {
+  <nav class="migalhas" aria-label="Você está em">
+    <ol>
+      @if (c.pessoa; as p) {
+        <li><a routerLink="/">Políticos</a></li>
+        <li><a [routerLink]="['/politico', p.id]">{{ p.nome }}</a></li>
+        <li><a [routerLink]="['/politico', p.id]" fragment="bloco-emendas">Emendas</a></li>
+      } @else if (c.lugar; as l) {
+        <li><a routerLink="/emendas">Emendas por município</a></li>
+        <li><a [routerLink]="['/emendas', l.id]">{{ nome() }}</a></li>
+      }
+      <li aria-current="page">De comissão e de relator</li>
+    </ol>
+  </nav>
+
+  <p class="sobretitulo">{{ nome() }}</p>
+  <h1 class="titulo-pagina">Emendas de comissão e de relator</h1>
+  <p class="lead">
+    @if (c.pessoa) {
+      Empenhos de emendas ao Orçamento da União que esta pessoa apoiou, segundo o Congresso Nacional, e quem recebe.
+    } @else {
+      Empenhos de emendas ao Orçamento da União com destino a este lugar, e os parlamentares que apoiaram cada um, segundo o Congresso Nacional.
+    }
+  </p>
+  <div class="callout" role="note">
+    <app-icone nome="info" />
+    <div>
+      <p>Apoiar não é ser autor. A emenda é da comissão ou do relator-geral do Orçamento, e o Congresso informa qual parlamentar apoiou cada empenho. Nem toda emenda tem apoio informado.</p>
+      @if (comContinuidade()) {
+        <p>
+          Nos orçamentos de 2020 a 2023, o apoio é
+          <a href="https://www.congressonacional.leg.br/apoioemendas" rel="noopener noreferrer">"para a continuidade da execução"</a>. Foi informado em 2025 e 2026, também
+          por quem não tinha mandato na época. Não diz quem indicou o dinheiro, que pode ter sido pago antes do apoio.
+        </p>
+      }
+      @if (comRelator()) {
+        <p>
+          Em 19/12/2022, o Supremo Tribunal Federal declarou incompatível com a Constituição o uso das emendas de relator no chamado "orçamento secreto"
+          (<a href="https://legis.senado.leg.br/norma/36822451/publicacao/37033963" rel="noopener noreferrer">ADPF 854</a>).
+        </p>
+      }
+      <p><a routerLink="/metodologia" fragment="doc-emendas-de-comissao-e-de-relator">De onde vêm os apoios e o que falta</a></p>
+    </div>
+  </div>
+
+  @if (!anos().length) {
+    <div class="caixa-vazia">
+      <app-icone nome="documento" />
+      <h2>Nenhum empenho com apoio informado</h2>
+      <p>A fonte não traz emenda de comissão nem de relator com apoio informado e destino a este lugar.</p>
+      @if (c.lugar; as l) {
+        <a class="botao" [routerLink]="['/emendas', l.id]">Ver as emendas individuais</a>
+      }
+    </div>
+  } @else {
+    <nav class="anos anos--solto" aria-label="Anos do orçamento">
+      <p class="rotulo-secao">Empenhos por ano do orçamento</p>
+      <ul>
+        @if (anos().length > 1) {
+          <li>
+            <a class="chip-link" [routerLink]="[]" [queryParams]="consulta(null)" [attr.aria-current]="anoValido() === null ? 'page' : null">
+              Todos <small class="numero">{{ inteiro(c.linhas.length) }}</small>
+            </a>
+          </li>
+        }
+        @for (a of anos(); track a.ano) {
+          <li>
+            <a class="chip-link" [routerLink]="[]" [queryParams]="consulta(a.ano)" [attr.aria-current]="a.ano === anoValido() || anos().length === 1 ? 'page' : null">
+              {{ a.ano }} <small class="numero">{{ inteiro(a.empenhos) }}</small>
+            </a>
+          </li>
+        }
+      </ul>
+    </nav>
+
+    @if (c.pessoa) {
+      @if (partes().length) {
+        <div class="tabela-rolagem" role="region" tabindex="0" aria-label="Contas dos apoios, tabela rolável">
+          <table role="table" class="tabela-compacta">
+            <caption class="sr-only">Empenhos apoiados e valor pago, por período do orçamento</caption>
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">Período</th>
+                <th scope="col" role="columnheader" class="numero">Empenhos</th>
+                <th scope="col" role="columnheader" class="numero">Pago, só com este apoio</th>
+                <th scope="col" role="columnheader" class="numero">Pago, com outros apoiadores</th>
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              @for (p of partes(); track p.rotulo) {
+                <tr role="row">
+                  <td role="cell" class="linha-inteira" data-label="Período"><span class="v">{{ p.rotulo }}</span></td>
+                  <td role="cell" class="numero" data-label="Empenhos"><span class="v">{{ inteiro(p.empenhos) }}</span></td>
+                  <td role="cell" class="numero" data-label="Pago, só com este apoio"><span class="v">{{ moeda(p.pagoSozinho) }}</span></td>
+                  <td role="cell" class="numero" data-label="Pago, com outros apoiadores"><span class="v">{{ moeda(p.pagoComOutros) }}</span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      <p class="nota-bloco">
+        A fonte não divide o valor entre os apoiadores. Quando há outros, o valor é o do empenho inteiro e aparece também na página deles: somar as contas de pessoas diferentes conta o mesmo dinheiro mais de uma vez.
+        @if (resumo().retirados) {
+          {{ resumo().retirados === 1 ? 'Um empenho em que o apoio foi retirado está na lista e fica' : inteiro(resumo().retirados) + ' empenhos em que o apoio foi retirado estão na lista e ficam' }} fora destas contas.
+        }
+      </p>
+    } @else {
+      <dl class="estatisticas">
+        <div class="estatistica">
+          <dt>Empenhos</dt>
+          <dd class="numero">{{ inteiro(resumo().empenhos) }}</dd>
+        </div>
+        <div class="estatistica">
+          <dt>Apoiadores</dt>
+          <dd class="numero">{{ inteiro(resumo().apoiadores) }}</dd>
+        </div>
+        <div class="estatistica">
+          <dt>Valor pago</dt>
+          <dd class="numero" [class.numero--longo]="valorLongo(resumo().pagoSozinho + resumo().pagoComOutros)">@if (moedaEmPartes(resumo().pagoSozinho + resumo().pagoComOutros); as m) {<span class="valor-simbolo">{{ m.simbolo }}&nbsp;</span>{{ m.numero }}}</dd>
+        </div>
+      </dl>
+    }
+
+    <div class="detalhe-ferramentas">
+      @if (comFiltro()) {
+        <div class="campo">
+          <label for="filtro">Filtrar nesta lista</label>
+          <div class="busca">
+            <app-icone class="icone-busca" nome="busca" />
+            <input
+              #campoFiltro
+              id="filtro"
+              class="controle"
+              type="search"
+              name="filtro"
+              placeholder="Quem recebe, quem apoiou ou a área"
+              autocomplete="off"
+              enterkeyhint="search"
+              [value]="filtro()"
+              (input)="alterarFiltro(valor($event))"
+            />
+            @if (filtro()) {
+              <button type="button" class="busca-limpar" aria-label="Limpar o filtro" (click)="alterarFiltro(''); campoFiltro.focus()">
+                <app-icone nome="fechar" />
+              </button>
+            }
+          </div>
+        </div>
+      }
+      @if (filtradas().length) {
+        <app-baixar-csv [planilha]="planilha" />
+      }
+      <p class="sr-only" role="status">{{ anuncio() }}</p>
+    </div>
+
+    @if (filtradas().length === 0) {
+      <div class="caixa-vazia">
+        <app-icone nome="busca" />
+        <h2>Nenhum empenho com esse filtro</h2>
+        <p>Confira a grafia. O filtro ignora acento e maiúscula.</p>
+        <button type="button" class="botao" (click)="alterarFiltro('')">Limpar o filtro</button>
+      </div>
+    } @else {
+      <div class="tabela-rolagem" role="region" tabindex="0" aria-label="Empenhos de emendas de comissão e de relator, tabela rolável">
+        <table role="table">
+          <caption class="sr-only">Empenhos de emendas de comissão e de relator, do orçamento mais novo para o mais antigo</caption>
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">Quem recebe</th>
+              <th scope="col" role="columnheader">Emenda</th>
+              <th scope="col" role="columnheader">{{ c.pessoa ? 'Outros apoiadores' : 'Quem apoiou' }}</th>
+              <th scope="col" role="columnheader" class="numero">Empenhado</th>
+              <th scope="col" role="columnheader" class="numero">Pago</th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            @for (l of visiveis(); track l.empenho + l.codigo) {
+              <tr role="row">
+                <td role="cell" class="linha-inteira" data-label="Quem recebe">
+                  <span class="v">
+                    {{ l.recebedor_nome ?? 'Não identificado por CNPJ na fonte' }}
+                    @if (l.recebedor_cnpj) {
+                      <span class="descricao-do-registro fornecedores-cnpj">{{ cnpjComPontuacao(l.recebedor_cnpj) }}</span>
+                    }
+                    @if (c.pessoa && l.lugar) {
+                      <span class="descricao-do-registro"><a [routerLink]="['/emendas', l.lugar, 'comissao-e-relator']">Todos os empenhos para este lugar<span class="sr-only">: {{ l.recebedor_nome }}</span></a></span>
+                    }
+                  </span>
+                </td>
+                <td role="cell" class="linha-inteira" data-label="Emenda">
+                  <span class="v">
+                    {{ autorDoEmpenho(l) }}, {{ l.ano }}
+                    @if (l.acao) {
+                      <span class="descricao-do-registro">{{ l.acao }}</span>
+                    }
+                    @if (paraContinuar(l)) {
+                      <span class="descricao-do-registro">Apoio para continuar a execução</span>
+                    }
+                    <span class="descricao-do-registro">{{ l.orgao }}. Empenho <span class="apoios-empenho">{{ l.empenho }}</span></span>
+                  </span>
+                </td>
+                <td role="cell" class="linha-inteira" [attr.data-label]="c.pessoa ? 'Outros apoiadores' : 'Quem apoiou'">
+                  <span class="v">
+                    @if (l.outros.length > aVista + 1) {
+                      <ng-container [ngTemplateOutlet]="nomes" [ngTemplateOutletContext]="{ $implicit: l.outros.slice(0, aVista) }" />
+                      <details class="apoios-demais">
+                        <summary>e mais {{ inteiro(l.outros.length - aVista) }}</summary>
+                        <ng-container [ngTemplateOutlet]="nomes" [ngTemplateOutletContext]="{ $implicit: l.outros.slice(aVista) }" />
+                      </details>
+                    } @else if (l.outros.length) {
+                      <ng-container [ngTemplateOutlet]="nomes" [ngTemplateOutletContext]="{ $implicit: l.outros }" />
+                    } @else {
+                      Nenhum
+                    }
+                    @if (l.informadoEm) {
+                      <span class="descricao-do-registro">Apoio informado em {{ data(l.informadoEm) }}</span>
+                    }
+                    @if (l.retirado) {
+                      <span class="descricao-do-registro"><strong>{{ nome() }} retirou o apoio</strong></span>
+                    }
+                  </span>
+                </td>
+                <td role="cell" class="numero" data-label="Empenhado">
+                  <span class="v">
+                    {{ moeda(l.empenhado) }}
+                    @if (l.cancelado) {
+                      <span class="descricao-do-registro">Cancelado: {{ moeda(l.cancelado) }}</span>
+                    }
+                  </span>
+                </td>
+                <td role="cell" class="numero" data-label="Pago"><span class="v">{{ moeda(l.pago) }}</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (restantes() > 0) {
+        <div class="mais">
+          <p>Exibindo {{ inteiro(visiveis().length) }} de {{ inteiro(filtradas().length) }} empenhos.</p>
+          <div class="mais-acoes">
+            <button type="button" class="botao botao--pequeno" (click)="mostrarMais(false)">Mostrar mais {{ restantes() < lote ? restantes() : lote }}</button>
+            @if (restantes() > lote) {
+              <button type="button" class="botao botao--discreto botao--pequeno" (click)="mostrarMais(true)">Mostrar todos</button>
+            }
+          </div>
+        </div>
+      }
+    }
+    <p class="nota-bloco votacoes-nota">
+      Empenho é a reserva do dinheiro para um gasto. O valor cancelado sai como na fonte, sem desconto do empenhado. O valor pago inclui os restos a pagar.
+      O ano é o do orçamento.
+    </p>
+    <p class="nota-bloco">
+      Fonte: Portal da Transparência, apoiamento de emendas parlamentares, um arquivo por orçamento:
+      @for (f of c.fontes; track f.ano; let ultimo = $last) {
+        <a [href]="f.url_origem" rel="noopener noreferrer">{{ f.ano }}</a>, capturado em {{ data(f.capturado_em) }}{{ ultimo ? '.' : '; ' }}
+      }
+    </p>
+  }
+} @else if (carregando()) {
+  <p class="sr-only" role="status">Carregando os empenhos.</p>
+  <div class="painel detalhe-esqueleto" aria-hidden="true">
+    @for (n of esqueletos; track n) {
+      <span class="esqueleto esqueleto--texto"></span>
+    }
+  </div>
+} @else {
+  <div class="caixa-vazia" role="alert">
+    <app-icone nome="alerta" />
+    <h1>Emendas não encontradas</h1>
+    <p>Não há emenda de comissão nem de relator com apoio informado neste endereço, ou o arquivo não respondeu.</p>
+    <div class="mais-acoes">
+      <button type="button" class="botao botao--primario" (click)="tentarDeNovo()">Tentar de novo</button>
+      <a class="botao" routerLink="/emendas">Emendas por município</a>
+    </div>
+  </div>
+}
+
+<!-- O nome e a vírgula ficam juntos na quebra de linha, e sem espaço entre eles. -->
+<ng-template #nomes let-lista>
+  @for (a of lista; track a.politico_id ?? a.quem; let ultimo = $last) {
+    <span class="apoios-nome">@if (a.politico_id) {<a [routerLink]="['/politico', a.politico_id]">{{ a.quem }}</a>} @else {{{ a.quem }}}{{ a.retirado ? ' (apoio retirado)' : '' }}{{ ultimo ? '' : ',' }}</span>{{ ' ' }}
+  }
+</ng-template>

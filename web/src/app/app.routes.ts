@@ -12,6 +12,11 @@ export const routes: Routes = [
   { path: '', component: Lista, title: TITULOS[''] },
   { path: 'politico/:id', component: Perfil, title: 'Perfil · Atuação Pública' },
   {
+    path: 'politico/:id/emendas-apoiadas',
+    loadComponent: () => import('./apoios/apoios').then((m) => m.Apoios),
+    title: 'Emendas de comissão e de relator · Atuação Pública',
+  },
+  {
     path: 'politico/:id/emendas-por-lugar',
     loadComponent: () => import('./destino/destino').then((m) => m.Destino),
     title: 'Emendas por lugar · Atuação Pública',
@@ -50,6 +55,11 @@ export const routes: Routes = [
     path: 'emendas',
     loadComponent: () => import('./emendas/emendas').then((m) => m.Emendas),
     title: TITULOS.emendas,
+  },
+  {
+    path: 'emendas/:lugar/comissao-e-relator',
+    loadComponent: () => import('./apoios/apoios').then((m) => m.Apoios),
+    title: 'Emendas de comissão e de relator · Atuação Pública',
   },
   {
     path: 'emendas/:lugar',

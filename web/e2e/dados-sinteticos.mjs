@@ -334,6 +334,9 @@ export async function montarDados(raizWeb) {
   for (const lugar of ['rn-campo-grande', 'sp', 'sp-santa-barbara-d-oeste']) {
     dados.set(`emendas/lugares/${lugar}.json.gz`, gzipSync(JSON.stringify(await lerJson(raizSchemas, `emendas_lugar/${lugar}.json`))));
   }
+  for (const pessoa of ['cam-900001', 'cam-900002']) {
+    dados.set(`emendas/apoios/${pessoa}.json.gz`, gzipSync(JSON.stringify(await lerJson(raizSchemas, `emendas_apoios/${pessoa}.json`))));
+  }
   for (const autor of ['9000', '9001']) {
     dados.set(`emendas/autores/${autor}.json.gz`, gzipSync(JSON.stringify(await lerJson(raizSchemas, `emendas_autor/${autor}.json`))));
   }

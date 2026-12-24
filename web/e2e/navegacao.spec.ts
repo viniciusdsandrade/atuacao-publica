@@ -1260,6 +1260,53 @@ test.describe('emendas por lugar (ADR-0159)', () => {
   });
 });
 
+test.describe('apoio a emendas de comissão e de relator (ADR-0186)', () => {
+  test('o perfil leva aos empenhos que a pessoa apoiou, com os outros apoiadores e as contas separadas', async ({ page }) => {
+    await page.goto('/politico/cam-900001');
+    await page.getByRole('link', { name: 'Empenhos de emendas de comissão e de relator que esta pessoa apoiou' }).click();
+    await expect(page).toHaveURL(/\/politico\/cam-900001\/emendas-apoiadas$/);
+    await expect(page).toHaveTitle('Emendas de comissão e de relator · Ana Exemplo · Atuação Pública');
+    const principal = page.getByRole('main');
+    await expect(principal).toContainText('Apoiar não é ser autor.');
+    // O apoio dado anos depois, para continuar a execução, não se soma ao de quem solicita.
+    await expect(principal).toContainText('também por quem não tinha mandato na época');
+    const contas = principal.getByRole('region', { name: /^Contas dos apoios/ }).getByRole('row');
+    await expect(contas.nth(1)).toHaveText(/2024 em diante\s*2\s*R\$\s*40\.000,00\s*R\$\s*100\.000,00/);
+    await expect(contas.nth(2)).toHaveText(/para continuar a execução\s*1\s*R\$\s*5\.000,00\s*R\$\s*0,00/);
+    const linhas = principal.getByRole('region', { name: /^Empenhos de emendas/ }).getByRole('row');
+    await expect(linhas).toHaveCount(5);
+    await expect(linhas.nth(1)).toContainText('Comissão do Esporte, 2025');
+    await expect(linhas.nth(1)).toContainText('Nenhum');
+    await expect(linhas.nth(2)).toContainText('Bruno Exemplo, Suplente Exemplo');
+    await expect(linhas.nth(3)).toContainText('Não identificado por CNPJ na fonte');
+    await expect(linhas.nth(4)).toContainText('Apoio para continuar a execução');
+    await expect(linhas.nth(4)).toContainText('Apoio informado em 06/03/2025');
+    await expect(linhas.nth(4)).toContainText('Ana Exemplo retirou o apoio');
+    await expect(linhas.nth(4)).toContainText(/Cancelado: R\$\s*60\.000,00/);
+
+    await page.getByRole('navigation', { name: 'Anos do orçamento' }).getByRole('link', { name: /^2020/ }).click();
+    await expect(page).toHaveURL(/emendas-apoiadas\?ano=2020$/);
+    await expect(linhas).toHaveCount(3);
+    await page.goBack();
+    await linhas.nth(2).getByRole('link', { name: 'Bruno Exemplo' }).click();
+    await expect(page).toHaveURL(/\/politico\/cam-900002$/);
+  });
+
+  test('o município mostra quem apoiou o que chegou nele, e o lugar sem apoio diz isso', async ({ page }) => {
+    await page.goto('/emendas/sp-santa-barbara-d-oeste');
+    await page.getByRole('link', { name: 'Emendas de comissão e de relator para este lugar' }).click();
+    await expect(page).toHaveURL(/\/emendas\/sp-santa-barbara-d-oeste\/comissao-e-relator$/);
+    const principal = page.getByRole('main');
+    await expect(principal.locator('.estatistica')).toHaveText([/Empenhos\s*3/, /Apoiadores\s*3/, /Valor pago\s*R\$\s*140\.000,00/]);
+    await expect(principal.getByRole('row').nth(2)).toContainText('Ana Exemplo, Bruno Exemplo, Suplente Exemplo');
+    await expect(principal.getByRole('row').nth(3)).toContainText('Ana Exemplo (apoio retirado)');
+    await page.goto('/emendas/sp/comissao-e-relator');
+    await expect(page.getByRole('heading', { name: 'Nenhum empenho com apoio informado' })).toBeVisible();
+    await page.goto('/politico/cam-000000/emendas-apoiadas');
+    await expect(page.getByRole('heading', { name: 'Emendas não encontradas' })).toBeVisible();
+  });
+});
+
 test.describe('fornecedores (ADR-0156)', () => {
   test('a lista só aparece depois da busca, por nome, por outra grafia ou por CNPJ', async ({ page }) => {
     await page.goto('/');

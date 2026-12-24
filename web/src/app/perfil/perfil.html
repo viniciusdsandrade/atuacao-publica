@@ -254,6 +254,12 @@
             @if (bloco.fontes.length || bloco.total > 0) {
               <app-proveniencia [bloco]="bloco" />
             }
+            @if (bloco.apoios; as a) {
+              <p class="nota-bloco">
+                <a [routerLink]="['/politico', p.id, 'emendas-apoiadas']">Empenhos de emendas de comissão e de relator que esta pessoa apoiou</a>:
+                {{ contagemDosApoios(a) }}
+              </p>
+            }
 
             @if (bloco.total > 0) {
               <!-- O caminho para todos os registros vem antes da amostra. -->

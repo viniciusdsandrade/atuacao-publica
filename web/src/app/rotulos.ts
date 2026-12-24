@@ -139,7 +139,7 @@ export const NOTAS: Record<string, string> = {
   financiamento_campanha:
     'Receitas e despesas contratadas declaradas na prestação de contas ao TSE, somadas por categoria. Fonte e origem são dois recortes do mesmo total. Doadores e fornecedores pessoa física entram só nas somas, sem nome.',
   emendas:
-    'Emendas individuais do parlamentar, por ano do orçamento, com os valores como o Portal da Transparência publica: empenhado, liquidado, pago e restos a pagar. Emendas de bancada, de comissão e de relator não têm autor individual na fonte e ficam fora.',
+    'Emendas individuais do parlamentar, por ano do orçamento, com os valores como o Portal da Transparência publica: empenhado, liquidado, pago e restos a pagar. Emendas de bancada, de comissão e de relator não têm autor individual na fonte e ficam fora desta conta.',
   agenda_oficial:
     'Compromissos como publicados na página de cada dia da agenda oficial. Dia sem página publicada fica sem registro. Participantes como na fonte.',
   posicionamentos_declarados: 'Registros manuais revisados, com snapshot arquivado da fonte.',
@@ -269,6 +269,18 @@ export function iniciais(nome: string): string {
   }
   const ultima = partes.length > 1 ? partes[partes.length - 1] : '';
   return (partes[0].charAt(0) + ultima.charAt(0)).toLocaleUpperCase('pt-BR');
+}
+
+/** Os empenhos apoiados, no perfil. O apoio até 2023 quer dizer outra coisa e não se junta ao de depois (ADR-0186). */
+export function contagemDosApoios({ desde_2024, ate_2023, retirados }: { desde_2024: number; ate_2023: number; retirados: number }): string {
+  const depois = 'com apoio informado depois, para continuar a execução';
+  if (desde_2024 && ate_2023) {
+    return `${inteiro(desde_2024)} de 2024 em diante e ${inteiro(ate_2023)} de 2020 a 2023, estes ${depois}.`;
+  }
+  if (desde_2024) {
+    return `${inteiro(desde_2024)}, de 2024 em diante.`;
+  }
+  return ate_2023 ? `${inteiro(ate_2023)}, de 2020 a 2023, ${depois}.` : `${inteiro(retirados)}, com o apoio retirado depois.`;
 }
 
 const inteiros = new Intl.NumberFormat('pt-BR');

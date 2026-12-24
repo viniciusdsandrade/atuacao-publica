@@ -62,6 +62,12 @@
           <a [routerLink]="['/emendas', e.id]">Emendas que chegaram {{ e.municipio ? 'ao município' : 'ao governo do estado' }}</a>:
           {{ inteiro(e.emendas) }} {{ e.emendas === 1 ? 'emenda individual' : 'emendas individuais' }} ao Orçamento da União desde 2019, com quem propôs e quem recebeu.
         </li>
+        @if (e.apoiadas) {
+          <li>
+            <a [routerLink]="['/emendas', e.id, 'comissao-e-relator']">Emendas de comissão e de relator</a>:
+            {{ inteiro(e.apoiadas) }} {{ e.apoiadas === 1 ? 'empenho' : 'empenhos' }} desde 2020, com os parlamentares que apoiaram.
+          </li>
+        }
       }
       <li><a [routerLink]="['/eleitos', ELEICAO]" [queryParams]="{ uf: c.lugar.uf }">Eleitos em {{ ELEICAO }}</a>: quem são e quando é a posse.</li>
     </ul>

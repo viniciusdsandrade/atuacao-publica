@@ -53,6 +53,8 @@ export interface Bloco<T = Registro> {
   por_ano?: EmendaPorAno[];
   /** Só no bloco de emendas: dão o nome dos arquivos em emendas/autores. */
   codigos_de_autor?: string[];
+  /** Só no bloco de emendas: empenhos de emendas de comissão e de relator que a pessoa apoiou (ADR-0186). */
+  apoios?: { desde_2024: number; ate_2023: number; retirados: number };
 }
 
 /** Soma dos valores das emendas de um ano do orçamento (ADR-0030). */
@@ -221,14 +223,62 @@ export interface Lugar {
 }
 
 export interface LugarNaBusca extends Lugar {
+  /** Emendas individuais. */
   emendas: number;
   autores: number;
+  /** Empenhos de emendas de comissão e de relator com apoio informado. */
+  apoiadas?: number;
 }
 
 /** emendas/lugares/{id}.json.gz */
 export interface EmendasDoLugar extends Lugar, Proveniencia {
   gerado_em: string;
   pagamentos: PagamentoDeEmenda[];
+  fontes_dos_apoios?: FonteDoAno[];
+  apoiadas?: EmpenhoApoiado[];
+}
+
+/** emendas/apoios/{id da pessoa}.json.gz (ADR-0186) */
+export interface EmendasApoiadas {
+  politico_id: string;
+  gerado_em: string;
+  fontes: FonteDoAno[];
+  empenhos: EmpenhoApoiado[];
+}
+
+/** O arquivo dos apoios é um por orçamento. */
+export interface FonteDoAno extends Proveniencia {
+  ano: number;
+}
+
+/** Empenho de emenda de comissão ou de relator, com quem apoiou. O valor é o do empenho inteiro. */
+export interface EmpenhoApoiado {
+  empenho: string;
+  codigo: string;
+  ano: number;
+  /** RP8 é emenda de comissão. RP9 é emenda de relator. */
+  tipo: 'RP8' | 'RP9';
+  autor: string | null;
+  orgao: string | null;
+  acao: string | null;
+  recebedor_cnpj: string | null;
+  recebedor_nome: string | null;
+  lugar: string | null;
+  entidade: boolean;
+  empenhado: number;
+  /** Não é descontado do empenhado: na fonte, chega a ser maior. */
+  cancelado: number;
+  pago: number;
+  apoiadores: Apoiador[];
+}
+
+export interface Apoiador {
+  politico_id: string | null;
+  /** Só quando a pessoa não tem perfil no site. */
+  nome: string | null;
+  /** Dia do registro, que pode ser anos depois da emenda. */
+  informado_em: string | null;
+  retirado: boolean;
 }
 
 /** O que um CNPJ do lugar recebeu de uma emenda, somados os meses. */

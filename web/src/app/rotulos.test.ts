@@ -37,6 +37,7 @@ import {
   NAO_COLETADO,
   SEM_REGISTRO,
   textoDoBlocoVazio,
+  contagemDosApoios,
 } from './rotulos.ts';
 
 test('rotuloCargo retorna nome legível dos cargos municipais e gerais', () => {
@@ -360,4 +361,12 @@ test('o resumo das coletas só cita as situações que aparecem', () => {
     resumoDasColetas([coleta('ok'), coleta('ok'), coleta('parcial'), coleta('falha'), coleta('nao_executada')] as never),
     'Das 5 coletas, 2 concluídas, 1 incompleta, 1 com falha e 1 sem coleta.',
   );
+});
+
+test('o perfil conta os empenhos apoiados sem juntar os de até 2023 aos de depois', () => {
+  const conta = (desde_2024: number, ate_2023: number, retirados = 0) => contagemDosApoios({ desde_2024, ate_2023, retirados });
+  assert.equal(conta(53, 1553), '53 de 2024 em diante e 1.553 de 2020 a 2023, estes com apoio informado depois, para continuar a execução.');
+  assert.equal(conta(3, 0, 1), '3, de 2024 em diante.');
+  assert.equal(conta(0, 2), '2, de 2020 a 2023, com apoio informado depois, para continuar a execução.');
+  assert.equal(conta(0, 0, 1), '1, com o apoio retirado depois.');
 });

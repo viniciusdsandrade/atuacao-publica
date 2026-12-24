@@ -26,6 +26,12 @@
     }
   </p>
   <p class="meta-pagina"><a [routerLink]="['/representantes', l.id]">Quem está no cargo {{ l.municipio ? 'neste município e neste estado' : 'neste estado' }}</a></p>
+  @if (l.apoiadas?.length) {
+    <p class="meta-pagina">
+      <a [routerLink]="['/emendas', l.id, 'comissao-e-relator']">Emendas de comissão e de relator para este lugar</a>:
+      {{ inteiro(l.apoiadas!.length) }} {{ l.apoiadas!.length === 1 ? 'empenho' : 'empenhos' }}, com os parlamentares que apoiaram.
+    </p>
+  }
   @if (l.nome_na_fonte) {
     <p class="meta-pagina">A fonte usa o nome {{ l.nome_na_fonte }}.</p>
   }
