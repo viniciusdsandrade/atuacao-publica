@@ -93,6 +93,9 @@
     @if (objetos().length) {
       <app-filtro-de-objeto campo="objeto" [contagem]="objetos()" [objeto]="objeto()" (escolher)="objeto.set($event)" />
     }
+    @if (destinos().length) {
+      <app-filtro-de-destino campo="destino" [destinos]="destinos()" [destino]="destino()" (escolher)="destino.set($event)" />
+    }
     @if (votos().length > 1 || voto()) {
       <app-filtro-de-voto [contagem]="votos()" [total]="doObjeto().length" [voto]="voto()" (escolher)="voto.set($event)" />
     }
@@ -121,6 +124,15 @@
     <p class="nota-bloco">
       Fora deste filtro, sem classificação: {{ inteiro(fora) }} de {{ inteiro(d.registros.length) }}.
       <a routerLink="/metodologia" fragment="doc-o-que-foi-votado">Como o site classifica a votação</a>.
+    </p>
+  }
+  @if (destino()) {
+    <p class="nota-bloco">
+      Um projeto pode ter vários autores, e a linha diz quantos.
+      @if (semDestino(); as fora) {
+        Fora deste filtro, por não ser projeto ou por a situação não dizer: {{ inteiro(fora) }} de {{ inteiro(d.registros.length) }}.
+      }
+      <a routerLink="/metodologia" fragment="doc-ate-onde-foi-o-projeto">Como o site classifica o projeto</a>.
     </p>
   }
   @if (tema() && semTema(); as fora) {

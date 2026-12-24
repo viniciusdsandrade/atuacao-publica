@@ -378,6 +378,29 @@ A proposição que foi a voto diz quantas votações nominais teve na casa e lev
 - **Câmara Municipal de São Paulo (ADR-0027 e ADR-0067).** Listas de autoria do serviço da câmara, por vereador: leis aprovadas, projetos vetados e projetos em tramitação, de 2022 em diante. Ementa e data vêm da lista anual de projetos. Situação: a lei com número e data de publicação, o tipo de veto, ou "Em tramitação". O projeto da lista de tramitação que a lista anual registra como norma sai com a norma, como "Decreto nº 90/2024, de 2024-10-29". O projeto encerrado sem virar norma fica fora: o serviço não informa o autor dele.
 - **Câmara Municipal de Caraguatatuba (ADR-0057).** Pesquisa de matérias do sistema legislativo (SAGL), por código de autor e ano de mandato desde 2022. Entram todos os tipos, com tipo, número, ano, ementa, data de apresentação e link do texto integral. A pesquisa não separa autor de coautor: `proponente` fica `null`. A situação fica `null`: a Câmara não mantém o campo de tramitação, e o site não publica um "em tramitação" que a fonte não sustenta. Telefone, e-mail e CPF são removidos da ementa.
 
+## Até onde foi o projeto
+
+A casa descreve a situação de cada projeto com termos próprios. O filtro `Até onde foi` junta esses termos em seis grupos, na Câmara e no Senado (ADR-0183).
+
+**A classificação é do site.** Ela lê só o que a casa publica. A situação oficial continua na linha, ao lado.
+
+| Na tela | O que é | Exemplos na fonte |
+|---|---|---|
+| Virou lei ou outra norma | Lei, lei complementar, emenda à Constituição, decreto legislativo ou resolução | "Transformado em Norma Jurídica" |
+| Enviado à outra casa | A casa aprovou e mandou para a outra | "Aguardando Apreciação pelo Senado Federal", "Remetida à Câmara dos Deputados" |
+| Vetado | O presidente da República vetou o texto todo | "Vetado totalmente", "Vetada" |
+| Em tramitação | Ainda anda na casa | "Aguardando Parecer", "Matéria com a relatoria" |
+| Apensado a outro projeto | Anda junto com outro, de assunto igual ou parecido | "Tramitando em Conjunto" |
+| Arquivado, rejeitado ou retirado | Parou. Entram também o prejudicado e o devolvido ao autor | "Arquivada", "Retirado pelo(a) Autor(a)", "Prejudicada" |
+
+- **O que entra.** Só o que pode virar norma: projeto de lei, de lei complementar, de decreto legislativo e de resolução, e proposta de emenda à Constituição. Requerimento, emenda e parecer ficam fora do filtro.
+- **Vários autores.** Um projeto pode ter dezenas de autores. A linha diz quantos são. Na Câmara, ela diz também quando a pessoa só assinou em apoio.
+- **Sem total por pessoa.** O site não conta quantos projetos de cada um viraram lei.
+- **Projeto arquivado.** O texto dele pode ter entrado em outro projeto que virou lei. A fonte não diz.
+- **Nome da norma.** Só aparece quando a fonte diz. O Senado tem um campo para isso. Na Câmara, o nome está no despacho, e some quando a casa registra um despacho mais novo.
+- **Atraso.** O destino é o da última coleta, e uma casa pode demorar a registrar o que aconteceu na outra.
+- **As outras casas.** As assembleias e as câmaras municipais ficam sem o filtro. A situação delas aparece como a fonte escreve.
+
 ## Emendas parlamentares (ADR-0030)
 
 - Fonte: `EmendasParlamentares.csv`, no ZIP único `download-de-dados/emendas-parlamentares/UNICO` do Portal da Transparência. Sem chave.

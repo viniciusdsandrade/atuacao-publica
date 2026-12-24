@@ -774,6 +774,39 @@ test.describe('votações nominais (ADR-0143)', () => {
     await expect(page.getByRole('table').getByRole('link', { name: 'PEC 3/2025' })).toBeVisible();
   });
 
+  test('o destino filtra os projetos de uma pessoa, sem contagem nas opções (ADR-0183)', async ({ page }) => {
+    const destino = page.getByLabel('Até onde foi');
+    const linhas = page.getByRole('table').getByRole('row');
+    await page.goto('/politico/cam-900001');
+    await page.getByRole('link', { name: 'Ver só os projetos que viraram lei ou outra norma' }).click();
+    await expect(page).toHaveURL(/\/politico\/cam-900001\/proposicoes\/todos\?destino=norma$/);
+    await expect(page.getByText('1 de 3 registros')).toBeVisible();
+    await expect(linhas.nth(1)).toContainText('Até onde foi: Virou lei ou outra norma (Lei Ordinária 99999/2026)');
+    await expect(linhas.nth(1)).toContainText('Um dos 27 autores');
+    await expect(page.getByText('por não ser projeto ou por a situação não dizer: 1 de 3.')).toBeVisible();
+    expect((await destino.locator('option').allTextContents()).map((o) => o.trim())).toEqual(['Tudo', 'Virou lei ou outra norma', 'Apensado a outro projeto']);
+    const { nome, linhas: csv } = await baixarCsv(page);
+    expect(nome).toBe('proposicoes-cam-900001-todos-virou-lei-ou-outra-norma.csv');
+    expect(csv.join('\n')).toContain('Lei Ordinária 99999/2026');
+
+    await destino.selectOption({ label: 'Apensado a outro projeto' });
+    await expect(page).toHaveURL(/\?destino=apensado$/);
+    await expect(linhas.nth(1)).toContainText('PEC 3/2025');
+    await expect(linhas.nth(1)).toContainText('Assinou em apoio, sem ser autor');
+
+    // Na troca de ano, o filtro fica: em 2026 nada é apensado, e a opção segue à vista para poder sair.
+    await page.getByRole('navigation', { name: 'Anos com registros neste bloco' }).getByRole('link', { name: /^2026/ }).click();
+    await expect(page.getByRole('heading', { name: 'Nenhum registro com esse filtro' })).toBeVisible();
+    await expect(destino).toHaveValue('apensado');
+
+    // Valor inventado e outro bloco não filtram nada.
+    await page.goto('/politico/cam-900001/proposicoes/todos?destino=fracassou');
+    await expect(linhas).toHaveCount(4);
+    await page.goto('/politico/cam-900001/votos/todos?destino=norma');
+    await expect(linhas).toHaveCount(4);
+    await expect(destino).toHaveCount(0);
+  });
+
   test('a matéria escrita por extenso responde pela sigla nas três buscas de votos (ADR-0151)', async ({ page }) => {
     const q = 'q=PL 1234/2024';
     await page.goto(`/votacoes?casa=camara&ano=todos&${q}`);

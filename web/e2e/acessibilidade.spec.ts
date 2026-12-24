@@ -26,6 +26,7 @@ const ROTAS: Array<[nome: string, caminho: string]> = [
   ['votação com muitos autores', '/votacao/camara/8000001-3'],
   ['votação de comissão, sem partido na fonte', '/votacao/alesp/comissao-900-901'],
   ['proposições de um ano', '/politico/cam-900001/proposicoes/2025'],
+  ['proposições pelo destino', '/politico/cam-900001/proposicoes/todos?destino=norma'],
   ['emendas antes da busca', '/emendas'],
   ['municípios de um estado', '/emendas?uf=SP'],
   ['emendas de um município, com entidades', '/emendas/sp-santa-barbara-d-oeste'],

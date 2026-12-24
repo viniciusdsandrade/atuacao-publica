@@ -13,12 +13,14 @@
   max-width: 34rem;
 }
 
-/* O tema e o que foi votado ficam na linha do campo de busca, com a altura dele. */
+/* Os seletores ficam na linha do campo de busca, com a altura dele. */
+.detalhe-ferramentas app-filtro-de-destino.campo,
 .detalhe-ferramentas app-filtro-de-objeto.campo,
 .detalhe-ferramentas app-filtro-de-tema.campo {
   flex-basis: 16rem;
 }
 
+.detalhe-ferramentas app-filtro-de-destino .controle,
 .detalhe-ferramentas app-filtro-de-objeto .controle,
 .detalhe-ferramentas app-filtro-de-tema .controle {
   min-height: 3.25rem;

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { textoDaAssinatura, textoDoDestino } from '../destinos';
 import { autorDaEmenda } from '../emendas';
 import { raizDoCnpj } from '../fornecedores';
 import { Registro } from '../modelo';
@@ -102,6 +103,8 @@ export class Tabela {
   protected readonly autorDaEmenda = autorDaEmenda;
   protected readonly TODOS_OS_ANOS = TODOS_OS_ANOS;
   protected readonly rotuloDaBancada = rotuloDaBancada;
+  protected readonly textoDaAssinatura = textoDaAssinatura;
+  protected readonly textoDoDestino = textoDoDestino;
 
   protected definirFiltroOrgao(filtro: string): void {
     this.filtroOrgao.set(filtro);

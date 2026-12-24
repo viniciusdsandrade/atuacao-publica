@@ -253,10 +253,10 @@ function montarProposicoes(perfil, dados) {
   const { recentes: [molde], ...bloco } = BLOCOS_DE_CARAGUATATUBA.proposicoes;
   const fonte = { fonte_id: 'camara-arquivos', url_origem: 'https://dadosabertos.camara.leg.br/arquivos/proposicoes/json/proposicoes-2026.json', capturado_em: GERADO_EM };
   const registros = [
-    { ...molde, ...fonte, id_fonte: '9101', tipo: 'PL', numero: 12, identificacao: 'PL 12/2026', ementa: 'Dispõe sobre uma escola fictícia.', temas: ['Educação'] },
+    { ...molde, ...fonte, id_fonte: '9101', tipo: 'PL', numero: 12, identificacao: 'PL 12/2026', ementa: 'Dispõe sobre uma escola fictícia.', temas: ['Educação'], situacao: 'Transformado em Norma Jurídica', proponente: true, destino: 'norma', norma: 'Lei Ordinária 99999/2026', autores_total: 27 },
     { ...molde, ...fonte, id_fonte: '9102', tipo: 'REQ', numero: 13, identificacao: 'REQ 13/2026', ementa: 'Requer uma audiência fictícia.' },
   ];
-  const votada = { ...molde, ...fonte, id_fonte: '8000001', tipo: 'PEC', numero: 3, ano: 2025, identificacao: 'PEC 3/2025', data_apresentacao: '2025-02-11', temas: ['Educação'], votacoes: 1 };
+  const votada = { ...molde, ...fonte, id_fonte: '8000001', tipo: 'PEC', numero: 3, ano: 2025, identificacao: 'PEC 3/2025', data_apresentacao: '2025-02-11', temas: ['Educação'], votacoes: 1, situacao: 'Tramitando em Conjunto', proponente: false, destino: 'apensado', autores_total: 3 };
   const porAno = new Map([[2026, registros], [2025, [votada]]]);
   const arquivos = [...porAno].map(([ano, doAno]) => ({ ano, caminho: `politicos/${perfil.id}/proposicoes-${ano}.json.gz`, total: doAno.length }));
   perfil.blocos.proposicoes = { ...bloco, fontes: [fonte], total: 3, por_tipo: { PEC: 1, PL: 1, REQ: 1 }, arquivos, recentes: [...registros, votada] };

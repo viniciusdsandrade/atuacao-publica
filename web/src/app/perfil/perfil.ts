@@ -360,7 +360,7 @@ export class Perfil {
   }
 
   /** Só na Câmara e no Senado a descrição da votação diz o que foi votado (ADR-0182). */
-  protected dizOQueFoiVotado(bloco: Bloco): boolean {
+  protected deCasaFederal(bloco: Bloco): boolean {
     return !!bloco.arquivos?.length && bloco.fontes.some((f) => ['camara', 'senado'].includes(casaDaFonte(f.fonte_id)));
   }
 

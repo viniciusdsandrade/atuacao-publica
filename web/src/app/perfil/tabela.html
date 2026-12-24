@@ -103,10 +103,18 @@
                 @if (numero(r['votacoes']); as n) {
                   <span class="voto-votacao"><a routerLink="/votacoes" [queryParams]="{ casa: casaDaFonte(r.fonte_id), ano: TODOS_OS_ANOS, materia: r['id_fonte'] }">{{ n === 1 ? '1 votação nominal' : inteiro(n) + ' votações nominais' }}<span class="sr-only"> de {{ r['identificacao'] }}</span></a></span>
                 }
+                @if (textoDaAssinatura(r); as assinatura) {
+                  <span class="voto-votacao">{{ assinatura }}</span>
+                }
               </span></td>
               <td role="cell" data-label="Apresentação"><span class="v">{{ data(r['data_apresentacao']) }}</span></td>
               <td role="cell" data-label="Ementa"><span class="v" [class.ausente]="ausente(r['ementa'])">{{ texto(r['ementa']) }}</span></td>
-              <td role="cell" data-label="Situação"><span class="v" [class.ausente]="ausente(r['situacao'])">{{ texto(r['situacao']) }}</span></td>
+              <td role="cell" data-label="Situação"><span class="v" [class.ausente]="ausente(r['situacao']) && !r['destino']">
+                {{ texto(r['situacao']) }}
+                @if (textoDoDestino(r); as destino) {
+                  <span class="voto-votacao">{{ destino }}</span>
+                }
+              </span></td>
               <td role="cell" data-label="Temas"><span class="v" [class.ausente]="ausente(r['temas'])">{{ r['temas'] === null ? 'a fonte não informa temas' : lista(r['temas']) }}</span></td>
               <td role="cell" data-label="Texto"><span class="v" [class.ausente]="!url(r['url_texto'])">@if (url(r['url_texto']); as u) { <a [href]="u" rel="noopener noreferrer" target="_blank">inteiro teor</a> } @else { {{ semRegistro }} }</span></td>
             </tr>

@@ -459,10 +459,16 @@
                     </ul>
                   </div>
                 }
-                @if (b === 'votos' && dizOQueFoiVotado(bloco)) {
+                @if (b === 'votos' && deCasaFederal(bloco)) {
                   <p class="nota-bloco">
                     <a [routerLink]="['/politico', p.id, b, TODOS_OS_ANOS]" [queryParams]="{ objeto: 'texto' }">Ver só os votos no texto principal</a>,
                     sem os requerimentos, os destaques e as emendas.
+                  </p>
+                }
+                @if (b === 'proposicoes' && deCasaFederal(bloco)) {
+                  <p class="nota-bloco">
+                    <a [routerLink]="['/politico', p.id, b, TODOS_OS_ANOS]" [queryParams]="{ destino: 'norma' }">Ver só os projetos que viraram lei ou outra norma</a>.
+                    Um projeto pode ter vários autores.
                   </p>
                 }
                 @if (registrosCompletos(p.id, b); as todos) {
