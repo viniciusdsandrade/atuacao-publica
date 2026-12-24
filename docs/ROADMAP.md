@@ -2048,7 +2048,7 @@ Verificação em 2026-12-23:
 
 Limitações:
 
-- A execução agendada do `segunda-coleta` ainda não rodou. O teste real foi pelo disparo manual.
+- A primeira execução agendada do `segunda-coleta` (51604387821), em 2026-12-24 às 14:26 UTC, não achou fonte sem conexão e não pediu nada. O pedido ao `dados` só foi visto pelo disparo manual.
 - As três máquinas da coleta e as três da segunda coleta podem ficar sem conexão no mesmo dia. Nesse caso, o site fica com a última cópia válida.
 - Os componentes do site declaram a detecção de mudança `Eager`, o padrão antigo. A troca para `OnPush` pede verificação própria.
 - 84 decretos do Rio Grande do Norte seguem com o link do acervo antigo, em HTTP: um não está no portal, e os outros estão lá sem ementa.
