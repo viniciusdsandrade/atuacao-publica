@@ -228,6 +228,20 @@
           "description": "Códigos da pessoa na fonte, um por mandato em cada casa. Dão o nome dos arquivos em emendas/autores (ADR-0159).",
           "type": "array",
           "items": { "type": "string", "pattern": "^[0-9]{4}$" }
+        },
+        "apoios": {
+          "description": "Empenhos de emendas de comissão e de relator que a pessoa apoiou, listados em emendas/apoios/{id} (ADR-0186). Ausente quando não há.",
+          "type": "object",
+          "required": ["desde_2024", "ate_2023", "retirados"],
+          "properties": {
+            "desde_2024": { "description": "Dos orçamentos de 2024 em diante.", "$ref": "comum.schema.json#/$defs/contagem" },
+            "ate_2023": {
+              "description": "Dos orçamentos de 2020 a 2023: apoio para a continuidade da execução, informado anos depois, também por quem não tinha mandato na época.",
+              "$ref": "comum.schema.json#/$defs/contagem"
+            },
+            "retirados": { "description": "Empenhos em que o apoio foi retirado depois, fora das contagens acima.", "$ref": "comum.schema.json#/$defs/contagem" }
+          },
+          "additionalProperties": false
         }
       },
       "unevaluatedProperties": false

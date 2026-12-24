@@ -61,6 +61,7 @@
         { "ano": 2025, "quantidade": 1, "valor_empenhado": 500000.00, "valor_liquidado": 500000.00, "valor_pago": 450000.00, "restos_inscritos": 50000.00, "restos_cancelados": 0, "restos_pagos": 50000.00, "fonte_id": "cgu-portal-arquivos", "url_origem": "https://portaldatransparencia.gov.br/download-de-dados/emendas-parlamentares/UNICO", "capturado_em": "2026-11-06T03:00:00Z" },
         { "ano": 2026, "quantidade": 2, "valor_empenhado": 1250000.00, "valor_liquidado": 300000.00, "valor_pago": 300000.00, "restos_inscritos": 0, "restos_cancelados": 0, "restos_pagos": 0, "fonte_id": "cgu-portal-arquivos", "url_origem": "https://portaldatransparencia.gov.br/download-de-dados/emendas-parlamentares/UNICO", "capturado_em": "2026-11-06T03:00:00Z" }
       ],
+      "apoios": { "desde_2024": 2, "ate_2023": 1, "retirados": 1 },
       "arquivos": [ { "ano": 2026, "caminho": "politicos/cam-900001/emendas-2026.json.gz", "total": 2 }, { "ano": 2025, "caminho": "politicos/cam-900001/emendas-2025.json.gz", "total": 1 } ]
     },
     "posicionamentos_declarados": {

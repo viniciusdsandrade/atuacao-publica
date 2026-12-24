@@ -94,6 +94,72 @@ class EmendasTest {
     }
 
     @Test
+    void apoioVaiParaAPessoaEParaOLugarDeQuemRecebeu() {
+        normalizado(List.of(autor("4001", List.of("FULANA EXEMPLO"), emenda("202640010001", FINALIDADE, "Saúde", "900.00", "0"))),
+                List.of(recebedor("202640010001", FINALIDADE, CNPJ, "Município", "SP", "SANTA BÁRBARA D'OESTE", "600.00")));
+        ObjectNode ano = Json.SAIDA.createObjectNode().put("ano", 2025).put("fonte_id", "cgu-portal-arquivos").put("url_origem", "https://exemplo.invalid/apoios/2025")
+                .put("capturado_em", "2026-11-06T03:00:00Z");
+        ArrayNode empenhos = ano.putArray("empenhos");
+        empenhos.add(empenho("000001", "Município", "SANTA BÁRBARA D'OESTE", apoiador("4001", "FULANA EXEMPLO", false), apoiador("4090", "FULANA EXEMPLO", true),
+                apoiador("4555", "SEM PERFIL", false)));
+        empenhos.add(empenho("000002", "Fundo Público da Administração Direta Municipal", "SÓ DE COMISSÃO", apoiador(null, "BELTRANO EXEMPLO", true)));
+        empenhos.add(empenho("000003", "Sociedade Empresária Limitada", "SÃO PAULO", apoiador("4001", "FULANA EXEMPLO", false)));
+        // Um arquivo por orçamento, como na fonte.
+        List<ObjectNode> anos = new java.util.ArrayList<>(List.of(ano));
+        for (int outro : List.of(2024, 2023)) {
+            ObjectNode doOutro = ano.deepCopy().put("ano", outro).put("url_origem", "https://exemplo.invalid/apoios/" + outro);
+            doOutro.putArray("empenhos").add(empenho("00000" + outro % 10, "Sociedade Empresária Limitada", "SÃO PAULO", apoiador("4003", "SICRANA EXEMPLO", false))
+                    .put("ano", outro));
+            anos.add(doOutro);
+        }
+        Json.gravar(ctx.normalizado().resolve("cgu/apoios.json"), anos);
+
+        // Quem foi deputada e senadora tem dois códigos, e o empenho conta uma vez.
+        assertEquals("{\"desde_2024\":2,\"ate_2023\":0,\"retirados\":0}", emendas.apoios("cam-1", Set.of("4001", "4090")).toString());
+        assertNull(emendas.apoios("cam-3", Set.of()));
+        assertEquals("{\"desde_2024\":0,\"ate_2023\":0,\"retirados\":1}",
+                emendas.apoios("cam-2", Set.of(Emendas.chaveDoApoiador(apoiador(null, "BELTRANO EXEMPLO", true)))).toString(), "o apoio retirado conta à parte");
+        assertEquals("{\"desde_2024\":1,\"ate_2023\":1,\"retirados\":0}", emendas.apoios("cam-4", Set.of("4003")).toString(),
+                "até 2023, o apoio é para a continuidade da execução");
+        assertEquals(List.of(), emendas.gravar(tmp.resolve("saida"), Set.of("cam-1", "cam-2", "cam-4")));
+
+        JsonNode fulana = Json.ler(tmp.resolve("saida/apoios/cam-1.json.gz"));
+        assertEquals("[{\"ano\":2025,\"fonte_id\":\"cgu-portal-arquivos\",\"url_origem\":\"https://exemplo.invalid/apoios/2025\",\"capturado_em\":\"2026-11-06T03:00:00Z\"}]",
+                fulana.get("fontes").toString());
+        assertEquals(2, fulana.get("empenhos").size());
+        JsonNode primeiro = fulana.get("empenhos").get(0);
+        assertEquals("""
+                [{"politico_id":"cam-1","nome":null,"informado_em":"2025-04-03","retirado":false},{"politico_id":null,"nome":"Sem Perfil","informado_em":"2025-04-03","retirado":false}]""",
+                primeiro.get("apoiadores").toString());
+        assertEquals("sp-santa-barbara-d-oeste", Json.texto(primeiro, "lugar"));
+        assertEquals("1000.0", primeiro.get("empenhado").toString(), "o valor é o do empenho inteiro");
+        assertNull(Json.texto(fulana.get("empenhos").get(1), "lugar"), "a sede da empresa não é o lugar");
+        assertEquals(1, Json.ler(tmp.resolve("saida/apoios/cam-2.json.gz")).get("empenhos").size());
+
+        JsonNode municipio = Json.ler(tmp.resolve("saida/lugares/sp-santa-barbara-d-oeste.json.gz"));
+        assertEquals(primeiro, municipio.get("apoiadas").get(0));
+        assertEquals(1, municipio.get("pagamentos").size());
+        JsonNode indice = Json.ler(tmp.resolve("saida/index.json.gz"));
+        assertEquals("""
+                [{"id":"sp-santa-barbara-d-oeste","uf":"SP","municipio":"Santa Bárbara d'Oeste","emendas":1,"autores":1,"apoiadas":1},{"id":"sp-so-de-comissao","uf":"SP","municipio":"Só de Comissão","emendas":0,"autores":0,"apoiadas":1}]""",
+                indice.get("lugares").toString());
+    }
+
+    private static ObjectNode empenho(String numero, String natureza, String municipio, ObjectNode... apoiadores) {
+        ObjectNode e = Json.SAIDA.createObjectNode().put("empenho", "257001000012025NE" + numero).put("codigo", "202550410002").put("ano", 2025).put("tipo", "RP8")
+                .put("autor", "COM. DA SAUDE").put("orgao", "Ministério da Saúde").put("acao", "CUSTEIO DA SAUDE").put("cnpj", CNPJ).put("nome", "RECEBEDOR")
+                .put("natureza", natureza).put("uf", "SP").put("municipio", municipio).put("empenhado", new java.math.BigDecimal("1000.00"))
+                .put("cancelado", java.math.BigDecimal.ZERO).put("pago", new java.math.BigDecimal("600.00"));
+        ArrayNode lista = e.putArray("apoiadores");
+        List.of(apoiadores).forEach(lista::add);
+        return e;
+    }
+
+    private static ObjectNode apoiador(String codigo, String nome, boolean retirado) {
+        return Json.SAIDA.createObjectNode().put("codigo", codigo).put("nome", nome).put("informado_em", "2025-04-03").put("retirado", retirado);
+    }
+
+    @Test
     void nomeEEnderecoDoMunicipio() {
         assertEquals("São João del Rei", Emendas.nomeDoMunicipio("MG", "SÃO JOÃO DEL REI"));
         assertEquals("Olho-d'Água do Borges", Emendas.nomeDoMunicipio("RN", "OLHO-D'ÁGUA DO BORGES"));

@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -36,6 +37,8 @@ final class Emendas {
             "Consórcio Público de Direito Público (Associação Pública)", "Consórcio Público de Direito Privado");
     /** Banco do Brasil. Até 2024, a fonte registrava em nome dele o repasse aos fundos de saúde, sem dizer o município. */
     private static final String RAIZ_DO_BANCO = "00000000";
+    /** Até este orçamento, o apoio é o ofício que o Congresso recebe para a continuidade da execução (ADR-0186). */
+    private static final int ULTIMO_ANO_DE_CONTINUIDADE = 2023;
     private static final Pattern CODIGO = Pattern.compile("[0-9]{12}");
     private static final Pattern NAO_ALFANUMERICO = Pattern.compile("[^a-z0-9]+");
     private static final Set<String> MINUSCULAS_NO_NOME = Set.of("da", "das", "de", "do", "dos", "e", "del", "no");
@@ -82,6 +85,8 @@ final class Emendas {
         final List<ObjectNode> pagamentos = new ArrayList<>();
         final Set<String> emendas = new HashSet<>();
         final Set<String> autores = new HashSet<>();
+        /** Empenhos de emendas de comissão e de relator (ADR-0186). */
+        final List<ObjectNode> apoiadas = new ArrayList<>();
 
         Lugar(String uf, String nome, String nomeNaFonte) {
             this.uf = uf;
@@ -101,6 +106,12 @@ final class Emendas {
     private final Contexto ctx;
     /** Perfil de cada autor, pelo código dele na fonte. */
     private final Map<String, String> politicos = new HashMap<>();
+    /** Perfil de cada apoiador, pela chave dele no arquivo dos apoios. */
+    private final Map<String, String> apoiadores = new HashMap<>();
+    /** Um nó por orçamento, com os empenhos apoiados. Lido no primeiro uso. */
+    private List<JsonNode> apoios;
+    /** Empenhos de cada apoiador, pela chave dele. */
+    private final Map<String, List<JsonNode>> empenhosDoApoiador = new HashMap<>();
     private final Map<String, Lugar> lugares = new TreeMap<>();
     private final Map<Integer, Cobertura> anos = new TreeMap<>(Comparator.reverseOrder());
     private final List<Meta.Rejeitado> rejeitados = new ArrayList<>();
@@ -114,6 +125,59 @@ final class Emendas {
         for (JsonNode e : emendas) {
             politicos.put(autor(Json.texto(e, "codigo")), politicoId);
         }
+    }
+
+    /** O código do apoiador na fonte ou, sem ele, o nome. */
+    static String chaveDoApoiador(JsonNode apoiador) {
+        String codigo = Json.texto(apoiador, "codigo");
+        return codigo == null ? Texto.normalizarNome(Json.texto(apoiador, "nome")) : codigo;
+    }
+
+    private List<JsonNode> apoios() {
+        if (apoios == null) {
+            apoios = new ArrayList<>();
+            Path arquivo = ctx.normalizado().resolve("cgu").resolve("apoios.json");
+            if (Files.exists(arquivo)) {
+                Json.ler(arquivo).forEach(apoios::add);
+            }
+            for (JsonNode ano : apoios) {
+                for (JsonNode e : ano.get("empenhos")) {
+                    for (JsonNode a : e.get("apoiadores")) {
+                        empenhosDoApoiador.computeIfAbsent(chaveDoApoiador(a), k -> new ArrayList<>()).add(e);
+                    }
+                }
+            }
+        }
+        return apoios;
+    }
+
+    /**
+     * Quantos empenhos de emendas de comissão e de relator a pessoa apoiou, para o perfil. Contam à parte o apoio retirado e o
+     * dos orçamentos até 2023, que é para a continuidade da execução e foi informado anos depois, também por quem não tinha
+     * mandato na época. Guarda de quem são as chaves. Devolve null para quem não apoiou nenhum.
+     */
+    ObjectNode apoios(String politicoId, Set<String> chaves) {
+        apoios();
+        chaves.forEach(chave -> apoiadores.put(chave, politicoId));
+        // Quem foi deputado e senador tem dois códigos, e o mesmo empenho conta uma vez.
+        Set<JsonNode> empenhos = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        chaves.forEach(chave -> empenhos.addAll(empenhosDoApoiador.getOrDefault(chave, List.of())));
+        if (empenhos.isEmpty()) {
+            return null;
+        }
+        int paraContinuar = 0;
+        int depois = 0;
+        for (JsonNode e : empenhos) {
+            boolean dePe = e.get("apoiadores").valueStream()
+                    .anyMatch(a -> !a.get("retirado").asBoolean() && chaves.contains(chaveDoApoiador(a)));
+            if (dePe && e.get("ano").asInt() <= ULTIMO_ANO_DE_CONTINUIDADE) {
+                paraContinuar++;
+            } else if (dePe) {
+                depois++;
+            }
+        }
+        return Json.SAIDA.createObjectNode().put("desde_2024", depois).put("ate_2023", paraContinuar)
+                .put("retirados", empenhos.size() - depois - paraContinuar);
     }
 
     /** O código da emenda é o ano do orçamento, o código do autor e o número dela, com quatro algarismos cada. */
@@ -138,6 +202,7 @@ final class Emendas {
             }
         });
         semRecebedor.values().forEach(autor -> gravarAutor(pasta, autor, Json.SAIDA.createArrayNode(), publicados));
+        gravarApoios(pasta, publicados);
         gravarLugares(pasta, origem);
         return rejeitados;
     }
@@ -221,6 +286,70 @@ final class Emendas {
         if (semCnpj.signum() != 0) {
             emenda.put("sem_cnpj", semCnpj);
         }
+    }
+
+    /** Um arquivo por pessoa, com os empenhos que ela apoiou, e os mesmos empenhos no lugar de quem recebeu (ADR-0186). */
+    private void gravarApoios(Path pasta, Set<String> publicados) {
+        Map<String, List<ObjectNode>> porPessoa = new TreeMap<>();
+        for (JsonNode ano : apoios()) {
+            for (JsonNode e : ano.get("empenhos")) {
+                Recebedor quem = recebedor(Json.texto(e, "natureza"));
+                String lugar = lugar(quem, Json.texto(e, "uf"), Json.texto(e, "municipio"));
+                ObjectNode doc = Json.SAIDA.createObjectNode();
+                for (String campo : List.of("empenho", "codigo", "ano", "tipo", "autor", "orgao", "acao")) {
+                    doc.set(campo, e.get(campo));
+                }
+                doc.set("recebedor_cnpj", e.get("cnpj"));
+                doc.set("recebedor_nome", e.get("nome"));
+                doc.put("lugar", lugar).put("entidade", quem == Recebedor.ENTIDADE);
+                for (String campo : List.of("empenhado", "cancelado", "pago")) {
+                    doc.set(campo, e.get(campo));
+                }
+                // Quem foi deputado e senador tem dois códigos e aparece uma vez.
+                Map<String, ObjectNode> quemApoiou = new LinkedHashMap<>();
+                for (JsonNode a : e.get("apoiadores")) {
+                    String id = apoiadores.get(chaveDoApoiador(a));
+                    String politicoId = id != null && publicados.contains(id) ? id : null;
+                    String nome = politicoId == null ? Texto.capitalizarNome(Json.texto(a, "nome")) : null;
+                    ObjectNode apoio = Json.SAIDA.createObjectNode().put("politico_id", politicoId).put("nome", nome)
+                            .put("informado_em", Json.texto(a, "informado_em")).put("retirado", a.get("retirado").asBoolean());
+                    quemApoiou.merge(politicoId == null ? nome : politicoId, apoio, (x, y) -> x.get("retirado").asBoolean() ? y : x);
+                }
+                ArrayNode lista = doc.putArray("apoiadores");
+                quemApoiou.values().forEach(lista::add);
+                quemApoiou.values().stream().map(a -> Json.texto(a, "politico_id")).filter(java.util.Objects::nonNull)
+                        .forEach(id -> porPessoa.computeIfAbsent(id, k -> new ArrayList<>()).add(doc));
+                if (lugar != null) {
+                    lugares.get(lugar).apoiadas.add(doc);
+                }
+            }
+        }
+        for (var item : porPessoa.entrySet()) {
+            ObjectNode doc = Json.SAIDA.createObjectNode().put("politico_id", item.getKey()).put("gerado_em", ctx.agora().toString());
+            doc.set("fontes", fontesDosApoios(item.getValue()));
+            ArrayNode empenhos = doc.putArray("empenhos");
+            item.getValue().stream().sorted(ORDEM_DOS_EMPENHOS).forEach(empenhos::add);
+            gravar(pasta, "apoios/" + item.getKey(), "emendas_apoios", doc);
+        }
+    }
+
+    private static final Comparator<ObjectNode> ORDEM_DOS_EMPENHOS = Comparator.comparing((ObjectNode e) -> e.get("ano").asInt()).reversed()
+            .thenComparing(e -> Json.texto(e, "codigo")).thenComparing(e -> Json.texto(e, "empenho"));
+
+    /** O arquivo da fonte é um por orçamento. */
+    private ArrayNode fontesDosApoios(List<ObjectNode> empenhos) {
+        Set<Integer> usados = new HashSet<>();
+        empenhos.forEach(e -> usados.add(e.get("ano").asInt()));
+        ArrayNode fontes = Json.SAIDA.createArrayNode();
+        for (JsonNode ano : apoios().reversed()) {
+            if (usados.contains(ano.get("ano").asInt())) {
+                ObjectNode fonte = fontes.addObject().put("ano", ano.get("ano").asInt());
+                for (String campo : List.of("fonte_id", "url_origem", "capturado_em")) {
+                    fonte.set(campo, ano.get(campo));
+                }
+            }
+        }
+        return fontes;
     }
 
     static Recebedor recebedor(String natureza) {
@@ -311,8 +440,14 @@ final class Emendas {
             lugar.pagamentos.sort(Comparator.comparing((ObjectNode p) -> Json.texto(p, "codigo")).reversed());
             ArrayNode pagamentos = doc.putArray("pagamentos");
             lugar.pagamentos.forEach(pagamentos::add);
+            if (!lugar.apoiadas.isEmpty()) {
+                doc.set("fontes_dos_apoios", fontesDosApoios(lugar.apoiadas));
+                ArrayNode apoiadas = doc.putArray("apoiadas");
+                lugar.apoiadas.stream().sorted(ORDEM_DOS_EMPENHOS).forEach(apoiadas::add);
+            }
             if (gravar(pasta, "lugares/" + item.getKey(), "emendas_lugar", doc)) {
-                indice.add(cabecalho(item.getKey(), lugar).put("emendas", lugar.emendas.size()).put("autores", lugar.autores.size()));
+                ObjectNode entrada = cabecalho(item.getKey(), lugar).put("emendas", lugar.emendas.size()).put("autores", lugar.autores.size());
+                indice.add(lugar.apoiadas.isEmpty() ? entrada : entrada.put("apoiadas", lugar.apoiadas.size()));
             }
         }
         ObjectNode doc = origem(Json.SAIDA.createObjectNode().put("total", indice.size()), origem);

@@ -124,6 +124,8 @@ public final class Publicador {
         final Set<String> nomesParlamentares = new LinkedHashSet<>();
         /** Nomes civis oficiais da Câmara ou Senado, usados como último recurso no vínculo de emendas. */
         final Set<String> nomesCivis = new LinkedHashSet<>();
+        /** Chaves da pessoa no arquivo dos apoios a emendas de comissão e de relator (ADR-0186). */
+        final Set<String> chavesDeApoio = new LinkedHashSet<>();
         boolean emExercicio;
         /** Prioridade do papel principal: em exercício, depois posse prevista, depois fora de exercício. */
         int prioridade;
@@ -363,7 +365,12 @@ public final class Publicador {
             if (bloco.equals("emendas")) {
                 emendas.ler(perfil.id, registros);
             }
-            blocos.set(bloco, bloco(perfil, bloco, bloco.equals("proposicoes") ? votacoes.comVotacoes(registros) : registros, pasta));
+            ObjectNode no = bloco(perfil, bloco, bloco.equals("proposicoes") ? votacoes.comVotacoes(registros) : registros, pasta);
+            ObjectNode apoios = bloco.equals("emendas") ? emendas.apoios(perfil.id, perfil.chavesDeApoio) : null;
+            if (apoios != null) {
+                no.set("apoios", apoios);
+            }
+            blocos.set(bloco, no);
         }
         return doc;
     }

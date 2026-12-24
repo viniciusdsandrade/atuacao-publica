@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Emendas de comissão e de relator que uma pessoa apoiou (emendas/apoios/{politico}.json.gz)",
+  "description": "Empenhos com o apoio informado pelo Congresso Nacional ao Portal da Transparência (ADR-0186). O valor é o do empenho inteiro.",
+  "type": "object",
+  "required": [
+    "politico_id",
+    "gerado_em",
+    "fontes",
+    "empenhos"
+  ],
+  "properties": {
+    "politico_id": {
+      "$ref": "comum.schema.json#/$defs/politico_id"
+    },
+    "gerado_em": {
+      "$ref": "comum.schema.json#/$defs/instante"
+    },
+    "fontes": {
+      "$ref": "#/$defs/fontes"
+    },
+    "empenhos": {
+      "description": "Do orçamento mais novo para o mais antigo.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/empenho"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "fontes": {
+      "description": "O arquivo da fonte é um por orçamento.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "allOf": [
+          {
+            "$ref": "comum.schema.json#/$defs/proveniencia"
+          }
+        ],
+        "required": [
+          "ano"
+        ],
+        "properties": {
+          "ano": {
+            "type": "integer",
+            "minimum": 2020
+          }
+        },
+        "unevaluatedProperties": false
+      }
+    },
+    "empenho": {
+      "type": "object",
+      "required": [
+        "empenho",
+        "codigo",
+        "ano",
+        "tipo",
+        "autor",
+        "orgao",
+        "acao",
+        "recebedor_cnpj",
+        "recebedor_nome",
+        "lugar",
+        "entidade",
+        "empenhado",
+        "cancelado",
+        "pago",
+        "apoiadores"
+      ],
+      "properties": {
+        "empenho": {
+          "description": "Número do empenho na fonte: unidade gestora, gestão, ano e número.",
+          "type": "string",
+          "pattern": "^[0-9]{15}NE[0-9]+$"
+        },
+        "codigo": {
+          "$ref": "emendas_lugar.schema.json#/$defs/codigo"
+        },
+        "ano": {
+          "description": "Ano do orçamento da emenda.",
+          "type": "integer",
+          "minimum": 2020
+        },
+        "tipo": {
+          "description": "RP8 é emenda de comissão. RP9 é emenda de relator.",
+          "enum": [
+            "RP8",
+            "RP9"
+          ]
+        },
+        "autor": {
+          "description": "Comissão ou relator, como a fonte escreve.",
+          "$ref": "comum.schema.json#/$defs/texto_ou_nulo"
+        },
+        "orgao": {
+          "description": "Órgão superior que empenhou.",
+          "$ref": "comum.schema.json#/$defs/texto_ou_nulo"
+        },
+        "acao": {
+          "description": "Ação do orçamento.",
+          "$ref": "comum.schema.json#/$defs/texto_ou_nulo"
+        },
+        "recebedor_cnpj": {
+          "description": "null quando a fonte não identifica por CNPJ.",
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9]{14}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recebedor_nome": {
+          "$ref": "comum.schema.json#/$defs/texto_ou_nulo"
+        },
+        "lugar": {
+          "description": "Id em emendas/lugares, quando quem recebe é governo de estado, governo municipal ou entidade.",
+          "anyOf": [
+            {
+              "$ref": "emendas_lugar.schema.json#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "entidade": {
+          "type": "boolean"
+        },
+        "empenhado": {
+          "$ref": "comum.schema.json#/$defs/valor"
+        },
+        "cancelado": {
+          "description": "Como a fonte publica. Não é descontado do empenhado: na fonte, chega a ser maior.",
+          "$ref": "comum.schema.json#/$defs/valor"
+        },
+        "pago": {
+          "description": "Valor pago, com os restos a pagar.",
+          "$ref": "comum.schema.json#/$defs/valor"
+        },
+        "apoiadores": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "politico_id",
+              "nome",
+              "informado_em",
+              "retirado"
+            ],
+            "properties": {
+              "politico_id": {
+                "description": "null quando o apoiador não tem perfil no site.",
+                "anyOf": [
+                  {
+                    "$ref": "comum.schema.json#/$defs/politico_id"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "nome": {
+                "description": "Nome na fonte, só sem perfil.",
+                "$ref": "comum.schema.json#/$defs/texto_ou_nulo"
+              },
+              "informado_em": {
+                "description": "Dia em que o apoio foi registrado, que pode ser anos depois da emenda.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "retirado": {
+                "description": "true quando a fonte traz a data em que o apoio foi retirado.",
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

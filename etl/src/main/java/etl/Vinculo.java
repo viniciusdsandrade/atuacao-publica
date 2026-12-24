@@ -189,7 +189,8 @@ final class Vinculo {
         int ambiguos = 0;
         int semPerfil = 0;
         int foraDoVinculo = 0;
-        for (JsonNode autor : Json.ler(arquivo)) {
+        Map<String, Perfil> porCodigo = new HashMap<>();
+        java.util.function.Function<JsonNode, Set<Perfil>> quemPodeSer = autor -> {
             Set<Integer> anos = anosDasEmendas(autor);
             Set<Perfil> possiveis = perfisDoAutor(autor, porNome, false, anos);
             if (possiveis.isEmpty()) {
@@ -201,9 +202,10 @@ final class Vinculo {
             if (possiveis.isEmpty()) {
                 possiveis = perfisDoAutor(autor, porNomeSemTitulo, true, anos);
             }
-            if (possiveis.size() > 1) {
-                possiveis = desambiguarPorMandatoFederal(anos, possiveis);
-            }
+            return possiveis.size() > 1 ? desambiguarPorMandatoFederal(anos, possiveis) : possiveis;
+        };
+        for (JsonNode autor : Json.ler(arquivo)) {
+            Set<Perfil> possiveis = quemPodeSer.apply(autor);
             JsonNode lista = autor.path("emendas");
             if (possiveis.size() != 1) {
                 if (possiveis.isEmpty()) {
@@ -215,6 +217,7 @@ final class Vinculo {
                 continue;
             }
             Perfil p = possiveis.iterator().next();
+            porCodigo.put(Json.texto(autor, "codigo"), p);
             for (JsonNode emenda : lista) {
                 p.bloco("emendas").add(emenda);
                 usarFonte(p, "emendas", Json.SAIDA.createObjectNode().<ObjectNode>set("fonte_id", emenda.get("fonte_id"))
@@ -226,6 +229,50 @@ final class Vinculo {
         System.out.println("vinculo: " + ligadas + " emenda(s) de " + autoresLigados + " autor(es) ligada(s) a perfis federais; "
                 + (ambiguos + semPerfil) + " autor(es) fora do vínculo (" + ambiguos + " com mais de um perfil possível, " + semPerfil
                 + " sem perfil), com " + foraDoVinculo + " emenda(s)");
+        apoios(ctx, porCodigo, quemPodeSer);
+    }
+
+    /**
+     * Apoio a emendas de comissão e de relator (ADR-0186). O código do apoiador é o do autor de emenda individual, já ligado
+     * acima. Quem não tem emenda individual, como o suplente, passa pela mesma regra de nome e de mandato federal.
+     */
+    private static void apoios(Contexto ctx, Map<String, Perfil> porCodigo, java.util.function.Function<JsonNode, Set<Perfil>> quemPodeSer) {
+        Path arquivo = ctx.normalizado().resolve("cgu").resolve("apoios.json");
+        if (!Files.exists(arquivo)) {
+            return;
+        }
+        Map<String, Set<String>> nomes = new TreeMap<>();
+        Map<String, Set<Integer>> anos = new HashMap<>();
+        for (JsonNode ano : Json.ler(arquivo)) {
+            for (JsonNode empenho : ano.get("empenhos")) {
+                for (JsonNode apoiador : empenho.get("apoiadores")) {
+                    String chave = Emendas.chaveDoApoiador(apoiador);
+                    nomes.computeIfAbsent(chave, k -> new java.util.TreeSet<>()).add(Json.texto(apoiador, "nome"));
+                    anos.computeIfAbsent(chave, k -> new HashSet<>()).add(ano.get("ano").asInt());
+                }
+            }
+        }
+        int pelosNomes = 0;
+        List<String> fora = new ArrayList<>();
+        for (var item : nomes.entrySet()) {
+            Perfil p = porCodigo.get(item.getKey());
+            if (p == null) {
+                ObjectNode autor = Json.SAIDA.createObjectNode();
+                item.getValue().forEach(autor.putArray("nomes")::add);
+                var emendas = autor.putArray("emendas");
+                anos.get(item.getKey()).forEach(ano -> emendas.addObject().put("ano", ano));
+                Set<Perfil> possiveis = quemPodeSer.apply(autor);
+                if (possiveis.size() != 1) {
+                    fora.add(item.getKey() + " " + String.join(", ", item.getValue()));
+                    continue;
+                }
+                p = possiveis.iterator().next();
+                pelosNomes++;
+            }
+            p.chavesDeApoio.add(item.getKey());
+        }
+        System.out.println("vinculo: " + (nomes.size() - fora.size()) + " de " + nomes.size() + " apoiador(es) de emendas ligado(s) a perfis federais, "
+                + pelosNomes + " pelo nome; fora: " + String.join("; ", fora));
     }
 
     private static Set<Perfil> perfisDoAutor(JsonNode autor, Map<String, Set<Perfil>> indice, boolean semTitulo, Set<Integer> anos) {

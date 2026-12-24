@@ -15,6 +15,7 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -224,6 +225,24 @@ class VinculoTest {
                 "Mesmo código com mandato em 2024 mantém as emendas de 2019 e 2024");
         Perfil eleito2026 = perfis.stream().filter(p -> "tse-990001".equals(p.id)).findFirst().orElseThrow();
         assertTrue(codigosEmenda(eleito2026).isEmpty(), "Eleito para 2027 não recebe emendas de 2019");
+    }
+
+    @Test
+    void apoioAEmendaLigaPeloCodigoDoAutorEDepoisPeloNome(@TempDir Path tmp) throws IOException {
+        Fixture f = new Fixture(tmp);
+        f.pessoa("camara", "601", "Fulana Autora", "deputado_federal", "SP", true, "2023-02-01", "2027-01-31");
+        f.pessoa("camara", "602", "Beltrano Suplente", "deputado_federal", "SC", false, "2023-02-01", "2024-01-31");
+        f.pessoa("camara", "603", "Homônimo Antigo", "deputado_federal", "PI", false, "2019-02-01", "2020-01-31");
+        f.emenda("4001", List.of("FULANA AUTORA"), 2024, "202440010001");
+        Json.gravar(f.ctx.normalizado().resolve("cgu").resolve("apoios.json"), Json.SAIDA.readTree("""
+                [{"ano":2024,"empenhos":[
+                  {"apoiadores":[{"codigo":"4001","nome":"OUTRA GRAFIA"},{"codigo":"4540","nome":"BELTRANO SUPLENTE"}]},
+                  {"apoiadores":[{"codigo":null,"nome":"Beltrano Suplente"},{"codigo":"4541","nome":"HOMONIMO ANTIGO"},{"codigo":"5041","nome":"COMISSÃO DA SAÚDE"}]}]}]"""));
+
+        List<Perfil> perfis = f.vincular();
+        assertEquals(Set.of("4001"), porId(perfis, "camara", "601").chavesDeApoio, "o código vale mesmo com outra grafia");
+        assertEquals(Set.of("4540", "BELTRANO SUPLENTE"), porId(perfis, "camara", "602").chavesDeApoio);
+        assertEquals(Set.of(), porId(perfis, "camara", "603").chavesDeApoio, "sem mandato federal no ano do apoio");
     }
 
     @Test

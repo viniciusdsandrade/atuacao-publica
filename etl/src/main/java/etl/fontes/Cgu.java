@@ -11,6 +11,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -44,6 +45,7 @@ import tools.jackson.databind.JsonNode;
  * publicado: os arquivos trazem nome de portador, de favorecido e de viajante.
  * Emendas parlamentares individuais (ADR-0030): `download-de-dados/emendas-parlamentares/UNICO`, um ZIP com todo o histórico.
  * O mesmo ZIP diz quem recebeu o dinheiro de cada uma (ADR-0159).
+ * Apoio a emendas de comissão e de relator (ADR-0186): `download-de-dados/apoiamento-emendas-parlamentares-documentos/{ano}`.
  */
 public final class Cgu implements Fonte {
 
@@ -59,6 +61,9 @@ public final class Cgu implements Fonte {
     static final String EMENDAS_CAMINHO = "emendas/EmendasParlamentares.zip";
     static final String EMENDAS_CSV = "EmendasParlamentares.csv";
     static final String RECEBEDORES_CSV = "EmendasParlamentares_PorFavorecido.csv";
+    static final String APOIOS_URL = PORTAL + "/apoiamento-emendas-parlamentares-documentos/";
+    /** Primeiro orçamento com apoio informado pelo Congresso Nacional. */
+    static final int PRIMEIRO_ANO_DE_APOIO = 2020;
     /** Primeiro orçamento coberto: o de 2019, início da cobertura federal (ADR-0135). */
     static final int PRIMEIRO_ANO_DE_EMENDA = 2019;
     /** Só a emenda individual tem um parlamentar como autor. Bancada, comissão e relator ficam fora (ADR-0030). */
@@ -99,6 +104,31 @@ public final class Cgu implements Fonte {
     }
 
     public record RecebedoresDoAutor(String codigo, List<RecebedoresDaEmenda> emendas) {
+    }
+
+    /**
+     * Parlamentar que o Congresso Nacional informou como apoiador de um empenho. informadoEm é o dia em que o apoio foi
+     * registrado, e não o da emenda: os de 2020 são de 2025. O código é o mesmo do autor de emenda individual.
+     */
+    public record Apoiador(String codigo, String nome, String informadoEm, boolean retirado) {
+    }
+
+    /**
+     * Empenho de emenda de comissão (RP8) ou de relator (RP9), com quem apoiou (ADR-0186). O valor é o do empenho inteiro: a
+     * fonte não divide entre os apoiadores. O cancelado não é descontado, porque na fonte ele chega a passar do empenhado.
+     * Recebedor sem CNPJ fica sem nome.
+     */
+    public record EmpenhoApoiado(String empenho, String codigo, int ano, String tipo, String autor, String orgao, String acao, String cnpj, String nome,
+                                 String natureza, String uf, String municipio, BigDecimal empenhado, BigDecimal cancelado, BigDecimal pago,
+                                 List<Apoiador> apoiadores) {
+    }
+
+    /** Apoios de um orçamento, que é um arquivo da fonte. */
+    public record ApoiosDoAno(int ano, List<EmpenhoApoiado> empenhos, @JsonUnwrapped Prov prov) {
+    }
+
+    /** Natureza jurídica e sede de quem já recebeu alguma emenda, pelo CNPJ. O arquivo dos apoios não traz a natureza. */
+    record Sede(String natureza, String uf, String municipio) {
     }
 
     @Override
@@ -145,6 +175,14 @@ public final class Cgu implements Fonte {
         Coleta.Arquivo copia = Coleta.metadados(ctx, "cgu", EMENDAS_CAMINHO);
         Path anterior = copia == null || copia.bytes() == 0 ? null : Coleta.caminho(ctx, copia);
         coleta.obterConferido(EMENDAS_URL, EMENDAS_CAMINHO, "application/zip", Politica.SEMANAL, baixado -> conferirEmendas(baixado, anterior));
+        for (int ano = PRIMEIRO_ANO_DE_APOIO; ano <= ctx.hoje().getYear(); ano++) {
+            // O Congresso ainda informa apoio de orçamento antigo: todos os anos renovam. O ano sem arquivo fica vazio.
+            int orcamento = ano;
+            Coleta.Arquivo doAno = Coleta.metadados(ctx, "cgu", caminhoDosApoios(ano));
+            Path apoiosAnteriores = doAno == null || doAno.bytes() == 0 ? null : Coleta.caminho(ctx, doAno);
+            coleta.obterOuVazioConferido(APOIOS_URL + ano, caminhoDosApoios(ano), "application/zip", Politica.SEMANAL,
+                    baixado -> conferirApoios(baixado, apoiosAnteriores, orcamento));
+        }
         coleta.contar("meses", meses.size());
         if (!meses.isEmpty()) {
             coleta.periodo(new Meta.Periodo(meses.getFirst().atDay(1), ctx.hoje()));
@@ -235,6 +273,7 @@ public final class Cgu implements Fonte {
         System.out.println("cgu: " + agregados.size() + " agregados de despesa normalizados"
                 + (mesesSemDado > 0 ? ", " + mesesSemDado + " mês(es) de cartão sem arquivo" : ""));
         normalizarEmendas(ctx);
+        normalizarApoios(ctx);
     }
 
     /** Emendas individuais desde o primeiro orçamento coberto, por código do autor. O vínculo com o perfil fica no publish. */
@@ -415,6 +454,148 @@ public final class Cgu implements Fonte {
             autores.add(new AutorDeEmendas(item.getKey(), List.copyOf(nomes.keySet()), emendas));
         }
         return autores;
+    }
+
+    private static final Set<String> COLUNAS_DOS_APOIOS = Set.of("Código Apoiador", "Apoiador", "Data do Apoio", "Data Retirada do Apoio",
+            "Empenho", "Código favorecido", "Favorecido", "Tipo Favorecido", "UF Favorecido", "Município Favorecido", "Código da Emenda",
+            "Tipo de Emenda", "Ano da Emenda", "Nome do Autor da Emenda", "Órgão Superior", "Ação", "Valor Empenhado", "Valor Cancelado", "Valor Pago");
+
+    static String caminhoDosApoios(int ano) {
+        return "apoios/" + ano + ".zip";
+    }
+
+    /** Empenhos com apoio, por orçamento. O vínculo do apoiador com o perfil fica no publish (ADR-0186). */
+    static void normalizarApoios(Contexto ctx) {
+        List<ApoiosDoAno> anos = new ArrayList<>();
+        Map<String, Sede> sedes = null;
+        for (int ano = PRIMEIRO_ANO_DE_APOIO; ano <= ctx.hoje().getYear(); ano++) {
+            Coleta.Arquivo arq = Coleta.metadados(ctx, "cgu", caminhoDosApoios(ano));
+            if (arq == null || arq.bytes() == 0 || !Files.exists(Coleta.caminho(ctx, arq))) {
+                continue;
+            }
+            try {
+                sedes = sedes == null ? sedes(ctx) : sedes;
+                anos.add(new ApoiosDoAno(ano, lerApoios(Coleta.caminho(ctx, arq), sedes), Prov.de(FONTE_ID, arq.url(), arq)));
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        }
+        Json.gravar(ctx.normalizado().resolve("cgu").resolve("apoios.json"), anos);
+        System.out.println("cgu: " + anos.stream().mapToInt(a -> a.empenhos().size()).sum() + " empenhos de emendas de comissão e de relator com apoio, de "
+                + anos.size() + " orçamentos");
+    }
+
+    /** Sede e natureza de cada CNPJ que já recebeu emenda de qualquer tipo. */
+    private static Map<String, Sede> sedes(Contexto ctx) throws IOException {
+        Coleta.Arquivo arq = Coleta.metadados(ctx, "cgu", EMENDAS_CAMINHO);
+        Map<String, Sede> sedes = new HashMap<>();
+        if (arq == null || arq.bytes() == 0 || !Files.exists(Coleta.caminho(ctx, arq))) {
+            return sedes;
+        }
+        try (ZipFile arquivo = new ZipFile(Coleta.caminho(ctx, arq).toFile()); InputStream recebedores = csv(arquivo, RECEBEDORES_CSV)) {
+            Csv.paraCada(recebedores, StandardCharsets.ISO_8859_1, 0, linha -> {
+                String natureza = semInformacao(linha.get("Natureza Jurídica"));
+                if ("Pessoa Jurídica".equals(linha.get("Tipo Favorecido")) && natureza != null) {
+                    String uf = semInformacao(linha.get("UF Favorecido"));
+                    sedes.putIfAbsent(linha.get("Código do Favorecido"),
+                            new Sede(natureza, "-1".equals(uf) ? null : uf, semInformacao(linha.get("Município Favorecido"))));
+                }
+            });
+        }
+        return sedes;
+    }
+
+    static List<EmpenhoApoiado> lerApoios(Path zip, Map<String, Sede> sedes) throws IOException {
+        try (ZipFile arquivo = new ZipFile(zip.toFile())) {
+            ZipEntry csv = arquivo.stream().filter(e -> e.getName().endsWith("_ApoiamentoEmendasParlamentares.csv")).findFirst()
+                    .orElseThrow(() -> new IOException("sem o CSV dos apoios em " + zip.getFileName()));
+            try (InputStream entrada = arquivo.getInputStream(csv)) {
+                return apoios(entrada, sedes);
+            }
+        }
+    }
+
+    /**
+     * A fonte dá uma linha por empenho e apoiador, e repete a linha quando o apoio foi informado mais de uma vez. O apoio só
+     * vale como retirado quando nenhuma das linhas dele segue de pé.
+     */
+    static List<EmpenhoApoiado> apoios(InputStream entrada, Map<String, Sede> sedes) throws IOException {
+        Map<List<String>, EmpenhoApoiado> empenhos = new LinkedHashMap<>();
+        Map<List<String>, Map<String, Apoiador>> apoiadores = new HashMap<>();
+        Set<String> faltam = new TreeSet<>();
+        Csv.paraCada(entrada, StandardCharsets.ISO_8859_1, 0, linha -> {
+            COLUNAS_DOS_APOIOS.stream().filter(c -> !linha.containsKey(c)).forEach(faltam::add);
+            String empenho = semInformacao(linha.get("Empenho"));
+            String codigo = semInformacao(linha.get("Código da Emenda"));
+            Integer ano = inteiro(linha.get("Ano da Emenda"));
+            BigDecimal empenhado = Texto.valor(linha.get("Valor Empenhado"));
+            String nome = semInformacao(linha.get("Apoiador"));
+            if (empenho == null || codigo == null || !CODIGO_DE_EMENDA.matcher(codigo).matches() || ano == null || empenhado == null || nome == null) {
+                return;
+            }
+            List<String> chave = List.of(empenho, codigo);
+            empenhos.computeIfAbsent(chave, k -> empenhoApoiado(linha, empenho, codigo, ano, empenhado, sedes));
+            Apoiador a = new Apoiador(semInformacao(linha.get("Código Apoiador")), nome, dia(linha.get("Data do Apoio")),
+                    semInformacao(linha.get("Data Retirada do Apoio")) != null);
+            apoiadores.computeIfAbsent(chave, k -> new LinkedHashMap<>()).merge(a.codigo() == null ? a.nome() : a.codigo(), a, Cgu::juntar);
+        });
+        if (empenhos.isEmpty() || !faltam.isEmpty()) {
+            throw new IOException("arquivo de apoios " + (faltam.isEmpty() ? "sem empenho" : "sem as colunas " + faltam));
+        }
+        return empenhos.entrySet().stream().map(e -> {
+            EmpenhoApoiado v = e.getValue();
+            return new EmpenhoApoiado(v.empenho(), v.codigo(), v.ano(), v.tipo(), v.autor(), v.orgao(), v.acao(), v.cnpj(), v.nome(), v.natureza(), v.uf(),
+                    v.municipio(), v.empenhado(), v.cancelado(), v.pago(), List.copyOf(apoiadores.get(e.getKey()).values()));
+        }).toList();
+    }
+
+    private static Apoiador juntar(Apoiador a, Apoiador b) {
+        boolean primeiro = b.informadoEm() == null || a.informadoEm() != null && a.informadoEm().compareTo(b.informadoEm()) <= 0;
+        return new Apoiador(a.codigo(), a.nome(), primeiro ? a.informadoEm() : b.informadoEm(), a.retirado() && b.retirado());
+    }
+
+    private static EmpenhoApoiado empenhoApoiado(Map<String, String> linha, String empenho, String codigo, int ano, BigDecimal empenhado,
+                                                Map<String, Sede> sedes) {
+        String documento = semInformacao(linha.get("Código favorecido"));
+        boolean comCnpj = "Pessoa Jurídica".equals(linha.get("Tipo Favorecido")) && documento != null && Texto.cnpjValido(documento);
+        boolean orgaoFederal = "Unidade Gestora".equals(linha.get("Tipo Favorecido"));
+        Sede sede = comCnpj ? sedes.get(documento) : null;
+        // Empresário individual tem CNPJ, mas a razão social é o nome da pessoa.
+        boolean pessoa = sede != null && NATUREZAS_DE_PESSOA.contains(sede.natureza());
+        String uf = semInformacao(linha.get("UF Favorecido"));
+        String naLinha = uf == null || !uf.matches("[A-Z]{2}") ? null : uf;
+        return new EmpenhoApoiado(empenho, codigo, ano, linha.get("Tipo de Emenda"), semInformacao(linha.get("Nome do Autor da Emenda")), semInformacao(linha.get("Órgão Superior")),
+                semInformacao(linha.get("Ação")), comCnpj && !pessoa ? documento : null,
+                comCnpj && !pessoa || orgaoFederal ? Guarda.nomeDeFornecedor(semInformacao(linha.get("Favorecido"))) : null,
+                sede == null ? null : sede.natureza(), sede == null ? naLinha : sede.uf(),
+                sede == null ? semInformacao(linha.get("Município Favorecido")) : sede.municipio(), empenhado,
+                zeroSeAusente(Texto.valor(linha.get("Valor Cancelado"))), zeroSeAusente(Texto.valor(linha.get("Valor Pago"))), List.of());
+    }
+
+    private static BigDecimal zeroSeAusente(BigDecimal valor) {
+        return valor == null ? BigDecimal.ZERO : valor;
+    }
+
+    /** "2025-03-06 09:00:00" vira "2025-03-06". */
+    private static String dia(String dataEHora) {
+        String t = semInformacao(dataEHora);
+        return t != null && t.matches("\\d{4}-\\d{2}-\\d{2}.*") ? t.substring(0, 10) : null;
+    }
+
+    /**
+     * Arquivo sem o CSV, com coluna trocada, com emenda de outro orçamento ou com bem menos empenhos que a cópia anterior é
+     * recusado, e fica a cópia. A origem de cada empenho no site é o arquivo do ano da emenda.
+     */
+    static void conferirApoios(Path baixado, Path anterior, int ano) throws IOException {
+        List<EmpenhoApoiado> lidos = lerApoios(baixado, Map.of());
+        if (lidos.stream().anyMatch(e -> e.ano() != ano)) {
+            throw new IOException("o arquivo de apoios de " + ano + " traz emenda de outro orçamento");
+        }
+        int total = lidos.size();
+        int antes = anterior == null || !Files.exists(anterior) ? 0 : lerApoios(anterior, Map.of()).size();
+        if (total * 100L < antes * (long) Camara.MINIMO_DA_COPIA_ANTERIOR) {
+            throw new IOException("o arquivo de apoios traz " + total + " empenhos, e a cópia anterior, " + antes);
+        }
     }
 
     /** "Sem informação" e "S/I" da fonte viram null: ausência na fonte não é dado. */

@@ -171,6 +171,76 @@ class CguTest {
         return zip;
     }
 
+    private static final String CABECALHO_APOIOS = "\"Código Apoiador\";\"Apoiador\";\"Data do Apoio\";\"Data Retirada do Apoio\";\"Empenho\";"
+            + "\"Data última movimentação Empenho\";\"Código favorecido\";\"Favorecido\";\"Tipo Favorecido\";\"UF Favorecido\";\"Município Favorecido\";"
+            + "\"Código da Emenda\";\"Tipo de Emenda\";\"Ano da Emenda\";\"Nome do Autor da Emenda\";\"Órgão Superior\";\"Ação\";\"Valor Empenhado\";"
+            + "\"Valor Cancelado\";\"Valor Pago\"\r\n";
+
+    private static String apoio(String codigo, String nome, String data, String retirada, String numero, String documento, String favorecido, String quem) {
+        return String.join(";", List.of(codigo, nome, data, retirada, "257001000012025NE" + numero, "21/05/2025", documento, favorecido, quem, "SP", "EXEMPLO",
+                "202550410002", "RP8", "2025", "COM. DA SAUDE", "Ministério da Saúde", "CUSTEIO DA SAUDE", "1.000,00", "0,00", "600,00")
+                .stream().map(c -> "\"" + c + "\"").toList()) + "\r\n";
+    }
+
+    @Test
+    void apoioRepetidoContaUmaVezEOValorDoEmpenhoNaoSeDivide() throws IOException {
+        String caixa = "00360305000104";
+        String csv = CABECALHO_APOIOS
+                + apoio("4001", "FULANA EXEMPLO", "2025-06-13 12:18:16", "", "000001", caixa, "FUNDO MUNICIPAL DE SAUDE", "Pessoa Jurídica")
+                + apoio("4001", "FULANA EXEMPLO", "2025-03-06 09:00:00", "2025-05-02 10:00:00", "000001", caixa, "FUNDO MUNICIPAL DE SAUDE", "Pessoa Jurídica")
+                + apoio("4002", "BELTRANO EXEMPLO", "2025-03-06 09:00:00", "2025-04-02 10:00:00", "000001", caixa, "FUNDO MUNICIPAL DE SAUDE", "Pessoa Jurídica")
+                + apoio("", "SICRANO EXEMPLO", "2025-03-06 09:00:00", "", "000002", "***.111.111-**", "PESSOA QUE RECEBEU", "Pessoa Fisica")
+                + apoio("4001", "FULANA EXEMPLO", "2025-03-06 09:00:00", "", "000003", "-1", "Sem informação", "Sem informação")
+                + apoio("4001", "FULANA EXEMPLO", "2025-03-06 09:00:00", "", "000004", caixa, "PESSOA COM CNPJ", "Pessoa Jurídica");
+        List<Cgu.EmpenhoApoiado> empenhos = Cgu.apoios(new java.io.ByteArrayInputStream(csv.getBytes(StandardCharsets.ISO_8859_1)),
+                java.util.Map.of(caixa, new Cgu.Sede("Município", "SP", "SÃO EXEMPLO")));
+
+        assertEquals(4, empenhos.size());
+        Cgu.EmpenhoApoiado primeiro = empenhos.getFirst();
+        assertEquals("257001000012025NE000001", primeiro.empenho());
+        assertEquals(List.of(new Cgu.Apoiador("4001", "FULANA EXEMPLO", "2025-03-06", false), new Cgu.Apoiador("4002", "BELTRANO EXEMPLO", "2025-03-06", true)),
+                primeiro.apoiadores(), "o apoio informado de novo depois da retirada segue de pé");
+        assertEquals(new BigDecimal("1000.00"), primeiro.empenhado());
+        assertEquals("SÃO EXEMPLO", primeiro.municipio(), "a sede vem do arquivo dos recebedores, com acento");
+        assertNull(empenhos.get(1).nome());
+        assertNull(empenhos.get(1).apoiadores().getFirst().codigo());
+        assertNull(empenhos.get(2).cnpj());
+        String json = Json.arvore(empenhos).toString();
+        assertTrue(!json.contains("PESSOA QUE RECEBEU") && !json.contains("111"), json);
+
+        List<Cgu.EmpenhoApoiado> individual = Cgu.apoios(new java.io.ByteArrayInputStream(csv.getBytes(StandardCharsets.ISO_8859_1)),
+                java.util.Map.of(caixa, new Cgu.Sede("Empresário (Individual)", "SP", "SÃO EXEMPLO")));
+        assertNull(individual.getFirst().nome(), "a razão social do empresário individual é o nome da pessoa");
+        assertNull(individual.getFirst().cnpj());
+    }
+
+    @Test
+    void arquivoDeApoiosIncompletoERecusado(@TempDir Path pasta) throws IOException {
+        Path anterior = zipDeApoios(pasta, "anterior.zip", CABECALHO_APOIOS, 100);
+        Cgu.conferirApoios(anterior, null, 2025);
+        Cgu.conferirApoios(zipDeApoios(pasta, "maior.zip", CABECALHO_APOIOS, 101), anterior, 2025);
+        Path menor = zipDeApoios(pasta, "menor.zip", CABECALHO_APOIOS, 60);
+        Path trocada = zipDeApoios(pasta, "trocada.zip", CABECALHO_APOIOS.replace("Valor Pago", "Pago"), 100);
+        Path vazio = zipDeApoios(pasta, "vazio.zip", CABECALHO_APOIOS, 0);
+        for (Path recusado : List.of(menor, trocada, vazio)) {
+            assertThrows(IOException.class, () -> Cgu.conferirApoios(recusado, anterior, 2025), recusado.getFileName().toString());
+        }
+        assertThrows(IOException.class, () -> Cgu.conferirApoios(anterior, null, 2024), "emenda de outro orçamento no arquivo do ano");
+    }
+
+    private static Path zipDeApoios(Path pasta, String nome, String cabecalho, int empenhos) throws IOException {
+        StringBuilder csv = new StringBuilder(cabecalho);
+        for (int i = 0; i < empenhos; i++) {
+            csv.append(apoio("4001", "FULANA EXEMPLO", "2025-03-06 09:00:00", "", String.format("%06d", i), "00360305000104", "MUNICIPIO DE EXEMPLO", "Pessoa Jurídica"));
+        }
+        Path zip = pasta.resolve(nome);
+        try (ZipOutputStream saida = new ZipOutputStream(Files.newOutputStream(zip))) {
+            saida.putNextEntry(new ZipEntry("2025_ApoiamentoEmendasParlamentares.csv"));
+            saida.write(csv.toString().getBytes(StandardCharsets.ISO_8859_1));
+        }
+        return zip;
+    }
+
     @Test
     void viagemRealizadaEntraNoMesDeInicioComDiariasLiquidasDeDevolucao() {
         String csv = "\"Identificador do processo de viagem\";\"Número da Proposta (PCDP)\";\"Situação\";\"Viagem Urgente\";\"Justificativa Urgência Viagem\";"

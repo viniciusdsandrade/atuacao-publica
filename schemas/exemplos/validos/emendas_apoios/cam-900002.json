@@ -1,0 +1,50 @@
+{
+  "politico_id": "cam-900002",
+  "gerado_em": "2026-11-06T03:10:00Z",
+  "fontes": [
+    {
+      "ano": 2025,
+      "fonte_id": "cgu-portal-arquivos",
+      "url_origem": "https://portaldatransparencia.gov.br/download-de-dados/apoiamento-emendas-parlamentares-documentos/2025",
+      "capturado_em": "2026-11-06T03:00:00Z"
+    }
+  ],
+  "empenhos": [
+    {
+      "empenho": "257001000012025NE000001",
+      "codigo": "202550410002",
+      "ano": 2025,
+      "tipo": "RP8",
+      "autor": "COM. DA SAUDE",
+      "orgao": "Ministério da Saúde",
+      "acao": "INCREMENTO TEMPORARIO AO CUSTEIO DOS SERVICOS DE ATENCAO PRIMARIA A SAUDE",
+      "recebedor_cnpj": "00360305000104",
+      "recebedor_nome": "FUNDO MUNICIPAL DE EXEMPLO",
+      "lugar": "sp-santa-barbara-d-oeste",
+      "entidade": false,
+      "empenhado": 150000.0,
+      "cancelado": 0,
+      "pago": 100000.0,
+      "apoiadores": [
+        {
+          "politico_id": "cam-900001",
+          "nome": null,
+          "informado_em": "2025-09-11",
+          "retirado": false
+        },
+        {
+          "politico_id": "cam-900002",
+          "nome": null,
+          "informado_em": "2025-09-11",
+          "retirado": false
+        },
+        {
+          "politico_id": null,
+          "nome": "Suplente Exemplo",
+          "informado_em": "2025-09-12",
+          "retirado": false
+        }
+      ]
+    }
+  ]
+}
