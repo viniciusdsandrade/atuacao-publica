@@ -1,5 +1,6 @@
 package etl.fontes;
 
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -92,22 +93,30 @@ public final class Alerj implements Fonte {
         // O DOCIGP e o processo legislativo resolvem para dois servidores cada, e um deles não aceita conexão (ADR-0092).
         EnderecoQueResponde.preferir(AlerjDespesas.HOST);
         EnderecoQueResponde.preferir(AlerjProposicoes.HOST);
-        HistoricoDeputados.registrar(ctx, nome(), extrairDeputados(ctx), provDeputados(ctx), Alerj::paraSnapshot);
-        coleta.obter(SITE + "/Deputados/QuemSao", "deputados.html", "text/html", HistoricoDeputados.politicaDaLista(ctx, nome()));
-
-        List<HistoricoDeputados.Entrada> entradas = HistoricoDeputados.mesclar(
-                ctx, coleta, nome(), extrairDeputados(ctx), provDeputados(ctx), Alerj::paraSnapshot);
-        for (HistoricoDeputados.Entrada e : entradas) {
-            String urlPerfil = SITE + "/Deputados/PerfilDeputado/" + e.id() + "?Legislatura=20";
-            coleta.obterOuVazio(urlPerfil, "perfis/" + e.id() + ".html", "text/html",
-                    e.emExercicio() ? Politica.SEMANAL : Politica.SE_AUSENTE);
-        }
+        List<HistoricoDeputados.Entrada> entradas = coletarPortal(ctx, coleta, SITE);
 
         // Verba de gabinete pelo DOCIGP.
         AlerjDespesas.coletar(ctx, coleta, entradas);
 
         // Proposições e tramitação pela pesquisa do sistema de processo legislativo (ADR-0078 e ADR-0092).
         AlerjProposicoes.coletar(ctx, coleta);
+    }
+
+    /** A lista e os perfis. O endereço do portal é parâmetro para o teste com servidor local. */
+    List<HistoricoDeputados.Entrada> coletarPortal(Contexto ctx, Coleta coleta, String site) throws Exception {
+        // Desde 2026-12-24, o portal só entrega a página a quem devolve o cookie dele. Sem o cookie, redireciona sem fim.
+        ctx.http().manterSessao(URI.create(site).getHost());
+        HistoricoDeputados.registrar(ctx, nome(), extrairDeputados(ctx), provDeputados(ctx), Alerj::paraSnapshot);
+        coleta.obter(site + "/Deputados/QuemSao", "deputados.html", "text/html", HistoricoDeputados.politicaDaLista(ctx, nome()));
+
+        List<HistoricoDeputados.Entrada> entradas = HistoricoDeputados.mesclar(
+                ctx, coleta, nome(), extrairDeputados(ctx), provDeputados(ctx), Alerj::paraSnapshot);
+        for (HistoricoDeputados.Entrada e : entradas) {
+            String urlPerfil = site + "/Deputados/PerfilDeputado/" + e.id() + "?Legislatura=20";
+            coleta.obterOuVazio(urlPerfil, "perfis/" + e.id() + ".html", "text/html",
+                    e.emExercicio() ? Politica.SEMANAL : Politica.SE_AUSENTE);
+        }
+        return entradas;
     }
 
     @Override

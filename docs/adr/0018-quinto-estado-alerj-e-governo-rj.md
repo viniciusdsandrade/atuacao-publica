@@ -37,3 +37,14 @@ O levantamento técnico das fontes oficiais do Rio de Janeiro validou:
 
 - O projeto passa a cobrir cinco unidades federativas essenciais: SP, MG, PR, BA e RJ, consolidando a cobertura do Sudeste, Sul e Nordeste.
 - A consistência do modelo de dados, schemas JSON, testes automatizados e regras de privacidade é mantida.
+
+## Atualização em 2026-12-24: o portal exige cookie
+
+O portal passou a responder à lista e aos perfis com HTTP 302 para a mesma página, com um cookie (`AspxAutoDetectCookieSupport`). Quem não devolve o cookie é redirecionado sem fim.
+A execução agendada de 2026-12-23 não teve falha. Na execução agendada de 2026-12-24 (51526392491), os 11 perfis do rodízio do dia falharam, e valeu a cópia anterior.
+A resposta foi a mesma para os três User-Agents testados, com o do projeto entre eles. Não é bloqueio: é a detecção de cookie do servidor.
+
+1. A coleta da ALERJ mantém a sessão por cookie no portal, como a da ALEPA (ADR-0087). O DOCIGP e o processo legislativo ficam em outros endereços e não mudam.
+2. O cookie fica na memória, só durante a coleta.
+
+Coleta real em 2026-12-24, numa pasta vazia: a lista e os 70 perfis, sem falha. `AlerjTest` cobre o caso com um servidor local que exige o cookie.

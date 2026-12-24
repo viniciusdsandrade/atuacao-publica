@@ -1330,6 +1330,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - URL base: `https://www.alerj.rj.gov.br/Deputados/QuemSao`
 - 70 deputados estaduais em exercício na 13ª legislatura (2023–2027), com ID numérico oficial, nome parlamentar, partido e foto oficial.
 - Identificador canônico no projeto: `alerj-{id}` (ex.: `alerj-505`).
+- Desde 2026-12-24, a lista e os perfis só respondem ao cliente que devolve o cookie do portal. Sem ele, o HTTP 302 leva à mesma página, sem fim (atualização do ADR-0018).
 
 ### `alerj-deputados-detalhes`: perfil biográfico e atuação
 

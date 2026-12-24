@@ -6,18 +6,26 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import etl.Coleta;
 import etl.Contexto;
+import etl.Http;
 import etl.Json;
 import tools.jackson.databind.JsonNode;
 
@@ -223,5 +231,52 @@ class AlerjTest {
         Path meta = arquivo.resolveSibling(arquivo.getFileName() + ".meta.json");
         var arq = new Coleta.Arquivo(url, "raw/alerj/" + relativo, "hash-teste", 100, Instant.now());
         Json.gravar(meta, arq, true);
+    }
+
+    @Test
+    void coletaAListaEOsPerfisNoPortalQueExigeCookie(@TempDir Path tmp) throws Exception {
+        List<String> entregues = new ArrayList<>();
+        HttpServer servidor = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        servidor.createContext("/Deputados/", troca -> {
+            String cookie = troca.getRequestHeaders().getFirst("Cookie");
+            URI pedido = troca.getRequestURI();
+            if (cookie == null || !cookie.contains("AspxAutoDetectCookieSupport=1")) {
+                // Como o portal: dá o cookie e redireciona para a mesma página, quantas vezes ela for pedida sem ele.
+                troca.getResponseHeaders().add("Set-Cookie", "AspxAutoDetectCookieSupport=1; path=/");
+                troca.getResponseHeaders().add("Location", pedido.getPath() + "?Legislatura=20&AspxAutoDetectCookieSupport=1");
+                troca.sendResponseHeaders(302, -1);
+                troca.close();
+                return;
+            }
+            entregues.add(pedido.getPath());
+            byte[] bytes = (pedido.getPath().endsWith("/QuemSao") ? """
+                    <div class="controle_deputado">
+                        <div class="imagem">
+                            <a href="/Deputados/PerfilDeputado/505?Legislatura=20"><img src="/Uploads/PerfilDeputado/Imagem/a.jpg" alt="ALAN LOPES"></a>
+                        </div>
+                        <div class="descricao">
+                            <div class="partido">PL</div>
+                            <div class="nome"><a href="/Deputados/PerfilDeputado/505?Legislatura=20">ALAN LOPES</a></div>
+                        </div>
+                        <span></span>
+                    </div>
+                    """ : "<html>perfil</html>").getBytes(StandardCharsets.UTF_8);
+            troca.sendResponseHeaders(200, bytes.length);
+            troca.getResponseBody().write(bytes);
+            troca.close();
+        });
+        servidor.start();
+        try {
+            Http http = new Http("teste/0", 1);
+            http.respeitar("localhost", Duration.ofMillis(1));
+            Contexto ctx = new Contexto(tmp, tmp.resolve("data"), http, null, Instant.parse("2026-12-24T06:30:00Z"), null);
+            Coleta coleta = new Coleta(ctx, "alerj", null);
+            new Alerj().coletarPortal(ctx, coleta, "http://localhost:" + servidor.getAddress().getPort());
+            assertEquals(List.of("/Deputados/QuemSao", "/Deputados/PerfilDeputado/505"), entregues);
+            assertEquals(List.of(), coleta.reservasUsadas());
+            assertEquals("<html>perfil</html>", Files.readString(tmp.resolve("data/raw/alerj/perfis/505.html")));
+        } finally {
+            servidor.stop(0);
+        }
     }
 }
