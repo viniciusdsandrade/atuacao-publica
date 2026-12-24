@@ -2023,6 +2023,15 @@ Limitações: a relação do TSE começa em 1995, e a atualização é manual. A
 
 Fora do escopo: explicação escrita por IA. O motivo está no ADR-0181.
 
+## Balanço do mandato (ADR-0184)
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Mandato | `/politico/{id}/mandato/{início}`: participação em votações, votos no texto principal, projetos que viraram norma, despesas e emendas, pelas datas do mandato | concluída, falta publicar |
+| Perfil | O link "Balanço do mandato" leva ao mandato mais recente | concluída, falta publicar |
+
+Limitações: só parlamentar. Nas assembleias e nas câmaras municipais, a página leva às listas do ano, sem separar o texto principal nem o que virou lei.
+
 ## Até onde foi cada projeto (ADR-0183)
 
 | Frente | Entrega | Estado |
