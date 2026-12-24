@@ -2022,7 +2022,7 @@ Falta, em ordem de efeito (`docs/planos/SEO_E_AGENTES.md`):
 | Coleta | TSE no teste de conexão e na segunda coleta: a recusa dele (HTTP 403) também depende da máquina (atualização do ADR-0178) | concluída |
 | Coleta | Registros manuais (`contrib`) conferidos em paralelo por portal, sem repetir endereço (ADR-0179) | concluída |
 | Rio Grande do Norte | Decretos pelo portal com HTTPS: 4.864, com 120 que o acervo antigo não tinha (ADR-0176) | concluída |
-| ALERJ | Lista e perfis com o cookie que o portal passou a exigir (atualização do ADR-0018) | concluída no código; falta vê-la numa publicação |
+| ALERJ | Lista e perfis com o cookie que o portal passou a exigir (atualização do ADR-0018) | concluída |
 | ALEP | Proposições por HTTPS | sem alternativa: o único endereço válido exige reCAPTCHA, que o projeto não contorna |
 
 Verificação em 2026-12-23:
@@ -2043,7 +2043,7 @@ Verificação em 2026-12-23:
 - ALBA: era alarme falso, e o critério está corrigido no código (atualização do ADR-0131). A página de 2026 que não renovava lista só sessões especiais, sem presença. A fonte voltou a `ok` na execução agendada de 2026-12-24.
 - Execução agendada de 2026-12-24 (51526392491), às 06:25 UTC, a primeira com o teste de conexão: a primeira máquina alcançou 16 de 16 portais, e as outras duas foram puladas. São 3.095 perfis, nenhum a menos. ALBA, ALESC, TSE e `contrib` estão `ok`.
 - Fontes fora do normal nela: quatro de 56, todas `parcial`. ALMT e ALRN seguem pelas causas já conhecidas. As outras duas são novas:
-  - ALERJ: o portal passou a exigir cookie, e 11 perfis ficaram com a cópia anterior. Corrigido no código (atualização do ADR-0018). A coleta real, numa pasta vazia, trouxe a lista e os 70 perfis.
+  - ALERJ: o portal passou a exigir cookie, e 11 perfis ficaram com a cópia anterior. Corrigido (atualização do ADR-0018). A coleta real, numa pasta vazia, trouxe a lista e os 70 perfis. Na publicação do commit `a98f6e0` (51597554436), às 13:45 UTC, a fonte voltou a `ok`, com os mesmos 3.095 perfis e a conferência do deploy com 16 de 16.
   - Câmara: o arquivo da cota de 2026 veio com 140.015 registros, contra 184.525 da cópia anterior. A trava recusou o arquivo, e vale a cópia (ADR-0157). Às 13:34 UTC, a fonte seguia com o arquivo incompleto.
 
 Limitações:
