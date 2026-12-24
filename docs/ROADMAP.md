@@ -2027,9 +2027,9 @@ Fora do escopo: explicação escrita por IA. O motivo está no ADR-0181.
 
 | Frente | Entrega | Estado |
 |---|---|---|
-| Busca | `/representantes`: o município pelo nome, ou o estado | concluída, falta publicar |
-| Lugar | `/representantes/{lugar}`: quem está no cargo no município, no estado, no Congresso e na Presidência | concluída, falta publicar |
-| HTML próprio | Os 27 estados, no mapa do site | concluída, falta publicar |
+| Busca | `/representantes`: o município pelo nome, ou o estado | publicada em 2026-12-24 |
+| Lugar | `/representantes/{lugar}`: quem está no cargo no município, no estado, no Congresso e na Presidência | publicada em 2026-12-24 |
+| HTML próprio | Os 27 estados, no mapa do site | publicada em 2026-12-24 |
 
 Limitações: prefeito e vereadores só em quatro municípios. O município não tem HTML próprio.
 
@@ -2037,8 +2037,8 @@ Limitações: prefeito e vereadores só em quatro municípios. O município não
 
 | Frente | Entrega | Estado |
 |---|---|---|
-| Mandato | `/politico/{id}/mandato/{início}`: participação em votações, votos no texto principal, projetos que viraram norma, despesas e emendas, pelas datas do mandato | concluída, falta publicar |
-| Perfil | O link "Balanço do mandato" leva ao mandato mais recente | concluída, falta publicar |
+| Mandato | `/politico/{id}/mandato/{início}`: participação em votações, votos no texto principal, projetos que viraram norma, despesas e emendas, pelas datas do mandato | publicada em 2026-12-24 |
+| Perfil | O link "Balanço do mandato" leva ao mandato mais recente | publicada em 2026-12-24 |
 
 Limitações: só parlamentar. Nas assembleias e nas câmaras municipais, a página leva às listas do ano, sem separar o texto principal nem o que virou lei.
 
@@ -2046,8 +2046,8 @@ Limitações: só parlamentar. Nas assembleias e nas câmaras municipais, a pág
 
 | Frente | Entrega | Estado |
 |---|---|---|
-| Dado | Campos `destino`, `norma` e `autores_total` nos projetos da Câmara e do Senado | concluída, falta publicar |
-| Proposições de uma pessoa | Filtro "Até onde foi", com a escolha no endereço (`?destino=norma`), no CSV e no link do perfil. A linha diz a norma, quantos são os autores e quem só assinou em apoio | concluída, falta publicar |
+| Dado | Campos `destino`, `norma` e `autores_total` nos projetos da Câmara e do Senado | publicada em 2026-12-24 |
+| Proposições de uma pessoa | Filtro "Até onde foi", com a escolha no endereço (`?destino=norma`), no CSV e no link do perfil. A linha diz a norma, quantos são os autores e quem só assinou em apoio | publicada em 2026-12-24 |
 
 Limitações: na Câmara, só 93 dos 661 projetos que viraram norma trazem o nome dela. O site não conta projetos aprovados por pessoa (ADR-0155).
 
