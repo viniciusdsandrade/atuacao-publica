@@ -1,0 +1,289 @@
+<nav class="migalhas" aria-label="Você está em">
+  <ol>
+    <li><a routerLink="/" [queryParams]="consultaDaLista">Políticos</a></li>
+    <li><a [routerLink]="['/politico', id()]">{{ nome() || id() }}</a></li>
+    <li aria-current="page">Balanço do mandato</li>
+  </ol>
+</nav>
+
+@if (erro()) {
+  <div class="caixa-vazia" role="alert">
+    <app-icone nome="alerta" />
+    <h1>Mandato não carregado</h1>
+    <p>O perfil não existe ou o arquivo não respondeu.</p>
+    <div class="mais-acoes">
+      <button type="button" class="botao botao--primario" (click)="tentarDeNovo()">Tentar de novo</button>
+      <a class="botao" routerLink="/" [queryParams]="consultaDaLista">Voltar à lista</a>
+    </div>
+  </div>
+} @else if (escolhido(); as e) {
+  @let m = e.mandato;
+  <p class="sobretitulo">{{ e.perfil.nome }}</p>
+  <h1 class="titulo-pagina">Mandato de {{ anosDoMandato(m) }}</h1>
+  <p class="lead">Votos, projetos, despesas e emendas deste mandato, como as fontes oficiais publicam.</p>
+
+  <dl class="emenda-campos">
+    <div>
+      <dt>Cargo</dt>
+      <dd>{{ rotuloCargo(m.cargo) }}{{ rotuloLocal(m.esfera, m.ente, m.uf) ? ' · ' + rotuloLocal(m.esfera, m.ente, m.uf) : '' }}</dd>
+    </div>
+    <div>
+      <dt>Período</dt>
+      <dd>{{ data(m.inicio) }} a {{ m.fim ? data(m.fim) : 'data sem registro na fonte' }}</dd>
+    </div>
+    @if (m.condicao) {
+      <div>
+        <dt>Condição</dt>
+        <dd>{{ m.condicao }}</dd>
+      </div>
+    }
+    @if (m.situacao) {
+      <div>
+        <dt>Situação na fonte</dt>
+        <dd>{{ m.situacao }}</dd>
+      </div>
+    }
+  </dl>
+
+  @if (e.mandatos.length > 1) {
+    <nav class="anos anos--solto" aria-label="Mandatos desta pessoa">
+      <p class="rotulo-secao">Mandatos</p>
+      <ul>
+        @for (outro of e.mandatos; track outro.inicio) {
+          <li>
+            <a class="chip-link" [routerLink]="['/politico', id(), 'mandato', outro.inicio]" [attr.aria-current]="outro === m ? 'page' : null">
+              {{ anosDoMandato(outro) }} <small>{{ rotuloCargo(outro.cargo) }}</small>
+            </a>
+          </li>
+        }
+      </ul>
+    </nav>
+  }
+
+  @if (registrosDesde(); as ano) {
+    <p class="callout" role="note">
+      <app-icone nome="info" />
+      <span>Os registros desta pessoa no site começam em {{ ano }}. O que veio antes no mandato não está nesta página.</span>
+    </p>
+  }
+
+  <section class="bloco painel mandato-bloco" aria-labelledby="titulo-participacao">
+    <header class="bloco-topo">
+      <h2 id="titulo-participacao">{{ tituloDoBloco('participacao_votacoes') }}</h2>
+      @if (!participacao().length) {
+        <p class="vazio">{{ vazio('participacao_votacoes') }}</p>
+      }
+    </header>
+    @if (nota('participacao_votacoes'); as n) {
+      <p class="nota-bloco">{{ n }}</p>
+    }
+    @if (participacao().length) {
+      @for (d of anosDivididos(); track d.ano) {
+        <p class="nota-bloco">A contagem é por ano. A de {{ d.ano }} soma este mandato e o de {{ anosDoMandato(d.outro) }}.</p>
+      }
+      <app-proveniencia [bloco]="e.perfil.blocos['participacao_votacoes']" />
+      <app-tabela bloco="participacao_votacoes" [registros]="participacao()" />
+    }
+  </section>
+
+  <section class="bloco painel mandato-bloco" aria-labelledby="titulo-votos">
+    <header class="bloco-topo">
+      <h2 id="titulo-votos">{{ federal() ? 'Votos no texto principal' : tituloDoBloco('votos') }}</h2>
+      @if (!arquivos('votos').length) {
+        <p class="vazio">{{ vazio('votos') }}</p>
+      }
+    </header>
+    @if (nota('votos'); as n) {
+      <p class="nota-bloco">{{ n }}</p>
+    }
+    @if (arquivos('votos').length) {
+      @if (federal()) {
+        <p class="nota-bloco">
+          Sem os requerimentos, os destaques e as emendas, que estão na lista completa.
+          <a routerLink="/metodologia" fragment="doc-o-que-foi-votado">Como o site sabe o que foi votado</a>.
+        </p>
+        @let v = votos();
+        @if (v.estado === 'erro') {
+          <p role="alert">Não foi possível carregar os votos. Confira a conexão e tente de novo.</p>
+          <button type="button" class="botao botao--pequeno" (click)="tentarDeNovo()">Tentar de novo</button>
+        } @else if (v.estado === 'carregando') {
+          <p role="status">Carregando os votos.</p>
+        } @else if (v.registros.length) {
+          <app-tabela bloco="votos" [registros]="v.registros" [limite]="10" legenda="Votos no texto principal, do mais recente ao mais antigo" />
+        } @else {
+          <p class="vazio">Nenhum registro deste mandato no texto principal.</p>
+        }
+      }
+      <nav class="anos" aria-label="Todos os votos por ano">
+        <p class="rotulo-secao">Todos os votos por ano</p>
+        <ul>
+          @for (a of arquivos('votos'); track a.ano) {
+            <li><a class="chip-link" [routerLink]="['/politico', id(), 'votos', a.ano]">{{ a.ano }} <small class="numero">{{ inteiro(a.total) }}</small></a></li>
+          }
+        </ul>
+      </nav>
+    }
+  </section>
+
+  <section class="bloco painel mandato-bloco" aria-labelledby="titulo-projetos">
+    <header class="bloco-topo">
+      <h2 id="titulo-projetos">{{ federal() ? 'Projetos que viraram lei ou outra norma' : tituloDoBloco('proposicoes') }}</h2>
+      @if (!arquivos('proposicoes').length) {
+        <p class="vazio">{{ vazio('proposicoes') }}</p>
+      }
+    </header>
+    @if (arquivos('proposicoes').length) {
+      @if (federal()) {
+        <p class="nota-bloco">
+          Projetos apresentados neste mandato, com o resultado até a última coleta. Um projeto pode ter vários autores, e pode virar lei anos depois.
+          <a routerLink="/metodologia" fragment="doc-ate-onde-foi-o-projeto">Como o site sabe até onde foi o projeto</a>.
+        </p>
+        @let n = normas();
+        @if (n.estado === 'erro') {
+          <p role="alert">Não foi possível carregar os projetos. Confira a conexão e tente de novo.</p>
+          <button type="button" class="botao botao--pequeno" (click)="tentarDeNovo()">Tentar de novo</button>
+        } @else if (n.estado === 'carregando') {
+          <p role="status">Carregando os projetos.</p>
+        } @else if (n.registros.length) {
+          <app-tabela bloco="proposicoes" [registros]="n.registros" [limite]="10" legenda="Projetos deste mandato que viraram lei ou outra norma" />
+        } @else {
+          <p class="vazio">Nenhum registro deste mandato até a última coleta.</p>
+        }
+      } @else {
+        <p class="nota-bloco">O site ainda não classifica até onde foi cada projeto desta casa. A situação de cada um está na lista do ano.</p>
+      }
+      <nav class="anos" aria-label="Todas as proposições por ano">
+        <p class="rotulo-secao">Todas as proposições por ano</p>
+        <ul>
+          @for (a of arquivos('proposicoes'); track a.ano) {
+            <li><a class="chip-link" [routerLink]="['/politico', id(), 'proposicoes', a.ano]">{{ a.ano }} <small class="numero">{{ inteiro(a.total) }}</small></a></li>
+          }
+        </ul>
+      </nav>
+    }
+  </section>
+
+  <section class="bloco painel mandato-bloco" aria-labelledby="titulo-despesas">
+    <header class="bloco-topo">
+      <h2 id="titulo-despesas">{{ tituloDoBloco('despesas', m.esfera) }}</h2>
+      @if (!despesas().length) {
+        <p class="vazio">{{ vazio('despesas') }}</p>
+      }
+    </header>
+    @if (nota('despesas'); as texto) {
+      <p class="nota-bloco">{{ texto }}</p>
+    }
+    @if (despesas().length) {
+      <app-proveniencia [bloco]="e.perfil.blocos['despesas']" />
+      <dl class="estatisticas">
+        <div class="estatistica">
+          <dt>Total no mandato</dt>
+          <dd class="numero" [class.numero--longo]="valorLongo(totalDasDespesas())">@if (moedaEmPartes(totalDasDespesas()); as v) {<span class="valor-simbolo">{{ v.simbolo }}&nbsp;</span>{{ v.numero }}}</dd>
+        </div>
+      </dl>
+      <div class="tabela-rolagem" role="region" tabindex="0" aria-label="Despesas por ano do mandato, tabela rolável">
+        <table role="table">
+          <caption>Por ano, só com os meses do mandato</caption>
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">Ano</th>
+              <th scope="col" role="columnheader" class="numero">Lançamentos</th>
+              <th scope="col" role="columnheader" class="numero">Valor</th>
+              <th scope="col" role="columnheader">Lista</th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            @for (a of despesas(); track a.ano) {
+              <tr role="row">
+                <td role="cell" data-label="Ano"><span class="v">{{ a.ano }}</span></td>
+                <td role="cell" class="numero" data-label="Lançamentos"><span class="v">{{ inteiro(a.quantidade) }}</span></td>
+                <td role="cell" class="numero" data-label="Valor"><span class="v">{{ moeda(a.valor) }}</span></td>
+                <td role="cell" data-label="Lista"><span class="v"><a [routerLink]="['/politico', id(), 'despesas', a.ano]">ver todas<span class="sr-only"> as despesas de {{ a.ano }}</span></a></span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  @if (federal()) {
+    <section class="bloco painel mandato-bloco" aria-labelledby="titulo-emendas">
+      <header class="bloco-topo">
+        <h2 id="titulo-emendas">{{ tituloDoBloco('emendas') }}</h2>
+        @if (!emendas().length) {
+          <p class="vazio">{{ vazio('emendas') }}</p>
+        }
+      </header>
+      <p class="nota-bloco">
+        {{ nota('emendas') }}
+        O orçamento de um ano é votado no fim do ano anterior, e a emenda entra no mandato dessa hora.
+      </p>
+      @if (orcamentoAnterior(); as o) {
+        <p class="nota-bloco">
+          As emendas ao orçamento de {{ o.ano }} estão no
+          <a [routerLink]="['/politico', id(), 'mandato', o.outro.inicio]">mandato de {{ anosDoMandato(o.outro) }}</a>.
+        </p>
+      }
+      @if (emendas().length) {
+        <app-proveniencia [bloco]="e.perfil.blocos['emendas']" />
+        <div class="tabela-rolagem" role="region" tabindex="0" aria-label="Emendas do mandato por ano do orçamento, tabela rolável">
+          <table role="table">
+            <caption>Por ano do orçamento</caption>
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">Ano</th>
+                <th scope="col" role="columnheader" class="numero">Emendas</th>
+                <th scope="col" role="columnheader" class="numero">Empenhado</th>
+                <th scope="col" role="columnheader" class="numero">Pago</th>
+                <th scope="col" role="columnheader" class="numero">Restos a pagar pagos</th>
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              @for (a of emendas(); track a.ano) {
+                <tr role="row">
+                  <td role="cell" data-label="Ano"><span class="v"><a [routerLink]="['/politico', id(), 'emendas', a.ano]">{{ a.ano }}<span class="sr-only">: ver as emendas</span></a></span></td>
+                  <td role="cell" class="numero" data-label="Emendas"><span class="v">{{ inteiro(a.quantidade) }}</span></td>
+                  <td role="cell" class="numero" data-label="Empenhado"><span class="v">{{ moeda(a.valor_empenhado) }}</span></td>
+                  <td role="cell" class="numero" data-label="Pago"><span class="v">{{ moeda(a.valor_pago) }}</span></td>
+                  <td role="cell" class="numero" data-label="Restos a pagar pagos"><span class="v">{{ moeda(a.restos_pagos) }}</span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (e.perfil.blocos['emendas'].codigos_de_autor?.length) {
+          <p class="nota-bloco"><a [routerLink]="['/politico', id(), 'emendas-por-lugar']">Ver para quais municípios e estados foi o dinheiro das emendas</a></p>
+        }
+      }
+    </section>
+  }
+
+  <p>
+    Comissões, discursos, eventos e campanhas estão no <a [routerLink]="['/politico', id()]">perfil completo</a>.
+    <a routerLink="/metodologia" fragment="doc-balanco-do-mandato">Como o site separa os mandatos</a>.
+  </p>
+} @else if (pronta(); as c) {
+  <div class="caixa-vazia">
+    <app-icone nome="busca" />
+    <h1>Mandato não encontrado</h1>
+    @if (c.mandatos.length) {
+      <p>Os mandatos de {{ c.perfil.nome }} com registro no site são estes:</p>
+      <div class="mais-acoes">
+        @for (outro of c.mandatos; track outro.inicio) {
+          <a class="botao" [routerLink]="['/politico', id(), 'mandato', outro.inicio]">{{ anosDoMandato(outro) }}</a>
+        }
+      </div>
+    } @else {
+      <p>O balanço existe só para mandatos de parlamentar já iniciados.</p>
+      <div class="mais-acoes"><a class="botao" [routerLink]="['/politico', id()]">Voltar ao perfil</a></div>
+    }
+  </div>
+} @else {
+  <p class="sr-only" role="status">Carregando o mandato.</p>
+  <div class="painel detalhe-esqueleto" aria-hidden="true">
+    @for (i of esqueletos; track i) {
+      <span class="esqueleto esqueleto--linha"></span>
+    }
+  </div>
+}

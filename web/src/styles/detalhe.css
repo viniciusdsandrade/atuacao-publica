@@ -45,6 +45,15 @@
   border: 0;
 }
 
+/* Balanço do mandato (ADR-0184): as tabelas são curtas, uma linha por ano, e aparecem inteiras. */
+.mandato-bloco .tabela-rolagem {
+  max-height: none;
+}
+
+.mandato-bloco .anos {
+  margin-top: 1rem;
+}
+
 .detalhe-esqueleto {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

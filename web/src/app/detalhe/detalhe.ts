@@ -34,6 +34,7 @@ import {
 import {
   casaDaFonte,
   chaveDaVotacao,
+  comMateria,
   objetosDaLista,
   rotuloDoObjeto,
   siglasDaVotacao,
@@ -289,9 +290,8 @@ export class Detalhe {
         ...detalhe,
         registros: votos.map(({ r, casa }) => {
           const materia = materias.get(chaveDaVotacao(casa, r['votacao_id']));
-          const ementa = materia?.ementa ?? null;
-          const registro = { ...r, ...(materia?.objeto ? { objeto: materia.objeto } : {}), ementa, ...(materia?.temas ? { temas: materia.temas } : {}), ...(materia?.autores ? { autores: materia.autores } : {}) };
-          this.siglas.set(registro, siglasDaVotacao(casa, { proposicao: textoOuNulo(r['proposicao']), descricao: textoOuNulo(r['descricao']), ementa }));
+          const registro = comMateria(r, materia);
+          this.siglas.set(registro, siglasDaVotacao(casa, { proposicao: textoOuNulo(r['proposicao']), descricao: textoOuNulo(r['descricao']), ementa: materia?.ementa ?? null }));
           return registro;
         }),
       })),

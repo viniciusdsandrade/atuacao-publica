@@ -269,6 +269,20 @@ O bloco `Votos nas mesmas votações` junta os votos das duas pessoas pela casa 
 - **O que fica fora da comparação.** Ausência, licença, presidência da sessão, voto secreto, voto em separado e registro vazio. Essas votações aparecem na lista completa.
 - **Sem percentual.** O site não calcula índice de concordância entre pessoas.
 
+## Balanço do mandato
+
+A página `Balanço do mandato` junta os votos, os projetos, as despesas e as emendas de um mandato de parlamentar (ADR-0184). O perfil leva ao mandato mais recente.
+
+- **Datas.** São as da fonte. Se a pessoa saiu e voltou na mesma legislatura, é um mandato só.
+- **Votos e projetos.** Entram pela data da votação e pela data de apresentação.
+- **Despesas.** Entram pelo mês.
+- **Participação em votações.** A contagem é por ano. O ano em que o mandato troca entra inteiro no que cobre a maior parte dele, e a página avisa.
+- **Emendas.** O orçamento de um ano é votado no fim do ano anterior (ADCT, art. 35, § 2º, III). Por isso a emenda ao orçamento de 2023 está no mandato que terminou em janeiro de 2023.
+- **Projetos que viraram lei.** São os apresentados no mandato. A lista não tem total por pessoa, e cada linha diz quantos são os autores.
+- **O que falta.** Registro com data fora de todos os mandatos fica só no perfil. Nas assembleias e nas câmaras municipais, a página não separa o voto no texto principal nem o projeto que virou lei.
+- **Quem fica fora.** Presidente, governadores, prefeitos e vices, e quem ainda não tomou posse.
+- **Sem nota.** O site não calcula média nem compara o mandato com o de outra pessoa.
+
 ## Acompanhados
 
 A página `Acompanhados` junta as pessoas que o visitante escolheu (ADR-0162). A lista fica no navegador dele, e o site não a recebe.

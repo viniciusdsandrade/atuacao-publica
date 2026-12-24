@@ -135,6 +135,14 @@
           @if (acompanhados.lista().length) {
             <li><a routerLink="/acompanhados">Ver acompanhados</a></li>
           }
+          @if (inicioDoMandato(); as inicio) {
+            <li>
+              <a [routerLink]="['/politico', p.id, 'mandato', inicio]">
+                <app-icone nome="documento" [pequeno]="true" />
+                {{ eParlamentar() ? 'Balanço do mandato' : 'Balanço do mandato no Legislativo' }}
+              </a>
+            </li>
+          }
           @if (eParlamentar()) {
             <li>
               <a [routerLink]="['/comparar']" [queryParams]="{ p1: p.id }">

@@ -65,11 +65,33 @@ const BLOCOS_DE_PAULINIA = {
   eventos: VAZIO_COM_AMOSTRA,
 };
 
+/** Dois mandatos seguidos e a posse prevista, com a troca no meio de 2023 (ADR-0184). */
+const fonteDaCamara = (fonte_id) => ({ fonte_id, url_origem: 'https://dadosabertos.camara.leg.br/api/v2/deputados/900003', capturado_em: '2026-12-20T03:00:00Z' });
+const blocoDaCamara = (fonte_id) => ({ fontes: [fonteDaCamara(fonte_id)], atualizado_em: '2026-12-20T03:00:00Z', desatualizado: false });
+const mandatoNaCamara = (legislatura, inicio, fim, situacao) => ({ cargo: 'deputado_federal', esfera: 'federal', ente: 'BR', uf: 'RJ', inicio, fim, situacao, condicao: 'Titular', legislatura, ...fonteDaCamara('camara-api') });
+const participacaoEm = (periodo, votos_registrados) => ({ periodo, votacoes_nominais: 200, votos_registrados, sem_registro: 200 - votos_registrados, por_tipo: { Sim: votos_registrados }, ...fonteDaCamara('camara-arquivos') });
+const despesaEm = (ano, mes, valor) => ({ ano, mes, categoria: null, valor, quantidade: 1, ...fonteDaCamara('camara-cotas') });
+const emendaDe = (ano, valor) => ({ ano, quantidade: 1, valor_empenhado: valor, valor_liquidado: valor, valor_pago: valor, restos_inscritos: 0, restos_cancelados: 0, restos_pagos: 0, ...fonteDaCamara('cgu-portal-arquivos') });
+const BLOCOS_DE_DOIS_MANDATOS = {
+  mandatos: {
+    ...blocoDaCamara('camara-api'),
+    total: 3,
+    registros: [
+      mandatoNaCamara(56, '2019-02-01', '2023-01-31', 'Mandato encerrado em 2023-01-31'),
+      mandatoNaCamara(57, '2023-02-01', '2027-01-31', 'Exercício'),
+      mandatoNaCamara(58, '2027-02-01', '2031-01-31', 'Eleito em 2026; posse prevista em 2027-02-01'),
+    ],
+  },
+  participacao_votacoes: { ...blocoDaCamara('camara-arquivos'), total: 2, registros: [participacaoEm('2022', 150), participacaoEm('2023', 180)] },
+  despesas: { ...blocoDaCamara('camara-cotas'), total: 3, valor_total: 350, arquivos: [], por_mes: [despesaEm(2022, 12, 100), despesaEm(2023, 1, 50), despesaEm(2023, 2, 200)], por_categoria: [] },
+  emendas: { ...blocoDaCamara('cgu-portal-arquivos'), total: 2, por_tipo: {}, codigos_de_autor: [], arquivos: [], por_ano: [emendaDe(2023, 1000), emendaDe(2024, 2000)] },
+};
+
 /** O molde é o exemplo de schema que serve de base ao perfil de cada pessoa. */
 const PESSOAS = [
   { id: 'cam-900001', nome: 'Ana Exemplo', cargo: 'deputado_federal', esfera: 'federal', ente: 'BR', uf: 'SP', partido: 'PL', externos: { camara: '900001' }, molde: 'deputado' },
   { id: 'cam-900002', nome: 'Bruno Exemplo', cargo: 'deputado_federal', esfera: 'federal', ente: 'BR', uf: 'SP', partido: 'PT', externos: { camara: '900002' }, molde: 'deputado' },
-  { id: 'cam-900003', nome: 'Carla Exemplo', cargo: 'deputado_federal', esfera: 'federal', ente: 'BR', uf: 'RJ', partido: 'PL', externos: { camara: '900003' }, molde: 'deputado' },
+  { id: 'cam-900003', nome: 'Carla Exemplo', cargo: 'deputado_federal', esfera: 'federal', ente: 'BR', uf: 'RJ', partido: 'PL', externos: { camara: '900003' }, molde: 'deputado', blocos: BLOCOS_DE_DOIS_MANDATOS },
   { id: 'cam-900004', nome: 'Diego Exemplo', cargo: 'deputado_federal', esfera: 'federal', ente: 'BR', uf: 'MG', partido: 'MDB', externos: { camara: '900004' }, molde: 'deputado' },
   { id: 'cam-900005', nome: 'Elisa Exemplo', cargo: 'deputado_federal', esfera: 'federal', ente: 'BR', uf: 'PR', partido: 'PT', externos: { camara: '900005' }, molde: 'deputado', foraDeExercicio: true },
   { id: 'sen-90006', nome: 'Fabio Exemplo', cargo: 'senador', esfera: 'federal', ente: 'BR', uf: 'SP', partido: 'PSD', externos: { senado: '90006' }, molde: 'deputado' },

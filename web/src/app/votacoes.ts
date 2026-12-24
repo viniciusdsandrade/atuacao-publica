@@ -14,6 +14,17 @@ export function chaveDaVotacao(casa: string, id: unknown): string {
   return `${casa} ${id}`;
 }
 
+/** O voto com o que foi votado, a ementa, os temas e os autores, que só estão na lista de votações da casa. */
+export function comMateria(r: Registro, materia: Partial<Pick<VotacaoNaLista, 'objeto' | 'ementa' | 'temas' | 'autores'>> | undefined): Registro {
+  return {
+    ...r,
+    ...(materia?.objeto ? { objeto: materia.objeto } : {}),
+    ementa: materia?.ementa ?? null,
+    ...(materia?.temas ? { temas: materia.temas } : {}),
+    ...(materia?.autores ? { autores: materia.autores } : {}),
+  };
+}
+
 /** Nome do arquivo da votação, sem maiúscula nem caractere que precise de escape em URL. */
 export function arquivoDaVotacao(id: string): string {
   let nome = '';

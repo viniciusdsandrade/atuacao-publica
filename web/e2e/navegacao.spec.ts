@@ -807,6 +807,77 @@ test.describe('votações nominais (ADR-0143)', () => {
     await expect(destino).toHaveCount(0);
   });
 
+  test('o balanço junta votos, projetos, despesas e emendas de um mandato (ADR-0184)', async ({ page }) => {
+    const bloco = (nome: string) => page.getByRole('region', { name: nome, exact: true });
+    await page.goto('/politico/cam-900001');
+    await page.getByRole('link', { name: 'Balanço do mandato' }).click();
+    await expect(page).toHaveURL(/\/politico\/cam-900001\/mandato\/2023-02-01$/);
+    await expect(page).toHaveTitle('Mandato de 2023 a 2027 · Ana Exemplo · Atuação Pública');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mandato de 2023 a 2027');
+    await expect(page.getByRole('navigation', { name: 'Mandatos desta pessoa' })).toHaveCount(0);
+
+    const votos = bloco('Votos no texto principal');
+    await expect(votos.getByRole('row').nth(1)).toContainText('O que foi votado: Texto principal');
+    await expect(votos.getByText('O que foi votado: Requerimento')).toHaveCount(0);
+    const projetos = bloco('Projetos que viraram lei ou outra norma');
+    await expect(projetos.getByRole('row')).toHaveCount(2);
+    await expect(projetos.getByRole('row').nth(1)).toContainText('Até onde foi: Virou lei ou outra norma (Lei Ordinária 99999/2026)');
+    await expect(projetos.getByRole('row').nth(1)).toContainText('Um dos 27 autores');
+    await expect(bloco('Despesas da cota parlamentar')).toContainText('1.500,50');
+    await expect(bloco('Emendas individuais ao Orçamento da União').getByRole('row')).toHaveCount(3);
+    await votos.getByRole('link', { name: /^2025/ }).click();
+    await expect(page).toHaveURL(/\/politico\/cam-900001\/votos\/2025$/);
+  });
+
+  test('na troca de mandato, cada registro fica no mandato da data dele (ADR-0184)', async ({ page }) => {
+    const bloco = (nome: string) => page.getByRole('region', { name: nome, exact: true });
+    const participacao = bloco('Participação em votações nominais');
+    const despesas = bloco('Despesas da cota parlamentar');
+    const emendas = bloco('Emendas individuais ao Orçamento da União');
+    // O link do perfil não vai para a posse prevista.
+    await page.goto('/politico/cam-900003');
+    await page.getByRole('link', { name: 'Balanço do mandato' }).click();
+    await expect(page).toHaveURL(/\/mandato\/2023-02-01$/);
+    await expect(participacao.getByRole('row').nth(1)).toContainText('2023');
+    await expect(participacao).toContainText('A de 2023 soma este mandato e o de 2019 a 2023.');
+    await expect(despesas.getByRole('row')).toHaveCount(2);
+    await expect(despesas.locator('.estatisticas')).toContainText('200,00');
+    await expect(emendas.getByRole('row').nth(1)).toContainText('2024');
+
+    await emendas.getByRole('link', { name: 'mandato de 2019 a 2023' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mandato de 2019 a 2023');
+    await expect(participacao.getByRole('row')).toHaveCount(2);
+    await expect(participacao.getByRole('row').nth(1)).toContainText('2022');
+    await expect(despesas.locator('.estatisticas')).toContainText('150,00');
+    await expect(emendas.getByRole('row')).toHaveCount(2);
+    await expect(emendas.getByRole('row').nth(1)).toContainText('2023');
+    await expect(page.getByText('Os registros desta pessoa no site começam em 2022.')).toBeVisible();
+    const mandatos = page.getByRole('navigation', { name: 'Mandatos desta pessoa' }).getByRole('link');
+    await expect(mandatos).toHaveCount(2);
+    await expect(mandatos.nth(1)).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('o balanço diz quando não há mandato, e não afirma que falta voto quando a lista não carrega (ADR-0184)', async ({ page }) => {
+    await page.goto('/politico/cam-900003/mandato/2015-02-01');
+    await expect(page.getByRole('heading', { name: 'Mandato não encontrado' })).toBeVisible();
+    await expect(page.locator('main').getByRole('link', { name: '2023 a 2027' })).toBeVisible();
+    await page.goto('/politico/tse-990000000010');
+    await expect(page.getByRole('link', { name: /Balanço do mandato/ })).toHaveCount(0);
+    await page.goto('/politico/tse-990000000010/mandato/2023-01-01');
+    await expect(page.getByText('O balanço existe só para mandatos de parlamentar já iniciados.')).toBeVisible();
+    await page.goto('/politico/nao-existe/mandato/2023-02-01');
+    await expect(page.getByRole('heading', { name: 'Mandato não carregado' })).toBeVisible();
+
+    await page.route('**/dados/votacoes/camara-*', (rota) => rota.abort());
+    await page.goto('/politico/cam-900001/mandato/2023-02-01');
+    await expect(page.getByText('Não foi possível carregar os votos.')).toBeVisible();
+    await expect(page.getByText('Nenhum registro deste mandato no texto principal.')).toHaveCount(0);
+    await expect(page.getByText('Lei Ordinária 99999/2026')).toBeVisible();
+    await page.unroute('**/dados/votacoes/camara-*');
+    await page.getByRole('button', { name: 'Tentar de novo' }).click();
+    await expect(page.getByText('O que foi votado: Texto principal').first()).toBeVisible();
+  });
+
   test('a matéria escrita por extenso responde pela sigla nas três buscas de votos (ADR-0151)', async ({ page }) => {
     const q = 'q=PL 1234/2024';
     await page.goto(`/votacoes?casa=camara&ano=todos&${q}`);

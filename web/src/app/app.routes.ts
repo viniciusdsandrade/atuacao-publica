@@ -17,6 +17,11 @@ export const routes: Routes = [
     title: 'Emendas por lugar · Atuação Pública',
   },
   {
+    path: 'politico/:id/mandato/:inicio',
+    loadComponent: () => import('./mandato/mandato').then((m) => m.PaginaDoMandato),
+    title: 'Balanço do mandato · Atuação Pública',
+  },
+  {
     path: 'politico/:id/:bloco/:ano',
     loadComponent: () => import('./detalhe/detalhe').then((m) => m.Detalhe),
     title: 'Registros do ano · Atuação Pública',

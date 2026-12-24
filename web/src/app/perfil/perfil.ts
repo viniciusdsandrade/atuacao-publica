@@ -134,6 +134,14 @@ export class Perfil {
     const p = this.perfil();
     return !!p && casaLegislativa(p.cargo_atual, p.uf, p.ente) !== null;
   });
+  /** Início do mandato de parlamentar mais recente, sem a posse prevista: é o endereço do balanço (ADR-0184). */
+  protected readonly inicioDoMandato = computed(() => {
+    const hoje = new Date().toISOString().substring(0, 10);
+    const inicios = (this.perfil()?.blocos['mandatos']?.registros ?? [])
+      .filter((r) => casaLegislativa(String(r['cargo']), String(r['uf']), String(r['ente'])) !== null)
+      .map((r) => String(r['inicio']));
+    return inicios.filter((inicio) => inicio <= hoje).sort().at(-1) ?? null;
+  });
   /** Cargos de comando em órgãos, comissões ou frentes atualmente em andamento. */
   protected readonly liderancasAtivas = computed(() => {
     const p = this.perfil();
