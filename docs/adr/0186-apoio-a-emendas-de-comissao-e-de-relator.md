@@ -28,7 +28,7 @@ Nos 122 mil registros, o apoio foi informado em 2025 ou 2026. Em 4.842 ligaçõe
 7. **Empenhado, cancelado e pago saem como na fonte.** O cancelado não é descontado: em 988 empenhos, ele é maior que o empenhado.
 8. **O lugar e a minimização seguem o ADR-0159.** Pessoa física e empresário individual não têm nome.
 9. **Vínculo**: pelo código do autor nas emendas individuais e, sem ele, pelo nome, com mandato federal.
-10. **As listas vão do orçamento mais novo para o mais antigo** e, no ano, em ordem alfabética de quem recebe. O site não soma por comissão nem ordena por valor.
+10. **As listas vão do orçamento mais novo para o mais antigo** e, no ano, em ordem alfabética de quem recebe. As páginas de apoio não somam por comissão nem ordenam por valor. O total de cada comissão está na página dos três tipos (ADR-0187).
 11. **O arquivo é recusado** quando vem sem o CSV, com coluna trocada, com emenda de outro orçamento ou com menos de 99% dos empenhos da cópia anterior. Vale a cópia.
 
 ## Consequências

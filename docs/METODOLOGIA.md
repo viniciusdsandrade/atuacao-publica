@@ -431,7 +431,7 @@ A casa descreve a situação de cada projeto com termos próprios. O filtro `At�
 
 - Fonte: `EmendasParlamentares.csv`, no ZIP único `download-de-dados/emendas-parlamentares/UNICO` do Portal da Transparência. Sem chave.
 - Entram as emendas individuais de deputados federais e senadores, dos orçamentos a partir de 2019: transferência com finalidade definida e transferência especial.
-- Emendas de bancada, de comissão e de relator ficam fora desta conta. A fonte não as atribui a um parlamentar. O apoio às de comissão e de relator tem página própria, descrita abaixo.
+- Emendas de bancada, de comissão e de relator ficam fora desta conta. A fonte não as atribui a um parlamentar. As de bancada e o apoio às de comissão e de relator têm páginas próprias, descritas abaixo.
 - Valores como a fonte publica, por emenda: empenhado, liquidado, pago e restos a pagar inscritos, cancelados e pagos. O perfil soma cada campo por ano do orçamento. Um campo nunca é somado a outro.
 - Localidade de aplicação como na fonte: município com UF, estado com "(UF)", "Nacional" ou "MÚLTIPLO".
 - Vínculo com o perfil: pelo código do autor na fonte. O código liga ao deputado ou senador cujo nome parlamentar é um dos nomes do autor na fonte, sem acento e sem pontuação, desde que o perfil tenha mandato federal em pelo menos um dos anos de orçamento das emendas do código (ADR-0140). Sem perfil com esse nome, valem, nesta ordem, o nome de urna de uma candidatura do perfil, o nome civil que a Câmara ou o Senado publica e o nome sem título (ADR-0052).
@@ -453,7 +453,7 @@ As páginas de município, de governo de estado e de emenda dizem quem recebeu o
 - **Nome do município.** Em 27 casos, a fonte usa um nome que não é o da lista do IBGE, como "EMBU" para Embu das Artes. O site mostra o do IBGE e diz o da fonte.
 - **Ordem.** Alfabética, de lugar e de quem propôs. O site não lista quem mais recebeu nem quem mais destinou.
 - **Arquivo incompleto.** O ZIP que vem com menos emendas ou menos recebedores que o anterior é recusado, e o site segue com a cópia que tem.
-- **O que fica fora.** Emendas de bancada, de comissão e de relator, e os orçamentos anteriores a 2019.
+- **O que fica fora.** Desta lista, as emendas de bancada, de comissão e de relator, descritas abaixo. Do site, os orçamentos anteriores a 2019.
 
 ### Emendas de comissão e de relator
 
@@ -472,6 +472,24 @@ A emenda de comissão é de uma comissão da Câmara, do Senado ou do Congresso.
 - **Nome da comissão.** Por extenso quando o site conhece o código. Nas outras, como na fonte, que abrevia.
 - **Arquivo recusado.** Sem o CSV, com coluna trocada, com emenda de outro orçamento ou com menos empenhos que a cópia anterior: o site segue com a cópia.
 - **O que falta.** Nem toda emenda tem apoio informado. Nas de relator, falta a maior parte do valor. Emenda de bancada estadual não está neste arquivo.
+
+### Emendas de bancada
+
+A emenda de bancada estadual é dos deputados e senadores de um estado em conjunto. A Lei Complementar 210/2024, nos artigos 2º e 3º, a reserva a projetos e ações estruturantes do estado, sem dividir entre os parlamentares (ADR-0187).
+
+- **Fonte.** Os mesmos arquivos das emendas individuais, do mesmo ZIP, dos orçamentos de 2019 em diante.
+- **Onde aparece.** Numa lista própria do município ou do governo de estado que recebeu, na página de cada emenda e na página dos três tipos, em `/emendas/coletivas`.
+- **Sem parlamentar.** O site não liga a emenda a ninguém da bancada, e ela não entra em perfil.
+- **Fora das contagens individuais.** Emendas, autores e somas da lista individual não a incluem. A página da busca mede a parte sem lugar só nas individuais.
+- **Lugar e recebedor.** A mesma regra das emendas individuais.
+- **Nome da bancada.** A fonte escreve sem acento. O site usa o nome do estado, pelo código do autor.
+
+A página dos três tipos soma, por orçamento, o que a fonte publica para as emendas de bancada, de comissão e de relator.
+
+- **Valores.** Empenhado, pago e restos a pagar pagos, cada um na sua coluna. Um campo nunca é somado a outro.
+- **Emendas.** São os códigos de emenda diferentes. Linha sem código soma o valor e não entra na contagem.
+- **Sem autor.** Em 2019 e 2020, parte das linhas de bancada vem sem código de autor e de emenda. Entra no total como "Bancada não informada na fonte" e não aparece em lugar nenhum.
+- **Ordem.** Alfabética, pelo nome do estado ou da comissão. O site não lista quem teve mais.
 
 ## Discursos
 

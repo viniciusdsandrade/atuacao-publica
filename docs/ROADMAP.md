@@ -2033,9 +2033,16 @@ Fora do escopo: explicação escrita por IA. O motivo está no ADR-0181.
 
 Ensaio com dado real: 58.554 empenhos, 637 de 645 apoiadores com perfil, 48.215 empenhos com lugar.
 
-Limitações: o apoio informado cobre parte das emendas. Emenda de bancada não está na fonte.
+Limitações: o apoio informado cobre parte das emendas. Emenda de bancada não está na fonte do apoio.
 
-Falta nas emendas coletivas: uma página com o total por tipo, por comissão e por bancada.
+## Emendas de bancada e totais das coletivas (ADR-0187)
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Lugar | `/emendas/{lugar}/bancada`, com de qual bancada veio e quem recebeu | concluída, falta publicar |
+| Totais | `/emendas/coletivas`: os três tipos, por bancada e por comissão, em cada orçamento | concluída, falta publicar |
+
+Limitações: o arquivo não diz quem, na bancada, indicou o gasto. Falta a lista de quem recebeu de cada emenda de comissão.
 
 ## Quem me representa (ADR-0185)
 

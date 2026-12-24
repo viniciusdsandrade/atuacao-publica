@@ -235,6 +235,7 @@ A descrição diz o que a fonte traz. Biografia citada na descrição não é ex
 - Codificação ISO-8859-1, separador `;`, campos entre aspas, fim de linha CRLF. Decimal com vírgula.
 - Colunas usadas: `Código da Emenda`, `Ano da Emenda`, `Tipo de Emenda`, `Código do Autor da Emenda`, `Nome do Autor da Emenda`, `Número da emenda`, `Localidade de aplicação do recurso`, `Nome Função`, `Nome Subfunção`, `Nome Programa`, `Nome Ação` e os seis valores (`Valor Empenhado`, `Valor Liquidado`, `Valor Pago`, `Valor Restos A Pagar Inscritos`, `Valor Restos A Pagar Cancelados`, `Valor Restos A Pagar Pagos`).
 - Tipos: individual com finalidade definida (80.049 linhas), individual por transferência especial (5.108), de relator (3.892), de bancada (3.588) e de comissão (2.190).
+- Emendas de bancada (ADR-0187): de 2019 em diante, 2.515 linhas de 28 códigos de autor. De 7102 a 7128 são as 27 bancadas, na ordem das siglas, com o nome sem acento. O código restante é "S/I", em linhas de 2019 e 2020. Validado em 2026-12-24.
 - Desde 2022, toda emenda individual tem código de emenda e código de autor. Linhas anteriores trazem "Sem informação" no código.
 - O autor vem só por código e nome. O nome muda de grafia entre linhas do mesmo código, e a emenda de ex-parlamentar indicada por outro aparece como "NOVO (EX-PARLAMENTAR ANTIGO, NOS TERMOS ...)".
 - No arquivo de favorecidos, a pessoa física vem com nome e documento mascarado (181.588 linhas). A leitura só conta e soma essas linhas (ADR-0159).
