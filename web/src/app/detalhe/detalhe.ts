@@ -215,14 +215,11 @@ export class Detalhe {
       limpar(() => clearTimeout(espera));
     });
 
-    // Anuncia a contagem filtrada depois que a digitação para.
+    // Anuncia a contagem filtrada depois que a digitação para. O filtro pode vir no endereço, antes de a lista chegar.
     effect((limpar) => {
-      const filtrando = this.filtrando();
       const total = this.filtrados().length;
-      const espera = setTimeout(
-        () => this.anuncio.set(filtrando ? (total === 1 ? '1 registro encontrado.' : `${inteiro(total)} registros encontrados.`) : ''),
-        600,
-      );
+      const texto = !this.detalhe() || !this.filtrando() ? '' : total === 1 ? '1 registro encontrado.' : `${inteiro(total)} registros encontrados.`;
+      const espera = setTimeout(() => this.anuncio.set(texto), 600);
       limpar(() => clearTimeout(espera));
     });
   }

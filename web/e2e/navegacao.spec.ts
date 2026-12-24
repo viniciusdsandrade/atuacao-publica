@@ -555,6 +555,32 @@ test.describe('votações nominais (ADR-0143)', () => {
     await expect(page).toHaveURL(/\/votos\/2025$/);
   });
 
+  // O filtro vem no endereço: ele já vale antes de a lista chegar, e o leitor de tela não pode ouvir "0 registros".
+  for (const [nome, caminho] of [
+    ['votos de uma pessoa', '/politico/cam-900001/votos/todos?voto=Sim'],
+    ['emendas de um lugar', '/emendas/sp-santa-barbara-d-oeste?q=a'],
+    ['destino das emendas de uma pessoa', '/politico/cam-900001/emendas-por-lugar?q=a'],
+  ]) {
+    test(`a contagem só é anunciada depois que a lista chega: ${nome}`, async ({ page }) => {
+      await page.route('**/dados/**', async (rota) => {
+        await new Promise((r) => setTimeout(r, 1000));
+        await rota.continue();
+      });
+      await page.addInitScript(() => {
+        const ouvidos: string[] = ((window as unknown as { ouvidos: string[] }).ouvidos = []);
+        new MutationObserver(() => {
+          const texto = document.querySelector('p.sr-only[role="status"]')?.textContent?.trim();
+          if (texto?.includes('encontrado') && texto !== ouvidos.at(-1)) {
+            ouvidos.push(texto);
+          }
+        }).observe(document, { childList: true, subtree: true, characterData: true });
+      });
+      await page.goto(caminho);
+      await expect(page.locator('p.sr-only[role="status"]')).toHaveText(/^[1-9][\d.]* .+ encontrados?\.$/, { timeout: 15_000 });
+      expect(await page.evaluate(() => (window as unknown as { ouvidos: string[] }).ouvidos)).toHaveLength(1);
+    });
+  }
+
   test('voto que a lista não tem aparece com zero, e outro bloco não tem o filtro (ADR-0180)', async ({ page }) => {
     const voto = page.getByRole('radiogroup', { name: 'Voto' });
     await page.goto('/politico/cam-900001/votos/2026?voto=Abstenção');

@@ -148,10 +148,10 @@ export class Lugar {
       limpar(() => clearTimeout(espera));
     });
 
-    // Anuncia a contagem depois que a digitação para.
+    // Anuncia a contagem depois que a digitação para. O filtro pode vir no endereço, antes de a lista chegar.
     effect((limpar) => {
       const total = this.filtradas().length;
-      const texto = !this.filtro().trim() ? '' : total === 1 ? '1 pagamento encontrado.' : `${inteiro(total)} pagamentos encontrados.`;
+      const texto = !this.lugar() || !this.filtro().trim() ? '' : total === 1 ? '1 pagamento encontrado.' : `${inteiro(total)} pagamentos encontrados.`;
       const espera = setTimeout(() => this.anuncio.set(texto), 600);
       limpar(() => clearTimeout(espera));
     });
