@@ -2035,6 +2035,16 @@ Ensaio com dado real: 58.554 empenhos, 637 de 645 apoiadores com perfil, 48.215 
 
 Limitações: o apoio informado cobre parte das emendas. Emenda de bancada não está na fonte do apoio.
 
+## Prévia dos links compartilhados (ADR-0188)
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Páginas curtas | Votação, lugar das emendas, município de "Quem me representa", votos e apoio de cada pessoa | concluída, falta publicar |
+
+Com o dado real: 34.217 arquivos, 128 MB de HTML, 34.209 endereços no mapa do site.
+
+Limitações: imagem única para todas as páginas. Domínio próprio depende do mantenedor.
+
 ## Emendas de bancada e totais das coletivas (ADR-0187)
 
 | Frente | Entrega | Estado |
