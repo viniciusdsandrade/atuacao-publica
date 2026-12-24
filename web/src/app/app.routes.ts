@@ -69,6 +69,16 @@ export const routes: Routes = [
   },
   { path: 'casas', redirectTo: 'casas/camara-dos-deputados' },
   {
+    path: 'partidos',
+    loadComponent: () => import('./partidos/partidos').then((m) => m.Partidos),
+    title: TITULOS.partidos,
+  },
+  {
+    path: 'partidos/:partido',
+    loadComponent: () => import('./partido/partido').then((m) => m.Partido),
+    title: 'Partido · Atuação Pública',
+  },
+  {
     path: 'acompanhados',
     loadComponent: () => import('./acompanhados/acompanhados').then((m) => m.Acompanhados),
     title: TITULOS.acompanhados,

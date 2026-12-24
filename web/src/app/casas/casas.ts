@@ -9,7 +9,7 @@ import { Dados } from '../dados';
 import { Icone } from '../icone/icone';
 import { tituloDaCasa } from '../metadados';
 import { CasaComVotacoes, EntradaIndice, Indice, ListaDeEleitos } from '../modelo';
-import { NOMES_DAS_UFS, SEM_REGISTRO, casaLegislativa, data, inteiro, nomeDaCasa, nomeDoEnte, nomeDoPartido, rotuloEsfera } from '../rotulos';
+import { NOMES_DAS_UFS, SEM_REGISTRO, paginaDoPartido, casaLegislativa, data, inteiro, nomeDaCasa, nomeDoEnte, nomeDoPartido, rotuloEsfera } from '../rotulos';
 
 /** Eleição geral mais recente, com a lista de eleitos publicada (ADR-0145). */
 const ELEICAO = '2026';
@@ -144,6 +144,7 @@ export class Casas {
   protected readonly data = data;
   protected readonly inteiro = inteiro;
   protected readonly nomeDoPartido = nomeDoPartido;
+  protected readonly paginaDoPartido = paginaDoPartido;
 
   constructor() {
     // Sem a casa ainda (o índice não chegou), o título fica como está: na chegada, é o do HTML servido (ADR-0165).

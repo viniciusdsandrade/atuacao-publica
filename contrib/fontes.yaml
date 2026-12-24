@@ -121,6 +121,21 @@
   status: validado
   validado_em: 2026-10-30
 
+- id: tse-partidos
+  nome: Tribunal Superior Eleitoral, partidos e federações registrados
+  orgao: Tribunal Superior Eleitoral
+  esfera: federal
+  ente: BR
+  categoria: dados
+  nivel_confianca: T0
+  url_base: https://www.tse.jus.br/partidos/partidos-registrados-no-tse
+  formato: HTML
+  autenticacao: nenhuma
+  licenca: null
+  limitacoes: "Responde 403 ao User-Agent do projeto. Não contornamos. A história dos partidos é transcrita à mão da cópia arquivada no Wayback Machine (ADR-0181)."
+  status: validado com limitação
+  validado_em: 2026-12-24
+
 - id: tse-divulgacand
   nome: Tribunal Superior Eleitoral, DivulgaCandContas
   orgao: Tribunal Superior Eleitoral

@@ -32,7 +32,11 @@
                 <span class="selo selo--fora">{{ SITUACOES.fora }}</span>
               }
             }
-            <span class="selo selo--partido">Partido: {{ partidoComNome(i.partido) ?? 'sem registro na fonte' }}</span>
+            @if (paginaDoPartido(i.partido); as pagina) {
+              <a class="selo selo--partido" [routerLink]="['/partidos', pagina]">Partido: {{ partidoComNome(i.partido) }}</a>
+            } @else {
+              <span class="selo selo--partido">Partido: {{ partidoComNome(i.partido) ?? 'sem registro na fonte' }}</span>
+            }
           </p>
           @if (liderancasAtivas(); as liderancas) {
             @if (liderancas.length > 0) {

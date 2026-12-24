@@ -656,6 +656,16 @@ export function nomeDoPartido(sigla: string | null | undefined): string | null {
   return NOMES_DOS_PARTIDOS[chave] ?? null;
 }
 
+/** Partidos com página própria (ADR-0181). A tabela completa fica em partidos.ts, fora do pacote inicial; o teste confere as duas. */
+const PARTIDOS_COM_PAGINA =
+  'agir avante cidadania dc democrata mdb missao mobiliza novo pcb pcdob pco pdt pl pode pp prd prtb psb psd psdb psol pstu pt pv rede republicanos solidariedade uniao up'.split(' ');
+
+/** O trecho do endereço da página do partido, ou nulo para partido extinto e para quem não tem partido. */
+export function paginaDoPartido(sigla: string | null | undefined): string | null {
+  const id = chaveDeSigla(sigla ?? '').toLowerCase();
+  return PARTIDOS_COM_PAGINA.includes(id) ? id : null;
+}
+
 /** Sigla com nome completo ao lado quando o nome traz informação além da própria sigla. */
 export function partidoComNome(sigla: string | null | undefined): string | null {
   if (!sigla) {

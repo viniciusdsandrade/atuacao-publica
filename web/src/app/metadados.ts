@@ -18,6 +18,7 @@ export const TITULOS = {
   votacoes: comSite('Votações nominais: como cada parlamentar votou'),
   emendas: comSite('Emendas parlamentares por município'),
   fornecedores: comSite('Fornecedores nas despesas de parlamentares'),
+  partidos: comSite('História dos partidos: registro, fusões e mudanças de nome'),
   comparar: comSite('Lado a lado'),
   acompanhados: comSite('Acompanhados'),
   'dados-abertos': comSite('Dados abertos sobre políticos, em CSV e JSON'),
@@ -39,6 +40,8 @@ export const DESCRICOES: Record<PaginaFixa, string> = {
     'Quem propôs as emendas individuais ao Orçamento da União que chegaram a cada município ou governo de estado, e quem recebeu o dinheiro.',
   fornecedores:
     'As empresas que aparecem nas despesas dos parlamentares e quem registrou despesa com cada uma, nas casas que publicam o CNPJ.',
+  partidos:
+    'De onde veio cada partido registrado no TSE: a data do registro, os nomes que já teve, as fusões, as incorporações e as federações.',
   comparar: 'Dois parlamentares da mesma casa, com os mesmos blocos e o período de cada número. O site não ordena nem pontua ninguém.',
   acompanhados: 'As pessoas que você escolheu acompanhar. A lista fica só no seu navegador.',
   'dados-abertos':
@@ -144,6 +147,16 @@ export function descricaoDosEleitos(eleicao: string): string {
 /** Título da página de uma casa legislativa. */
 export function tituloDaCasa(nome: string | null | undefined): string {
   return comSite(`${nome ?? 'Casas legislativas'}, por partido`);
+}
+
+/** Título da página de um partido. */
+export function tituloDoPartido(nome: string | null): string {
+  return comSite(nome ? `${nome}: de onde veio` : 'Partido não encontrado');
+}
+
+/** Descrição da página de um partido. */
+export function descricaoDoPartido(nome: string): string {
+  return `${nome}: registro no TSE, nomes que já teve, fusões, incorporações e federação, com a data e o processo de cada decisão.`;
 }
 
 /** Descrição da página de uma casa legislativa. A eleição só entra na casa que tem eleitos na lista publicada. */

@@ -221,6 +221,19 @@ A página `Casas legislativas, por partido` conta pessoas, e não cadeiras (ADR-
 - **Ordem.** Alfabética, com "Sem partido" no fim. Não há percentual. A barra usa a mesma escala e a mesma cor para todos os partidos.
 - **Total menor que o número de cadeiras.** Acontece com cadeira vaga e com pessoa que a fonte ainda não lista.
 
+## História dos partidos
+
+A página `História dos partidos` mostra de onde veio cada partido registrado no TSE (ADR-0181). Cada partido tem a sua página, em `/partidos/{sigla}`.
+
+- **Fonte.** As relações de partidos e de federações do TSE. O TSE recusa o coletor do projeto. Por isso, a tabela é transcrita à mão da cópia arquivada, e a página mostra o endereço e a data da cópia.
+- **O que entra.** Registro, número, fusão, incorporação, mudança de nome ou de sigla e federação, com a data e o processo.
+- **Frases.** São modelos fixos, preenchidos com os nomes da relação. O site não escreve resumo da história nem do que o partido defende, e não usa rótulo de esquerda, centro ou direita. Para isso, a página leva ao estatuto, no TSE.
+- **Começo.** A relação do TSE de fusões, incorporações e mudanças de nome começa na Lei 9.096/1995. O que veio antes não aparece.
+- **Partido que entrou em outro.** A história dele aparece na do partido que ficou, marcada como história de um partido que depois entrou neste.
+- **Sigla repetida.** O PL e o PSD citados em 2003 não são os de hoje. Cada um tem história própria.
+- **Em exercício, neste site.** Conta quem exerce cargo hoje nas casas e nos governos que o site acompanha, com o partido atual. Não é o total de eleitos do partido no país.
+- **Patriota.** A relação data a sigla PATRIOTA de 28/03/2019, e uma nota da mesma página fala em 26/03/2019. O site usa a data da relação. Na incorporação do PRP, a relação escreve o nome antigo, PEN. O site escreve Patriota, que já era o nome desde 26/04/2018.
+
 ## Lado a lado
 
 A página `Lado a lado` põe dois parlamentares da mesma casa com os mesmos blocos do perfil (ADR-0036). Não há nota, diferença calculada nem destaque de valor maior ou menor.

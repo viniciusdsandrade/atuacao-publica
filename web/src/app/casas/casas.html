@@ -68,7 +68,7 @@
         <tbody role="rowgroup">
           @for (l of linhas(); track l.partido) {
             <tr role="row">
-              <td role="cell" class="linha-inteira" data-label="Partido"><span class="v" [attr.title]="nomeDoPartido(l.partido)">{{ l.partido }}</span></td>
+              <td role="cell" class="linha-inteira" data-label="Partido"><span class="v" [attr.title]="nomeDoPartido(l.partido)">@if (paginaDoPartido(l.partido); as pagina) {<a [routerLink]="['/partidos', pagina]">{{ l.partido }}</a>} @else {{{ l.partido }}}</span></td>
               <td role="cell" data-label="Hoje">
                 <span class="v casas-medida">
                   @if (l.hoje && c.esfera !== 'municipal') {

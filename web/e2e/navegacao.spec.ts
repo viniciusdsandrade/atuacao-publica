@@ -1187,6 +1187,30 @@ test.describe('partidos e navegação para fontes (ADR-0064)', () => {
   });
 });
 
+test.describe('história dos partidos (ADR-0181)', () => {
+  test('o selo do perfil abre a linha do tempo do partido, e o cargo leva à lista filtrada', async ({ page }) => {
+    await page.goto('/politico/cam-900001');
+    await page.getByRole('link', { name: 'Partido: PL · Partido Liberal' }).click();
+    await expect(page).toHaveURL(/\/partidos\/pl$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Partido Liberal (PL)' })).toBeVisible();
+    await expect(page).toHaveTitle('Partido Liberal (PL): de onde veio · Atuação Pública');
+    await expect(page.getByText('Partido da Reedificação da Ordem Nacional (PRONA) e Partido Liberal (PL) se fundiram.')).toBeVisible();
+    await page.getByRole('link', { name: /^Deputado\(a\) federal: \d/ }).click();
+    await expect(page).toHaveURL(/cargo=deputado_federal&partido=PL/);
+    await expect(page.getByRole('link', { name: 'Ana Exemplo' }).first()).toBeVisible();
+  });
+
+  test('a lista leva o partido extinto ao que existe hoje, e sigla sem registro não tem página', async ({ page }) => {
+    await page.goto('/partidos');
+    await expect(page.getByRole('table').getByRole('row')).toHaveCount(31);
+    await page.getByRole('listitem').filter({ hasText: 'Partido dos Aposentados da Nação (PAN)' }).getByRole('link').click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Partido Renovação Democrática (PRD)' })).toBeVisible();
+
+    expect((await page.goto('/partidos/dem'))?.status()).toBe(404);
+    await expect(page.getByRole('heading', { level: 1, name: 'Partido não encontrado' })).toBeVisible();
+  });
+});
+
 test.describe('acompanhados', () => {
   const CHAVE = 'atuacao-publica:acompanhados';
 

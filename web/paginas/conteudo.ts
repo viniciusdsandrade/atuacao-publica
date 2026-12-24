@@ -11,9 +11,11 @@ import {
   TITULOS,
   blocosComRegistro,
   descricaoDaCasa,
+  descricaoDoPartido,
   descricaoDoPerfil,
   descricaoDosEleitos,
   tituloDaCasa,
+  tituloDoPartido,
   tituloDoPerfil,
   tituloDosEleitos,
 } from '../src/app/metadados.ts';
@@ -30,6 +32,19 @@ import type {
   ListaDeEleitos,
   Perfil,
 } from '../src/app/modelo.ts';
+import {
+  FONTE_DAS_FEDERACOES,
+  FONTE_DOS_PARTIDOS,
+  PARTIDOS,
+  TERMOS,
+  federacaoDoPartido,
+  fraseDoPasso,
+  historiaDoPartido,
+  nomeComSigla,
+  partidoPorId,
+  partidosExtintos,
+} from '../src/app/partidos.ts';
+import type { Partido } from '../src/app/partidos.ts';
 import {
   NOMES_DAS_UFS,
   ORDEM_CARGOS,
@@ -453,6 +468,53 @@ function paginaFixa(site: Site, caminho: PaginaFixa, nome: string, corpo: Html, 
     conteudo: html`${migalhas(trilha)}<div class="doc-artigo prosa"><h1>${nome}</h1>${corpo}</div>`,
     modificado,
     estruturados: [paginaEstruturada(site, { caminho, descricao, modificado }, nome, trilha), ...extras],
+  };
+}
+
+function fonteTranscrita(nome: string, fonte: { url: string; copia: string; copiadaEm: string }): Html {
+  return html`<a href="${fonte.url}" rel="noopener noreferrer">${nome}</a>, pela <a href="${fonte.copia}" rel="noopener noreferrer">cópia arquivada em ${data(fonte.copiadaEm)}</a>`;
+}
+
+/** A lista dos partidos registrados e a dos extintos (ADR-0181). */
+export function paginaDosPartidos(site: Site): Pagina {
+  const corpo = html`<p>${DESCRICOES.partidos}</p><h2>Como um partido surge, muda e acaba</h2><ul>${TERMOS.map(
+    ([termo, explicacao, artigo]) => html`<li>${termo}: ${explicacao} Lei 9.096/1995, ${artigo}.</li>`,
+  )}</ul><h2>Partidos registrados no TSE</h2><table><thead><tr><th scope="col">Partido</th><th scope="col">Número</th><th scope="col">Registro no TSE</th></tr></thead><tbody>${[...PARTIDOS]
+    .sort((a, b) => a.sigla.localeCompare(b.sigla, 'pt-BR'))
+    .map((p) => html`<tr><th scope="row"><a href="partidos/${p.id}">${nomeComSigla(p)}</a></th><td>${String(p.numero)}</td><td>${data(p.registro)}</td></tr>`)}</tbody></table><h2>Partidos que deixaram de existir</h2><ul>${partidosExtintos().map(
+    (x) => html`<li>${x.nome}: ${x.tipo === 'fusao' ? 'fusão' : 'incorporação'} em ${data(x.data)}. ${x.para}. Hoje: <a href="partidos/${x.hoje.id}">${nomeComSigla(x.hoje)}</a>.</li>`,
+  )}</ul><p>Fonte: ${fonteTranscrita('partidos registrados no TSE', FONTE_DOS_PARTIDOS)}.</p>`;
+  return paginaFixa(site, 'partidos', 'História dos partidos', corpo, FONTE_DOS_PARTIDOS.copiadaEm);
+}
+
+/** A linha do tempo de um partido (ADR-0181). */
+export function paginaDoPartido(site: Site, partido: Partido): Pagina {
+  const caminho = `partidos/${partido.id}`;
+  const nome = nomeComSigla(partido);
+  const trilha: Trilha = [INICIO, ['História dos partidos', 'partidos'], [nome, caminho]];
+  const descricao = descricaoDoPartido(nome);
+  const modificado = FONTE_DOS_PARTIDOS.copiadaEm;
+  const federacao = federacaoDoPartido(partido);
+  const outros = (federacao?.partidos ?? []).filter((id) => id !== partido.id).flatMap((id) => partidoPorId(id) ?? []);
+  const conteudo = html`${migalhas(trilha)}<div class="doc-artigo prosa"><h1>${nome}</h1><p>Número na urna: ${String(partido.numero)}. Registro no TSE: ${data(partido.registro)}.</p><h2>De onde veio</h2><ol>${historiaDoPartido(
+    partido,
+  ).map((x) => html`<li>${data(x.data)}: ${fraseDoPasso(x)}${x.processo ? ` Processo no TSE: ${x.processo}.` : ''}</li>`)}</ol>${
+    federacao
+      ? html`<h2>Federação</h2><p>Desde ${data(federacao.registro)}, integra a ${federacao.nome}, com:</p><ul>${outros.map(
+          (o) => html`<li><a href="partidos/${o.id}">${nomeComSigla(o)}</a></li>`,
+        )}</ul><p>Fonte: ${fonteTranscrita('federações registradas no TSE', FONTE_DAS_FEDERACOES)}.</p>`
+      : null
+  }<p>Fonte: ${fonteTranscrita('partidos registrados no TSE', FONTE_DOS_PARTIDOS)}. <a href="${partido.pagina}" rel="noopener noreferrer">Estatuto do partido, no TSE</a>.</p></div>`;
+  return {
+    caminho,
+    titulo: tituloDoPartido(nome),
+    descricao,
+    indexar: true,
+    conteudo,
+    modificado,
+    estruturados: [
+      paginaEstruturada(site, { caminho, descricao, modificado }, nome, trilha, { about: { '@type': 'PoliticalParty', name: partido.nome, alternateName: partido.sigla } }),
+    ],
   };
 }
 

@@ -1,0 +1,98 @@
+<p class="partidos-voltar"><a routerLink="/partidos">História dos partidos</a></p>
+@if (partido(); as p) {
+  <h1 class="titulo-pagina">{{ nomeComSigla(p) }}</h1>
+
+  <dl class="estatisticas">
+    <div class="estatistica">
+      <dt>Número na urna</dt>
+      <dd>{{ p.numero }}</dd>
+    </div>
+    <div class="estatistica">
+      <dt>Registro no TSE</dt>
+      <dd>{{ data(p.registro) }}</dd>
+    </div>
+    @if (total() !== null) {
+      <div class="estatistica">
+        <dt>Em exercício, neste site</dt>
+        <dd>{{ inteiro(total()!) }}</dd>
+      </div>
+    }
+  </dl>
+
+  <section class="partidos-secao" aria-labelledby="titulo-historia">
+    <h2 id="titulo-historia">De onde veio</h2>
+    <ol class="partidos-tempo">
+      @for (x of passos(); track $index) {
+        <li [class.partidos-antecessor]="x.deAntecessor">
+          <p class="partidos-quando"><time [attr.datetime]="x.data">{{ data(x.data) }}</time> · {{ rotulos[x.tipo] }}</p>
+          <p class="partidos-fato">{{ frase(x) }}</p>
+          @if (x.deAntecessor) {
+            <p class="partidos-detalhe">História de um partido que depois entrou neste.</p>
+          }
+          @if (x.processo) {
+            <p class="partidos-detalhe">Processo no TSE: {{ x.processo }}</p>
+          }
+        </li>
+      }
+    </ol>
+    <p class="nota-bloco">A relação do TSE começa na Lei 9.096, de setembro de 1995. Mudança anterior a ela não aparece aqui.</p>
+  </section>
+
+  @if (federacao(); as f) {
+    <section class="partidos-secao" aria-labelledby="titulo-federacao">
+      <h2 id="titulo-federacao">Federação</h2>
+      <p>
+        Desde {{ data(f.registro) }}, integra a {{ f.nome }}, com
+        @for (o of f.outros; track o.id; let primeiro = $first, ultimo = $last) {<span>{{ primeiro ? '' : ultimo ? ' e ' : ', ' }}</span><a [routerLink]="['/partidos', o.id]">{{ nomeComSigla(o) }}</a>}.
+      </p>
+      <p class="nota-bloco">Numa federação, os partidos atuam como um só por no mínimo quatro anos, e cada um mantém o nome e a autonomia.</p>
+    </section>
+  }
+
+  @if (p.numeroDe; as n) {
+    <section class="partidos-secao" aria-labelledby="titulo-numero">
+      <h2 id="titulo-numero">O número {{ p.numero }}</h2>
+      <p>Era do {{ n.partido }}, já extinto. O TSE autorizou o uso em {{ data(n.data) }}.</p>
+    </section>
+  }
+
+  <section class="partidos-secao" aria-labelledby="titulo-quem">
+    <h2 id="titulo-quem">Quem é do partido hoje</h2>
+    @if (cargos(); as lista) {
+      @if (lista.length) {
+        <ul class="partidos-cargos">
+          @for (c of lista; track c.cargo) {
+            <li><a routerLink="/" [queryParams]="{ cargo: c.cargo, partido: c.partido }">{{ rotuloCargo(c.cargo) }}: {{ inteiro(c.total) }}</a></li>
+          }
+        </ul>
+        <p class="nota-bloco">São as pessoas em exercício nas casas e nos governos que o site acompanha. Não é o total de eleitos do partido no país.</p>
+      } @else {
+        <p>Nenhuma pessoa em exercício nas casas e nos governos que o site acompanha.</p>
+      }
+    } @else {
+      <p class="nota-bloco" role="status">Carregando a contagem.</p>
+    }
+  </section>
+
+  <section class="partidos-secao" aria-labelledby="titulo-defende">
+    <h2 id="titulo-defende">O que o partido defende</h2>
+    <p>O site não resume nem classifica a posição de um partido. O estatuto, escrito pelo próprio partido, está na página dele no TSE.</p>
+    <p><a [href]="p.pagina" target="_blank" rel="noopener noreferrer">Estatuto e alterações, no TSE<span class="sr-only"> (abre em nova aba)</span></a></p>
+  </section>
+
+  <p class="meta-pagina partidos-fonte">
+    Fonte: <a [href]="fonte.url" target="_blank" rel="noopener noreferrer">partidos registrados no TSE<span class="sr-only"> (abre em nova aba)</span></a>,
+    pela <a [href]="fonte.copia" target="_blank" rel="noopener noreferrer">cópia arquivada em {{ data(fonte.copiadaEm) }}<span class="sr-only"> (abre em nova aba)</span></a>.
+    @if (federacao()) {
+      Federações: <a [href]="fonteDasFederacoes.url" target="_blank" rel="noopener noreferrer">federações registradas no TSE<span class="sr-only"> (abre em nova aba)</span></a>,
+      pela <a [href]="fonteDasFederacoes.copia" target="_blank" rel="noopener noreferrer">cópia arquivada em {{ data(fonteDasFederacoes.copiadaEm) }}<span class="sr-only"> (abre em nova aba)</span></a>.
+    }
+  </p>
+} @else {
+  <h1 class="titulo-pagina">Partido não encontrado</h1>
+  <div class="caixa-vazia">
+    <app-icone nome="alerta" />
+    <h2>Nenhum partido registrado neste endereço</h2>
+    <p>O partido pode ter mudado de nome ou entrado em outro. A <a routerLink="/partidos">página dos partidos</a> mostra os dois casos.</p>
+  </div>
+}

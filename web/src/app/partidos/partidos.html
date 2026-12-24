@@ -1,0 +1,69 @@
+<h1 class="titulo-pagina">História dos partidos</h1>
+<p class="lead">
+  De onde veio cada um dos {{ linhas().length }} partidos do Brasil: quando foi registrado, que nomes já teve e quais partidos entraram nele.
+</p>
+
+<section class="partidos-secao" aria-labelledby="titulo-termos">
+  <h2 id="titulo-termos">Como um partido surge, muda e acaba</h2>
+  <dl class="partidos-termos">
+    @for (t of termos; track t[0]) {
+      <div>
+        <dt>{{ t[0] }}</dt>
+        <dd>{{ t[1] }} <span class="partidos-artigo">Lei 9.096/1995, {{ t[2] }}.</span></dd>
+      </div>
+    }
+  </dl>
+  <p class="nota-bloco"><a [href]="lei" target="_blank" rel="noopener noreferrer">Lei dos Partidos Políticos, no site do Planalto<span class="sr-only"> (abre em nova aba)</span></a></p>
+</section>
+
+<section class="partidos-secao" aria-labelledby="titulo-registrados">
+  <h2 id="titulo-registrados">Partidos registrados no TSE</h2>
+  <div class="tabela-rolagem partidos-lista" role="region" tabindex="0" aria-label="Partidos registrados, tabela rolável">
+    <table role="table">
+      <caption>Em ordem alfabética da sigla. Abra um partido para ver a linha do tempo</caption>
+      <thead role="rowgroup">
+        <tr role="row">
+          <th scope="col" role="columnheader">Partido</th>
+          <th scope="col" role="columnheader">Número</th>
+          <th scope="col" role="columnheader">Registro no TSE</th>
+          <th scope="col" role="columnheader">Já se chamou</th>
+          @if (emExercicio()) {
+            <th scope="col" role="columnheader">Em exercício, neste site</th>
+          }
+        </tr>
+      </thead>
+      <tbody role="rowgroup">
+        @for (l of linhas(); track l.p.id) {
+          <tr role="row">
+            <td role="cell" class="linha-inteira" data-label="Partido"><span class="v"><a [routerLink]="['/partidos', l.p.id]">{{ nomeComSigla(l.p) }}</a></span></td>
+            <td role="cell" data-label="Número"><span class="v">{{ l.p.numero }}</span></td>
+            <td role="cell" data-label="Registro no TSE"><span class="v">{{ data(l.p.registro) }}</span></td>
+            <td role="cell" data-label="Já se chamou"><span class="v">{{ l.antes.length ? l.antes.join(', ') : 'Sem troca de nome na relação' }}</span></td>
+            @if (emExercicio()) {
+              <td role="cell" data-label="Em exercício"><span class="v">{{ inteiro(l.pessoas) }}</span></td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="partidos-secao" aria-labelledby="titulo-extintos">
+  <h2 id="titulo-extintos">Partidos que deixaram de existir</h2>
+  <p class="nota-bloco">Fusões e incorporações desde a Lei 9.096/1995, da mais nova à mais antiga.</p>
+  <ul class="partidos-extintos">
+    @for (x of extintos; track x.nome + x.data) {
+      <li>
+        <strong>{{ x.nome }}</strong>
+        <span>{{ x.tipo === 'fusao' ? 'Fusão' : 'Incorporação' }} em {{ data(x.data) }}: {{ x.para }}.</span>
+        <a [routerLink]="['/partidos', x.hoje.id]">Hoje: {{ nomeComSigla(x.hoje) }}</a>
+      </li>
+    }
+  </ul>
+</section>
+
+<p class="meta-pagina partidos-fonte">
+  Fonte: <a [href]="fonte.url" target="_blank" rel="noopener noreferrer">partidos registrados no TSE<span class="sr-only"> (abre em nova aba)</span></a>,
+  pela <a [href]="fonte.copia" target="_blank" rel="noopener noreferrer">cópia arquivada em {{ data(fonte.copiadaEm) }}<span class="sr-only"> (abre em nova aba)</span></a>.
+</p>

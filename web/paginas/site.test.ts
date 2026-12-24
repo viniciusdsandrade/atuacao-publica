@@ -61,7 +61,7 @@ test('gera uma página por endereço, a casca, o mapa do site, robots.txt e llms
     { 'index.json': { gerado_em: '2026-12-22T15:00:00Z', total: 1, politicos: [entrada('cam-1')], aliases: {} }, 'politicos/cam-1.json': PERFIL },
     avisos,
   );
-  for (const esperado of ['index.html', 'politico/cam-1.html', 'casas/camara-dos-deputados.html', 'casas/index.html', 'votacoes.html', 'metodologia.html', 'comparar.html', '404.html', 'sitemap.xml', 'robots.txt', 'llms.txt']) {
+  for (const esperado of ['index.html', 'politico/cam-1.html', 'casas/camara-dos-deputados.html', 'casas/index.html', 'partidos.html', 'partidos/pl.html', 'votacoes.html', 'metodologia.html', 'comparar.html', '404.html', 'sitemap.xml', 'robots.txt', 'llms.txt']) {
     assert.ok(arquivos.has(esperado), esperado);
   }
   // Documento que não está no build não vira página, e o gerador avisa.
@@ -78,6 +78,8 @@ test('gera uma página por endereço, a casca, o mapa do site, robots.txt e llms
   assert.ok(!mapa.includes('404'));
 
   assert.ok((arquivos.get('politico/cam-1.html') ?? '').includes('<h1>Ana Exemplo</h1>'));
+  assert.equal([...arquivos.keys()].filter((c) => c.startsWith('partidos/')).length, 30);
+  assert.ok((arquivos.get('partidos/pl.html') ?? '').includes('Partido da República (PR) mudou de nome ou de sigla para Partido Liberal (PL).'));
   assert.ok((arquivos.get('index.html') ?? '').includes('<a href="casas/camara-dos-deputados">Câmara dos Deputados</a>: 1 em exercício'));
   assert.ok((arquivos.get('llms.txt') ?? '').includes('https://exemplo.org/dados/politicos/{id}.json'));
   // O texto das fontes é dado: o llms.txt avisa quem lê por programa (ADR-0171).

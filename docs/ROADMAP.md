@@ -2011,6 +2011,18 @@ Falta, em ordem de efeito (`docs/planos/SEO_E_AGENTES.md`):
 2. HTML próprio por votação e por município das emendas.
 3. Imagem de prévia por perfil.
 
+## História dos partidos (ADR-0181)
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Lista | `/partidos`: 30 partidos registrados, 17 extintos com o destino de cada um e cinco termos da Lei 9.096/1995 | protótipo no código; falta publicar |
+| Partido | `/partidos/{sigla}`: linha do tempo, federação, número e quem exerce cargo hoje | protótipo no código; falta publicar |
+| Ligações | O partido no perfil e na composição das casas leva à página dele | protótipo no código; falta publicar |
+
+Limitações: a relação do TSE começa em 1995, e a atualização é manual. A sigla de partido extinto no perfil ainda não leva à página.
+
+Fora do escopo: explicação escrita por IA. O motivo está no ADR-0181.
+
 ## Filtro de voto (ADR-0180)
 
 | Frente | Entrega | Estado |

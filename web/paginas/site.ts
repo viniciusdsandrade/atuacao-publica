@@ -4,6 +4,7 @@
 
 import { DESCRICOES, NOME_DO_SITE } from '../src/app/metadados.ts';
 import type { Execucao, Fonte, Indice, IndiceDeEmendas, IndiceDeFornecedores, IndiceDeVotacoes, ListaDeEleitos, Perfil } from '../src/app/modelo.ts';
+import { PARTIDOS } from '../src/app/partidos.ts';
 import { data, inteiro } from '../src/app/rotulos.ts';
 import { baseDoModelo, montar, montarCasca } from './casca.ts';
 import type { Pagina, Site } from './casca.ts';
@@ -18,8 +19,10 @@ import {
   paginaDeEstado,
   paginaDeFornecedores,
   paginaDeVotacoes,
+  paginaDoPartido,
   paginaDoPerfil,
   paginaDosEleitos,
+  paginaDosPartidos,
   paginaInicial,
   paginaPessoal,
 } from './conteudo.ts';
@@ -109,6 +112,7 @@ export function llms(site: Site, d: DadosDoResumo): string {
     `- [Fornecedores](${u}fornecedores): ${DESCRICOES.fornecedores}`,
     `- [Eleitos em ${ELEICAO}](${u}eleitos/${ELEICAO}): quem foi eleito, por cargo, estado e partido.`,
     `- [Casas legislativas](${u}casas/camara-dos-deputados): composição de cada casa por partido, com o nome de quem está no cargo.`,
+    `- [História dos partidos](${u}partidos): ${DESCRICOES.partidos}`,
     `- [Estado das coletas](${u}estado): ${DESCRICOES.estado}`,
     '',
     '## Dados',
@@ -185,6 +189,10 @@ export async function* arquivosDoSite(modelo: string, configuracao: Site, ler: L
   yield* publicar(paginaDeVotacoes(site, votacoes));
   yield* publicar(paginaDeEmendas(site, emendas));
   yield* publicar(paginaDeFornecedores(site, fornecedores));
+  yield* publicar(paginaDosPartidos(site));
+  for (const partido of PARTIDOS) {
+    yield* publicar(paginaDoPartido(site, partido));
+  }
   yield* publicar(paginaDeDadosAbertos(site, manifesto, indice));
   yield* publicar(paginaDeEstado(site, execucao));
   yield* publicar(paginaPessoal('comparar'));

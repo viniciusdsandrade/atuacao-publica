@@ -45,6 +45,7 @@ const PAGINAS_DO_SITE: ReadonlyArray<readonly [caminho: string, rotulo: string]>
   ['fornecedores', 'Fornecedores'],
   ['eleitos/2026', 'Eleitos em 2026'],
   ['casas/camara-dos-deputados', 'Casas legislativas'],
+  ['partidos', 'História dos partidos'],
   ['comparar', 'Lado a lado'],
   ['acompanhados', 'Acompanhados'],
   ['estado', 'Estado das coletas'],

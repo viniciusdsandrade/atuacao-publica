@@ -30,6 +30,7 @@ import {
   valorLongo,
   notaDoBloco,
   unidadeDoBloco,
+  paginaDoPartido,
   partidoComNome,
   rotuloCargo,
   rotuloCurtoBloco,
@@ -192,6 +193,7 @@ export class Perfil {
   protected readonly rotuloCurtoBloco = rotuloCurtoBloco;
   protected readonly rotuloLocal = rotuloLocal;
   protected readonly partidoComNome = partidoComNome;
+  protected readonly paginaDoPartido = paginaDoPartido;
   protected readonly data = data;
   protected readonly moeda = moeda;
   protected readonly moedaEmPartes = moedaEmPartes;
