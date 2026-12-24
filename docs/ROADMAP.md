@@ -2023,6 +2023,16 @@ Limitações: a relação do TSE começa em 1995, e a atualização é manual. A
 
 Fora do escopo: explicação escrita por IA. O motivo está no ADR-0181.
 
+## O que foi votado (ADR-0182)
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Dado | Campo `objeto` nas votações da Câmara e do Senado: texto principal, destaque ou emenda, requerimento, parecer em comissão, indicação de autoridade ou outra decisão | concluída, falta publicar |
+| Votos de uma pessoa | Filtro "O que foi votado", com a escolha no endereço (`?objeto=texto`), no CSV e no link do perfil | concluída, falta publicar |
+| Votações e lado a lado | O mesmo filtro. A página da votação explica a classe | concluída, falta publicar |
+
+Limitações: 46 votações da Câmara e 63 do Senado ficam sem classificação, porque a descrição não diz o que se votou. As outras casas não têm o campo.
+
 ## Filtro de voto (ADR-0180)
 
 | Frente | Entrega | Estado |
@@ -2032,7 +2042,7 @@ Fora do escopo: explicação escrita por IA. O motivo está no ADR-0181.
 
 Corrigido em 2026-12-24: com filtro no endereço, o leitor de tela ouvia "0 registros encontrados" antes de a lista chegar. Valia para os votos, as emendas de um lugar e o destino das emendas.
 
-Adiado: filtro só do voto no texto principal dos projetos. O motivo está no ADR-0180.
+O filtro só do voto no texto principal, adiado no ADR-0180, entrou pelo ADR-0182.
 
 ## Angular 22, segunda coleta, troca de máquina e decretos do RN por HTTPS (ADR-0174 a ADR-0176, ADR-0178 e ADR-0179)
 
