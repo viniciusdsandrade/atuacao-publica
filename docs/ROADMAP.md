@@ -2017,7 +2017,7 @@ Falta, em ordem de efeito (`docs/planos/SEO_E_AGENTES.md`):
 | Site | Angular 22.3 e TypeScript 6.0. Os 25 alertas de dependência foram a zero (ADR-0174) | concluída |
 | Dependências | Maven 3.10.3, Jackson 3.3.1, validador de JSON Schema 3.0.9 e ações `setup-java` e `setup-node`. Dez PRs do Dependabot fechados: dois incorporados e oito substituídos | concluída |
 | Coleta | Workflow `segunda-coleta`: às 14:23 UTC, pede ao `dados` só as fontes que ficaram sem conexão no dia (ADR-0175) | concluída |
-| Coleta | Teste de conexão antes da coleta e troca de máquina, até três (ADR-0178) | concluída no código e ensaiada; falta a execução real |
+| Coleta | Teste de conexão antes da coleta e troca de máquina, até três (ADR-0178) | concluída; a troca foi vista em ensaio, com máquina real, e falta vê-la numa coleta |
 | Rio Grande do Norte | Decretos pelo portal com HTTPS: 4.864, com 120 que o acervo antigo não tinha (ADR-0176) | código concluído; os 120 entram no site depois da próxima coleta local |
 | ALEP | Proposições por HTTPS | sem alternativa: o único endereço válido exige reCAPTCHA, que o projeto não contorna |
 
@@ -2030,6 +2030,8 @@ Verificação em 2026-12-23:
 - A oitava, a ALMT, conectou, mas respondeu com a página de verificação de acesso, já conhecida (ADR-0124). Ela segue `parcial`, com a cópia anterior.
 - Site no ar com o Angular 22: conferência do deploy com 16 de 16, parte estática com 10 de 10, três navegadores com 25 de 25 e roteiro geral com 61 de 61.
 - Coleta completa do commit `19c5ff3` (51385634178), às 16:45 UTC, com a ação `upload-pages-artifact` 5.0.1: publicou e passou nas mesmas conferências. Ficou sem conexão com 13 portais, e as fontes deles seguiram com as cópias do mesmo dia.
+- Troca de máquina (ADR-0178): sete ensaios no GitHub, num ramo à parte. No que usou o teste real, a primeira máquina alcançou 5 de 15 portais, e a coleta passou para a segunda, que alcançou os 15.
+- Primeira publicação com o teste (51466866623), do commit `923a5b4`, com seis fontes: a primeira máquina alcançou 7 de 7 portais, as outras duas foram puladas, e as seis fontes ficaram `ok`. Conferência do deploy com 16 de 16, parte estática com 10 de 10, três navegadores com 15 de 15 cada e roteiro geral com 61 de 61.
 - Alertas abertos de dependência e de análise de código: zero.
 - Decretos do Rio Grande do Norte: até a próxima coleta local, saem da cópia do acervo antigo, com os mesmos 4.744 de antes.
 
