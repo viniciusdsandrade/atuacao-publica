@@ -2022,6 +2022,7 @@ Falta, em ordem de efeito (`docs/planos/SEO_E_AGENTES.md`):
 | Coleta | TSE no teste de conexão e na segunda coleta: a recusa dele (HTTP 403) também depende da máquina (atualização do ADR-0178) | concluída |
 | Coleta | Registros manuais (`contrib`) conferidos em paralelo por portal, sem repetir endereço (ADR-0179) | concluída |
 | Rio Grande do Norte | Decretos pelo portal com HTTPS: 4.864, com 120 que o acervo antigo não tinha (ADR-0176) | concluída |
+| ALERJ | Lista e perfis com o cookie que o portal passou a exigir (atualização do ADR-0018) | concluída no código; falta vê-la numa publicação |
 | ALEP | Proposições por HTTPS | sem alternativa: o único endereço válido exige reCAPTCHA, que o projeto não contorna |
 
 Verificação em 2026-12-23:
@@ -2039,7 +2040,11 @@ Verificação em 2026-12-23:
 - Publicação do commit `82ee830` (51480090529), em 2026-12-24, com a coleta local do dia. TSE: 4 arquivos baixados, sem recusa. `contrib`: 88 de 88 links conferidos em 2 minutos, com 13 sem resposta e nenhum quebrado. As duas fontes voltaram a `ok`. O site passou nas mesmas conferências, com 16, 10, 15 em cada navegador e 61.
 - Decretos do Rio Grande do Norte: os 4.864 estão no ar desde essa publicação.
 - Fontes fora do normal depois dela: três de 56, todas `parcial`. ALMT (ADR-0124), ALRN (HTTP 500 da fonte) e ALBA (um arquivo de presença veio sem dado, e vale a cópia anterior).
-- ALBA: era alarme falso, e o critério está corrigido no código (atualização do ADR-0131). A página de 2026 que não renovava lista só sessões especiais, sem presença. A fonte volta a `ok` com a próxima coleta local, porque a ALBA só entra pela semente.
+- ALBA: era alarme falso, e o critério está corrigido no código (atualização do ADR-0131). A página de 2026 que não renovava lista só sessões especiais, sem presença. A fonte voltou a `ok` na execução agendada de 2026-12-24.
+- Execução agendada de 2026-12-24 (51526392491), às 06:25 UTC, a primeira com o teste de conexão: a primeira máquina alcançou 16 de 16 portais, e as outras duas foram puladas. São 3.095 perfis, nenhum a menos. ALBA, ALESC, TSE e `contrib` estão `ok`.
+- Fontes fora do normal nela: quatro de 56, todas `parcial`. ALMT e ALRN seguem pelas causas já conhecidas. As outras duas são novas:
+  - ALERJ: o portal passou a exigir cookie, e 11 perfis ficaram com a cópia anterior. Corrigido no código (atualização do ADR-0018). A coleta real, numa pasta vazia, trouxe a lista e os 70 perfis.
+  - Câmara: o arquivo da cota de 2026 veio com 140.015 registros, contra 184.525 da cópia anterior. A trava recusou o arquivo, e vale a cópia (ADR-0157). Às 13:34 UTC, a fonte seguia com o arquivo incompleto.
 
 Limitações:
 
