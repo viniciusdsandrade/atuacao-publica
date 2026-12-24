@@ -8,25 +8,58 @@ import type { Apoiador, EmpenhoApoiado, FonteDoAno } from './modelo';
  * Quem não está aqui sai como a fonte escreve.
  */
 const COMISSOES: Record<string, string> = {
+  '-99': 'Relator-geral, lançado como comissão na fonte',
+  '5001': 'Comissão de Segurança Pública e Combate ao Crime Organizado',
+  '5003': 'Comissão de Meio Ambiente e Desenvolvimento Sustentável',
   '5004': 'Comissão de Cultura',
   '5005': 'Comissão de Educação',
   '5006': 'Comissão do Esporte',
   '5007': 'Comissão de Turismo',
+  '5008': 'Comissão de Defesa dos Direitos das Pessoas com Deficiência',
+  '5009': 'Comissão Mista Permanente sobre Mudanças Climáticas',
   '5010': 'Comissão de Agricultura, Pecuária, Abastecimento e Desenvolvimento Rural',
+  '5011': 'Comissão de Ciência e Tecnologia, Comunicação e Informática',
+  '5012': 'Comissão de Constituição e Justiça e de Cidadania',
+  '5013': 'Comissão de Defesa do Consumidor',
+  '5015': 'Comissão de Desenvolvimento Econômico, Indústria e Comércio',
+  '5017': 'Comissão de Finanças e Tributação',
+  '5018': 'Comissão de Minas e Energia',
   '5020': 'Comissão de Relações Exteriores e de Defesa Nacional',
+  '5021': 'Comissão de Seguridade Social e Família',
+  '5022': 'Comissão de Trabalho, de Administração e Serviço Público',
   '5023': 'Comissão de Desenvolvimento Urbano',
+  '5024': 'Comissão de Viação e Transportes',
+  '5027': 'Comissão Mista de Controle das Atividades de Inteligência',
+  '5029': 'Comissão Senado do Futuro',
+  '5030': 'Comissão de Direitos Humanos e Minorias',
+  '5031': 'Comissão de Fiscalização Financeira e Controle',
+  '5033': 'Comissão de Integração Nacional, Desenvolvimento Regional e da Amazônia',
+  '5034': 'Comissão de Legislação Participativa',
+  '5035': 'Comissão de Transparência, Governança, Fiscalização e Controle e Defesa do Consumidor',
   '5036': 'Comissão de Defesa dos Direitos da Mulher',
+  '5037': 'Comissão de Defesa dos Direitos da Pessoa Idosa',
+  '5038': 'Comissão Mista Permanente sobre Migrações Internacionais e Refugiados',
+  '5039': 'Comissão de Segurança Pública',
   '5041': 'Comissão de Saúde',
   '5042': 'Comissão de Comunicação',
+  '5047': 'Comissão de Direitos Humanos, Minorias e Igualdade',
   '5048': 'Comissão de Integração Nacional e Desenvolvimento Regional',
   '5049': 'Comissão de Previdência, Assistência Social, Infância, Adolescência e Família',
+  '5051': 'Comissão de Comunicação e Direito Digital',
+  '5052': 'Comissão de Defesa da Democracia',
   '6000': 'Comissão Mista de Planos, Orçamentos Públicos e Fiscalização',
+  '6001': 'Comissão de Serviços de Infraestrutura',
   '6002': 'Comissão de Relações Exteriores e Defesa Nacional',
   '6003': 'Comissão de Constituição, Justiça e Cidadania',
   '6004': 'Comissão de Educação, Cultura e Esporte',
+  '6005': 'Comissão de Assuntos Econômicos',
   '6006': 'Comissão de Assuntos Sociais',
+  '6008': 'Comissão de Meio Ambiente',
+  '6009': 'Comissão de Direitos Humanos e Legislação Participativa',
   '6011': 'Comissão de Desenvolvimento Regional e Turismo',
   '6012': 'Comissão de Agricultura e Reforma Agrária',
+  '6013': 'Comissão de Ciência, Tecnologia, Inovação, Comunicação e Informática',
+  '6014': 'Comissão Mista de Combate à Violência contra a Mulher',
 };
 
 /**
@@ -39,12 +72,16 @@ export function paraContinuar(e: Pick<EmpenhoApoiado, 'ano'>): boolean {
   return e.ano <= ULTIMO_ANO_DE_CONTINUIDADE;
 }
 
+export function nomeDaComissao(codigo: string | null, naFonte: string | null): string {
+  return COMISSOES[codigo ?? ''] ?? naFonte ?? 'Comissão não informada na fonte';
+}
+
 /** De quem é a emenda: "Comissão de Saúde" ou "Relator-geral do Orçamento". */
 export function autorDoEmpenho(e: Pick<EmpenhoApoiado, 'tipo' | 'codigo' | 'autor'>): string {
   if (e.tipo === 'RP9') {
     return 'Relator-geral do Orçamento';
   }
-  return COMISSOES[e.codigo.slice(4, 8)] ?? e.autor ?? 'Comissão não informada na fonte';
+  return nomeDaComissao(e.codigo.slice(4, 8), e.autor);
 }
 
 export type ApoiadorComNome = Apoiador & { quem: string };

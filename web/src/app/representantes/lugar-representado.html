@@ -60,8 +60,18 @@
       @if (c.emendas; as e) {
         <li>
           <a [routerLink]="['/emendas', e.id]">Emendas que chegaram {{ e.municipio ? 'ao município' : 'ao governo do estado' }}</a>:
-          {{ inteiro(e.emendas) }} {{ e.emendas === 1 ? 'emenda individual' : 'emendas individuais' }} ao Orçamento da União desde 2019, com quem propôs e quem recebeu.
+          @if (e.emendas) {
+            {{ inteiro(e.emendas) }} {{ e.emendas === 1 ? 'emenda individual' : 'emendas individuais' }} ao Orçamento da União desde 2019, com quem propôs e quem recebeu.
+          } @else {
+            sem emenda individual paga desde 2019.
+          }
         </li>
+        @if (e.bancada) {
+          <li>
+            <a [routerLink]="['/emendas', e.id, 'bancada']">Emendas de bancada estadual</a>:
+            {{ inteiro(e.bancada) }} {{ e.bancada === 1 ? 'emenda' : 'emendas' }} desde 2019, sem autor individual.
+          </li>
+        }
         @if (e.apoiadas) {
           <li>
             <a [routerLink]="['/emendas', e.id, 'comissao-e-relator']">Emendas de comissão e de relator</a>:

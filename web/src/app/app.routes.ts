@@ -57,6 +57,17 @@ export const routes: Routes = [
     title: TITULOS.emendas,
   },
   {
+    path: 'emendas/coletivas',
+    loadComponent: () => import('./coletivas/coletivas').then((m) => m.Coletivas),
+    title: 'Emendas de bancada, de comissão e de relator · Atuação Pública',
+  },
+  {
+    path: 'emendas/:lugar/bancada',
+    loadComponent: () => import('./lugar/lugar').then((m) => m.Lugar),
+    title: 'Emendas de bancada · Atuação Pública',
+    data: { bancada: true },
+  },
+  {
     path: 'emendas/:lugar/comissao-e-relator',
     loadComponent: () => import('./apoios/apoios').then((m) => m.Apoios),
     title: 'Emendas de comissão e de relator · Atuação Pública',

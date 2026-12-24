@@ -228,6 +228,8 @@ export interface LugarNaBusca extends Lugar {
   autores: number;
   /** Empenhos de emendas de comissão e de relator com apoio informado. */
   apoiadas?: number;
+  /** Emendas de bancada estadual pagas ao lugar. */
+  bancada?: number;
 }
 
 /** emendas/lugares/{id}.json.gz */
@@ -236,6 +238,26 @@ export interface EmendasDoLugar extends Lugar, Proveniencia {
   pagamentos: PagamentoDeEmenda[];
   fontes_dos_apoios?: FonteDoAno[];
   apoiadas?: EmpenhoApoiado[];
+  /** Emendas de bancada estadual, com a mesma forma das individuais e à parte delas (ADR-0187). */
+  bancada?: PagamentoDeEmenda[];
+}
+
+/** emendas/coletivas.json.gz (ADR-0187) */
+export interface EmendasColetivas extends Proveniencia {
+  gerado_em: string;
+  linhas: EmendaColetiva[];
+}
+
+/** O que um autor coletivo teve num orçamento. */
+export interface EmendaColetiva {
+  tipo: 'bancada' | 'comissao' | 'relator';
+  codigo: string | null;
+  nome: string | null;
+  ano: number;
+  emendas: number;
+  empenhado: number;
+  pago: number;
+  restos_pagos: number;
 }
 
 /** emendas/apoios/{id da pessoa}.json.gz (ADR-0186) */

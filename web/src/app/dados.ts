@@ -8,6 +8,7 @@ import {
   CasaComVotacoes,
   Detalhe,
   EmendasApoiadas,
+  EmendasColetivas,
   EmendasDoAutor,
   EmendasDoLugar,
   Execucao,
@@ -183,6 +184,11 @@ export class Dados {
   /** O que um município ou um governo de estado recebeu de emendas individuais. */
   emendasDoLugar(id: string): Observable<EmendasDoLugar> {
     return this.lugares.obter(id);
+  }
+
+  /** Totais das emendas de bancada, de comissão e de relator. */
+  emendasColetivas(): Observable<EmendasColetivas> {
+    return this.compactado<EmendasColetivas>('emendas/coletivas.json.gz');
   }
 
   /** Os empenhos de emendas de comissão e de relator que uma pessoa apoiou. */

@@ -16,16 +16,32 @@
     }
   </div>
 } @else if (lugar(); as l) {
-  <p class="sobretitulo">Emendas individuais ao Orçamento da União</p>
+  <p class="sobretitulo">{{ bancada() ? 'Emendas de bancada estadual' : 'Emendas individuais' }} ao Orçamento da União</p>
   <h1 class="titulo-pagina">{{ titulo() }}</h1>
   <p class="lead">
     @if (l.municipio) {
-      O que a prefeitura, os fundos do município e as entidades com sede nele receberam, e quem propôs cada emenda.
+      O que a prefeitura, os fundos do município e as entidades com sede nele receberam, e {{ bancada() ? 'de qual bancada veio' : 'quem propôs' }} cada emenda.
     } @else {
-      O que o governo, os fundos e os órgãos do estado receberam, e quem propôs cada emenda. O que foi a cada prefeitura está na página do município.
+      O que o governo, os fundos e os órgãos do estado receberam, e {{ bancada() ? 'de qual bancada veio' : 'quem propôs' }} cada emenda. O que foi a cada prefeitura está na página do
+      município.
     }
   </p>
   <p class="meta-pagina"><a [routerLink]="['/representantes', l.id]">Quem está no cargo {{ l.municipio ? 'neste município e neste estado' : 'neste estado' }}</a></p>
+  @if (bancada()) {
+    <p class="callout" role="note">
+      <app-icone nome="info" />
+      <span>
+        A emenda de bancada é de todos os deputados e senadores de um estado. A Lei Complementar 210/2024 proíbe dividi-la entre eles, e o site não a atribui a nenhum
+        parlamentar. <a routerLink="/emendas/coletivas">Bancada, comissão e relator</a>.
+      </span>
+    </p>
+    <p class="meta-pagina"><a [routerLink]="['/emendas', l.id]">Emendas individuais para este lugar</a></p>
+  } @else if (emendasDeBancada()) {
+    <p class="meta-pagina">
+      <a [routerLink]="['/emendas', l.id, 'bancada']">Emendas de bancada estadual para este lugar</a>: {{ inteiro(emendasDeBancada()) }}
+      {{ emendasDeBancada() === 1 ? 'emenda' : 'emendas' }}.
+    </p>
+  }
   @if (l.apoiadas?.length) {
     <p class="meta-pagina">
       <a [routerLink]="['/emendas', l.id, 'comissao-e-relator']">Emendas de comissão e de relator para este lugar</a>:
@@ -36,6 +52,13 @@
     <p class="meta-pagina">A fonte usa o nome {{ l.nome_na_fonte }}.</p>
   }
 
+  @if (semLinhas()) {
+    <div class="caixa-vazia">
+      <app-icone nome="documento" />
+      <h2>Nenhuma emenda {{ bancada() ? 'de bancada' : 'individual' }} paga a este lugar</h2>
+      <p>O arquivo de emendas não traz pagamento desse tipo para cá desde o orçamento de 2019.</p>
+    </div>
+  } @else {
   @if (comEntidades()) {
     <div class="votacoes-escolha">
       <div class="campo">
@@ -55,7 +78,7 @@
     <ul>
       @if (anos().length > 1) {
         <li>
-          <a class="chip-link" [routerLink]="['/emendas', l.id]" [queryParams]="consulta(null)" [attr.aria-current]="anoValido() === null ? 'page' : null">
+          <a class="chip-link" [routerLink]="caminho()" [queryParams]="consulta(null)" [attr.aria-current]="anoValido() === null ? 'page' : null">
             Todos <small class="numero">{{ inteiro(emendasDeTodosOsAnos()) }}</small>
           </a>
         </li>
@@ -64,7 +87,7 @@
         <li>
           <a
             class="chip-link"
-            [routerLink]="['/emendas', l.id]"
+            [routerLink]="caminho()"
             [queryParams]="consulta(a.ano)"
             [attr.aria-current]="a.ano === anoValido() || anos().length === 1 ? 'page' : null"
           >
@@ -75,10 +98,10 @@
     </ul>
   </nav>
 
-  <h2 class="votacao-subtitulo">Quem propôs e quem recebeu</h2>
+  <h2 class="votacao-subtitulo">{{ bancada() ? 'De qual bancada e quem recebeu' : 'Quem propôs e quem recebeu' }}</h2>
   <dl class="estatisticas">
     <div class="estatistica">
-      <dt>Autores</dt>
+      <dt>{{ bancada() ? 'Bancadas' : 'Autores' }}</dt>
       <dd class="numero">{{ inteiro(totalDeAutores()) }}</dd>
     </div>
     <div class="estatistica">
@@ -112,7 +135,7 @@
             class="controle"
             type="search"
             name="filtro"
-            placeholder="Quem propôs, quem recebeu ou a área"
+            [placeholder]="bancada() ? 'A bancada, quem recebeu ou a área' : 'Quem propôs, quem recebeu ou a área'"
             autocomplete="off"
             enterkeyhint="search"
             [value]="filtro()"
@@ -140,12 +163,12 @@
       <button type="button" class="botao" (click)="alterar('filtro', '')">Limpar o filtro</button>
     </div>
   } @else {
-    <div class="tabela-rolagem" role="region" tabindex="0" aria-label="Quem propôs e quem recebeu, tabela rolável">
+    <div class="tabela-rolagem" role="region" tabindex="0" [attr.aria-label]="(bancada() ? 'De qual bancada' : 'Quem propôs') + ' e quem recebeu, tabela rolável'">
       <table role="table">
-        <caption class="sr-only">Emendas recebidas em {{ titulo() }}, em ordem alfabética de quem propôs</caption>
+        <caption class="sr-only">Emendas recebidas em {{ titulo() }}, em ordem alfabética {{ bancada() ? 'da bancada' : 'de quem propôs' }}</caption>
         <thead role="rowgroup">
           <tr role="row">
-            <th scope="col" role="columnheader">Quem propôs</th>
+            <th scope="col" role="columnheader">{{ bancada() ? 'Bancada' : 'Quem propôs' }}</th>
             <th scope="col" role="columnheader">Emenda</th>
             <th scope="col" role="columnheader">Quem recebeu</th>
             <th scope="col" role="columnheader">Último pagamento</th>
@@ -155,7 +178,7 @@
         <tbody role="rowgroup">
           @for (p of visiveis(); track $index) {
             <tr role="row">
-              <td role="cell" class="linha-inteira" data-label="Quem propôs">
+              <td role="cell" class="linha-inteira" [attr.data-label]="bancada() ? 'Bancada' : 'Quem propôs'">
                 <span class="v">
                   @if (p.politico_id) {
                     <a [routerLink]="['/politico', p.politico_id]">{{ p.nome }}</a>
@@ -199,6 +222,7 @@
     Cada valor soma os pagamentos da emenda a um CNPJ, com as devoluções. O ano é o do orçamento, e o pagamento pode ser de um ano seguinte.
     A entidade entra no município da sede e pode atuar em outro. Empresa e órgão federal só aparecem na página da emenda.
   </p>
+  }
   <p class="nota-bloco">
     Fonte: <a [href]="l.url_origem" rel="noopener noreferrer">Portal da Transparência, arquivo de emendas parlamentares (ZIP)</a>, capturado em {{ data(l.capturado_em) }}.
   </p>
@@ -206,7 +230,7 @@
   <div class="caixa-vazia" role="alert">
     <app-icone nome="alerta" />
     <h1>Lugar não encontrado</h1>
-    <p>Não há emenda individual paga a este lugar desde o orçamento de 2019, ou o arquivo não respondeu.</p>
+    <p>Não há emenda paga a este lugar desde o orçamento de 2019, ou o arquivo não respondeu.</p>
     <div class="mais-acoes">
       <button type="button" class="botao botao--primario" (click)="tentarDeNovo()">Tentar de novo</button>
       <a class="botao" routerLink="/emendas">Procurar outro município</a>

@@ -81,3 +81,15 @@
 .apoios-demais summary {
   cursor: pointer;
 }
+
+/* Os três tipos de emenda coletiva (ADR-0187). */
+.coletivas-tipos dt {
+  margin-top: 0.75rem;
+  font-weight: 600;
+}
+
+.coletivas-tipos dd {
+  max-width: 46rem;
+  margin: 0.25rem 0 0;
+  color: var(--texto-2);
+}

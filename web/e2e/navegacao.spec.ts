@@ -1307,6 +1307,42 @@ test.describe('apoio a emendas de comissão e de relator (ADR-0186)', () => {
   });
 });
 
+test.describe('emendas de bancada estadual (ADR-0187)', () => {
+  test('o município leva às emendas de bancada, à parte das individuais e sem parlamentar', async ({ page }) => {
+    await page.goto('/emendas/sp-santa-barbara-d-oeste');
+    await page.getByRole('link', { name: 'Emendas de bancada estadual para este lugar' }).click();
+    await expect(page).toHaveURL(/\/emendas\/sp-santa-barbara-d-oeste\/bancada$/);
+    await expect(page).toHaveTitle(/Emendas de bancada/);
+    const principal = page.getByRole('main');
+    await expect(principal).toContainText('proíbe dividi-la entre eles');
+    await expect(principal.locator('.estatistica')).toHaveText([/Bancadas\s*1/, /Emendas\s*1/, /R\$\s*250\.000,00/]);
+    const linha = principal.getByRole('row').nth(1);
+    await expect(linha).toContainText('Bancada de São Paulo');
+    await expect(linha.getByRole('link', { name: /Bancada/ })).toHaveCount(1);
+    await linha.getByRole('link', { name: /Nº 0001/ }).click();
+    await expect(principal).toContainText('Emenda de bancada estadual ao Orçamento da União');
+    await page.goBack();
+    await principal.getByRole('link', { name: 'Emendas individuais para este lugar' }).click();
+    await expect(page).toHaveURL(/\/emendas\/sp-santa-barbara-d-oeste$/);
+    await page.goto('/emendas/sp/bancada');
+    await expect(page.getByRole('heading', { name: 'Nenhuma emenda de bancada paga a este lugar' })).toBeVisible();
+  });
+
+  test('a página dos três tipos soma por ano e lista bancadas e comissões em ordem alfabética', async ({ page }) => {
+    await page.goto('/emendas');
+    await page.getByRole('link', { name: 'Emendas de bancada, de comissão e de relator' }).click();
+    await expect(page).toHaveURL(/\/emendas\/coletivas$/);
+    const bancadas = page.getByRole('region', { name: 'Bancadas estaduais, tabela rolável' }).getByRole('row');
+    await expect(bancadas.nth(1)).toContainText('Bancada do Acre');
+    await expect(bancadas.nth(1)).toContainText(/R\$\s*900\.000,00/);
+    await expect(bancadas.nth(2)).toContainText('Bancada de São Paulo');
+    await page.getByRole('navigation', { name: 'Anos do orçamento' }).getByRole('link', { name: '2024' }).click();
+    await expect(page).toHaveURL(/coletivas\?ano=2024$/);
+    await expect(bancadas).toHaveCount(2);
+    await expect(page.getByRole('region', { name: 'Comissões, tabela rolável' })).toContainText('Comissão não informada na fonte');
+  });
+});
+
 test.describe('fornecedores (ADR-0156)', () => {
   test('a lista só aparece depois da busca, por nome, por outra grafia ou por CNPJ', async ({ page }) => {
     await page.goto('/');

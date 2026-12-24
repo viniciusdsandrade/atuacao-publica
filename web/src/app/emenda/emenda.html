@@ -12,14 +12,14 @@
   <div class="caixa-vazia" role="alert">
     <app-icone nome="alerta" />
     <h1>Emenda não encontrada</h1>
-    <p>Não há emenda individual publicada com este código, ou o arquivo não respondeu. O site cobre os orçamentos desde 2019.</p>
+    <p>Não há emenda individual nem de bancada publicada com este código, ou o arquivo não respondeu. O site cobre os orçamentos desde 2019.</p>
     <div class="mais-acoes">
       <button type="button" class="botao botao--primario" (click)="tentarDeNovo()">Tentar de novo</button>
       <a class="botao" routerLink="/emendas">Procurar por município</a>
     </div>
   </div>
 } @else if (pronta(); as c) {
-  <p class="sobretitulo">Emenda individual ao Orçamento da União</p>
+  <p class="sobretitulo">{{ c.emenda.partes[0]?.tipo?.startsWith('Emenda de Bancada') ? 'Emenda de bancada estadual' : 'Emenda individual' }} ao Orçamento da União</p>
   <h1 class="titulo-pagina">{{ titulo() }}</h1>
   <p class="lead">
     Autoria:

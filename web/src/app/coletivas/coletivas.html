@@ -1,0 +1,102 @@
+<nav class="migalhas" aria-label="Você está em">
+  <ol>
+    <li><a routerLink="/emendas">Emendas por município</a></li>
+    <li aria-current="page">Bancada, comissão e relator</li>
+  </ol>
+</nav>
+
+<p class="sobretitulo">Orçamento da União</p>
+<h1 class="titulo-pagina">Emendas de bancada, de comissão e de relator</h1>
+<p class="lead">As emendas que não têm um parlamentar como autor: o que é cada uma e quanto teve cada bancada e cada comissão.</p>
+
+<dl class="coletivas-tipos">
+  <dt>Bancada estadual</dt>
+  <dd>
+    É dos deputados e senadores de um estado em conjunto, com até oito emendas por orçamento, sem dividir entre eles
+    (<a href="https://normas.leg.br/?urn=urn:lex:br:federal:lei.complementar:2024-11-25;210" rel="noopener noreferrer">Lei Complementar 210/2024, arts. 2º e 3º</a>).
+    O que chegou a cada lugar está na página do <a routerLink="/emendas">município ou do estado</a>.
+  </dd>
+  <dt>Comissão</dt>
+  <dd>
+    É de uma comissão permanente da Câmara, do Senado ou do Congresso. Os líderes partidários propõem para onde vai o dinheiro, e a comissão aprova em ata
+    (mesma lei, arts. 4º e 5º).
+  </dd>
+  <dt>Relator-geral</dt>
+  <dd>
+    É do relator do Orçamento. Em 19/12/2022, o Supremo Tribunal Federal declarou incompatível com a Constituição o uso dela no chamado "orçamento secreto"
+    (<a href="https://legis.senado.leg.br/norma/36822451/publicacao/37033963" rel="noopener noreferrer">ADPF 854</a>).
+  </dd>
+</dl>
+<p class="meta-pagina">
+  Nas de comissão e de relator, o Congresso informa parte dos parlamentares que apoiaram cada gasto. Eles aparecem no perfil e na página do município.
+  <a routerLink="/metodologia" fragment="doc-emendas-de-bancada">De onde vêm os números</a>.
+</p>
+
+@if (doc(); as d) {
+  <nav class="anos anos--solto" aria-label="Anos do orçamento">
+    <p class="rotulo-secao">Ano do orçamento</p>
+    <ul>
+      <li><a class="chip-link" [routerLink]="[]" [queryParams]="{}" [attr.aria-current]="anoValido() === null ? 'page' : null">Todos</a></li>
+      @for (a of anos(); track a) {
+        <li><a class="chip-link" [routerLink]="[]" [queryParams]="{ ano: a }" [attr.aria-current]="a === anoValido() ? 'page' : null">{{ a }}</a></li>
+      }
+    </ul>
+  </nav>
+  <div class="detalhe-ferramentas">
+    <app-baixar-csv [planilha]="planilha" />
+  </div>
+
+  @for (t of tabelas(); track t.id) {
+    @if (t.linhas.length) {
+      <section [attr.aria-labelledby]="'titulo-' + t.id">
+        <h2 class="votacao-subtitulo" [id]="'titulo-' + t.id">{{ t.titulo }}</h2>
+        <div class="tabela-rolagem" role="region" tabindex="0" [attr.aria-label]="t.titulo + ', tabela rolável'">
+          <table role="table" class="tabela-compacta">
+            <caption class="sr-only">{{ t.titulo }}: emendas e valores {{ anoValido() === null ? 'de todos os orçamentos desde 2019' : 'do orçamento de ' + anoValido() }}</caption>
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">{{ t.coluna }}</th>
+                <th scope="col" role="columnheader" class="numero">Emendas</th>
+                <th scope="col" role="columnheader" class="numero">Empenhado</th>
+                <th scope="col" role="columnheader" class="numero">Pago</th>
+                <th scope="col" role="columnheader" class="numero">Restos a pagar pagos</th>
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              @for (l of t.linhas; track l.nome) {
+                <tr role="row">
+                  <td role="cell" class="linha-inteira" [attr.data-label]="t.coluna"><span class="v">{{ l.nome }}</span></td>
+                  <td role="cell" class="numero" data-label="Emendas"><span class="v">{{ inteiro(l.emendas) }}</span></td>
+                  <td role="cell" class="numero" data-label="Empenhado"><span class="v">{{ moeda(l.empenhado) }}</span></td>
+                  <td role="cell" class="numero" data-label="Pago"><span class="v">{{ moeda(l.pago) }}</span></td>
+                  <td role="cell" class="numero" data-label="Restos a pagar pagos"><span class="v">{{ moeda(l.restos_pagos) }}</span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  }
+  <p class="nota-bloco votacoes-nota">
+    Empenhado é o dinheiro reservado. Pago é o que saiu no próprio ano, e restos a pagar pagos, o que saiu depois. Cada coluna soma só ela. Linha sem código de
+    emenda soma o valor e não entra na contagem. Em 2019 e 2020, parte das linhas de bancada vem sem o autor.
+  </p>
+  <p class="nota-bloco">
+    Fonte: <a [href]="d.url_origem" rel="noopener noreferrer">Portal da Transparência, arquivo de emendas parlamentares (ZIP)</a>, capturado em {{ data(d.capturado_em) }}.
+  </p>
+} @else if (carregando()) {
+  <p class="sr-only" role="status">Carregando os totais.</p>
+  <div class="painel detalhe-esqueleto" aria-hidden="true">
+    @for (n of esqueletos; track n) {
+      <span class="esqueleto esqueleto--texto"></span>
+    }
+  </div>
+} @else {
+  <div class="caixa-vazia" role="alert">
+    <app-icone nome="alerta" />
+    <h2>Não foi possível carregar os totais</h2>
+    <p>O arquivo não respondeu. Confira a conexão e tente de novo.</p>
+    <button type="button" class="botao botao--primario" (click)="tentarDeNovo()">Tentar de novo</button>
+  </div>
+}

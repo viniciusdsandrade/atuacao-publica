@@ -23,7 +23,10 @@ const ULTIMO_ANO_PARCIAL = 2024;
 
 type Carga = { estado: 'carregando' } | { estado: 'erro' } | { estado: 'pronto'; lugar: EmendasDoLugar };
 
-/** Emendas individuais que chegaram a um município ou a um governo de estado: quem propôs e quem recebeu (ADR-0159). */
+/**
+ * Emendas individuais que chegaram a um município ou a um governo de estado: quem propôs e quem recebeu (ADR-0159). A mesma
+ * tela lista as de bancada estadual, à parte (ADR-0187).
+ */
 @Component({
   selector: 'app-lugar',
   imports: [RouterLink, Icone, BaixarCsv],
@@ -37,6 +40,8 @@ export class Lugar {
   private readonly tituloDaAba = inject(Title);
 
   private readonly tentar$ = new BehaviorSubject<void>(undefined);
+
+  protected readonly bancada = toSignal(this.rota.data.pipe(map((d) => d['bancada'] === true)), { requireSync: true });
 
   protected readonly id = toSignal(this.rota.paramMap.pipe(map((p) => p.get('lugar') ?? '')), { requireSync: true });
 
@@ -77,7 +82,11 @@ export class Lugar {
   protected readonly mostrar = signal(LOTE);
   protected readonly anuncio = signal('');
 
-  private readonly linhas = computed(() => linhasDoLugar(this.lugar()?.pagamentos ?? [], this.nomes() ?? new Map()));
+  private readonly linhas = computed(() => linhasDoLugar((this.bancada() ? this.lugar()?.bancada : this.lugar()?.pagamentos) ?? [], this.nomes() ?? new Map()));
+  protected readonly semLinhas = computed(() => this.linhas().length === 0);
+  protected readonly emendasDeBancada = computed(() => new Set((this.lugar()?.bancada ?? []).map((p) => p.codigo)).size);
+  /** O endereço desta lista. */
+  protected readonly caminho = computed(() => ['/emendas', this.id(), ...(this.bancada() ? ['bancada'] : [])]);
   /** A escolha só aparece quando há os dois. */
   protected readonly comEntidades = computed(() => this.linhas().some((l) => l.entidade) && this.linhas().some((l) => !l.entidade));
   protected readonly quemValido = computed(() => (this.comEntidades() && ['governo', 'entidades'].includes(this.quem()) ? this.quem() : ''));
@@ -124,7 +133,7 @@ export class Lugar {
   protected readonly cnpjComPontuacao = cnpjComPontuacao;
 
   constructor() {
-    effect(() => this.tituloDaAba.setTitle(`${this.titulo()} · Emendas por município · Atuação Pública`));
+    effect(() => this.tituloDaAba.setTitle(`${this.titulo()} · ${this.bancada() ? 'Emendas de bancada' : 'Emendas por município'} · Atuação Pública`));
 
     // Link ou Voltar trazem outra escolha, e outro lugar não herda a deste. O que a própria página escreve no endereço
     // não passa pelo roteador.
@@ -144,7 +153,7 @@ export class Lugar {
         return;
       }
       const consulta = new URLSearchParams(this.consulta(this.anoValido())).toString();
-      const espera = setTimeout(() => this.location.replaceState(`/emendas/${this.id()}`, consulta, this.location.getState()), 200);
+      const espera = setTimeout(() => this.location.replaceState(this.caminho().join('/'), consulta, this.location.getState()), 200);
       limpar(() => clearTimeout(espera));
     });
 
@@ -171,7 +180,7 @@ export class Lugar {
 
   protected readonly planilha: MontarPlanilha = (endereco) => {
     const lugar = this.lugar()!;
-    const arquivo = nomeDoArquivo('emendas', lugar.id, this.quemValido(), String(this.anoValido() ?? TODOS_OS_ANOS), this.filtro());
+    const arquivo = nomeDoArquivo(this.bancada() ? 'emendas-de-bancada' : 'emendas', lugar.id, this.quemValido(), String(this.anoValido() ?? TODOS_OS_ANOS), this.filtro());
     return planilhaDoLugar(arquivo, this.titulo(), lugar, this.filtradas(), cnpjComPontuacao, (l) => endereco(`/emenda/${l.codigo}`));
   };
 
