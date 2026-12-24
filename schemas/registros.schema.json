@@ -114,7 +114,13 @@
         "ordem_assinatura": { "type": ["integer", "null"] },
         "proponente": { "type": ["boolean", "null"] },
         "url_texto": { "$ref": "comum.schema.json#/$defs/url_ou_nulo" },
-        "votacoes": { "description": "Quantas votações nominais da matéria o site tem na casa (ADR-0155). Só quando há.", "type": "integer", "minimum": 1 }
+        "votacoes": { "description": "Quantas votações nominais da matéria o site tem na casa (ADR-0155). Só quando há.", "type": "integer", "minimum": 1 },
+        "destino": {
+          "description": "Até onde foi o projeto, classificado pelo site a partir da situação oficial (ADR-0183). Só na Câmara e no Senado, no tipo que pode virar norma, e só quando a fonte diz.",
+          "enum": ["norma", "outra_casa", "vetado", "apensado", "tramitacao", "encerrado"]
+        },
+        "norma": { "description": "Norma que o projeto gerou, como a fonte escreve. Só com destino \"norma\" e quando a fonte diz qual.", "$ref": "comum.schema.json#/$defs/texto" },
+        "autores_total": { "description": "Quantos assinam o projeto como autores, quando passam de um (ADR-0183).", "type": "integer", "minimum": 2 }
       },
       "unevaluatedProperties": false
     },

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -19,6 +20,7 @@ import etl.Json;
 import etl.Registros.Autor;
 import etl.Registros.Autoria;
 import etl.Registros.Materia;
+import etl.Registros.Proposicao;
 import etl.Registros.Prov;
 import tools.jackson.databind.JsonNode;
 
@@ -106,6 +108,36 @@ class SenadoTest {
         assertEquals(List.of(new Autor("Ana Lima", "senado:1"), new Autor("outros", null)),
                 Senado.autoria("Senadora Ana Lima (PT/SP) e outros.", Map.of("1", "Ana Lima"), prov).autores());
         assertNull(Senado.autoria("Autoria não registrada.", Map.of("1", "Ana Lima"), prov));
+    }
+
+    @Test
+    void quantosAutoresSoQuandoOTextoDiz() {
+        assertEquals(1, Senado.quantosAutores("Senador Luiz do Carmo (MDB/GO)"));
+        assertEquals(3, Senado.quantosAutores("Senador Luiz do Carmo (MDB/GO), Senadora Ana Lima (PT/SP), Senador Beto Reis (PL/RJ)"));
+        assertEquals(2, Senado.quantosAutores("Comissão de Constituição, Justiça e Cidadania, Senador Luiz do Carmo (MDB/GO)"));
+        assertEquals(0, Senado.quantosAutores("Senadora Ana Lima (PT/SP) e outros."));
+        assertEquals(0, Senado.quantosAutores("Autoria não registrada."));
+        assertEquals(0, Senado.quantosAutores(null));
+    }
+
+    @Test
+    void aVoltaDaCamaraSoPerdeODestinoQuandoOOriginalJaTrazANorma(@TempDir Path tmp) {
+        Contexto ctx = new Contexto(tmp, tmp, null, null, Instant.parse("2026-11-06T03:10:00Z"), null);
+        String processo = "{\"id\": %d, \"identificacao\": \"%s\", \"dataApresentacao\": \"%s\", \"autoria\": \"%s\", \"tramitando\": \"Não\", \"normaGerada\": \"%s\"}";
+        bruto(ctx, "processos/1.json", "[" + String.join(",",
+                processo.formatted(1, "PL 1/2020", "2020-02-01", "Senadora Ana Lima (PT/SP), Senador Davi (PL/AC)", "Lei nº 1 de 02/01/2023"),
+                processo.formatted(2, "PL 1/2020 (Substitutivo-CD)", "2022-02-01", "Câmara dos Deputados", "Lei nº 1 de 02/01/2023"),
+                processo.formatted(3, "PL 2/2018", "2018-02-01", "Senadora Ana Lima (PT/SP)", "Lei nº 2 de 02/01/2023"),
+                processo.formatted(4, "PL 2/2018 (Emenda-CD)", "2022-02-01", "Câmara dos Deputados", "Lei nº 2 de 02/01/2023")) + "]", ctx.agora());
+
+        List<Proposicao> lista = Senado.proposicoes(ctx, "1", LocalDate.parse("2019-02-01"), null, new HashMap<>());
+
+        assertEquals(List.of("PL 1/2020", "PL 1/2020 (Substitutivo-CD)", "PL 2/2018 (Emenda-CD)"), lista.stream().map(Proposicao::identificacao).toList());
+        assertEquals("Lei nº 1 de 02/01/2023", lista.get(0).norma());
+        assertEquals(2, lista.get(0).autoresTotal());
+        assertNull(lista.get(1).destino(), "a mesma lei não aparece duas vezes");
+        assertEquals("norma", lista.get(2).destino(), "o original é de antes da cobertura e não está na lista");
+        assertNull(lista.get(2).autoresTotal());
     }
 
     private static void bruto(Contexto ctx, String caminho, String json, Instant capturadoEm) {

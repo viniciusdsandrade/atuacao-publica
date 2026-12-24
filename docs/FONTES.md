@@ -97,6 +97,7 @@ A descrição diz o que a fonte traz. Biografia citada na descrição não é ex
 | `frentesDeputados/json/frentesDeputados.json` | 157,7 MB | todas as legislaturas |
 
 - Observações:
+  - O destino do projeto (ADR-0183) lê, em `proposicoes`, `ultimoStatus.descricaoSituacao`, `ultimoStatus.despacho` e `uriPropPrincipal`, que liga o apensado ao principal. O total de autores conta quem tem `proponente` igual a 1 em `proposicoesAutores`.
   - Em 2026, 155 votações tiveram voto nominal, 126 delas no Plenário (`siglaOrgao = PLEN`).
   - Valores de `voto`: `Sim`, `Não`, `Abstenção`, `Obstrução`, `Artigo 17` e vazio (466 registros em 2026).
   - `siglaBancada` mistura partido (`PL`), federação (`Fdr PT-PCdoB-PV`), bloco truncado (`Bl UniPpPsd...`), `Governo`, `Maioria`, `Minoria` e `Oposição`. Há rótulos truncados (`Solidaried`). Os partidos do bloco vêm de `camara-blocos`.
@@ -142,7 +143,7 @@ A descrição diz o que a fonte traz. Biografia citada na descrição não é ex
   - `/senador/lista/legislatura/{numero}`: titulares e suplentes da legislatura, com os períodos de exercício (`Exercicios`: início, fim e causa do afastamento). Na 57ª, 246 mandatos; 107 pessoas exerceram mandato desde 2023-02-01 (validado em 2026-10-31).
   - `/senador/{codigo}`, `/senador/{codigo}/mandatos`, `/senador/{codigo}/discursos`, `/senador/{codigo}/comissoes`, `/senador/{codigo}/licencas`, `/senador/{codigo}/cargos`.
   - `/votacao?dataInicio=AAAA-MM-DD&dataFim=AAAA-MM-DD`: array na raiz, com `votos[]` embutido (81 votos por votação) e com o código e a ementa da matéria (`codigoMateria` e `ementa`).
-  - `/processo?codigoParlamentarAutor={codigo}`: todos os processos do autor, com `identificacao`, `ementa`, `situacaoAtual`, `dataApresentacao`, `urlDocumento`. O ETL filtra pela data de apresentação.
+  - `/processo?codigoParlamentarAutor={codigo}`: todos os processos do autor, com `identificacao`, `ementa`, `situacaoAtual`, `dataApresentacao`, `urlDocumento`. O ETL filtra pela data de apresentação. O destino do projeto (ADR-0183) lê também `normaGerada`, `tramitando` e `siglaTipoDeliberacao`.
   - `/processo/classes`: árvore de 181 classes de assunto, em até três níveis, com `codigo`, `nome` e `filhos`. Validado em 2026-12-22 (ADR-0154).
   - `/processo?codigoClasse={codigo}&dataInicioDeliberacao=AAAA-MM-DD` e `/processo?codigoClasse={codigo}&tramitando=S`: processos de uma classe. Não trazem os das classes de baixo. São 362 consultas, espalhadas pela semana.
   - `/processo?sigla={sigla}&dataInicioDeliberacao=AAAA-MM-DD`: processos de um tipo, deliberados desde a data. Usada para `MSF`, `OFS` e `PDL`, que as consultas por classe não trazem: 750, 169 e 1.803 processos em 2026-12-22 (ADR-0155).

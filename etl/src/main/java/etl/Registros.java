@@ -156,7 +156,24 @@ public final class Registros {
 
     public record Proposicao(String idFonte, String tipo, Integer numero, Integer ano, String identificacao,
                              String ementa, String situacao, List<String> temas, String dataApresentacao,
-                             Integer ordemAssinatura, Boolean proponente, String urlTexto, @JsonUnwrapped Prov prov) {
+                             Integer ordemAssinatura, Boolean proponente, String urlTexto,
+                             @JsonInclude(JsonInclude.Include.NON_NULL) String destino,
+                             @JsonInclude(JsonInclude.Include.NON_NULL) String norma,
+                             @JsonInclude(JsonInclude.Include.NON_NULL) Integer autoresTotal, @JsonUnwrapped Prov prov) {
+
+        /** Sem destino nem total de autores: é o caso das casas fora do ADR-0183. */
+        public Proposicao(String idFonte, String tipo, Integer numero, Integer ano, String identificacao, String ementa,
+                          String situacao, List<String> temas, String dataApresentacao, Integer ordemAssinatura,
+                          Boolean proponente, String urlTexto, Prov prov) {
+            this(idFonte, tipo, numero, ano, identificacao, ementa, situacao, temas, dataApresentacao, ordemAssinatura, proponente,
+                    urlTexto, null, null, null, prov);
+        }
+
+        /** Com o destino do projeto e quantos o assinam como autores (ADR-0183). Um autor só não precisa de número. */
+        public Proposicao comDestino(DestinoDoProjeto d, int autores) {
+            return new Proposicao(idFonte, tipo, numero, ano, identificacao, ementa, situacao, temas, dataApresentacao, ordemAssinatura,
+                    proponente, urlTexto, d.destino(), d.norma(), d.destino() != null && autores > 1 ? autores : null, prov);
+        }
     }
 
     public record Discurso(String data, String tipo, String fase, String resumo, String transcricaoUrl,

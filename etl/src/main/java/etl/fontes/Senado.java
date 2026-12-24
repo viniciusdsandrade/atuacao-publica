@@ -25,6 +25,7 @@ import etl.Coleta;
 import etl.Coleta.Politica;
 import etl.Contexto;
 import etl.Csv;
+import etl.DestinoDoProjeto;
 import etl.Fonte;
 import etl.Guarda;
 import etl.Json;
@@ -306,6 +307,12 @@ public final class Senado implements Fonte {
             autores.add(new Autor(m.matches() ? m.group(1) : parte.strip().replaceFirst("\\.$", ""), codigo == null ? null : "senado:" + codigo));
         }
         return Autoria.de(autores, 0, prov);
+    }
+
+    /** Quantos assinam o processo. Zero quando o texto termina em "e outros" e não diz quantos são. */
+    static int quantosAutores(String autoria) {
+        return autoria == null || autoria.startsWith("Autoria não registrada") || autoria.replaceFirst("\\.$", "").endsWith(" e outros") ? 0
+                : ENTRE_AUTORES.split(autoria).length;
     }
 
     /**
@@ -760,23 +767,36 @@ public final class Senado implements Fonte {
         return mandatos;
     }
 
-    private static List<Proposicao> proposicoes(Contexto ctx, String codigo, LocalDate inicio, Map<String, TemasDoProcesso> temas,
+    static List<Proposicao> proposicoes(Contexto ctx, String codigo, LocalDate inicio, Map<String, TemasDoProcesso> temas,
                                                 Map<String, List<FonteUsada>> fontes) {
         Coleta.Arquivo arq = arquivo(ctx, "processos/" + codigo + ".json");
         List<Proposicao> lista = new ArrayList<>();
-        for (JsonNode p : Json.lista(Json.ler(Coleta.caminho(ctx, arq)))) {
+        List<JsonNode> processos = Json.lista(Json.ler(Coleta.caminho(ctx, arq))).stream().filter(p -> {
             String apresentacao = Json.texto(p, "dataApresentacao");
-            if (apresentacao == null || LocalDate.parse(apresentacao.substring(0, 10)).isBefore(inicio)) {
-                continue;
+            return apresentacao != null && !LocalDate.parse(apresentacao.substring(0, 10)).isBefore(inicio);
+        }).toList();
+        Set<String> comNorma = new HashSet<>();
+        for (JsonNode p : processos) {
+            if (Json.texto(p, "normaGerada") != null) {
+                comNorma.add(Json.texto(p, "identificacao"));
             }
+        }
+        for (JsonNode p : processos) {
+            String apresentacao = Json.texto(p, "dataApresentacao");
             String identificacao = Json.texto(p, "identificacao");
             String[] partes = identificacao == null ? new String[0] : identificacao.split("[ /]");
-            lista.add(new Proposicao(Json.texto(p, "id"), partes.length > 0 ? partes[0] : null,
+            String tipo = partes.length > 0 ? partes[0] : null;
+            // "PL 1/2019 (Substitutivo-CD)" é a volta do PL 1/2019. Com os dois na lista, a mesma lei apareceria duas vezes.
+            boolean voltaDeOutro = identificacao != null && identificacao.contains(" (") && comNorma.contains(identificacao.replaceFirst(" \\(.*", ""));
+            DestinoDoProjeto destino = voltaDeOutro ? DestinoDoProjeto.SEM_DESTINO
+                    : DestinoDoProjeto.noSenado(tipo, Json.texto(p, "situacaoAtual"), Json.texto(p, "normaGerada"),
+                            Json.texto(p, "siglaTipoDeliberacao"), "Sim".equals(Json.texto(p, "tramitando")));
+            lista.add(new Proposicao(Json.texto(p, "id"), tipo,
                     partes.length > 1 ? inteiro(partes[1]) : null, partes.length > 2 ? inteiro(partes[2]) : null,
                     primeiro(identificacao, "processo " + Json.texto(p, "id")), Texto.semEntidades(Json.texto(p, "ementa")),
                     Json.texto(p, "situacaoAtual"), temasDaProposicao(temas, Json.texto(p, "id")), apresentacao, null, null,
                     Json.texto(p, "urlDocumento"),
-                    Prov.de("senado-api", API + "/processo/" + Json.texto(p, "id"), arq)));
+                    Prov.de("senado-api", API + "/processo/" + Json.texto(p, "id"), arq)).comDestino(destino, quantosAutores(Json.texto(p, "autoria"))));
         }
         List<FonteUsada> usadas = new ArrayList<>(List.of(FonteUsada.de("senado-api", arq)));
         if (temas != null) {

@@ -1,0 +1,9 @@
+{
+  "politico_id": "cam-900001",
+  "tipo": "proposicoes",
+  "ano": 2026,
+  "gerado_em": "2026-10-30T03:10:00Z",
+  "registros": [
+    {"id_fonte": "9101", "tipo": "PL", "numero": 12, "ano": 2026, "identificacao": "PL 12/2026", "ementa": "Dispõe sobre um exemplo.", "situacao": "Arquivada", "temas": [], "data_apresentacao": "2026-02-11", "ordem_assinatura": 1, "proponente": true, "url_texto": null, "destino": "encerrado", "autores_total": 1, "fonte_id": "camara-arquivos", "url_origem": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/9101", "capturado_em": "2026-10-30T03:00:00Z"}
+  ]
+}

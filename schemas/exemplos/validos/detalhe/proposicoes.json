@@ -1,0 +1,12 @@
+{
+  "politico_id": "cam-900001",
+  "tipo": "proposicoes",
+  "ano": 2026,
+  "gerado_em": "2026-10-30T03:10:00Z",
+  "registros": [
+    {"id_fonte": "9101", "tipo": "PL", "numero": 12, "ano": 2026, "identificacao": "PL 12/2026", "ementa": "Dispõe sobre um exemplo.", "situacao": "Transformado em Norma Jurídica", "temas": [], "data_apresentacao": "2026-02-11", "ordem_assinatura": 1, "proponente": true, "url_texto": null, "destino": "norma", "norma": "Lei Ordinária 99999/2026", "autores_total": 27, "fonte_id": "camara-arquivos", "url_origem": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/9101", "capturado_em": "2026-10-30T03:00:00Z"},
+    {"id_fonte": "9102", "tipo": "PL", "numero": 13, "ano": 2026, "identificacao": "PL 13/2026", "ementa": "Dispõe sobre um exemplo.", "situacao": "Tramitando em Conjunto", "temas": [], "data_apresentacao": "2026-02-11", "ordem_assinatura": 1, "proponente": true, "url_texto": null, "destino": "apensado", "fonte_id": "camara-arquivos", "url_origem": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/9101", "capturado_em": "2026-10-30T03:00:00Z"},
+    {"id_fonte": "9103", "tipo": "REQ", "numero": 14, "ano": 2026, "identificacao": "REQ 14/2026", "ementa": "Dispõe sobre um exemplo.", "situacao": "Arquivada", "temas": [], "data_apresentacao": "2026-02-11", "ordem_assinatura": 1, "proponente": true, "url_texto": null, "fonte_id": "camara-arquivos", "url_origem": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/9101", "capturado_em": "2026-10-30T03:00:00Z"},
+    {"id_fonte": "9202", "tipo": "PEC", "numero": 3, "ano": 2026, "identificacao": "PEC 3/2026", "ementa": "Dispõe sobre um exemplo.", "situacao": "REMETIDA À CÂMARA DOS DEPUTADOS", "temas": [], "data_apresentacao": "2026-02-11", "ordem_assinatura": null, "proponente": null, "url_texto": null, "destino": "norma", "norma": "Emenda Constitucional nº 999 de 10/02/2026", "fonte_id": "senado-api", "url_origem": "https://legis.senado.leg.br/dadosabertos/processo/9202", "capturado_em": "2026-10-30T03:00:00Z"}
+  ]
+}

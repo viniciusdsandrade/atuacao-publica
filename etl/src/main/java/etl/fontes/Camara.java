@@ -26,6 +26,7 @@ import java.util.function.Consumer;
 import etl.Coleta;
 import etl.Coleta.Politica;
 import etl.Contexto;
+import etl.DestinoDoProjeto;
 import etl.Fonte;
 import etl.Guarda;
 import etl.Json;
@@ -920,6 +921,7 @@ public final class Camara implements Fonte {
         }
         List<Autoria> autorias = new ArrayList<>();
         Set<String> necessarias = new HashSet<>();
+        Map<String, Integer> proponentes = new HashMap<>();
         List<FonteUsada> usadas = new ArrayList<>();
         for (int ano = cobertura.inicio().getYear(); ano <= ctx.hoje().getYear(); ano++) {
             Coleta.Arquivo arq = doAno(ctx, "arquivos/proposicoesAutores-" + ano + ".json", ano);
@@ -927,6 +929,9 @@ public final class Camara implements Fonte {
                 continue;
             }
             Json.paraCada(Coleta.caminho(ctx, arq), "dados", a -> {
+                if ("1".equals(Json.texto(a, "proponente"))) {
+                    proponentes.merge(Json.texto(a, "idProposicao"), 1, Integer::sum);
+                }
                 String deputado = Json.texto(a, "idDeputadoAutor");
                 if (deputado != null && acumulados.containsKey(deputado)) {
                     String proposicao = Json.texto(a, "idProposicao");
@@ -972,12 +977,16 @@ public final class Camara implements Fonte {
             if (autor == null) {
                 continue;
             }
+            JsonNode status = p.path("ultimoStatus");
+            String situacao = Json.texto(status, "descricaoSituacao");
             autor.proposicoes.add(new Proposicao(autoria.proposicao(), tipo, numero, ano,
                     tipo + " " + numero + "/" + ano, Texto.semEntidades(Json.texto(p, "ementa")),
-                    Json.texto(p.path("ultimoStatus"), "descricaoSituacao"), temas.getOrDefault(autoria.proposicao(), List.of()),
+                    situacao, temas.getOrDefault(autoria.proposicao(), List.of()),
                     Json.texto(p, "dataApresentacao"), autoria.ordem(), autoria.proponente(),
                     Json.texto(p, "urlInteiroTeor"),
-                    Prov.de("camara-arquivos", API + "/proposicoes/" + autoria.proposicao(), origem.get(autoria.proposicao()))));
+                    Prov.de("camara-arquivos", API + "/proposicoes/" + autoria.proposicao(), origem.get(autoria.proposicao())))
+                    .comDestino(DestinoDoProjeto.naCamara(tipo, situacao, Json.texto(status, "despacho"), Json.texto(p, "uriPropPrincipal") != null),
+                            proponentes.getOrDefault(autoria.proposicao(), 0)));
         }
         fontes.put("proposicoes", usadas);
     }
