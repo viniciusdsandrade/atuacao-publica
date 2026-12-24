@@ -2023,6 +2023,16 @@ Limitações: a relação do TSE começa em 1995, e a atualização é manual. A
 
 Fora do escopo: explicação escrita por IA. O motivo está no ADR-0181.
 
+## Quem me representa (ADR-0185)
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Busca | `/representantes`: o município pelo nome, ou o estado | concluída, falta publicar |
+| Lugar | `/representantes/{lugar}`: quem está no cargo no município, no estado, no Congresso e na Presidência | concluída, falta publicar |
+| HTML próprio | Os 27 estados, no mapa do site | concluída, falta publicar |
+
+Limitações: prefeito e vereadores só em quatro municípios. O município não tem HTML próprio.
+
 ## Balanço do mandato (ADR-0184)
 
 | Frente | Entrega | Estado |
