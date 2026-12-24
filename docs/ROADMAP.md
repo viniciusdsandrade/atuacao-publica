@@ -2019,9 +2019,9 @@ Falta, em ordem de efeito (`docs/planos/SEO_E_AGENTES.md`):
 | Dependências | Maven 3.10.3, Jackson 3.3.1, validador de JSON Schema 3.0.9 e ações `setup-java` e `setup-node`. Dez PRs do Dependabot fechados: dois incorporados e oito substituídos | concluída |
 | Coleta | Workflow `segunda-coleta`: às 14:23 UTC, pede ao `dados` só as fontes que ficaram sem conexão no dia (ADR-0175) | concluída |
 | Coleta | Teste de conexão antes da coleta e troca de máquina, até três (ADR-0178) | concluída; a troca foi vista em ensaio, com máquina real, e falta vê-la numa coleta |
-| Coleta | TSE no teste de conexão e na segunda coleta: a recusa dele (HTTP 403) também depende da máquina (atualização do ADR-0178) | concluída no código; falta a execução real |
-| Coleta | Registros manuais (`contrib`) conferidos em paralelo por portal, sem repetir endereço (ADR-0179) | concluída no código; falta a execução real |
-| Rio Grande do Norte | Decretos pelo portal com HTTPS: 4.864, com 120 que o acervo antigo não tinha (ADR-0176) | código concluído; os 120 entram no site depois da próxima coleta local |
+| Coleta | TSE no teste de conexão e na segunda coleta: a recusa dele (HTTP 403) também depende da máquina (atualização do ADR-0178) | concluída |
+| Coleta | Registros manuais (`contrib`) conferidos em paralelo por portal, sem repetir endereço (ADR-0179) | concluída |
+| Rio Grande do Norte | Decretos pelo portal com HTTPS: 4.864, com 120 que o acervo antigo não tinha (ADR-0176) | concluída |
 | ALEP | Proposições por HTTPS | sem alternativa: o único endereço válido exige reCAPTCHA, que o projeto não contorna |
 
 Verificação em 2026-12-23:
@@ -2036,7 +2036,9 @@ Verificação em 2026-12-23:
 - Troca de máquina (ADR-0178): sete ensaios no GitHub, num ramo à parte. No que usou o teste real, a primeira máquina alcançou 5 de 15 portais, e a coleta passou para a segunda, que alcançou os 15.
 - Primeira publicação com o teste (51466866623), do commit `923a5b4`, com seis fontes: a primeira máquina alcançou 7 de 7 portais, as outras duas foram puladas, e as seis fontes ficaram `ok`. Conferência do deploy com 16 de 16, parte estática com 10 de 10, três navegadores com 15 de 15 cada e roteiro geral com 61 de 61.
 - Alertas abertos de dependência e de análise de código: zero.
-- Decretos do Rio Grande do Norte: até a próxima coleta local, saem da cópia do acervo antigo, com os mesmos 4.744 de antes.
+- Publicação do commit `82ee830` (51480090529), em 2026-12-24, com a coleta local do dia. TSE: 4 arquivos baixados, sem recusa. `contrib`: 88 de 88 links conferidos em 2 minutos, com 13 sem resposta e nenhum quebrado. As duas fontes voltaram a `ok`. O site passou nas mesmas conferências, com 16, 10, 15 em cada navegador e 61.
+- Decretos do Rio Grande do Norte: os 4.864 estão no ar desde essa publicação.
+- Fontes fora do normal depois dela: três de 56, todas `parcial`. ALMT (ADR-0124), ALRN (HTTP 500 da fonte) e ALBA (um arquivo de presença veio sem dado, e vale a cópia anterior).
 
 Limitações:
 
