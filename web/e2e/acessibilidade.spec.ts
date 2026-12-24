@@ -10,6 +10,7 @@ const ROTAS: Array<[nome: string, caminho: string]> = [
   ['lista completa', '/?lista=completa'],
   ['lista de um estado, com chips de cargo', '/?uf=SP'],
   ['perfil de deputado federal', '/politico/cam-900001'],
+  ['votos de uma pessoa, filtrados', '/politico/cam-900001/votos/todos?voto=Sim'],
   ['emendas de um ano', '/politico/cam-900001/emendas/2026'],
   ['despesas de todos os anos', '/politico/cam-900001/despesas/todos'],
   ['perfil de vereador da capital', '/politico/cmsp-940012'],

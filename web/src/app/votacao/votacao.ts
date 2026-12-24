@@ -7,6 +7,7 @@ import { BehaviorSubject, catchError, combineLatest, map, of, startWith, switchM
 import { BaixarCsv, MontarPlanilha } from '../baixar-csv/baixar-csv';
 import { nomeDoArquivo } from '../csv';
 import { Dados } from '../dados';
+import { FiltroDeVoto } from '../filtro-de-voto/filtro-de-voto';
 import { Icone } from '../icone/icone';
 import { Votacao as VotacaoPublicada } from '../modelo';
 import { SEM_REGISTRO, TODOS_OS_ANOS, chaveDeBusca, data, inteiro, nomeDoPartido, rotuloAcessivelPartido } from '../rotulos';
@@ -33,7 +34,7 @@ type Carga = { estado: 'carregando' } | { estado: 'erro' } | { estado: 'pronto';
 /** Uma votação nominal com o voto de cada pessoa que tem perfil no site (ADR-0143). */
 @Component({
   selector: 'app-votacao',
-  imports: [RouterLink, Icone, BaixarCsv],
+  imports: [RouterLink, Icone, BaixarCsv, FiltroDeVoto],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './votacao.html',
 })

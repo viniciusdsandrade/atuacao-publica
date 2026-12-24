@@ -442,7 +442,15 @@
                     <p class="rotulo-secao">Por tipo</p>
                     <ul>
                       @for (t of porTipo(bloco); track t[0]) {
-                        <li class="selo">{{ rotuloPorTipo(b, t[0]) }}: <strong class="numero">{{ inteiro(t[1]) }}</strong></li>
+                        @if (b === 'votos' && bloco.arquivos?.length) {
+                          <li>
+                            <a class="chip-link" [routerLink]="['/politico', p.id, b, TODOS_OS_ANOS]" [queryParams]="{ voto: t[0] }">
+                              {{ rotuloPorTipo(b, t[0]) }} <small class="numero">{{ inteiro(t[1]) }}</small>
+                            </a>
+                          </li>
+                        } @else {
+                          <li class="selo">{{ rotuloPorTipo(b, t[0]) }}: <strong class="numero">{{ inteiro(t[1]) }}</strong></li>
+                        }
                       }
                     </ul>
                   </div>

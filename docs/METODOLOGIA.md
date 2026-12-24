@@ -139,6 +139,14 @@ A lista de uma casa pode juntar todos os anos (ADR-0148). São os mesmos arquivo
 
 `Todas as casas` junta as listas de todas elas, da votação mais nova para a mais antiga (ADR-0152). A mesma sigla aparece em várias casas: `PL 2/2025` é um projeto em cada uma. A falta de resultado numa casa não quer dizer que ela não votou o assunto. Só entra a votação nominal, e nem toda casa publica o voto de cada parlamentar.
 
+## Votos de uma pessoa
+
+A lista de votos de uma pessoa tem o filtro `Voto` (ADR-0180). As opções são os registros da própria lista, como a casa os escreve. A escolha fica no endereço: `/politico/{id}/votos/todos?voto=Sim` abre só os votos "Sim".
+
+- **"Sim" não quer dizer a favor do projeto.** O voto responde ao que foi posto em votação. Pode ser o projeto, uma emenda, um destaque ou um requerimento, como o de adiar a votação. A descrição de cada linha diz qual.
+- **A conta é da lista inteira.** O número ao lado de cada voto não muda com o tema nem com a busca, porque o site não soma os votos de uma pessoa por assunto (ADR-0154).
+- **Registro vazio.** `(vazio na fonte)` é o voto que a casa publica sem dizer qual foi, como o voto secreto na Câmara.
+
 ## Proposição de cada votação da Câmara
 
 A Câmara não diz qual proposição foi votada. Ela lista os objetos possíveis: requerimentos, pareceres e emendas da mesma matéria, às vezes centenas.

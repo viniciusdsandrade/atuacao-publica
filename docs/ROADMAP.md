@@ -2011,6 +2011,15 @@ Falta, em ordem de efeito (`docs/planos/SEO_E_AGENTES.md`):
 2. HTML próprio por votação e por município das emendas.
 3. Imagem de prévia por perfil.
 
+## Filtro de voto (ADR-0180)
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Votos de uma pessoa | Filtro "Voto", com a escolha no endereço (`?voto=Sim`) e no nome do CSV | concluída no código; falta publicar |
+| Perfil | Cada voto do resumo leva à lista filtrada | concluída no código; falta publicar |
+
+Adiado: filtro só do voto no texto principal dos projetos. O motivo está no ADR-0180.
+
 ## Angular 22, segunda coleta, troca de máquina e decretos do RN por HTTPS (ADR-0174 a ADR-0176, ADR-0178 e ADR-0179)
 
 | Frente | Entrega | Estado |

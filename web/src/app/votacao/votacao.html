@@ -230,21 +230,7 @@
         </div>
       </div>
       @if (contagem().length > 1) {
-        <div class="segmentos" role="radiogroup" aria-labelledby="rotulo-voto">
-          <span id="rotulo-voto" class="campo-rotulo">Voto</span>
-          <div class="segmentos-lista">
-            <label class="segmento">
-              <input type="radio" name="voto" value="" [checked]="!votoEscolhido()" (change)="alterar('votoEscolhido', '')" />
-              <span>Todos <small>{{ inteiro(v.total) }}</small></span>
-            </label>
-            @for (c of contagem(); track c.voto) {
-              <label class="segmento">
-                <input type="radio" name="voto" [value]="c.voto" [checked]="votoEscolhido() === c.voto" (change)="alterar('votoEscolhido', c.voto)" />
-                <span>{{ c.voto }}@if (c.extenso) {<span class="sr-only"> ({{ c.extenso }})</span>} <small>{{ inteiro(c.total) }}</small></span>
-              </label>
-            }
-          </div>
-        </div>
+        <app-filtro-de-voto [contagem]="contagem()" [total]="v.total" [voto]="votoEscolhido()" (escolher)="alterar('votoEscolhido', $event)" />
       }
       @if (filtrados().length) {
         <app-baixar-csv [planilha]="planilha" />

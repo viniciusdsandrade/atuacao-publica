@@ -524,6 +524,55 @@ test.describe('votações nominais (ADR-0143)', () => {
     await expect(tema).toHaveCount(0);
   });
 
+  test('o voto filtra os votos de uma pessoa, vai no endereço e acompanha a troca de ano (ADR-0180)', async ({ page }) => {
+    const voto = page.getByRole('radiogroup', { name: 'Voto' });
+    const linhas = page.getByRole('table').getByRole('row');
+    await page.goto('/politico/cam-900001');
+    await page.locator('#bloco-votos').getByRole('link', { name: 'Sim 1' }).click();
+    await expect(page).toHaveURL(/\/votos\/todos\?voto=Sim$/);
+    await expect(voto.getByRole('radio', { name: 'Sim 1' })).toBeChecked();
+    await expect(page.getByText('1 de 3 registros')).toBeVisible();
+    await expect(linhas).toHaveCount(2);
+    await expect(page.getByText('A descrição de cada linha diz qual.')).toBeVisible();
+
+    // Sem "force": a página ainda rola para o topo, e o clique precisa esperar.
+    await voto.getByRole('radio', { name: 'Não 2' }).check();
+    await expect(page).toHaveURL(/\?voto=N%C3%A3o$/);
+    await expect(linhas).toHaveCount(3);
+    const { nome, linhas: planilha } = await baixarCsv(page);
+    expect(nome).toBe('votos-cam-900001-todos-nao.csv');
+    expect(planilha).toHaveLength(3);
+
+    // O tema estreita a lista e não muda a conta de cada voto: o site não soma votos por assunto.
+    await page.getByLabel('Tema', { exact: true }).selectOption({ label: 'Arte, Cultura e Religião' });
+    await expect(page.getByText('1 de 3 registros')).toBeVisible();
+    await expect(voto.getByRole('radio', { name: 'Não 2' })).toBeChecked();
+    await page.getByRole('navigation', { name: 'Anos com registros' }).getByRole('link', { name: /^2025/ }).click();
+    await expect(page.getByRole('heading', { name: 'Nenhum registro com esse filtro' })).toBeVisible();
+    await expect(voto.getByRole('radio', { name: 'Não 1' })).toBeChecked();
+    await page.getByRole('button', { name: 'Limpar o filtro' }).last().click();
+    await expect(linhas).toHaveCount(2);
+    await expect(page).toHaveURL(/\/votos\/2025$/);
+  });
+
+  test('voto que a lista não tem aparece com zero, e outro bloco não tem o filtro (ADR-0180)', async ({ page }) => {
+    const voto = page.getByRole('radiogroup', { name: 'Voto' });
+    await page.goto('/politico/cam-900001/votos/2026?voto=Abstenção');
+    await expect(page.getByRole('heading', { name: 'Nenhum registro com esse filtro' })).toBeVisible();
+    await expect(voto.getByRole('radio', { name: 'Abstenção 0' })).toBeChecked();
+    await voto.getByRole('radio', { name: 'Todos 2' }).check();
+    await expect(page.getByRole('table').getByRole('row')).toHaveCount(3);
+
+    // Voto secreto: a fonte deixa o campo vazio.
+    await page.goto('/politico/cam-900003/votos/todos?voto=(vazio na fonte)');
+    await expect(voto.getByRole('radio', { name: '(vazio na fonte) 2' })).toBeChecked();
+    await expect(page.getByRole('table').getByRole('row')).toHaveCount(3);
+
+    await page.goto('/politico/cam-900001/proposicoes/2026?voto=Sim');
+    await expect(page.getByText('REQ 13/2026')).toBeVisible();
+    await expect(voto).toHaveCount(0);
+  });
+
   test('a votação diz de quem é a matéria, com o perfil de quem tem um (ADR-0155)', async ({ page }) => {
     const autoria = page.getByRole('region', { name: 'Autoria da matéria' });
     await page.goto('/votacao/camara/9000001-10');

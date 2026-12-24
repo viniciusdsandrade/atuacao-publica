@@ -9,6 +9,7 @@ import { BaixarCsv, MontarPlanilha } from '../baixar-csv/baixar-csv';
 import { nomeDoArquivo, planilhaDeRegistros } from '../csv';
 import { Dados } from '../dados';
 import { FiltroDeTema } from '../filtro-de-tema/filtro-de-tema';
+import { FiltroDeVoto } from '../filtro-de-voto/filtro-de-voto';
 import { cnpjComPontuacao } from '../fornecedores';
 import { Icone } from '../icone/icone';
 import { MemoriaLista } from '../lista/memoria-lista';
@@ -27,7 +28,17 @@ import {
   rotuloCurtoBloco,
   tituloDoBloco,
 } from '../rotulos';
-import { casaDaFonte, chaveDaVotacao, siglasDaVotacao, temasDaLista, temasDoRegistro, textoOuNulo } from '../votacoes';
+import {
+  casaDaFonte,
+  chaveDaVotacao,
+  siglasDaVotacao,
+  temasDaLista,
+  temasDoRegistro,
+  textoOuNulo,
+  votoDoRegistro,
+  votoPorExtenso,
+  votosDaLista,
+} from '../votacoes';
 
 type Carga = { estado: 'carregando' } | { estado: 'erro' } | { estado: 'pronto'; detalhe: DetalheAnual };
 
@@ -60,7 +71,7 @@ function coletar(valor: unknown, saida: string[]): void {
 /** Todos os registros de um bloco, em um ano (politicos/{id}/{bloco}-{ano}.json.gz) ou em todos (ADR-0148). */
 @Component({
   selector: 'app-detalhe',
-  imports: [RouterLink, Tabela, Icone, BaixarCsv, FiltroDeTema],
+  imports: [RouterLink, Tabela, Icone, BaixarCsv, FiltroDeTema, FiltroDeVoto],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './detalhe.html',
 })
@@ -116,7 +127,9 @@ export class Detalhe {
 
   protected readonly filtro = signal('');
   protected readonly tema = signal('');
-  protected readonly filtrando = computed(() => this.filtro().trim() !== '' || this.tema() !== '');
+  /** Só no bloco de votos (ADR-0180). */
+  protected readonly voto = signal('');
+  protected readonly filtrando = computed(() => this.filtro().trim() !== '' || this.tema() !== '' || this.voto() !== '');
   protected readonly anuncio = signal('');
   private readonly textos = new WeakMap<Registro, string>();
   /** Siglas das matérias que o voto escreve por extenso (ADR-0151). Só para o filtro: não são campo publicado. */
@@ -126,18 +139,29 @@ export class Detalhe {
   protected readonly temas = computed(() => temasDaLista((this.detalhe()?.registros ?? []).map(temasDoRegistro), this.tema()));
   protected readonly semTema = computed(() => (this.detalhe()?.registros ?? []).filter((r) => temasDoRegistro(r).length === 0).length);
 
-  private readonly doTema = computed(() => {
+  /** Conta a lista inteira, e não o que o tema ou a busca deixaram: o site não soma os votos de uma pessoa por assunto (ADR-0154). */
+  protected readonly votos = computed(() => {
+    const registros = this.detalhe()?.registros ?? [];
+    if (this.parametros().bloco !== 'votos' || registros.length === 0) {
+      return [];
+    }
+    const casa = casaDaFonte(registros[0].fonte_id);
+    return votosDaLista(registros, this.voto()).map((c) => ({ ...c, extenso: votoPorExtenso(casa, c.voto) }));
+  });
+
+  private readonly doTemaEDoVoto = computed(() => {
     const todos = this.detalhe()?.registros ?? [];
     const tema = this.tema();
-    return tema ? todos.filter((r) => temasDoRegistro(r).includes(tema)) : todos;
+    const voto = this.voto();
+    return tema || voto ? todos.filter((r) => (!tema || temasDoRegistro(r).includes(tema)) && (!voto || votoDoRegistro(r) === voto)) : todos;
   });
   /** Cada palavra do filtro precisa aparecer em algum campo do registro. */
   protected readonly filtrados = computed(() => {
     const termos = chaveDeBusca(this.filtro()).split(/\s+/).filter(Boolean);
     if (termos.length === 0) {
-      return this.doTema();
+      return this.doTemaEDoVoto();
     }
-    return this.doTema().filter((r) => {
+    return this.doTemaEDoVoto().filter((r) => {
       const texto = this.textoDe(r);
       return termos.every((t) => contemTermo(texto, t));
     });
@@ -148,11 +172,12 @@ export class Detalhe {
     this.parametros().bloco === 'despesas' ? this.filtrados().reduce((soma, r) => soma + Math.round(Number(r['valor'] ?? 0) * 100), 0) / 100 : null,
   );
 
-  /** A busca e o tema acompanham a troca de ano. */
+  /** A busca, o tema e o voto acompanham a troca de ano. */
   protected readonly busca = computed((): Record<string, string> => {
     const q = this.filtro().trim();
     const tema = this.tema();
-    return { ...(tema ? { tema } : {}), ...(q ? { q } : {}) };
+    const voto = this.voto();
+    return { ...(voto ? { voto } : {}), ...(tema ? { tema } : {}), ...(q ? { q } : {}) };
   });
 
   protected readonly esqueletos = [1, 2, 3, 4, 5, 6];
@@ -179,6 +204,7 @@ export class Detalhe {
         const busca = this.rota.snapshot.queryParamMap;
         this.filtro.set(busca.get('q') ?? '');
         this.tema.set(busca.get('tema') ?? '');
+        this.voto.set(this.rota.snapshot.paramMap.get('bloco') === 'votos' ? (busca.get('voto') ?? '') : '');
       });
 
     // Espelha a busca no endereço sem passar pelo roteador, que rolaria a página ao topo.
@@ -207,7 +233,7 @@ export class Detalhe {
       const presenca = PRESENCAS[String(r['presenca'])];
       return presenca ? { ...r, presenca } : r;
     });
-    return planilhaDeRegistros(nomeDoArquivo(bloco, id, ano, this.tema(), this.filtro()), { nome: this.perfil()?.nome ?? id, id }, registros);
+    return planilhaDeRegistros(nomeDoArquivo(bloco, id, ano, this.voto(), this.tema(), this.filtro()), { nome: this.perfil()?.nome ?? id, id }, registros);
   };
 
   private carregar(id: string, bloco: string, ano: string): Observable<DetalheAnual> {
@@ -264,6 +290,7 @@ export class Detalhe {
   protected limparFiltros(): void {
     this.filtro.set('');
     this.tema.set('');
+    this.voto.set('');
   }
 
   protected tentarDeNovo(): void {

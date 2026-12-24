@@ -170,6 +170,11 @@ function montarVotosDosPerfis(perfis, votacoes, dados) {
     }
     const anos = [...new Set(registros.map((r) => Number(r.data.slice(0, 4))))];
     perfil.blocos.votos.total = registros.length;
+    perfil.blocos.votos.por_tipo = {};
+    for (const { voto } of registros) {
+      const chave = voto ?? '(vazio na fonte)';
+      perfil.blocos.votos.por_tipo[chave] = (perfil.blocos.votos.por_tipo[chave] ?? 0) + 1;
+    }
     perfil.blocos.votos.arquivos = anos.map((ano) => {
       const doAno = registros.filter((r) => r.data.startsWith(String(ano)));
       const caminho = `politicos/${perfil.id}/votos-${ano}.json.gz`;

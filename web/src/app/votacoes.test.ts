@@ -25,6 +25,7 @@ import {
   textoDosTemas,
   votacoesEmComum,
   votoPorExtenso,
+  votosDaLista,
   votosPorPartido,
 } from './votacoes.ts';
 
@@ -203,6 +204,20 @@ test('a ementa e a autoria dizem de qual matéria são quando a descrição só 
   assert.deepEqual(outrasMateriasCitadas('campinas', { proposicao: 'PL 12/2025', descricao: 'Projeto de Lei nº 12/25' }), []);
   assert.equal(marcaDaMateria('camara', { proposicao: 'PEC 6/2019', descricao: 'Mantido o texto.' }), '');
   assert.equal(marcaDaMateria('camara', { proposicao: null, descricao: 'Aprovado o Projeto de Lei nº 1, de 2026.' }), '');
+});
+
+test('votos de uma pessoa: ordem fixa, vazio na fonte à parte e o escolhido com zero (ADR-0180)', () => {
+  const registros = ['Não', null, 'Sim', 'Não', '', 'Obstrução'].map((voto) => ({ fonte_id: 'camara-arquivos', url_origem: '', capturado_em: '', voto }));
+  const sem = [
+    { voto: 'Sim', total: 1 },
+    { voto: 'Não', total: 2 },
+    { voto: 'Obstrução', total: 1 },
+    { voto: '(vazio na fonte)', total: 2 },
+  ];
+  assert.deepEqual(votosDaLista(registros, ''), sem);
+  assert.deepEqual(votosDaLista(registros, 'Sim'), sem);
+  assert.deepEqual(votosDaLista(registros, 'Abstenção'), [...sem.slice(0, 2), { voto: 'Abstenção', total: 0 }, ...sem.slice(2)]);
+  assert.deepEqual(votosDaLista([], ''), []);
 });
 
 test('a matéria é o id da fonte ou, sem ele, o nome (ADR-0155)', () => {

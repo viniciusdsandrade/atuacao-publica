@@ -162,6 +162,23 @@ export function contagemDosVotos(porVoto: Record<string, number>): ContagemDeVot
     .sort((a, b) => posicao(a.voto) - posicao(b.voto) || a.voto.localeCompare(b.voto, 'pt-BR'));
 }
 
+/** Voto de um registro do perfil, como a tabela o mostra. */
+export function votoDoRegistro(r: Registro): string {
+  return textoOuNulo(r['voto']) ?? VAZIO_NA_FONTE;
+}
+
+/**
+ * Votos de uma pessoa para o seletor (ADR-0180). O escolhido entra com zero quando a lista não o tem:
+ * a pessoa precisa ver o filtro para poder tirá-lo.
+ */
+export function votosDaLista(registros: Registro[], escolhido: string): ContagemDeVoto[] {
+  const porVoto = new Map<string, number>(escolhido ? [[escolhido, 0]] : []);
+  for (const voto of registros.map(votoDoRegistro)) {
+    porVoto.set(voto, (porVoto.get(voto) ?? 0) + 1);
+  }
+  return contagemDosVotos(Object.fromEntries(porVoto));
+}
+
 /** A mesma contagem em uma linha: os votos um a um e o resto somado. */
 export function resumoDosVotos(porVoto: Record<string, number>): ContagemDeVoto[] {
   const contagem = contagemDosVotos(porVoto);
