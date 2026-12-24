@@ -37,6 +37,16 @@ export const routes: Routes = [
     title: 'Votação · Atuação Pública',
   },
   {
+    path: 'representantes',
+    loadComponent: () => import('./representantes/representantes').then((m) => m.Representantes),
+    title: TITULOS.representantes,
+  },
+  {
+    path: 'representantes/:lugar',
+    loadComponent: () => import('./representantes/lugar-representado').then((m) => m.LugarRepresentado),
+    title: 'Quem me representa · Atuação Pública',
+  },
+  {
     path: 'emendas',
     loadComponent: () => import('./emendas/emendas').then((m) => m.Emendas),
     title: TITULOS.emendas,

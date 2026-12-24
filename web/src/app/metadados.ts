@@ -8,7 +8,7 @@ export const NOME_DO_SITE = 'Atuação Pública';
 /** Descrição das páginas sem descrição própria. É a mesma de src/index.html. */
 export const DESCRICAO_PADRAO = 'Atividade de políticos brasileiros a partir de fontes oficiais, com proveniência em cada registro.';
 
-function comSite(titulo: string): string {
+export function comSite(titulo: string): string {
   return `${titulo} · ${NOME_DO_SITE}`;
 }
 
@@ -16,6 +16,7 @@ function comSite(titulo: string): string {
 export const TITULOS = {
   '': comSite('Votos, despesas e emendas de políticos'),
   votacoes: comSite('Votações nominais: como cada parlamentar votou'),
+  representantes: comSite('Quem me representa, por município e estado'),
   emendas: comSite('Emendas parlamentares por município'),
   fornecedores: comSite('Fornecedores nas despesas de parlamentares'),
   partidos: comSite('História dos partidos: registro, fusões e mudanças de nome'),
@@ -36,6 +37,8 @@ export const DESCRICOES: Record<PaginaFixa, string> = {
   '': 'Consulte votos, despesas, emendas, proposições e candidaturas de deputados, senadores, governadores e do Presidente. Dados de fontes oficiais, com fonte e data de captura.',
   votacoes:
     'Votações nominais da Câmara dos Deputados, do Senado e de assembleias legislativas, com a ementa, a contagem e o voto de cada parlamentar.',
+  representantes:
+    'Quem está no cargo hoje pelo seu município, pelo seu estado e no Congresso: deputados, senadores, governador, prefeito e vereadores.',
   emendas:
     'Quem propôs as emendas individuais ao Orçamento da União que chegaram a cada município ou governo de estado, e quem recebeu o dinheiro.',
   fornecedores:

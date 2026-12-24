@@ -5,7 +5,7 @@
 import { DESCRICOES, NOME_DO_SITE } from '../src/app/metadados.ts';
 import type { Execucao, Fonte, Indice, IndiceDeEmendas, IndiceDeFornecedores, IndiceDeVotacoes, ListaDeEleitos, Perfil } from '../src/app/modelo.ts';
 import { PARTIDOS } from '../src/app/partidos.ts';
-import { data, inteiro } from '../src/app/rotulos.ts';
+import { NOMES_DAS_UFS, data, inteiro } from '../src/app/rotulos.ts';
 import { baseDoModelo, montar, montarCasca } from './casca.ts';
 import type { Pagina, Site } from './casca.ts';
 import {
@@ -18,7 +18,9 @@ import {
   paginaDeEmendas,
   paginaDeEstado,
   paginaDeFornecedores,
+  paginaDeRepresentantes,
   paginaDeVotacoes,
+  paginaDoEstadoRepresentado,
   paginaDoPartido,
   paginaDoPerfil,
   paginaDosEleitos,
@@ -108,6 +110,7 @@ export function llms(site: Site, d: DadosDoResumo): string {
     '',
     `- [Políticos](${u}): busca por nome, estado, município, cargo ou partido. A busca vive no endereço: ${u}?q=nome`,
     `- [Votações nominais](${u}votacoes): ${DESCRICOES.votacoes}`,
+    `- [Quem me representa](${u}representantes): ${DESCRICOES.representantes}`,
     `- [Emendas por município](${u}emendas): ${DESCRICOES.emendas}`,
     `- [Fornecedores](${u}fornecedores): ${DESCRICOES.fornecedores}`,
     `- [Eleitos em ${ELEICAO}](${u}eleitos/${ELEICAO}): quem foi eleito, por cargo, estado e partido.`,
@@ -187,6 +190,10 @@ export async function* arquivosDoSite(modelo: string, configuracao: Site, ler: L
 
   yield* publicar(paginaInicial(site, { indice, casas, votacoes, emendas, fornecedores, temEleitos: eleitos !== null }));
   yield* publicar(paginaDeVotacoes(site, votacoes));
+  yield* publicar(paginaDeRepresentantes(site, diaDoIndice));
+  for (const uf of Object.keys(NOMES_DAS_UFS)) {
+    yield* publicar(paginaDoEstadoRepresentado(site, uf, indice.politicos, diaDoIndice));
+  }
   yield* publicar(paginaDeEmendas(site, emendas));
   yield* publicar(paginaDeFornecedores(site, fornecedores));
   yield* publicar(paginaDosPartidos(site));

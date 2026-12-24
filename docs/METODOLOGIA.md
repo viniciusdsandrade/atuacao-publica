@@ -244,6 +244,18 @@ A página `Casas legislativas, por partido` conta pessoas, e não cadeiras (ADR-
 - **Ordem.** Alfabética, com "Sem partido" no fim. Não há percentual. A barra usa a mesma escala e a mesma cor para todos os partidos.
 - **Total menor que o número de cadeiras.** Acontece com cadeira vaga e com pessoa que a fonte ainda não lista.
 
+## Quem me representa
+
+A página `Quem me representa` mostra quem exerce cargo eletivo hoje por um município ou por um estado (ADR-0185).
+
+- **Quem entra.** Quem a fonte de cada casa ou governo dá como em exercício. O eleito que ainda não tomou posse fica na lista dos eleitos.
+- **Senadores e deputados.** São eleitos pelo estado inteiro. A página de um município traz os do estado dele.
+- **Prefeito e vereadores.** Só nos municípios que o site cobre: São Paulo, Campinas, Caraguatatuba e Paulínia.
+- **Distrito Federal.** Não se divide em municípios (Constituição, art. 32). O governo e a Câmara Legislativa cuidam também do que cabe a uma prefeitura e a uma câmara municipal.
+- **Cargo sem ninguém.** A página diz que não tem registro. No governo, diz também quem saiu por último e a situação que está no perfil.
+- **Ordem.** Alfabética, em cada cargo.
+- **Lista de municípios.** É a das emendas: municípios que receberam emenda individual desde o orçamento de 2019.
+
 ## História dos partidos
 
 A página `História dos partidos` mostra de onde veio cada partido registrado no TSE (ADR-0181). Cada partido tem a sua página, em `/partidos/{sigla}`.

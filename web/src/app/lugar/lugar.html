@@ -25,6 +25,7 @@
       O que o governo, os fundos e os órgãos do estado receberam, e quem propôs cada emenda. O que foi a cada prefeitura está na página do município.
     }
   </p>
+  <p class="meta-pagina"><a [routerLink]="['/representantes', l.id]">Quem está no cargo {{ l.municipio ? 'neste município e neste estado' : 'neste estado' }}</a></p>
   @if (l.nome_na_fonte) {
     <p class="meta-pagina">A fonte usa o nome {{ l.nome_na_fonte }}.</p>
   }

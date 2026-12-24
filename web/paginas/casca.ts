@@ -40,6 +40,7 @@ const CARTAO = { arquivo: 'cartao.png', largura: 1200, altura: 630, texto: 'Atua
 
 const PAGINAS_DO_SITE: ReadonlyArray<readonly [caminho: string, rotulo: string]> = [
   ['', 'Políticos'],
+  ['representantes', 'Quem me representa'],
   ['votacoes', 'Votações'],
   ['emendas', 'Emendas por município'],
   ['fornecedores', 'Fornecedores'],

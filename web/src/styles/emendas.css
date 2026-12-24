@@ -26,3 +26,37 @@
   margin: 0;
   overflow-wrap: break-word;
 }
+
+/* Quem me representa (ADR-0185): nomes em colunas de jornal, com a mesma linha pontilhada do início. */
+.representantes-painel {
+  margin-top: 1.25rem;
+  padding: 1.25rem;
+}
+
+.representantes-painel h3 {
+  margin: 1rem 0 0.25rem;
+  font-size: 1rem;
+}
+
+.representantes-lista {
+  display: block;
+  columns: 17rem;
+  column-gap: 1.75rem;
+}
+
+.representantes-lista li {
+  break-inside: avoid;
+}
+
+.representantes-painel > h2 {
+  margin-bottom: 0.5rem;
+}
+
+/* Lugar não tem partido ao lado: sem a linha que levaria a ele. */
+.representantes-lugares .porta::after {
+  content: none;
+}
+
+.representantes-mais {
+  padding-left: 1.25rem;
+}

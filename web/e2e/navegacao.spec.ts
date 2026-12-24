@@ -1077,6 +1077,50 @@ test.describe('lado a lado', () => {
   });
 });
 
+test.describe('quem me representa (ADR-0185)', () => {
+  test('o município traz quem está no cargo nele, no estado e no Congresso', async ({ page }) => {
+    const bloco = (nome: string) => page.getByRole('region', { name: nome, exact: true });
+    await page.goto('/');
+    await page.getByRole('navigation', { name: 'Pelo assunto' }).getByRole('link', { name: 'Quem me representa' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Quem me representa');
+    await page.getByLabel('Seu município').fill('santa barbara');
+    await expect(page).toHaveURL(/\/representantes\?q=santa\+barbara$/);
+    await page.getByRole('link', { name: "Santa Bárbara d'Oeste (SP)" }).click();
+    await expect(page).toHaveURL(/\/representantes\/sp-santa-barbara-d-oeste$/);
+    await expect(page).toHaveTitle("Quem representa Santa Bárbara d'Oeste (SP) · Atuação Pública");
+
+    await expect(bloco('No município')).toContainText('O site ainda não tem os dados da prefeitura nem da câmara deste município.');
+    await expect(bloco('No estado').getByRole('link', { name: /Gabriela Exemplo/ })).toBeVisible();
+    await expect(bloco('No estado').getByRole('link', { name: /Irene Exemplo/ })).toHaveCount(0); // é de Santa Catarina
+    await expect(bloco('No Congresso Nacional').getByRole('link')).toHaveText([/Fabio Exemplo/, /Ana Exemplo/, /Bruno Exemplo/]);
+    await expect(bloco('Na Presidência da República')).toContainText('O site não tem registro de quem está neste cargo hoje.');
+    await expect(page.getByRole('link', { name: 'Emendas que chegaram ao município' })).toHaveAttribute('href', /\/emendas\/sp-santa-barbara-d-oeste$/);
+
+    await page.getByRole('navigation', { name: 'Você está em' }).getByRole('link', { name: 'São Paulo' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Quem representa o Estado de São Paulo');
+    await expect(bloco('No município')).toHaveCount(0);
+    await bloco('No Congresso Nacional').getByRole('link', { name: /Ana Exemplo/ }).click();
+    await expect(page).toHaveURL(/\/politico\/cam-900001$/);
+  });
+
+  test('sem o arquivo dos municípios, os estados continuam, e lugar que não existe tem saída', async ({ page }) => {
+    await page.goto('/representantes?q=zzzz');
+    await expect(page.getByRole('heading', { name: 'Nenhum município com essa busca' })).toBeVisible();
+    await page.goto('/representantes/xx-exemplo');
+    await expect(page.getByRole('heading', { name: 'Lugar não encontrado' })).toBeVisible();
+
+    await page.route('**/dados/emendas/index.json.gz', (rota) => rota.abort());
+    await page.goto('/representantes/rn-campo-grande');
+    await expect(page.getByRole('heading', { name: 'Não foi possível carregar a página' })).toBeVisible();
+    await page.getByRole('link', { name: 'Procurar o município' }).click();
+    await page.getByLabel('Seu município').fill('campo');
+    await expect(page.getByRole('heading', { name: 'Não foi possível carregar os municípios' })).toBeVisible();
+    await page.getByRole('link', { name: 'Distrito Federal' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Quem representa o Distrito Federal');
+    await expect(page.getByRole('region', { name: 'No Distrito Federal', exact: true })).toContainText('Deputado(a) distrital');
+  });
+});
+
 test.describe('emendas por lugar (ADR-0159)', () => {
   const numero = (page: Page, rotulo: string) => page.locator('.estatistica', { hasText: rotulo }).locator('dd');
 

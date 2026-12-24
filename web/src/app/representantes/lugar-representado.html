@@ -1,0 +1,98 @@
+<nav class="migalhas" aria-label="Você está em">
+  <ol>
+    <li><a routerLink="/representantes">Quem me representa</a></li>
+    @if (pronta(); as c) {
+      @if (c.lugar.municipio) {
+        <li><a [routerLink]="['/representantes', c.lugar.uf.toLowerCase()]">{{ NOMES_DAS_UFS[c.lugar.uf] }}</a></li>
+      }
+      <li aria-current="page">{{ c.lugar.municipio ?? NOMES_DAS_UFS[c.lugar.uf] }}</li>
+    }
+  </ol>
+</nav>
+
+@if (pronta(); as c) {
+  <h1 class="titulo-pagina">{{ titulo() }}</h1>
+  <p class="lead">
+    @if (c.lugar.uf === 'DF') {
+      Quem está no cargo hoje. O Distrito Federal não se divide em municípios: o governo e a Câmara Legislativa cuidam também do que cabe a uma prefeitura e a uma câmara municipal.
+    } @else {
+      Quem está no cargo hoje. Senadores, deputados federais e deputados estaduais são eleitos pelo estado inteiro, e não por município.
+    }
+  </p>
+
+  @for (b of blocos(); track b.id) {
+    <section class="painel representantes-painel" [attr.aria-labelledby]="'titulo-' + b.id">
+      <h2 [id]="'titulo-' + b.id">{{ b.titulo }}</h2>
+      @if (b.grupos) {
+        @for (g of b.grupos; track g.cargo) {
+          <h3>
+            {{ rotuloCargo(g.cargo) }}
+            @if (g.pessoas.length > 1) {
+              <small class="numero">{{ inteiro(g.pessoas.length) }}</small>
+            }
+          </h3>
+          @if (g.pessoas.length) {
+            <ul class="portas representantes-lista">
+              @for (p of g.pessoas; track p.id) {
+                <li>
+                  <a class="porta" [routerLink]="['/politico', p.id]"><span>{{ p.nome }}</span><small>{{ p.partido ?? 'sem partido na fonte' }}</small></a>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="vazio">
+              O site não tem registro de quem está neste cargo hoje.
+              @if (g.ultimo; as u) {
+                Quem saiu por último foi <a [routerLink]="['/politico', u.id]">{{ u.nome }}</a>. Situação: {{ u.situacao }}.
+              }
+            </p>
+          }
+        }
+      } @else {
+        <p class="vazio">O site ainda não tem os dados da prefeitura nem da câmara deste município.</p>
+      }
+    </section>
+  }
+
+  <section class="painel representantes-painel" aria-labelledby="titulo-mais">
+    <h2 id="titulo-mais">Veja também</h2>
+    <ul class="representantes-mais">
+      @if (c.emendas; as e) {
+        <li>
+          <a [routerLink]="['/emendas', e.id]">Emendas que chegaram {{ e.municipio ? 'ao município' : 'ao governo do estado' }}</a>:
+          {{ inteiro(e.emendas) }} {{ e.emendas === 1 ? 'emenda individual' : 'emendas individuais' }} ao Orçamento da União desde 2019, com quem propôs e quem recebeu.
+        </li>
+      }
+      <li><a [routerLink]="['/eleitos', ELEICAO]" [queryParams]="{ uf: c.lugar.uf }">Eleitos em {{ ELEICAO }}</a>: quem são e quando é a posse.</li>
+    </ul>
+  </section>
+
+  <p class="meta-pagina">
+    Dados de {{ data(c.geradoEm) }}. A lista é a de quem a fonte oficial de cada casa dá como em exercício.
+    <a routerLink="/metodologia" fragment="doc-quem-me-representa">Como o site monta esta página</a>.
+  </p>
+} @else if (carga().estado === 'carregando') {
+  <p class="sr-only" role="status">Carregando quem representa este lugar.</p>
+  <div class="painel detalhe-esqueleto" aria-hidden="true">
+    @for (n of esqueletos; track n) {
+      <span class="esqueleto esqueleto--texto"></span>
+    }
+  </div>
+} @else {
+  <div class="caixa-vazia" role="alert">
+    <app-icone nome="alerta" />
+    @if (carga().estado === 'inexistente') {
+      <h1>Lugar não encontrado</h1>
+      <p>Não há município nem estado com este endereço.</p>
+    } @else {
+      <h1>Não foi possível carregar a página</h1>
+      <p>O arquivo não respondeu. Confira a conexão e tente de novo.</p>
+    }
+    <div class="mais-acoes">
+      @if (carga().estado === 'erro') {
+        <button type="button" class="botao botao--primario" (click)="tentarDeNovo()">Tentar de novo</button>
+      }
+      <a class="botao" routerLink="/representantes">Procurar o município</a>
+    </div>
+  </div>
+}

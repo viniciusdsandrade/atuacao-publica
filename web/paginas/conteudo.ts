@@ -10,6 +10,7 @@ import {
   NOME_DO_SITE,
   TITULOS,
   blocosComRegistro,
+  comSite,
   descricaoDaCasa,
   descricaoDoPartido,
   descricaoDoPerfil,
@@ -45,6 +46,7 @@ import {
   partidosExtintos,
 } from '../src/app/partidos.ts';
 import type { Partido } from '../src/app/partidos.ts';
+import { nomeDoRepresentado, quemRepresenta } from '../src/app/representantes.ts';
 import {
   NOMES_DAS_UFS,
   ORDEM_CARGOS,
@@ -57,6 +59,7 @@ import {
   moeda,
   nomeDaCasa,
   nomeDoEnte,
+  nomeDoLugar,
   nomeDoPartido,
   notaDoBloco,
   partidoComNome,
@@ -527,6 +530,37 @@ export function paginaDeVotacoes(site: Site, votacoes: IndiceDeVotacoes | null):
       : null
   }<p>Os arquivos de cada casa estão em <a href="dados-abertos">dados abertos</a>.</p>`;
   return paginaFixa(site, 'votacoes', 'Votações nominais', corpo, dia(votacoes?.gerado_em));
+}
+
+/** Porta da busca por município, com os estados, que têm página própria (ADR-0185). */
+export function paginaDeRepresentantes(site: Site, modificado: string | null): Pagina {
+  const estados = Object.entries(NOMES_DAS_UFS).sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'));
+  const corpo = html`<p>${DESCRICOES.representantes}</p><h2>Pelo estado</h2><ul>${estados.map(([uf, nome]) => html`<li><a href="representantes/${uf.toLowerCase()}">${nome}</a></li>`)}</ul>`;
+  return paginaFixa(site, 'representantes', 'Quem me representa', corpo, modificado);
+}
+
+/** Quem está no cargo por um estado. O município não tem HTML próprio: são mais de cinco mil. */
+export function paginaDoEstadoRepresentado(site: Site, uf: string, politicos: EntradaIndice[], modificado: string | null): Pagina {
+  const caminho = `representantes/${uf.toLowerCase()}`;
+  const lugar = { uf, municipio: null };
+  const titulo = `Quem representa o ${nomeDoRepresentado(lugar, nomeDoLugar(lugar))}`;
+  const quem = quemRepresenta(lugar, politicos, nomeDoEnte);
+  const trilha: Trilha = [INICIO, ['Quem me representa', 'representantes'], [NOMES_DAS_UFS[uf], caminho]];
+  const descricao = `${titulo} hoje: governo, ${uf === 'DF' ? 'Câmara Legislativa' : 'Assembleia Legislativa'}, Câmara dos Deputados e Senado. Cada nome leva ao perfil, com fonte oficial e data.`;
+  const conteudo = html`${migalhas(trilha)}<div class="doc-artigo prosa"><h1>${titulo}</h1><p>Quem está no cargo hoje. Senadores e deputados são eleitos pelo ${uf === 'DF' ? 'Distrito Federal' : 'estado'} inteiro.</p>${[
+    ...quem.estado,
+    ...quem.congresso,
+    ...quem.presidencia,
+  ].map((g) => html`<h2>${rotuloCargo(g.cargo)}</h2>${g.pessoas.length ? listaDePessoas(g.pessoas) : html`<p>O site não tem registro de quem está neste cargo hoje.${g.ultimo ? html` Quem saiu por último foi ${linkDoPerfil(g.ultimo)}. Situação: ${g.ultimo.situacao}.` : null}</p>`}`)}<p><a href="representantes">Procurar por município ou por outro estado</a></p></div>`;
+  return {
+    caminho,
+    titulo: comSite(titulo),
+    descricao,
+    indexar: true,
+    conteudo,
+    modificado,
+    estruturados: [paginaEstruturada(site, { caminho, descricao, modificado }, titulo, trilha)],
+  };
 }
 
 export function paginaDeEmendas(site: Site, emendas: IndiceDeEmendas | null): Pagina {

@@ -1,0 +1,75 @@
+<h1 class="titulo-pagina">Quem me representa</h1>
+<p class="lead">Quem está no cargo hoje pelo seu município, pelo seu estado e no Congresso, em qualquer lugar do Brasil.</p>
+
+<div class="votacoes-escolha">
+  <div class="campo">
+    <label for="filtro">Seu município</label>
+    <div class="busca">
+      <app-icone class="icone-busca" nome="busca" />
+      <input
+        #campoFiltro
+        id="filtro"
+        class="controle"
+        type="search"
+        name="filtro"
+        placeholder="Ex.: Campo Grande"
+        autocomplete="off"
+        enterkeyhint="search"
+        [value]="filtro()"
+        (input)="alterar(valor($event))"
+      />
+      @if (filtro()) {
+        <button type="button" class="busca-limpar" aria-label="Limpar a busca" (click)="alterar(''); campoFiltro.focus()">
+          <app-icone nome="fechar" />
+        </button>
+      }
+    </div>
+  </div>
+</div>
+<p class="sr-only" role="status">{{ anuncio() }}</p>
+
+@if (buscando()) {
+  @if (erro()) {
+    <div class="caixa-vazia" role="alert">
+      <app-icone nome="alerta" />
+      <h2>Não foi possível carregar os municípios</h2>
+      <p>O arquivo não respondeu. Confira a conexão e tente de novo, ou escolha o estado abaixo.</p>
+      <button type="button" class="botao botao--primario" (click)="tentarDeNovo()">Tentar de novo</button>
+    </div>
+  } @else if (carregando()) {
+    <p role="status">Carregando os municípios.</p>
+  } @else if (encontrados().length === 0) {
+    <div class="caixa-vazia">
+      <app-icone nome="busca" />
+      <h2>Nenhum município com essa busca</h2>
+      <p>Confira a grafia. A busca ignora acento e maiúscula. Se o município não aparecer, escolha o estado abaixo.</p>
+      <button type="button" class="botao" (click)="alterar(''); campoFiltro.focus()">Limpar a busca</button>
+    </div>
+  } @else {
+    <section class="painel representantes-painel" aria-labelledby="titulo-lugares">
+      <h2 id="titulo-lugares">{{ inteiro(encontrados().length) }} {{ encontrados().length === 1 ? 'lugar' : 'lugares' }}</h2>
+      <ul class="portas representantes-lista representantes-lugares">
+        @for (l of visiveis(); track l.id) {
+          <li><a class="porta" [routerLink]="['/representantes', l.id]"><span>{{ l.nome }}</span></a></li>
+        }
+      </ul>
+      @if (restantes() > 0) {
+        <div class="mais">
+          <p>Exibindo {{ inteiro(visiveis().length) }} de {{ inteiro(encontrados().length) }} lugares.</p>
+          <div class="mais-acoes">
+            <button type="button" class="botao botao--pequeno" (click)="mostrarMais()">Mostrar mais {{ restantes() < lote ? restantes() : lote }}</button>
+          </div>
+        </div>
+      }
+    </section>
+  }
+}
+
+<nav class="painel representantes-painel" aria-labelledby="titulo-estados">
+  <h2 id="titulo-estados">Pelo estado</h2>
+  <ul class="portas representantes-lista representantes-lugares">
+    @for (e of estados; track e.id) {
+      <li><a class="porta" [routerLink]="['/representantes', e.id]"><span>{{ e.nome }}</span></a></li>
+    }
+  </ul>
+</nav>
