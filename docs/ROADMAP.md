@@ -1938,6 +1938,7 @@ Verificação em 2026-12-23, com coleta real numa cópia isolada:
 - Nenhum nome de votação nem de presença fica sem perfil. Antes, ficavam dois.
 - Páginas de proposições: de 1.616 para 310, em cinco minutos. A renovação semanal passava do limite de 22 minutos em 2026-12-16 e em 2026-12-23.
 - Listas repetidas nas outras casas: nenhuma, na comparação dos 3.095 perfis no ar.
+- No ar desde a publicação 51470612069, de 2026-12-24. A ALECE passou de 61 para 63 votações, com a lista renovada todo dia.
 
 Limitação: as proposições de `delegado-egidio` só aparecem com a autoria nas votações.
 
@@ -2010,7 +2011,7 @@ Falta, em ordem de efeito (`docs/planos/SEO_E_AGENTES.md`):
 2. HTML próprio por votação e por município das emendas.
 3. Imagem de prévia por perfil.
 
-## Angular 22, segunda coleta, troca de máquina e decretos do RN por HTTPS (ADR-0174 a ADR-0176 e ADR-0178)
+## Angular 22, segunda coleta, troca de máquina e decretos do RN por HTTPS (ADR-0174 a ADR-0176, ADR-0178 e ADR-0179)
 
 | Frente | Entrega | Estado |
 |---|---|---|
@@ -2018,6 +2019,8 @@ Falta, em ordem de efeito (`docs/planos/SEO_E_AGENTES.md`):
 | Dependências | Maven 3.10.3, Jackson 3.3.1, validador de JSON Schema 3.0.9 e ações `setup-java` e `setup-node`. Dez PRs do Dependabot fechados: dois incorporados e oito substituídos | concluída |
 | Coleta | Workflow `segunda-coleta`: às 14:23 UTC, pede ao `dados` só as fontes que ficaram sem conexão no dia (ADR-0175) | concluída |
 | Coleta | Teste de conexão antes da coleta e troca de máquina, até três (ADR-0178) | concluída; a troca foi vista em ensaio, com máquina real, e falta vê-la numa coleta |
+| Coleta | TSE no teste de conexão e na segunda coleta: a recusa dele (HTTP 403) também depende da máquina (atualização do ADR-0178) | concluída no código; falta a execução real |
+| Coleta | Registros manuais (`contrib`) conferidos em paralelo por portal, sem repetir endereço (ADR-0179) | concluída no código; falta a execução real |
 | Rio Grande do Norte | Decretos pelo portal com HTTPS: 4.864, com 120 que o acervo antigo não tinha (ADR-0176) | código concluído; os 120 entram no site depois da próxima coleta local |
 | ALEP | Proposições por HTTPS | sem alternativa: o único endereço válido exige reCAPTCHA, que o projeto não contorna |
 
