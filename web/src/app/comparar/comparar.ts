@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { ChangeDetectionStrategy, Component, Injector, afterNextRender, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, ViewEncapsulation, afterNextRender, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -153,6 +153,9 @@ function resumir(p: Perfil | null): Resumo | null {
   imports: [RouterLink, Icone, VotosEmComum],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './comparar.html',
+  // Só esta página usa estas classes: fora da folha global, elas não pesam no pacote inicial.
+  styleUrl: './comparar.css',
+  encapsulation: ViewEncapsulation.None,
 })
 export class Comparar {
   private readonly dados = inject(Dados);

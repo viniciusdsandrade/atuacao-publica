@@ -272,3 +272,10 @@ app-votos-em-comum {
     border-top: 1px dashed var(--borda);
   }
 }
+
+/* Entra depois da folha de impressão do site: a regra desta página fica aqui. */
+@media print {
+  .lado-filtros {
+    display: none;
+  }
+}
