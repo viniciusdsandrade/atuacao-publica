@@ -2015,9 +2015,9 @@ Falta, em ordem de efeito (`docs/planos/SEO_E_AGENTES.md`):
 
 | Frente | Entrega | Estado |
 |---|---|---|
-| Lista | `/partidos`: 30 partidos registrados, 17 extintos com o destino de cada um e cinco termos da Lei 9.096/1995 | protótipo no código; falta publicar |
-| Partido | `/partidos/{sigla}`: linha do tempo, federação, número e quem exerce cargo hoje | protótipo no código; falta publicar |
-| Ligações | O partido no perfil e na composição das casas leva à página dele | protótipo no código; falta publicar |
+| Lista | `/partidos`: 30 partidos registrados, 17 extintos com o destino de cada um e cinco termos da Lei 9.096/1995 | protótipo publicado em 2026-12-24 |
+| Partido | `/partidos/{sigla}`: linha do tempo, federação, número e quem exerce cargo hoje | protótipo publicado em 2026-12-24 |
+| Ligações | O partido no perfil e na composição das casas leva à página dele | protótipo publicado em 2026-12-24 |
 
 Limitações: a relação do TSE começa em 1995, e a atualização é manual. A sigla de partido extinto no perfil ainda não leva à página.
 
@@ -2027,8 +2027,10 @@ Fora do escopo: explicação escrita por IA. O motivo está no ADR-0181.
 
 | Frente | Entrega | Estado |
 |---|---|---|
-| Votos de uma pessoa | Filtro "Voto", com a escolha no endereço (`?voto=Sim`) e no nome do CSV | concluída no código; falta publicar |
-| Perfil | Cada voto do resumo leva à lista filtrada | concluída no código; falta publicar |
+| Votos de uma pessoa | Filtro "Voto", com a escolha no endereço (`?voto=Sim`) e no nome do CSV | concluída, publicada em 2026-12-24 |
+| Perfil | Cada voto do resumo leva à lista filtrada | concluída, publicada em 2026-12-24 |
+
+Corrigido em 2026-12-24: com filtro no endereço, o leitor de tela ouvia "0 registros encontrados" antes de a lista chegar. Valia para os votos, as emendas de um lugar e o destino das emendas.
 
 Adiado: filtro só do voto no texto principal dos projetos. O motivo está no ADR-0180.
 
