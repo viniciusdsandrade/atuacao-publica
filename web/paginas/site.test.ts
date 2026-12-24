@@ -119,6 +119,7 @@ test('perfil sem arquivo, com outro identificador ou com identificador que não 
 test('caminho de página fora do padrão não vira arquivo', () => {
   assert.equal(arquivoDe({ caminho: '' }), 'index.html');
   assert.equal(arquivoDe({ caminho: 'casas/assembleia-SP' }), 'casas/assembleia-SP.html');
+  assert.equal(arquivoDe({ caminho: 'votacao/alesp/plenario-ID_SESSAO=1-PDF' }), 'votacao/alesp/plenario-ID_SESSAO=1-PDF.html');
   for (const caminho of ['../fora', 'casas/../../fora', '/etc/passwd', 'a//b', 'a/.', 'casas/x.html', 'a b', 'a\\b']) {
     assert.throws(() => arquivoDe({ caminho }), /fora do padrão/, caminho);
   }
@@ -149,4 +150,45 @@ test('o mapa do site escapa o endereço', () => {
   const mapa = mapaDoSite({ url: 'https://exemplo.org/' }, [{ caminho: 'a?b=1&c=<2>', modificado: null }]);
   assert.ok(mapa.includes('<loc>https://exemplo.org/a?b=1&amp;c=&lt;2&gt;</loc>'));
   assert.ok(!mapa.includes('lastmod'));
+});
+
+test('votação, município e votos de uma pessoa têm página curta, para a prévia do link (ADR-0188)', async () => {
+  const votacao = (id: string, descricao: string | null) => ({ id, data: '2026-12-11', orgao: 'PLEN', proposicao: 'PEC 1/2026', descricao, por_voto: { Sim: 1200, Não: 3, 'Artigo 17': 1 }, total: 1204, ementa: null });
+  const avisos: string[] = [];
+  const emendas = { fontes: [], atualizado_em: '2026-12-21T10:00:00Z', desatualizado: false, total: 0, apoios: { desde_2024: 2, ate_2023: 0, retirados: 0 } };
+  const perfil = { ...PERFIL, blocos: { votos: { ...PERFIL.blocos.votos, arquivos: [{ ano: 2023, caminho: 'x', total: 1 }, { ano: 2026, caminho: 'y', total: 2 }] }, emendas } };
+  const arquivos = await gerar(
+    {
+      'index.json': { gerado_em: '2026-12-22T15:00:00Z', politicos: [entrada('cam-1')] },
+      'politicos/cam-1.json': perfil,
+      'emendas/index.json.gz': {
+        gerado_em: '2026-12-22T15:00:00Z',
+        anos: [],
+        lugares: [
+          { id: 'sp', uf: 'SP', municipio: null, emendas: 1, autores: 1 },
+          { id: 'sp-lins', uf: 'SP', municipio: 'Lins', emendas: 2, autores: 1, bancada: 3 },
+          { id: '../fora', uf: 'SP', municipio: 'Fora', emendas: 1, autores: 1 },
+        ],
+      },
+      'votacoes/index.json': { casas: [{ casa: 'camara', nome: 'Câmara dos Deputados', total: 3, anos: [{ ano: 2026, caminho: 'votacoes/camara-2026.json.gz', total: 3 }] }] },
+      'votacoes/camara-2026.json.gz': { votacoes: [votacao('1-1', 'Aprovado o <texto>. Sim: 1200; Não: 3'), votacao('1-2', null), votacao('../x', null)] },
+    },
+    avisos,
+  );
+
+  const aprovada = arquivos.get('votacao/camara/1-1.html')!;
+  assert.match(aprovada, /<title>PEC 1\/2026 · Câmara dos Deputados · Atuação Pública<\/title>/);
+  assert.match(aprovada, /<meta property="og:description" content="Votação de 11\/12\/2026\. Aprovado o &lt;texto&gt;\. Sim: 1200; Não: 3\. Veja como cada parlamentar votou\.">/);
+  assert.ok(!aprovada.includes('<texto>') && !aprovada.includes('class="rodape"'), 'a descrição sai como texto, e a página é curta');
+  assert.match(arquivos.get('votacao/camara/1-2.html')!, /Votação de 11\/12\/2026\. Sim: 1\.200; Não: 3\. Veja/);
+  assert.match(arquivos.get('representantes/sp-lins.html')!, /<title>Quem representa Lins \(SP\) · Atuação Pública<\/title>/);
+  assert.ok(!arquivos.get('representantes/sp-lins.html')!.includes('prefeito'), 'sem registro do município, a descrição não o promete');
+  assert.match(arquivos.get('emendas/sp-lins.html')!, /2 emendas individuais de 1 autor ao Orçamento da União desde 2019 e 3 de bancada estadual/);
+  assert.ok(arquivos.has('emendas/sp.html') && arquivos.has('emendas.html'), 'o índice continua ao lado da pasta');
+  assert.match(arquivos.get('politico/cam-1/votos/todos.html')!, /3 votos registrados em votações nominais de 2023 a 2026/);
+  assert.match(arquivos.get('politico/cam-1/emendas-apoiadas.html')!, /que Ana Exemplo apoiou/);
+  assert.ok(arquivos.has('emendas/coletivas.html'));
+  assert.ok(![...arquivos.keys()].some((c) => c.includes('..') || c.includes('fora')));
+  assert.equal(avisos.filter((a) => a.includes('inesperado')).length, 2);
+  assert.match(arquivos.get('sitemap.xml')!, /votacao\/camara\/1-1</);
 });

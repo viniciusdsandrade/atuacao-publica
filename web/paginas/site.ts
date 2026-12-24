@@ -3,7 +3,7 @@
 // arquivos publicados. Quem lê o disco é gerar.ts; nos testes E2E, o servidor entrega os dados sintéticos.
 
 import { DESCRICOES, NOME_DO_SITE } from '../src/app/metadados.ts';
-import type { Execucao, Fonte, Indice, IndiceDeEmendas, IndiceDeFornecedores, IndiceDeVotacoes, ListaDeEleitos, Perfil } from '../src/app/modelo.ts';
+import type { Execucao, Fonte, Indice, IndiceDeEmendas, IndiceDeFornecedores, IndiceDeVotacoes, ListaDeEleitos, ListaDeVotacoes, Perfil } from '../src/app/modelo.ts';
 import { PARTIDOS } from '../src/app/partidos.ts';
 import { NOMES_DAS_UFS, data, inteiro } from '../src/app/rotulos.ts';
 import { baseDoModelo, montar, montarCasca } from './casca.ts';
@@ -31,6 +31,17 @@ import {
 import type { ManifestoDeArquivos } from './conteudo.ts';
 import { DOCUMENTOS, paginaDeDocumento } from './documento.ts';
 import { enderecoExterno, escapar } from './html.ts';
+import {
+  CASA_VALIDA,
+  LUGAR_VALIDO,
+  VOTACAO_VALIDA,
+  paginaDeEmendasDoLugar,
+  paginaDasColetivas,
+  paginaDeVotacao,
+  paginaDoMunicipioRepresentado,
+  paginaDosApoios,
+  paginaDosVotos,
+} from './previas.ts';
 
 export interface Leitura {
   /** Um arquivo JSON de dados/, já lido (os .gz, descompactados). null quando o arquivo não existe. */
@@ -139,8 +150,8 @@ export function llms(site: Site, d: DadosDoResumo): string {
   return linhas.join('\n');
 }
 
-/** Caminho de página que pode virar arquivo: trechos de letras, números e hífen, separados por barra. Nada de "..". */
-const CAMINHO_DE_PAGINA = /^[A-Za-z0-9-]+(\/[A-Za-z0-9-]+)*$/;
+/** Caminho de página que pode virar arquivo: trechos de letras, números, hífen, "_" e "=", separados por barra. Nada de "..". */
+const CAMINHO_DE_PAGINA = /^[A-Za-z0-9_=-]+(\/[A-Za-z0-9_=-]+)*$/;
 
 /**
  * O arquivo de uma página. O caminho leva identificadores que vêm dos dados (perfil, casa, eleição).
@@ -239,6 +250,47 @@ export async function* arquivosDoSite(modelo: string, configuracao: Site, ler: L
       continue;
     }
     yield* publicar(paginaDoPerfil(site, perfil, nomes));
+    for (const curta of [paginaDosVotos(perfil), paginaDosApoios(perfil)]) {
+      if (curta) {
+        yield* publicar(curta);
+      }
+    }
+  }
+
+  // Páginas curtas, para o link de um lugar ou de uma votação colado numa conversa mostrar o que é (ADR-0188).
+  const diaDasEmendas = typeof emendas?.gerado_em === 'string' ? emendas.gerado_em.slice(0, 10) : null;
+  if (emendas) {
+    yield* publicar(paginaDasColetivas(diaDasEmendas));
+  }
+  for (const lugar of emendas?.lugares ?? []) {
+    if (!LUGAR_VALIDO.test(lugar.id)) {
+      ler.aviso?.(`lugar com identificador inesperado: ${lugar.id}`);
+      continue;
+    }
+    yield* publicar(paginaDeEmendasDoLugar(lugar, diaDasEmendas));
+    if (lugar.municipio) {
+      yield* publicar(paginaDoMunicipioRepresentado(lugar, indice.politicos, diaDoIndice));
+    }
+  }
+  for (const casa of votacoes?.casas ?? []) {
+    for (const ano of CASA_VALIDA.test(casa.casa) ? casa.anos : []) {
+      const lista = (await ler.dado(ano.caminho)) as ListaDeVotacoes | null;
+      if (!lista) {
+        ler.aviso?.(`votações do índice sem arquivo: ${ano.caminho}`);
+        continue;
+      }
+      for (const v of lista.votacoes) {
+        if (!VOTACAO_VALIDA.test(v.id)) {
+          ler.aviso?.(`votação com identificador inesperado em ${casa.casa}`);
+          continue;
+        }
+        yield* publicar(paginaDeVotacao(casa, v));
+      }
+    }
+  }
+  // O mapa do site aceita 50 mil endereços. Perto disso, é preciso dividir.
+  if (noMapa.length > 45_000) {
+    ler.aviso?.(`mapa do site com ${noMapa.length} endereços: o limite é 50.000`);
   }
 
   yield ['404.html', montarCasca(modelo, site)];

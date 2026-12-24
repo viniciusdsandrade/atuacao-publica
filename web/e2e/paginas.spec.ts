@@ -134,16 +134,27 @@ test.describe('o que o servidor entrega', () => {
     }
   });
 
+  test('o link de uma votação responde 200 com o título e a descrição dela, e o site abre a página', async ({ page, request }) => {
+    const resposta = await request.get('/votacao/camara/9000001-10');
+    expect(resposta.status()).toBe(200);
+    const marcacao = await resposta.text();
+    expect(marcacao).toContain('<meta property="og:title" content="PL 1/2026 · Câmara dos Deputados · Atuação Pública">');
+    expect(marcacao).toMatch(/<meta property="og:description" content="Votação de \d{2}\/\d{2}\/\d{4}\./);
+
+    await page.goto('/votacao/camara/9000001-10');
+    await expect(page).toHaveTitle(/^PL 1\/2026 · Câmara dos Deputados/);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  });
+
   test('endereço sem página própria responde 404 com a casca do site, e o site abre a página', async ({ page, request }) => {
-    const casca = await request.get('/votacao/camara/9000001-10');
+    const casca = await request.get('/emenda/202590000001');
     expect(casca.status()).toBe(404);
     const marcacao = await casca.text();
     expect(marcacao).toContain('<meta name="robots" content="noindex">');
     expect(marcacao).toContain('<title>Atuação Pública</title>');
 
-    await page.goto('/votacao/camara/9000001-10');
-    await expect(page).toHaveTitle(/^PL 1\/2026 · Câmara dos Deputados/);
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.goto('/emenda/202590000001');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Emenda nº');
   });
 });
 

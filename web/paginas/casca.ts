@@ -31,6 +31,8 @@ export interface Pagina {
   json?: string;
   /** Dia da última mudança do conteúdo (AAAA-MM-DD), para o mapa do site. */
   modificado?: string | null;
+  /** true grava só o conteúdo, sem cabeçalho e rodapé: são as páginas feitas para a prévia do link (ADR-0188). */
+  curta?: boolean;
   /** Caminho da página de que esta é cópia. A cópia aponta o endereço canônico para ela e fica fora do mapa do site. */
   copiaDe?: string;
 }
@@ -135,7 +137,7 @@ export function montar(modelo: string, site: Site, pagina: Pagina): string {
     'og:description',
   );
   saida = trocar(saida, /<\/head>/, `${cabeca.texto}</head>`, '</head>');
-  saida = trocar(saida, /<app-root>[\s\S]*?<\/app-root>/, `<app-root>${casca(site, pagina.conteudo).texto}</app-root>`, 'app-root');
+  saida = trocar(saida, /<app-root>[\s\S]*?<\/app-root>/, `<app-root>${(pagina.curta ? html`<main id="conteudo">${pagina.conteudo}</main>` : casca(site, pagina.conteudo)).texto}</app-root>`, 'app-root');
   saida = trocar(
     saida,
     /<noscript>[\s\S]*?<\/noscript>/,
@@ -147,7 +149,7 @@ export function montar(modelo: string, site: Site, pagina: Pagina): string {
 
 /**
  * 404.html: a casca do site, sem conteúdo. O servidor a entrega em todo endereço sem arquivo próprio, e o site abre a
- * página pedida (uma votação, um ano de despesas). Fica fora da busca: o endereço responde com status 404.
+ * página pedida (uma emenda, um ano de despesas). Fica fora da busca: o endereço responde com status 404.
  */
 export function montarCasca(modelo: string, site: Site): string {
   return trocar(modelo, /<\/head>/, `<meta name="robots" content="noindex">${metaDoCartao(site).texto}</head>`, '</head>');
