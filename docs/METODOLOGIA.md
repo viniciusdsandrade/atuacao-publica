@@ -144,15 +144,38 @@ A lista de uma casa pode juntar todos os anos (ADR-0148). São os mesmos arquivo
 A lista de votos de uma pessoa tem o filtro `Voto` (ADR-0180). As opções são os registros da própria lista, como a casa os escreve. A escolha fica no endereço: `/politico/{id}/votos/todos?voto=Sim` abre só os votos "Sim".
 
 - **"Sim" não quer dizer a favor do projeto.** O voto responde ao que foi posto em votação. Pode ser o projeto, uma emenda, um destaque ou um requerimento, como o de adiar a votação. A descrição de cada linha diz qual.
-- **A conta é da lista inteira.** O número ao lado de cada voto não muda com o tema nem com a busca, porque o site não soma os votos de uma pessoa por assunto (ADR-0154).
+- **A conta de cada voto.** O número ao lado do voto não muda com o tema nem com a busca, porque o site não soma os votos de uma pessoa por assunto (ADR-0154). Ele acompanha só o filtro `O que foi votado`.
 - **Registro vazio.** `(vazio na fonte)` é o voto que a casa publica sem dizer qual foi, como o voto secreto na Câmara.
+
+## O que foi votado
+
+Um projeto passa por muitas votações. Só uma ou duas decidem o texto principal. As outras tratam de pedidos, trechos e emendas. O filtro `O que foi votado` separa umas das outras na Câmara e no Senado (ADR-0182).
+
+**A classificação é do site.** As duas casas não publicam isso num campo. O site lê a descrição oficial, que aparece junto, e aplica a mesma regra a todas as votações, sem olhar quem votou nem como.
+
+| Na tela | O que é | Como a fonte descreve |
+|---|---|---|
+| Texto principal | O projeto, a proposta ou a medida provisória, no original ou na versão que o substituiu | "Aprovado o Projeto de Lei nº…", "Aprovada a Subemenda Substitutiva Global…" |
+| Destaque ou emenda | Um trecho ou uma mudança do texto, votado à parte | "Mantido o texto", "Rejeitada a Emenda nº 16" |
+| Requerimento | Pedido sobre o andamento, como o de urgência ou o de adiar a votação | "Aprovado o Requerimento de Urgência" |
+| Parecer em comissão | O parecer do relator, votado na comissão | "Aprovado o Parecer" |
+| Indicação de autoridade | O nome indicado para um cargo, no Senado, em voto secreto | "Votação nominal da Mensagem nº…" |
+| Outra decisão | A redação final, um recurso ou a admissibilidade, por exemplo | "Aprovada a Redação Final" |
+
+- **"Mantido o texto" não é a aprovação do projeto.** É o resultado de um trecho votado em separado. O projeto tem a votação dele.
+- **Sem classificação.** Quando a descrição não diz o que foi votado, como em "Aprovado." ou "Votação nominal", o site não supõe. Com o filtro ligado, a página diz quantas ficaram de fora.
+- **Medida provisória no Senado.** Às vezes o texto e os pressupostos constitucionais são votados juntos. A votação fica em texto principal.
+- **Descrição igual à ementa.** O Senado às vezes descreve a votação só com a ementa da matéria. Ela conta como texto principal. O destaque descrito só pelo assunto fica sem classificação.
+- **Votação em dois turnos.** A proposta de emenda à Constituição tem duas votações de texto principal em cada casa. O projeto que volta do Senado tem outra na Câmara.
+- **Votação simbólica.** Muitos projetos são aprovados sem registro do voto de cada pessoa. Eles não aparecem em nenhuma lista de votos.
+- **As outras casas.** As assembleias e as câmaras municipais ficam sem essa classificação.
 
 ## Proposição de cada votação da Câmara
 
 A Câmara não diz qual proposição foi votada. Ela lista os objetos possíveis: requerimentos, pareceres e emendas da mesma matéria, às vezes centenas.
 
 - O site mostra a matéria em cuja tramitação a votação foi registrada (ADR-0144). Ela vem do id da votação e dos títulos da própria Câmara.
-- O que se votou em cada caso (o texto, uma emenda, um destaque, um requerimento) está na descrição, copiada da fonte.
+- O que se votou em cada caso (o texto, uma emenda, um destaque, um requerimento) está na descrição, copiada da fonte. A seção `O que foi votado` explica a classificação.
 - Proposição apensada é votada na matéria principal. A PEC 45/2019, por exemplo, aparece na PEC 293/2004, e a descrição diz qual foi votada.
 - O nome e a ementa vêm da consulta de proposições da Câmara, também para a matéria anterior a 2019 (ADR-0150).
 

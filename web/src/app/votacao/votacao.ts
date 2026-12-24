@@ -9,7 +9,7 @@ import { nomeDoArquivo } from '../csv';
 import { Dados } from '../dados';
 import { FiltroDeVoto } from '../filtro-de-voto/filtro-de-voto';
 import { Icone } from '../icone/icone';
-import { Votacao as VotacaoPublicada } from '../modelo';
+import { ObjetoDaVotacao, Votacao as VotacaoPublicada } from '../modelo';
 import { SEM_REGISTRO, TODOS_OS_ANOS, chaveDeBusca, data, inteiro, nomeDoPartido, rotuloAcessivelPartido } from '../rotulos';
 import {
   VAZIO_NA_FONTE,
@@ -19,6 +19,7 @@ import {
   outrasMateriasCitadas,
   planilhaDosVotos,
   rotuloDaBancada,
+  rotuloDoObjeto,
   rotuloDoOrgao,
   votoPorExtenso,
   votosPorPartido,
@@ -28,6 +29,16 @@ import {
 const LOTE = 100;
 /** Autores que aparecem antes do botão. Há proposta de emenda com mais de cem. */
 const AUTORES_NO_COMECO = 12;
+
+/** O que quer dizer cada valor (ADR-0182). */
+const EXPLICACAO_DO_OBJETO: Record<ObjetoDaVotacao, string> = {
+  texto: 'O projeto, a proposta ou a medida provisória, no original ou na versão que o substituiu.',
+  parte: 'Um trecho ou uma mudança do texto, votado à parte.',
+  requerimento: 'Um pedido sobre o andamento, como o de urgência ou o de adiar a votação.',
+  parecer: 'O parecer do relator, votado na comissão.',
+  indicacao: 'O nome indicado para um cargo.',
+  outro: 'Outra decisão, como a redação final, um recurso ou a admissibilidade.',
+};
 
 type Carga = { estado: 'carregando' } | { estado: 'erro' } | { estado: 'pronto'; votacao: VotacaoPublicada };
 
@@ -44,6 +55,9 @@ export class Votacao {
   private readonly tituloDaAba = inject(Title);
 
   private readonly tentar$ = new BehaviorSubject<void>(undefined);
+
+  protected readonly rotuloDoObjeto = rotuloDoObjeto;
+  protected readonly EXPLICACAO_DO_OBJETO = EXPLICACAO_DO_OBJETO;
 
   protected readonly parametros = toSignal(this.rota.paramMap.pipe(map((p) => ({ casa: p.get('casa') ?? '', id: p.get('id') ?? '' }))), {
     requireSync: true,

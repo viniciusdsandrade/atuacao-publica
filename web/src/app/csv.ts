@@ -77,6 +77,7 @@ const TITULOS: Record<string, string> = {
   mes: 'Mês',
   nome: 'Nome',
   numero: 'Número',
+  objeto: 'O que foi votado',
   ordem_assinatura: 'Ordem da assinatura',
   orgao: 'Órgão',
   orientacao_governo: 'Orientação do governo',

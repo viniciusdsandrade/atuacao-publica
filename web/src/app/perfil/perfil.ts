@@ -45,6 +45,7 @@ import {
   tituloDoBloco,
   TODOS_OS_ANOS,
 } from '../rotulos';
+import { casaDaFonte } from '../votacoes';
 import { manterVisivel } from '../rolagem';
 import { Proveniencia } from './proveniencia';
 import { Tabela } from './tabela';
@@ -356,6 +357,11 @@ export class Perfil {
   /** "Sem registro na fonte", ou "não coletado" quando o dado existe numa fonte que o projeto não coleta. */
   protected vazio(bloco: string): string {
     return textoDoBlocoVazio(bloco, this.perfil()?.esfera, this.perfil()?.ente, this.perfil()?.cargo_atual);
+  }
+
+  /** Só na Câmara e no Senado a descrição da votação diz o que foi votado (ADR-0182). */
+  protected dizOQueFoiVotado(bloco: Bloco): boolean {
+    return !!bloco.arquivos?.length && bloco.fontes.some((f) => ['camara', 'senado'].includes(casaDaFonte(f.fonte_id)));
   }
 
   protected porTipo(bloco: Bloco): [string, number][] {

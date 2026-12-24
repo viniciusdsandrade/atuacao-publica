@@ -147,15 +147,15 @@ export class Dados {
   }
 
   /**
-   * Ementa, temas e autores da matéria de cada votação (ADR-0150, ADR-0154 e ADR-0155), pela chave da votação. O arquivo de votos
-   * de uma pessoa não os traz: eles saem das listas das casas, e só das que publicam a ementa. Sem resposta, a página mostra os
-   * votos sem eles.
+   * O que foi votado e a ementa, os temas e os autores da matéria de cada votação (ADR-0150, ADR-0154, ADR-0155 e ADR-0182), pela
+   * chave da votação. O arquivo de votos de uma pessoa não os traz: eles saem das listas das casas, e só das que têm um deles. Sem
+   * resposta, a página mostra os votos sem eles.
    */
   materias(votacoes: { casa: string; data: string }[]): Observable<Map<string, MateriaDaVotacao>> {
     const nomes = new Set(votacoes.map((v) => `${v.casa}-${v.data.slice(0, 4)}`));
     return this.votacoes$.pipe(
       switchMap(({ casas }) => {
-        const listas = casas.filter((c) => c.ementas > 0).flatMap((c) => c.anos.map((a) => `${c.casa}-${a.ano}`).filter((nome) => nomes.has(nome)));
+        const listas = casas.filter((c) => c.ementas > 0 || c.objetos > 0).flatMap((c) => c.anos.map((a) => `${c.casa}-${a.ano}`).filter((nome) => nomes.has(nome)));
         return listas.length > 0 ? forkJoin(listas.map((nome) => this.listasDeVotacoes.obter(nome))) : of([]);
       }),
       map((listas) => new Map(listas.flatMap((l) => l.votacoes.map((v) => [chaveDaVotacao(l.casa, v.id), v] as const)))),

@@ -90,8 +90,11 @@
     @if (temas().length) {
       <app-filtro-de-tema campo="tema" [temas]="temas()" [tema]="tema()" (escolher)="tema.set($event)" />
     }
+    @if (objetos().length) {
+      <app-filtro-de-objeto campo="objeto" [contagem]="objetos()" [objeto]="objeto()" (escolher)="objeto.set($event)" />
+    }
     @if (votos().length > 1 || voto()) {
-      <app-filtro-de-voto [contagem]="votos()" [total]="d.registros.length" [voto]="voto()" (escolher)="voto.set($event)" />
+      <app-filtro-de-voto [contagem]="votos()" [total]="doObjeto().length" [voto]="voto()" (escolher)="voto.set($event)" />
     }
     @if (filtrando() || soma() !== null) {
       <p class="detalhe-contagem">
@@ -112,6 +115,12 @@
     <p class="nota-bloco">
       O voto responde ao que foi posto em votação: o projeto, uma emenda, um destaque ou um requerimento. A descrição de cada linha diz qual.
       <a routerLink="/metodologia" fragment="doc-votos-de-uma-pessoa">Como ler o voto</a>.
+    </p>
+  }
+  @if (objeto() && semObjeto(); as fora) {
+    <p class="nota-bloco">
+      Fora deste filtro, sem classificação: {{ inteiro(fora) }} de {{ inteiro(d.registros.length) }}.
+      <a routerLink="/metodologia" fragment="doc-o-que-foi-votado">Como o site classifica a votação</a>.
     </p>
   }
   @if (tema() && semTema(); as fora) {

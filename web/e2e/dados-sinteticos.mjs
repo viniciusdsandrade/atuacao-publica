@@ -192,7 +192,7 @@ async function montarVotacoes(raizSchemas, dados, perfis) {
   const indice = await lerJson(raizSchemas, 'votacoes_indice/indice.json');
 
   // Id com maiúscula: o nome do arquivo é outro, e o site precisa chegar a ele só pelo id.
-  const semMateria = { materia: null, temas: null, autoria: null, votacoes_da_materia: 1 };
+  const semMateria = { objeto: null, materia: null, temas: null, autoria: null, votacoes_da_materia: 1 };
   const semProposicao = { ...plenario, ...lista.votacoes[1], ...semMateria, orientacao_governo: null, orientacoes: [], votos: plenario.votos.slice(0, 2).map((v) => ({ ...v, voto: 'Sim' })) };
   delete semProposicao.caminho;
   delete semProposicao.ementa;
@@ -203,6 +203,7 @@ async function montarVotacoes(raizSchemas, dados, perfis) {
     data: '2025-04-02',
     proposicao: 'PEC 3/2025',
     descricao: 'Rejeitada a emenda. Prejudicado o Projeto de Lei nº 1.234, de 2024.',
+    objeto: 'parte',
     materia: { ...plenario.materia, id_fonte: '8000001', ementa: 'Acrescenta parágrafo a um artigo fictício.' },
     temas: { ...plenario.temas, nomes: ['Educação'] },
     autoria: {
@@ -218,14 +219,16 @@ async function montarVotacoes(raizSchemas, dados, perfis) {
   casas[0].total++;
   casas[0].ementas++;
   casas[0].temas++;
+  casas[0].objetos++;
   dados.set('votacoes/index.json', { ...indice, total: indice.total + 1, casas });
 
-  const cabecalho = ({ id, data, orgao, proposicao, descricao, materia, temas, autoria, por_voto, total }, caminho) => ({
+  const cabecalho = ({ id, data, orgao, proposicao, descricao, objeto, materia, temas, autoria, por_voto, total }, caminho) => ({
     id,
     data,
     orgao,
     proposicao,
     descricao,
+    ...(objeto ? { objeto } : {}),
     ementa: materia?.ementa ?? null,
     ...(temas ? { temas: temas.nomes } : {}),
     ...(materia ? { materia_id: materia.id_fonte } : {}),

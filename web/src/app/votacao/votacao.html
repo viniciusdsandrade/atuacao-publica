@@ -26,6 +26,12 @@
   @if (v.descricao) {
     <p class="lead votacao-descricao">{{ v.descricao }}</p>
   }
+  @if (v.objeto) {
+    <p class="votacao-objeto">
+      O que foi votado: <strong>{{ rotuloDoObjeto(v.objeto) }}</strong>. {{ EXPLICACAO_DO_OBJETO[v.objeto] }}
+      <a routerLink="/metodologia" fragment="doc-o-que-foi-votado">Como o site classifica a votação</a>.
+    </p>
+  }
   <p class="meta-pagina votacao-meta">
     <span>Votação nominal de {{ data(v.data) }}.</span>
     @if (v.url_origem) {

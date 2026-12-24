@@ -459,6 +459,12 @@
                     </ul>
                   </div>
                 }
+                @if (b === 'votos' && dizOQueFoiVotado(bloco)) {
+                  <p class="nota-bloco">
+                    <a [routerLink]="['/politico', p.id, b, TODOS_OS_ANOS]" [queryParams]="{ objeto: 'texto' }">Ver só os votos no texto principal</a>,
+                    sem os requerimentos, os destaques e as emendas.
+                  </p>
+                }
                 @if (registrosCompletos(p.id, b); as todos) {
                   <app-tabela
                     [bloco]="b"

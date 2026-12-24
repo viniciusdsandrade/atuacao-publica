@@ -1,5 +1,5 @@
 import type { Celula, Planilha } from './csv';
-import type { Bancada, CasaComVotacoes, Registro, Votacao, VotacaoNaLista, VotoNaVotacao } from './modelo';
+import type { Bancada, CasaComVotacoes, ObjetoDaVotacao, Registro, Votacao, VotacaoNaLista, VotoNaVotacao } from './modelo';
 
 // Regras das votações nominais (ADR-0143). `casaDaFonte` e `arquivoDaVotacao` repetem etl/Votacoes.java:
 // o endereço da votação sai do próprio voto do perfil, sem consultar o índice.
@@ -187,6 +187,40 @@ export function resumoDosVotos(porVoto: Record<string, number>): ContagemDeVoto[
   return outros > 0 ? [...votos, { voto: OUTROS_REGISTROS, total: outros }] : votos;
 }
 
+/** O que foi votado, na ordem do seletor (ADR-0182). */
+const OBJETOS: Record<ObjetoDaVotacao, string> = {
+  texto: 'Texto principal',
+  parte: 'Destaque ou emenda',
+  requerimento: 'Requerimento',
+  parecer: 'Parecer em comissão',
+  indicacao: 'Indicação de autoridade',
+  outro: 'Outra decisão',
+};
+
+/** null quando a votação não tem objeto ou o valor não é um deles, como num endereço escrito à mão. */
+export function rotuloDoObjeto(objeto: unknown): string | null {
+  return typeof objeto === 'string' && Object.hasOwn(OBJETOS, objeto) ? OBJETOS[objeto as ObjetoDaVotacao] : null;
+}
+
+/** "O que foi votado: Destaque ou emenda", para a linha de uma votação. */
+export function textoDoObjeto(objeto: unknown): string | null {
+  const rotulo = rotuloDoObjeto(objeto);
+  return rotulo && `O que foi votado: ${rotulo}`;
+}
+
+export interface ContagemDeObjeto {
+  objeto: string;
+  rotulo: string;
+  total: number;
+}
+
+/** O que foi votado numa lista, para o seletor. Como o voto, o escolhido entra com zero quando a lista não o tem. */
+export function objetosDaLista(objetos: unknown[], escolhido: string): ContagemDeObjeto[] {
+  return Object.entries(OBJETOS)
+    .map(([objeto, rotulo]) => ({ objeto, rotulo, total: objetos.filter((o) => o === objeto).length }))
+    .filter((c) => c.total > 0 || c.objeto === escolhido);
+}
+
 /**
  * Temas de uma lista para o seletor, em ordem alfabética (ADR-0154). O escolhido entra mesmo quando nada na lista é dele:
  * a pessoa precisa ver o filtro para poder tirá-lo.
@@ -261,13 +295,14 @@ export function planilhaDeVotacoes(arquivo: string, votacoes: VotacaoDaCasa[], p
   const votos = [...VOTOS, OUTROS_REGISTROS].filter((voto) => contagens.some((c) => c.has(voto)));
   return {
     arquivo,
-    colunas: ['Data', 'Casa', 'Órgão', 'Proposição', 'Descrição', 'Ementa', 'Temas', 'Autores', ...votos, 'Total', 'Página da votação'],
+    colunas: ['Data', 'Casa', 'Órgão', 'Proposição', 'Descrição', 'O que foi votado', 'Ementa', 'Temas', 'Autores', ...votos, 'Total', 'Página da votação'],
     linhas: votacoes.map(({ casa, v }, i): Celula[] => [
       v.data,
       casa.nome,
       rotuloDoOrgao(v.orgao),
       v.proposicao,
       v.descricao,
+      rotuloDoObjeto(v.objeto),
       v.ementa,
       v.temas,
       v.autores,
@@ -283,11 +318,12 @@ export function planilhaDosVotos(arquivo: string, nomeDaCasa: string, v: Votacao
   return {
     arquivo,
     colunas: [
-      ...['Casa', 'Id da votação', 'Data', 'Órgão', 'Proposição', 'Descrição', 'Ementa', 'Temas', 'Autores'],
+      ...['Casa', 'Id da votação', 'Data', 'Órgão', 'Proposição', 'Descrição', 'O que foi votado', 'Ementa', 'Temas', 'Autores'],
       ...['Pessoa', 'Id da pessoa', 'Partido na data', 'UF', 'Voto', 'Voto por extenso', 'Fonte', 'Endereço na fonte', 'Capturado em (UTC)'],
     ],
     linhas: votos.map((voto): Celula[] => [
-      ...[nomeDaCasa, v.id, v.data, rotuloDoOrgao(v.orgao), v.proposicao, v.descricao, v.materia?.ementa, v.temas?.nomes, v.autoria?.autores.map((a) => a.nome)],
+      ...[nomeDaCasa, v.id, v.data, rotuloDoOrgao(v.orgao), v.proposicao, v.descricao, rotuloDoObjeto(v.objeto)],
+      ...[v.materia?.ementa, v.temas?.nomes, v.autoria?.autores.map((a) => a.nome)],
       ...[voto.nome, voto.politico_id, voto.partido, voto.uf, voto.valor, voto.detalhe],
       ...[v.fonte_id, voto.url_origem ?? v.url_origem, v.capturado_em],
     ]),
@@ -385,8 +421,9 @@ export interface VotacaoEmComum {
   data: string;
   proposicao: string | null;
   descricao: string | null;
-  /** Não vem nos votos, nem os temas, nem os autores: a página os busca na lista da casa (ADR-0150, ADR-0154 e ADR-0155). */
+  /** Não vem nos votos, nem os temas, nem os autores, nem o objeto: a página os busca na lista da casa (ADR-0150, ADR-0154, ADR-0155 e ADR-0182). */
   ementa: string | null;
+  objeto?: ObjetoDaVotacao;
   temas?: string[];
   autores?: string[];
   votos: [string | null, string | null];

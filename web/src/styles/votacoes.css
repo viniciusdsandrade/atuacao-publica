@@ -52,6 +52,11 @@
   white-space: pre-line;
 }
 
+.votacao-objeto {
+  max-width: 72ch;
+  margin: 0.75rem 0;
+}
+
 .votacao-aviso {
   max-width: 72ch;
   margin: 1rem 0 0;

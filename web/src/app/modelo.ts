@@ -316,6 +316,8 @@ export interface CasaComVotacoes {
   ementas: number;
   /** Quantas trazem o tema da matéria (ADR-0154). */
   temas: number;
+  /** Em quantas a descrição diz o que foi votado (ADR-0182). */
+  objetos: number;
   anos: ArquivoAnual[];
 }
 
@@ -329,7 +331,12 @@ export interface CabecalhoDeVotacao {
   total: number;
 }
 
+/** O que foi posto em votação, na classificação do site pela descrição da fonte (ADR-0182). */
+export type ObjetoDaVotacao = 'texto' | 'parte' | 'requerimento' | 'parecer' | 'indicacao' | 'outro';
+
 export interface VotacaoNaLista extends CabecalhoDeVotacao {
+  /** Só quando a descrição da Câmara ou do Senado diz o que foi votado. */
+  objeto?: ObjetoDaVotacao;
   /** Da matéria votada. null quando a fonte não a publica. */
   ementa: string | null;
   /** Só na votação de matéria que a casa classifica por tema (ADR-0154). */
@@ -340,8 +347,8 @@ export interface VotacaoNaLista extends CabecalhoDeVotacao {
   autores?: string[];
 }
 
-/** Do que trata a matéria de uma votação e de quem ela é, para quem só tem o voto. */
-export type MateriaDaVotacao = Pick<VotacaoNaLista, 'ementa' | 'temas' | 'autores'>;
+/** O que foi votado, do que trata a matéria e de quem ela é, para quem só tem o voto. */
+export type MateriaDaVotacao = Pick<VotacaoNaLista, 'objeto' | 'ementa' | 'temas' | 'autores'>;
 
 /** votacoes/{casa}-{ano}.json.gz: as votações de uma casa em um ano, da mais nova para a mais antiga. */
 export interface ListaDeVotacoes {
@@ -398,6 +405,8 @@ export interface Autoria {
 /** votacoes/{casa}/{arquivo}.json.gz: uma votação com o voto de cada pessoa com perfil no site. */
 export interface Votacao extends CabecalhoDeVotacao {
   casa: string;
+  /** null quando a descrição não diz o que foi votado ou a casa não é federal. */
+  objeto: ObjetoDaVotacao | null;
   materia: Materia | null;
   /** null quando a fonte não classifica a matéria. */
   temas: TemasDaMateria | null;

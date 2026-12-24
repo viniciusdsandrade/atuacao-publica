@@ -18,7 +18,7 @@ import {
   SEM_REGISTRO,
   TODOS_OS_ANOS,
 } from '../rotulos';
-import { casaDaFonte, marcaDaMateria, nomeDaVotacao, rotuloDaBancada, temasDoRegistro, textoDaAutoria, textoDosTemas } from '../votacoes';
+import { casaDaFonte, marcaDaMateria, nomeDaVotacao, rotuloDaBancada, temasDoRegistro, textoDaAutoria, textoDoObjeto, textoDosTemas } from '../votacoes';
 
 /** Tabela de registros de um bloco. Usada no perfil (mais recentes) e no detalhe anual (todos). */
 @Component({
@@ -119,12 +119,13 @@ export class Tabela {
     return nomeDaVotacao(this.textoOuNulo(r['proposicao']), this.textoOuNulo(r['descricao']));
   }
 
-  /** Linhas da matéria do voto, abaixo da descrição. */
+  /** O que foi votado e as linhas da matéria do voto, abaixo da descrição. */
   protected linhasDaMateria(r: Registro): string[] {
     const ementa = this.textoOuNulo(r['ementa']);
     const marca = marcaDaMateria(casaDaFonte(r.fonte_id), { proposicao: this.textoOuNulo(r['proposicao']), descricao: this.textoOuNulo(r['descricao']) });
     const autores = Array.isArray(r['autores']) ? r['autores'] : undefined;
     return [
+      textoDoObjeto(r['objeto']),
       ementa && `Ementa${marca}: ${ementa}`,
       textoDaAutoria(autores, marca, this.numero(r['autores_total']) ?? undefined),
       textoDosTemas(temasDoRegistro(r), marca),

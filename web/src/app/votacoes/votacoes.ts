@@ -7,6 +7,7 @@ import { BehaviorSubject, Observable, catchError, combineLatest, distinctUntilCh
 import { BaixarCsv, MontarPlanilha } from '../baixar-csv/baixar-csv';
 import { nomeDoArquivo } from '../csv';
 import { Dados } from '../dados';
+import { FiltroDeObjeto } from '../filtro-de-objeto/filtro-de-objeto';
 import { FiltroDeTema } from '../filtro-de-tema/filtro-de-tema';
 import { Icone } from '../icone/icone';
 import { CasaComVotacoes, IndiceDeVotacoes } from '../modelo';
@@ -20,12 +21,15 @@ import {
   nomeCurtoDaCasa,
   marcaDaMateria,
   nomeDaVotacao,
+  objetosDaLista,
   planilhaDeVotacoes,
   resumoDosVotos,
+  rotuloDoObjeto,
   rotuloDoOrgao,
   siglasDaVotacao,
   temasDaLista,
   textoDaAutoria,
+  textoDoObjeto,
   textoDosTemas,
 } from '../votacoes';
 
@@ -41,6 +45,7 @@ interface OpcaoDeCasa {
   total: number;
   ementas: number;
   temas: number;
+  objetos: number;
   anos: { ano: number; total: number }[];
 }
 
@@ -62,6 +67,7 @@ interface Linha extends VotacaoDaCasa {
   titulo: string;
   /** Vazia quando já é o título. */
   descricao: string | null;
+  objeto: string | null;
   ementa: string | null;
   temas: string | null;
   autoria: string | null;
@@ -71,8 +77,8 @@ interface Linha extends VotacaoDaCasa {
 
 function opcaoDeCasa({ casas, total }: IndiceDeVotacoes, pedida: string | null): OpcaoDeCasa {
   if (pedida === TODAS_AS_CASAS) {
-    const somar = (campo: 'ementas' | 'temas') => casas.reduce((soma, c) => soma + c[campo], 0);
-    return { casa: TODAS_AS_CASAS, nome: 'Todas as casas', casas, total, ementas: somar('ementas'), temas: somar('temas'), anos: anosDasCasas(casas) };
+    const somar = (campo: 'ementas' | 'temas' | 'objetos') => casas.reduce((soma, c) => soma + c[campo], 0);
+    return { casa: TODAS_AS_CASAS, nome: 'Todas as casas', casas, total, ementas: somar('ementas'), temas: somar('temas'), objetos: somar('objetos'), anos: anosDasCasas(casas) };
   }
   const casa = casas.find((c) => c.casa === pedida) ?? casas[0];
   return { ...casa, casas: [casa] };
@@ -97,6 +103,7 @@ function linha(item: VotacaoDaCasa): Linha {
     nomeDaCasa: nomeCurtoDaCasa(casa.nome),
     titulo: nomeDaVotacao(v.proposicao, v.descricao) ?? `Votação de ${data(v.data)}`,
     descricao: v.proposicao ? v.descricao : null,
+    objeto: textoDoObjeto(v.objeto),
     ementa: v.ementa && `Ementa${marca}: ${v.ementa}`,
     temas: textoDosTemas(v.temas, marca),
     autoria: textoDaAutoria(v.autores, marca),
@@ -107,7 +114,7 @@ function linha(item: VotacaoDaCasa): Linha {
 
 function textoDeBusca({ casa, v }: VotacaoDaCasa): string {
   const siglas = siglasDaVotacao(casa.casa, v);
-  const materia = [v.proposicao, v.descricao, v.ementa, ...(v.temas ?? []), ...(v.autores ?? []), ...siglas];
+  const materia = [v.proposicao, v.descricao, rotuloDoObjeto(v.objeto), v.ementa, ...(v.temas ?? []), ...(v.autores ?? []), ...siglas];
   return chaveDeBusca([data(v.data), v.data, casa.nome, ...materia, v.orgao, rotuloDoOrgao(v.orgao)].join(' '));
 }
 
@@ -117,7 +124,7 @@ function textoDeBusca({ casa, v }: VotacaoDaCasa): string {
  */
 @Component({
   selector: 'app-votacoes',
-  imports: [RouterLink, Icone, BaixarCsv, FiltroDeTema],
+  imports: [RouterLink, Icone, BaixarCsv, FiltroDeObjeto, FiltroDeTema],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './votacoes.html',
 })
@@ -154,6 +161,7 @@ export class Votacoes {
   protected readonly filtro = signal('');
   protected readonly orgao = signal('');
   protected readonly tema = signal('');
+  protected readonly objeto = signal('');
   protected readonly materia = signal('');
   protected readonly mostrar = signal(LOTE);
   protected readonly anuncio = signal('');
@@ -190,6 +198,8 @@ export class Votacoes {
 
   protected readonly temas = computed(() => temasDaLista(this.votacoes().map(({ v }) => v.temas), this.tema()));
   protected readonly semTema = computed(() => this.votacoes().filter(({ v }) => !v.temas).length);
+  protected readonly objetos = computed(() => objetosDaLista(this.votacoes().map(({ v }) => v.objeto), this.objeto()));
+  protected readonly semObjeto = computed(() => this.votacoes().filter(({ v }) => !v.objeto).length);
   /** Só algumas casas dizem de quem é a matéria: nas outras, o campo não sugere procurar por autor. */
   protected readonly temAutores = computed(() => this.votacoes().some(({ v }) => v.autores));
 
@@ -197,6 +207,7 @@ export class Votacoes {
   protected readonly filtradas = computed(() => {
     const orgao = this.orgaoValido();
     const tema = this.tema();
+    const objeto = this.objeto();
     const materia = this.materiaValida();
     const termos = chaveDeBusca(this.filtro()).split(/\s+/).filter(Boolean);
     const textos = termos.length > 0 ? this.textos() : [];
@@ -204,6 +215,7 @@ export class Votacoes {
       ({ v }, i) =>
         (!orgao || rotuloDoOrgao(v.orgao) === orgao) &&
         (!tema || v.temas?.includes(tema)) &&
+        (!objeto || v.objeto === objeto) &&
         (!materia || chaveDaMateria(v) === materia) &&
         termos.every((t) => contemTermo(textos[i], t)),
     );
@@ -211,7 +223,7 @@ export class Votacoes {
   protected readonly visiveis = computed(() => this.filtradas().slice(0, this.mostrar()).map(linha));
   protected readonly restantes = computed(() => this.filtradas().length - this.visiveis().length);
   protected readonly filtrando = computed(
-    () => this.filtro().trim() !== '' || this.orgaoValido() !== '' || this.tema() !== '' || this.materiaValida() !== '',
+    () => this.filtro().trim() !== '' || this.orgaoValido() !== '' || this.tema() !== '' || this.objeto() !== '' || this.materiaValida() !== '',
   );
 
   protected readonly lote = LOTE;
@@ -228,6 +240,8 @@ export class Votacoes {
       this.filtro.set(p.get('q') ?? '');
       this.orgao.set(p.get('orgao') ?? '');
       this.tema.set(p.get('tema') ?? '');
+      const objeto = p.get('objeto') ?? '';
+      this.objeto.set(rotuloDoObjeto(objeto) ? objeto : '');
       this.materia.set(p.get('materia') ?? '');
       this.mostrar.set(Math.max(LOTE, Number(p.get('mostrar')) || 0));
     });
@@ -256,7 +270,8 @@ export class Votacoes {
 
   protected readonly planilha: MontarPlanilha = (endereco) => {
     const { casa, ano } = this.escolha()!;
-    const arquivo = nomeDoArquivo('votacoes', casa.casa, ano, this.nomeDaMateria() ?? '', this.orgaoValido(), this.tema(), this.filtro());
+    const filtros = [this.nomeDaMateria() ?? '', this.orgaoValido(), rotuloDoObjeto(this.objeto()) ?? '', this.tema(), this.filtro()];
+    const arquivo = nomeDoArquivo('votacoes', casa.casa, ano, ...filtros);
     return planilhaDeVotacoes(arquivo, this.filtradas(), (daCasa, id) => endereco(`/votacao/${daCasa}/${encodeURIComponent(id)}`));
   };
 
@@ -269,21 +284,30 @@ export class Votacoes {
   }
 
   /** Endereço de uma casa e um ano com a busca atual. O órgão e a matéria são de cada casa: só seguem na troca de ano. */
-  protected consulta(casa: string, ano: string, tema = this.tema()): Record<string, string> {
+  protected consulta(casa: string, ano: string, tema = this.tema(), objeto = this.objeto()): Record<string, string> {
     const mesmaCasa = casa === this.escolha()?.casa.casa;
     const orgao = mesmaCasa ? this.orgaoValido() : '';
     const materia = mesmaCasa ? this.materiaValida() : '';
     const q = this.filtro().trim();
-    return { casa, ano, ...(materia ? { materia } : {}), ...(orgao ? { orgao } : {}), ...(tema ? { tema } : {}), ...(q ? { q } : {}) };
+    return {
+      casa,
+      ano,
+      ...(materia ? { materia } : {}),
+      ...(orgao ? { orgao } : {}),
+      ...(objeto ? { objeto } : {}),
+      ...(tema ? { tema } : {}),
+      ...(q ? { q } : {}),
+    };
   }
 
-  /** O tema só fica se a outra casa classifica por tema. O ano fica, quando ela o tem. */
+  /** O tema e o que foi votado só ficam se a outra casa os tem. O ano também. */
   protected trocarCasa({ indice }: Escolha, casa: string, ano: string): void {
-    const tema = opcaoDeCasa(indice, casa).temas > 0 ? this.tema() : '';
-    void this.router.navigate(['/votacoes'], { queryParams: this.consulta(casa, ano, tema) });
+    const { temas, objetos } = opcaoDeCasa(indice, casa);
+    const queryParams = this.consulta(casa, ano, temas > 0 ? this.tema() : '', objetos > 0 ? this.objeto() : '');
+    void this.router.navigate(['/votacoes'], { queryParams });
   }
 
-  protected alterar(campo: 'filtro' | 'orgao' | 'tema' | 'materia', valor: string): void {
+  protected alterar(campo: 'filtro' | 'orgao' | 'objeto' | 'tema' | 'materia', valor: string): void {
     this[campo].set(valor);
     this.mostrar.set(LOTE);
   }
@@ -291,6 +315,7 @@ export class Votacoes {
   protected limparFiltros(): void {
     this.alterar('filtro', '');
     this.alterar('orgao', '');
+    this.alterar('objeto', '');
     this.alterar('tema', '');
     this.alterar('materia', '');
   }

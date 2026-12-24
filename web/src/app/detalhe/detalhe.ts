@@ -8,6 +8,7 @@ import { BehaviorSubject, Observable, catchError, combineLatest, map, merge, of,
 import { BaixarCsv, MontarPlanilha } from '../baixar-csv/baixar-csv';
 import { nomeDoArquivo, planilhaDeRegistros } from '../csv';
 import { Dados } from '../dados';
+import { FiltroDeObjeto } from '../filtro-de-objeto/filtro-de-objeto';
 import { FiltroDeTema } from '../filtro-de-tema/filtro-de-tema';
 import { FiltroDeVoto } from '../filtro-de-voto/filtro-de-voto';
 import { cnpjComPontuacao } from '../fornecedores';
@@ -31,6 +32,8 @@ import {
 import {
   casaDaFonte,
   chaveDaVotacao,
+  objetosDaLista,
+  rotuloDoObjeto,
   siglasDaVotacao,
   temasDaLista,
   temasDoRegistro,
@@ -71,7 +74,7 @@ function coletar(valor: unknown, saida: string[]): void {
 /** Todos os registros de um bloco, em um ano (politicos/{id}/{bloco}-{ano}.json.gz) ou em todos (ADR-0148). */
 @Component({
   selector: 'app-detalhe',
-  imports: [RouterLink, Tabela, Icone, BaixarCsv, FiltroDeTema, FiltroDeVoto],
+  imports: [RouterLink, Tabela, Icone, BaixarCsv, FiltroDeObjeto, FiltroDeTema, FiltroDeVoto],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './detalhe.html',
 })
@@ -129,7 +132,9 @@ export class Detalhe {
   protected readonly tema = signal('');
   /** Só no bloco de votos (ADR-0180). */
   protected readonly voto = signal('');
-  protected readonly filtrando = computed(() => this.filtro().trim() !== '' || this.tema() !== '' || this.voto() !== '');
+  /** O que foi votado. Só no bloco de votos (ADR-0182). */
+  protected readonly objeto = signal('');
+  protected readonly filtrando = computed(() => this.filtro().trim() !== '' || this.tema() !== '' || this.voto() !== '' || this.objeto() !== '');
   protected readonly anuncio = signal('');
   private readonly textos = new WeakMap<Registro, string>();
   /** Siglas das matérias que o voto escreve por extenso (ADR-0151). Só para o filtro: não são campo publicado. */
@@ -139,18 +144,31 @@ export class Detalhe {
   protected readonly temas = computed(() => temasDaLista((this.detalhe()?.registros ?? []).map(temasDoRegistro), this.tema()));
   protected readonly semTema = computed(() => (this.detalhe()?.registros ?? []).filter((r) => temasDoRegistro(r).length === 0).length);
 
-  /** Conta a lista inteira, e não o que o tema ou a busca deixaram: o site não soma os votos de uma pessoa por assunto (ADR-0154). */
+  /** Vazia nos blocos e nas casas sem o que foi votado: o seletor nem aparece. */
+  protected readonly objetos = computed(() => objetosDaLista((this.detalhe()?.registros ?? []).map((r) => r['objeto']), this.objeto()));
+  protected readonly semObjeto = computed(() => (this.detalhe()?.registros ?? []).filter((r) => !r['objeto']).length);
+  protected readonly doObjeto = computed(() => {
+    const todos = this.detalhe()?.registros ?? [];
+    const objeto = this.objeto();
+    return objeto ? todos.filter((r) => r['objeto'] === objeto) : todos;
+  });
+
+  /**
+   * As opções são as da lista inteira. A conta acompanha o que foi votado (ADR-0182), e não o tema nem a busca: o site não soma os
+   * votos de uma pessoa por assunto (ADR-0154).
+   */
   protected readonly votos = computed(() => {
     const registros = this.detalhe()?.registros ?? [];
     if (this.parametros().bloco !== 'votos' || registros.length === 0) {
       return [];
     }
     const casa = casaDaFonte(registros[0].fonte_id);
-    return votosDaLista(registros, this.voto()).map((c) => ({ ...c, extenso: votoPorExtenso(casa, c.voto) }));
+    const totais = new Map(votosDaLista(this.doObjeto(), '').map((c) => [c.voto, c.total]));
+    return votosDaLista(registros, this.voto()).map(({ voto }) => ({ voto, total: totais.get(voto) ?? 0, extenso: votoPorExtenso(casa, voto) }));
   });
 
   private readonly doTemaEDoVoto = computed(() => {
-    const todos = this.detalhe()?.registros ?? [];
+    const todos = this.doObjeto();
     const tema = this.tema();
     const voto = this.voto();
     return tema || voto ? todos.filter((r) => (!tema || temasDoRegistro(r).includes(tema)) && (!voto || votoDoRegistro(r) === voto)) : todos;
@@ -172,12 +190,13 @@ export class Detalhe {
     this.parametros().bloco === 'despesas' ? this.filtrados().reduce((soma, r) => soma + Math.round(Number(r['valor'] ?? 0) * 100), 0) / 100 : null,
   );
 
-  /** A busca, o tema e o voto acompanham a troca de ano. */
+  /** A busca, o tema, o voto e o que foi votado acompanham a troca de ano. */
   protected readonly busca = computed((): Record<string, string> => {
     const q = this.filtro().trim();
     const tema = this.tema();
     const voto = this.voto();
-    return { ...(voto ? { voto } : {}), ...(tema ? { tema } : {}), ...(q ? { q } : {}) };
+    const objeto = this.objeto();
+    return { ...(objeto ? { objeto } : {}), ...(voto ? { voto } : {}), ...(tema ? { tema } : {}), ...(q ? { q } : {}) };
   });
 
   protected readonly esqueletos = [1, 2, 3, 4, 5, 6];
@@ -204,7 +223,10 @@ export class Detalhe {
         const busca = this.rota.snapshot.queryParamMap;
         this.filtro.set(busca.get('q') ?? '');
         this.tema.set(busca.get('tema') ?? '');
-        this.voto.set(this.rota.snapshot.paramMap.get('bloco') === 'votos' ? (busca.get('voto') ?? '') : '');
+        const votos = this.rota.snapshot.paramMap.get('bloco') === 'votos';
+        const objeto = busca.get('objeto') ?? '';
+        this.voto.set(votos ? (busca.get('voto') ?? '') : '');
+        this.objeto.set(votos && rotuloDoObjeto(objeto) ? objeto : '');
       });
 
     // Espelha a busca no endereço sem passar pelo roteador, que rolaria a página ao topo.
@@ -228,9 +250,10 @@ export class Detalhe {
     const { id, bloco, ano } = this.parametros();
     const registros = this.filtrados().map((r) => {
       const presenca = PRESENCAS[String(r['presenca'])];
-      return presenca ? { ...r, presenca } : r;
+      const objeto = rotuloDoObjeto(r['objeto']);
+      return presenca ? { ...r, presenca } : objeto ? { ...r, objeto } : r;
     });
-    return planilhaDeRegistros(nomeDoArquivo(bloco, id, ano, this.voto(), this.tema(), this.filtro()), { nome: this.perfil()?.nome ?? id, id }, registros);
+    return planilhaDeRegistros(nomeDoArquivo(bloco, id, ano, rotuloDoObjeto(this.objeto()) ?? '', this.voto(), this.tema(), this.filtro()), { nome: this.perfil()?.nome ?? id, id }, registros);
   };
 
   private carregar(id: string, bloco: string, ano: string): Observable<DetalheAnual> {
@@ -238,7 +261,10 @@ export class Detalhe {
     return bloco === 'votos' ? detalhe$.pipe(switchMap((d) => this.comMaterias(d))) : detalhe$;
   }
 
-  /** O arquivo de votos não traz a ementa, os temas nem os autores da matéria: eles saem da lista de votações da casa (ADR-0150, ADR-0154 e ADR-0155). */
+  /**
+   * O arquivo de votos não traz o que foi votado nem a ementa, os temas e os autores da matéria: eles saem da lista de votações da
+   * casa (ADR-0150, ADR-0154, ADR-0155 e ADR-0182).
+   */
   private comMaterias(detalhe: DetalheAnual): Observable<DetalheAnual> {
     const votos = detalhe.registros.map((r) => ({ r, casa: casaDaFonte(r.fonte_id), data: String(r['data']) }));
     return this.dados.materias(votos).pipe(
@@ -247,7 +273,7 @@ export class Detalhe {
         registros: votos.map(({ r, casa }) => {
           const materia = materias.get(chaveDaVotacao(casa, r['votacao_id']));
           const ementa = materia?.ementa ?? null;
-          const registro = { ...r, ementa, ...(materia?.temas ? { temas: materia.temas } : {}), ...(materia?.autores ? { autores: materia.autores } : {}) };
+          const registro = { ...r, ...(materia?.objeto ? { objeto: materia.objeto } : {}), ementa, ...(materia?.temas ? { temas: materia.temas } : {}), ...(materia?.autores ? { autores: materia.autores } : {}) };
           this.siglas.set(registro, siglasDaVotacao(casa, { proposicao: textoOuNulo(r['proposicao']), descricao: textoOuNulo(r['descricao']), ementa }));
           return registro;
         }),
@@ -269,7 +295,8 @@ export class Detalhe {
     let texto = this.textos.get(r);
     if (texto === undefined) {
       const partes = [...(this.siglas.get(r) ?? [])];
-      coletar(r, partes);
+      // Do que foi votado, a busca lê o rótulo da tela, e não o código do dado.
+      coletar({ ...r, objeto: rotuloDoObjeto(r['objeto']) }, partes);
       // O dado guarda só os dígitos, e a página do fornecedor mostra o CNPJ com pontuação: a busca aceita os dois.
       if (typeof r['fornecedor_cnpj'] === 'string') {
         partes.push(cnpjComPontuacao(r['fornecedor_cnpj']));
@@ -288,6 +315,7 @@ export class Detalhe {
     this.filtro.set('');
     this.tema.set('');
     this.voto.set('');
+    this.objeto.set('');
   }
 
   protected tentarDeNovo(): void {

@@ -14,14 +14,17 @@ import {
   nomeCurtoDaCasa,
   nomeDaVotacao,
   outrasMateriasCitadas,
+  objetosDaLista,
   planilhaDeVotacoes,
   planilhaDosVotos,
   resumoDosVotos,
   rotuloDaBancada,
+  rotuloDoObjeto,
   rotuloDoOrgao,
   siglasDaVotacao,
   temasDaLista,
   textoDaAutoria,
+  textoDoObjeto,
   textoDosTemas,
   votacoesEmComum,
   votoPorExtenso,
@@ -175,6 +178,25 @@ test('o seletor lista os temas presentes, em ordem alfabética, e o escolhido me
   assert.equal(textoDosTemas(undefined), null);
 });
 
+test('o que foi votado tem rótulo, ordem fixa e conta por tipo (ADR-0182)', () => {
+  assert.equal(rotuloDoObjeto('texto'), 'Texto principal');
+  assert.equal(textoDoObjeto('parte'), 'O que foi votado: Destaque ou emenda');
+  // Valor do endereço escrito à mão, campo ausente e nome que todo objeto do JavaScript tem.
+  for (const invalido of ['Texto', '', undefined, null, 'toString', 3]) {
+    assert.equal(rotuloDoObjeto(invalido), null);
+    assert.equal(textoDoObjeto(invalido), null);
+  }
+  const lista = ['requerimento', undefined, 'texto', 'requerimento'];
+  const contagem = [
+    { objeto: 'texto', rotulo: 'Texto principal', total: 1 },
+    { objeto: 'requerimento', rotulo: 'Requerimento', total: 2 },
+  ];
+  assert.deepEqual(objetosDaLista(lista, ''), contagem);
+  assert.deepEqual(objetosDaLista(lista, 'texto'), contagem);
+  assert.deepEqual(objetosDaLista(lista, 'parte'), [contagem[0], { objeto: 'parte', rotulo: 'Destaque ou emenda', total: 0 }, contagem[1]]);
+  assert.deepEqual(objetosDaLista([undefined], ''), []);
+});
+
 test('a autoria leva até três nomes e quantos faltam (ADR-0155)', () => {
   assert.equal(textoDaAutoria(undefined), null);
   assert.equal(textoDaAutoria([]), null);
@@ -226,7 +248,7 @@ test('a matéria é o id da fonte ou, sem ele, o nome (ADR-0155)', () => {
   assert.equal(chaveDaMateria({ proposicao: null }), null);
 });
 
-const CAMARA = { casa: 'camara', nome: 'Câmara dos Deputados', esfera: 'federal', ente: 'BR', total: 5, ementas: 0, temas: 0, anos: [{ ano: 2026, caminho: '', total: 2 }, { ano: 2025, caminho: '', total: 3 }] };
+const CAMARA = { casa: 'camara', nome: 'Câmara dos Deputados', esfera: 'federal', ente: 'BR', total: 5, ementas: 0, temas: 0, objetos: 0, anos: [{ ano: 2026, caminho: '', total: 2 }, { ano: 2025, caminho: '', total: 3 }] };
 const ALEPB = { ...CAMARA, casa: 'alpb', nome: 'Assembleia Legislativa do Estado da Paraíba', anos: [{ ano: 2026, caminho: '', total: 4 }, { ano: 2023, caminho: '', total: 1 }] };
 
 function naLista(id: string, dia: string, porVoto: Record<string, number>) {
@@ -253,18 +275,19 @@ test('todas as casas: anos somados e votações da mais nova para a mais antiga,
 test('planilha de votações: uma coluna por voto, na ordem fixa, e zero onde ninguém votou assim (ADR-0153)', () => {
   const votacoes = [
     { casa: CAMARA, v: naLista('1', '2026-03-10', { Ausente: 1, Não: 2 }) },
-    { casa: ALEPB, v: { ...naLista('2', '2026-03-09', { Sim: 3 }), temas: ['Educação', 'Saúde'], autores: ['Ana Exemplo', 'Comissão Exemplo'] } },
+    { casa: ALEPB, v: { ...naLista('2', '2026-03-09', { Sim: 3 }), objeto: 'parte' as const, temas: ['Educação', 'Saúde'], autores: ['Ana Exemplo', 'Comissão Exemplo'] } },
   ];
   const { colunas, linhas } = planilhaDeVotacoes('a.csv', votacoes, (casa, id) => `https://site.exemplo/votacao/${casa}/${id}`);
-  assert.deepEqual(colunas, ['Data', 'Casa', 'Órgão', 'Proposição', 'Descrição', 'Ementa', 'Temas', 'Autores', 'Sim', 'Não', 'Outros registros', 'Total', 'Página da votação']);
-  assert.deepEqual(linhas[0], ['2026-03-10', 'Câmara dos Deputados', 'Plenário', 'PL 1/2026', null, null, undefined, undefined, 0, 2, 1, 3, 'https://site.exemplo/votacao/camara/1']);
-  assert.deepEqual(linhas[1].slice(6, 11), [['Educação', 'Saúde'], ['Ana Exemplo', 'Comissão Exemplo'], 3, 0, 0]);
+  assert.deepEqual(colunas, ['Data', 'Casa', 'Órgão', 'Proposição', 'Descrição', 'O que foi votado', 'Ementa', 'Temas', 'Autores', 'Sim', 'Não', 'Outros registros', 'Total', 'Página da votação']);
+  assert.deepEqual(linhas[0], ['2026-03-10', 'Câmara dos Deputados', 'Plenário', 'PL 1/2026', null, null, null, undefined, undefined, 0, 2, 1, 3, 'https://site.exemplo/votacao/camara/1']);
+  assert.deepEqual(linhas[1].slice(5, 12), ['Destaque ou emenda', null, ['Educação', 'Saúde'], ['Ana Exemplo', 'Comissão Exemplo'], 3, 0, 0]);
 });
 
 test('planilha dos votos: cada linha tem a votação e o endereço na fonte, o do voto quando há (ADR-0153)', () => {
   const votacao = {
     ...naLista('9', '2026-03-10', { Sim: 2 }),
     casa: 'alesp',
+    objeto: null,
     materia: null,
     temas: null,
     autoria: { autores: [{ nome: 'Ana Exemplo', politico_id: 'alesp-2' }, { nome: 'Comissão Exemplo' }], apoiadores: 0, fonte_id: '', url_origem: '', capturado_em: '' },

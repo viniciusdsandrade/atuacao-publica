@@ -31,6 +31,9 @@
         </select>
       </div>
     </div>
+    @if (objetos().length) {
+      <app-filtro-de-objeto campo="votos-objeto" [contagem]="objetos()" [objeto]="objeto()" (escolher)="trocarObjeto($event)" />
+    }
     @if (temas().length) {
       <app-filtro-de-tema campo="votos-tema" [temas]="temas()" [tema]="tema()" (escolher)="trocarTema($event)" />
     }
@@ -59,6 +62,12 @@
     </div>
   </div>
   <p class="sr-only" role="status">{{ anuncio() }}</p>
+  @if (objeto() && semObjeto(); as fora) {
+    <p class="nota-bloco">
+      Fora deste filtro, sem classificação: {{ inteiro(fora) }} de {{ inteiro(total()) }}.
+      <a routerLink="/metodologia" fragment="doc-o-que-foi-votado">Como o site classifica a votação</a>.
+    </p>
+  }
   @if (tema() && semTema(); as fora) {
     <p class="nota-bloco">
       Fora deste filtro, por não ter tema na fonte: {{ inteiro(fora) }} de {{ inteiro(total()) }}.
@@ -127,6 +136,9 @@
                   <a [routerLink]="['/votacao', l.v.casa, l.v.id]" [attr.aria-describedby]="l.descricao ? 'em-comum-' + n : null">{{ l.titulo }}</a>
                   @if (l.descricao) {
                     <span class="descricao-do-registro votacoes-descricao" [id]="'em-comum-' + n">{{ l.descricao }}</span>
+                  }
+                  @if (l.objeto) {
+                    <span class="descricao-do-registro votacoes-descricao">{{ l.objeto }}</span>
                   }
                   @if (l.ementa) {
                     <span class="descricao-do-registro votacoes-descricao">{{ l.ementa }}</span>

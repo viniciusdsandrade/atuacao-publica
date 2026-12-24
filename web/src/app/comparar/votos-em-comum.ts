@@ -7,6 +7,7 @@ import { BehaviorSubject, Observable, catchError, combineLatest, forkJoin, map, 
 import { BaixarCsv, MontarPlanilha } from '../baixar-csv/baixar-csv';
 import { nomeDoArquivo } from '../csv';
 import { Dados } from '../dados';
+import { FiltroDeObjeto } from '../filtro-de-objeto/filtro-de-objeto';
 import { FiltroDeTema } from '../filtro-de-tema/filtro-de-tema';
 import { Icone } from '../icone/icone';
 import { ArquivoAnual, Perfil } from '../modelo';
@@ -17,9 +18,12 @@ import {
   chaveDaVotacao,
   marcaDaMateria,
   nomeDaVotacao,
+  objetosDaLista,
+  rotuloDoObjeto,
   siglasDaVotacao,
   temasDaLista,
   textoDaAutoria,
+  textoDoObjeto,
   textoDosTemas,
   votacoesEmComum,
   votoPorExtenso,
@@ -41,6 +45,7 @@ interface Linha {
   titulo: string;
   /** Vazia quando já é o título. */
   descricao: string | null;
+  objeto: string | null;
   ementa: string | null;
   temas: string | null;
   autoria: string | null;
@@ -55,7 +60,7 @@ function arquivosDeVotos(p: Perfil): ArquivoAnual[] {
 /** Votações em que duas pessoas têm registro, com o voto de cada uma (ADR-0149). */
 @Component({
   selector: 'app-votos-em-comum',
-  imports: [RouterLink, Icone, BaixarCsv, FiltroDeTema],
+  imports: [RouterLink, Icone, BaixarCsv, FiltroDeObjeto, FiltroDeTema],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './votos-em-comum.html',
 })
@@ -73,6 +78,7 @@ export class VotosEmComum {
   private readonly comparacaoPedida = signal('');
   protected readonly filtro = signal('');
   protected readonly tema = signal('');
+  protected readonly objeto = signal('');
   protected readonly mostrar = signal(LOTE);
   protected readonly anuncio = signal('');
 
@@ -112,11 +118,14 @@ export class VotosEmComum {
             v,
             titulo: nomeDaVotacao(v.proposicao, v.descricao) ?? `Votação de ${dia}`,
             descricao: v.proposicao ? v.descricao : null,
+            objeto: textoDoObjeto(v.objeto),
             ementa: v.ementa && `Ementa${marca}: ${v.ementa}`,
             temas: textoDosTemas(v.temas, marca),
             autoria: textoDaAutoria(v.autores, marca),
             votos: v.votos.map((voto) => ({ texto: voto ?? VAZIO_NA_FONTE, extenso: voto === null ? null : votoPorExtenso(v.casa, voto) })),
-            chave: chaveDeBusca([dia, v.data, v.proposicao, v.descricao, v.ementa, ...(v.temas ?? []), ...(v.autores ?? []), ...siglasDaVotacao(v.casa, v)].join(' ')),
+            chave: chaveDeBusca(
+              [dia, v.data, v.proposicao, v.descricao, rotuloDoObjeto(v.objeto), v.ementa, ...(v.temas ?? []), ...(v.autores ?? []), ...siglasDaVotacao(v.casa, v)].join(' '),
+            ),
           };
         });
   });
@@ -124,18 +133,26 @@ export class VotosEmComum {
   /** Vazia quando nenhuma das votações tem tema: o seletor nem aparece. */
   protected readonly temas = computed(() => temasDaLista(this.linhas().map((l) => l.v.temas), this.tema()));
   protected readonly semTema = computed(() => this.linhas().filter((l) => !l.v.temas).length);
+  /** Vazia quando nenhuma das votações diz o que foi votado (ADR-0182). */
+  protected readonly objetos = computed(() => objetosDaLista(this.linhas().map((l) => l.v.objeto), this.objeto()));
+  protected readonly semObjeto = computed(() => this.linhas().filter((l) => !l.v.objeto).length);
   protected readonly temAutores = computed(() => this.linhas().some((l) => l.autoria));
   protected readonly filtradas = computed(() => {
     const comparacao = this.comparacao();
     const tema = this.tema();
+    const objeto = this.objeto();
     const termos = chaveDeBusca(this.filtro()).split(/\s+/).filter(Boolean);
     return this.linhas().filter(
-      (l) => (!comparacao || l.v.comparacao === comparacao) && (!tema || l.v.temas?.includes(tema)) && termos.every((t) => contemTermo(l.chave, t)),
+      (l) =>
+        (!comparacao || l.v.comparacao === comparacao) &&
+        (!tema || l.v.temas?.includes(tema)) &&
+        (!objeto || l.v.objeto === objeto) &&
+        termos.every((t) => contemTermo(l.chave, t)),
     );
   });
   protected readonly visiveis = computed(() => this.filtradas().slice(0, this.mostrar()));
   protected readonly restantes = computed(() => this.filtradas().length - this.visiveis().length);
-  protected readonly filtrando = computed(() => this.filtro().trim() !== '' || this.comparacao() !== '' || this.tema() !== '');
+  protected readonly filtrando = computed(() => this.filtro().trim() !== '' || this.comparacao() !== '' || this.tema() !== '' || this.objeto() !== '');
 
   protected readonly lote = LOTE;
   protected readonly COMPARACOES = COMPARACOES;
@@ -149,6 +166,8 @@ export class VotosEmComum {
       this.anoPedido.set(p.get('ano') ?? '');
       this.comparacaoPedida.set(p.get('votos') ?? '');
       this.tema.set(p.get('tema') ?? '');
+      const objeto = p.get('objeto') ?? '';
+      this.objeto.set(rotuloDoObjeto(objeto) ? objeto : '');
       this.filtro.set(p.get('q') ?? '');
     });
 
@@ -157,6 +176,7 @@ export class VotosEmComum {
       const escolhas = {
         ano: this.anoPedido() === this.ano() ? this.ano() : '',
         votos: this.comparacao(),
+        objeto: this.objeto(),
         tema: this.tema(),
         q: this.filtro().trim(),
       };
@@ -194,19 +214,20 @@ export class VotosEmComum {
       map((materias) =>
         votacoes.map((v) => {
           const materia = materias.get(chaveDaVotacao(v.casa, v.id));
-          return { ...v, ementa: materia?.ementa ?? null, temas: materia?.temas, autores: materia?.autores };
+          return { ...v, objeto: materia?.objeto, ementa: materia?.ementa ?? null, temas: materia?.temas, autores: materia?.autores };
         }),
       ),
     );
   }
 
   protected readonly planilha: MontarPlanilha = (endereco) => ({
-    arquivo: nomeDoArquivo('votos', this.p1().id, this.p2().id, this.ano(), this.comparacao(), this.tema(), this.filtro()),
-    colunas: ['Data', 'Proposição', 'Descrição', 'Ementa', 'Temas', 'Autores', this.p1().nome, this.p2().nome, 'Página da votação'],
+    arquivo: nomeDoArquivo('votos', this.p1().id, this.p2().id, this.ano(), this.comparacao(), rotuloDoObjeto(this.objeto()) ?? '', this.tema(), this.filtro()),
+    colunas: ['Data', 'Proposição', 'Descrição', 'O que foi votado', 'Ementa', 'Temas', 'Autores', this.p1().nome, this.p2().nome, 'Página da votação'],
     linhas: this.filtradas().map(({ v, votos }) => [
       v.data,
       v.proposicao,
       v.descricao,
+      rotuloDoObjeto(v.objeto),
       v.ementa,
       v.temas,
       v.autores,
@@ -222,6 +243,11 @@ export class VotosEmComum {
 
   protected trocarComparacao(valor: string): void {
     this.comparacaoPedida.set(valor);
+    this.mostrar.set(LOTE);
+  }
+
+  protected trocarObjeto(objeto: string): void {
+    this.objeto.set(objeto);
     this.mostrar.set(LOTE);
   }
 

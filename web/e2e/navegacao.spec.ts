@@ -359,9 +359,9 @@ test.describe('votações nominais (ADR-0143)', () => {
     await page.goto('/votacoes?casa=todas&ano=todos&q=leitura');
     const lista = await baixarCsv(page);
     expect(lista.nome).toBe('votacoes-todas-todos-leitura.csv');
-    expect(lista.linhas[0]).toBe('Data;Casa;Órgão;Proposição;Descrição;Ementa;Temas;Autores;Sim;Não;Outros registros;Total;Página da votação');
+    expect(lista.linhas[0]).toBe('Data;Casa;Órgão;Proposição;Descrição;O que foi votado;Ementa;Temas;Autores;Sim;Não;Outros registros;Total;Página da votação');
     expect(lista.linhas).toHaveLength(2);
-    expect(lista.linhas[1]).toMatch(/^2026-06-10;Câmara dos Deputados;Plenário;PL 1\/2026;Aprovado o projeto\.;Institui o Programa.*;"Arte, Cultura e Religião; Educação";"Bruno Exemplo; Comissão Exemplo";1;1;1;3;http.*\/votacao\/camara\/9000001-10$/);
+    expect(lista.linhas[1]).toMatch(/^2026-06-10;Câmara dos Deputados;Plenário;PL 1\/2026;Aprovado o projeto\.;Texto principal;Institui o Programa.*;"Arte, Cultura e Religião; Educação";"Bruno Exemplo; Comissão Exemplo";1;1;1;3;http.*\/votacao\/camara\/9000001-10$/);
   });
 
   test('os votos filtrados de uma votação saem em CSV, com a fonte em cada linha (ADR-0153)', async ({ page }) => {
@@ -553,6 +553,77 @@ test.describe('votações nominais (ADR-0143)', () => {
     await page.getByRole('button', { name: 'Limpar o filtro' }).last().click();
     await expect(linhas).toHaveCount(2);
     await expect(page).toHaveURL(/\/votos\/2025$/);
+  });
+
+  test('o que foi votado filtra os votos de uma pessoa, e a conta de cada voto acompanha (ADR-0182)', async ({ page }) => {
+    const objeto = page.getByLabel('O que foi votado', { exact: true });
+    const voto = page.getByRole('radiogroup', { name: 'Voto' });
+    const linhas = page.getByRole('table').getByRole('row');
+    await page.goto('/politico/cam-900001');
+    await page.locator('#bloco-votos').getByRole('link', { name: 'Ver só os votos no texto principal' }).click();
+    await expect(page).toHaveURL(/\/votos\/todos\?objeto=texto$/);
+    await expect(objeto).toHaveValue('texto');
+    await expect(page.getByText('1 de 3 registros')).toBeVisible();
+    await expect(linhas).toHaveCount(2);
+    await expect(linhas.nth(1)).toContainText('O que foi votado: Texto principal');
+    await expect(voto.getByRole('radio', { name: 'Todos 1' })).toBeChecked();
+    await expect(voto.getByRole('radio', { name: 'Não 1' })).toBeVisible();
+    await expect(voto.getByRole('radio', { name: 'Sim 0' })).toBeVisible();
+    await expect(page.getByText('Fora deste filtro, sem classificação: 1 de 3.')).toBeVisible();
+
+    await objeto.selectOption({ label: 'Destaque ou emenda (1)' });
+    await expect(page).toHaveURL(/\?objeto=parte$/);
+    await voto.getByRole('radio', { name: 'Não 1' }).check();
+    await expect(page).toHaveURL(/\?objeto=parte&voto=N%C3%A3o$/);
+    const { nome, linhas: planilha } = await baixarCsv(page);
+    expect(nome).toBe('votos-cam-900001-todos-destaque-ou-emenda-nao.csv');
+    expect(planilha[0]).toContain('O que foi votado');
+    expect(planilha[1]).toContain('Destaque ou emenda');
+
+    // Em 2026 não há destaque: a escolha acompanha a troca de ano, com zero, e dá para tirá-la.
+    await page.getByRole('navigation', { name: 'Anos com registros' }).getByRole('link', { name: /^2026/ }).click();
+    await expect(page.getByRole('heading', { name: 'Nenhum registro com esse filtro' })).toBeVisible();
+    await expect(objeto.getByRole('option', { name: 'Destaque ou emenda (0)' })).toHaveAttribute('value', 'parte');
+    await page.getByRole('button', { name: 'Limpar o filtro' }).last().click();
+    await expect(linhas).toHaveCount(3);
+    await expect(page).toHaveURL(/\/votos\/2026$/);
+
+    // Valor que não existe não filtra nada. Outro bloco não tem o filtro.
+    await page.goto('/politico/cam-900001/votos/todos?objeto=a-favor');
+    await expect(linhas).toHaveCount(4);
+    await expect(objeto).toHaveValue('');
+    await page.goto('/politico/cam-900001/proposicoes/2026?objeto=texto');
+    await expect(page.getByText('REQ 13/2026')).toBeVisible();
+    await expect(objeto).toHaveCount(0);
+  });
+
+  test('o que foi votado filtra as votações e os votos em comum, e a página da votação explica (ADR-0182)', async ({ page }) => {
+    const objeto = page.getByLabel('O que foi votado', { exact: true });
+    await page.goto('/votacoes?casa=camara&ano=todos&objeto=parte');
+    await expect(page.getByText('1 de 3 votações')).toBeVisible();
+    await expect(page.getByRole('table').getByRole('row').nth(1)).toContainText('O que foi votado: Destaque ou emenda');
+    await objeto.selectOption({ label: 'Texto principal (1)' });
+    await expect(page).toHaveURL(/objeto=texto$/);
+    expect((await baixarCsv(page)).nome).toBe('votacoes-camara-todos-texto-principal.csv');
+    // A casa que não diz o que foi votado não herda a escolha.
+    await page.getByLabel('Casa legislativa').selectOption('alesp');
+    await expect(page).toHaveURL(/\?casa=alesp&ano=(todos|2026)$/);
+    await expect(objeto).toHaveCount(0);
+
+    await page.goto('/comparar?p1=cam-900001&p2=cam-900002&ano=todos');
+    await expect(page.getByText('3 votações em comum')).toBeVisible();
+    await objeto.selectOption({ label: 'Texto principal (1)' });
+    await expect(page.getByText('1 de 3 votações em comum')).toBeVisible();
+    await expect(page).toHaveURL(/&ano=todos&objeto=texto$/);
+
+    await page.goto('/votacao/camara/8000001-3');
+    await expect(page.getByText('O que foi votado: Destaque ou emenda. Um trecho ou uma mudança do texto, votado à parte.')).toBeVisible();
+    await page.getByRole('link', { name: 'Como o site classifica a votação' }).click();
+    await expect(page).toHaveURL(/\/metodologia#doc-o-que-foi-votado$/);
+    await expect(page.locator('#doc-o-que-foi-votado')).toBeInViewport();
+    await page.goto('/votacao/alesp/comissao-900-901');
+    await expect(page.getByRole('heading', { name: 'Votos publicados no site' })).toBeVisible();
+    await expect(page.getByText('O que foi votado')).toHaveCount(0);
   });
 
   // O filtro vem no endereço: ele já vale antes de a lista chegar, e o leitor de tela não pode ouvir "0 registros".
@@ -886,7 +957,7 @@ test.describe('lado a lado', () => {
 
     const { nome, linhas: baixadas } = await baixarCsv(page);
     expect(nome).toBe('votos-cam-900002-cam-900001-todos-diferente.csv');
-    expect(baixadas[0]).toBe('Data;Proposição;Descrição;Ementa;Temas;Autores;Bruno Exemplo;Ana Exemplo;Página da votação');
+    expect(baixadas[0]).toBe('Data;Proposição;Descrição;O que foi votado;Ementa;Temas;Autores;Bruno Exemplo;Ana Exemplo;Página da votação');
     expect(baixadas[1]).toMatch(/^2026-06-10;PL 1\/2026;.*;Sim;Não;http.*\/votacao\/camara\/9000001-10$/);
   });
 
