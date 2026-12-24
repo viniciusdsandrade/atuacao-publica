@@ -2023,6 +2023,20 @@ Limitações: a relação do TSE começa em 1995, e a atualização é manual. A
 
 Fora do escopo: explicação escrita por IA. O motivo está no ADR-0181.
 
+## Apoio a emendas de comissão e de relator (ADR-0186)
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Coleta | Os arquivos de apoiamento da CGU, um por orçamento, de 2020 em diante | concluída, falta publicar |
+| Pessoa | `/politico/{id}/emendas-apoiadas`, com o que foi apoiado até 2023 à parte | concluída, falta publicar |
+| Lugar | `/emendas/{lugar}/comissao-e-relator`, com quem apoiou cada empenho | concluída, falta publicar |
+
+Ensaio com dado real: 58.554 empenhos, 637 de 645 apoiadores com perfil, 48.215 empenhos com lugar.
+
+Limitações: o apoio informado cobre parte das emendas. Emenda de bancada não está na fonte.
+
+Falta nas emendas coletivas: uma página com o total por tipo, por comissão e por bancada.
+
 ## Quem me representa (ADR-0185)
 
 | Frente | Entrega | Estado |

@@ -177,7 +177,7 @@
   formato: CSV em ZIP
   autenticacao: nenhuma
   licenca: null
-  limitacoes: "Cartão de pagamento e viagens da Presidência (ADR-0010) e emendas parlamentares individuais (ADR-0030). As URLs de download redirecionam para dadosabertos-download.cgu.gov.br; os ZIPs são regerados pela fonte."
+  limitacoes: "Cartão de pagamento e viagens da Presidência (ADR-0010), emendas parlamentares individuais (ADR-0030) e apoio a emendas de comissão e de relator, que cobre parte do valor delas (ADR-0186). As URLs de download redirecionam para dadosabertos-download.cgu.gov.br; os ZIPs são regerados pela fonte."
   status: validado
   validado_em: 2026-11-06
 

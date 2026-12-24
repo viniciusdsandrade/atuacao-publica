@@ -431,7 +431,7 @@ A casa descreve a situação de cada projeto com termos próprios. O filtro `At�
 
 - Fonte: `EmendasParlamentares.csv`, no ZIP único `download-de-dados/emendas-parlamentares/UNICO` do Portal da Transparência. Sem chave.
 - Entram as emendas individuais de deputados federais e senadores, dos orçamentos a partir de 2019: transferência com finalidade definida e transferência especial.
-- Emendas de bancada, de comissão e de relator ficam fora. A fonte não as atribui a um parlamentar.
+- Emendas de bancada, de comissão e de relator ficam fora desta conta. A fonte não as atribui a um parlamentar. O apoio às de comissão e de relator tem página própria, descrita abaixo.
 - Valores como a fonte publica, por emenda: empenhado, liquidado, pago e restos a pagar inscritos, cancelados e pagos. O perfil soma cada campo por ano do orçamento. Um campo nunca é somado a outro.
 - Localidade de aplicação como na fonte: município com UF, estado com "(UF)", "Nacional" ou "MÚLTIPLO".
 - Vínculo com o perfil: pelo código do autor na fonte. O código liga ao deputado ou senador cujo nome parlamentar é um dos nomes do autor na fonte, sem acento e sem pontuação, desde que o perfil tenha mandato federal em pelo menos um dos anos de orçamento das emendas do código (ADR-0140). Sem perfil com esse nome, valem, nesta ordem, o nome de urna de uma candidatura do perfil, o nome civil que a Câmara ou o Senado publica e o nome sem título (ADR-0052).
@@ -454,6 +454,24 @@ As páginas de município, de governo de estado e de emenda dizem quem recebeu o
 - **Ordem.** Alfabética, de lugar e de quem propôs. O site não lista quem mais recebeu nem quem mais destinou.
 - **Arquivo incompleto.** O ZIP que vem com menos emendas ou menos recebedores que o anterior é recusado, e o site segue com a cópia que tem.
 - **O que fica fora.** Emendas de bancada, de comissão e de relator, e os orçamentos anteriores a 2019.
+
+### Emendas de comissão e de relator
+
+A emenda de comissão é de uma comissão da Câmara, do Senado ou do Congresso. A de relator é do relator-geral do Orçamento. Nenhuma tem um parlamentar como autor. O Congresso Nacional informa quais parlamentares apoiaram cada empenho, e o Portal da Transparência publica (ADR-0186).
+
+- **Fonte.** `apoiamento-emendas-parlamentares-documentos/{ano}`, um arquivo por orçamento, de 2020 em diante. Segundo o Portal, os dados seguem o plano de trabalho homologado pelo STF na ADPF 854.
+- **Onde aparece.** Numa página da pessoa que apoiou e numa página do município ou do governo de estado que recebe. O perfil traz a contagem e o link.
+- **Apoiar não é ser autor.** O site não junta estes empenhos às emendas individuais, nem nas contagens nem nas somas.
+- **Até 2023, o apoio é posterior.** Nos orçamentos de 2020 a 2023, o parlamentar informa ao Congresso que a emenda conta com o seu apoio "para a continuidade da execução". Isso foi feito em 2025 e 2026, também por quem não tinha mandato no ano do orçamento. Não diz quem indicou o dinheiro, que pode ter sido pago antes. O site mostra esses anos à parte e não os soma aos de 2024 em diante.
+- **Um empenho pode ter vários apoiadores.** A fonte não divide o valor entre eles. O site separa o que foi pago só com o apoio da pessoa do que foi pago com outros apoiadores. O segundo valor é o do empenho inteiro e se repete na página de cada um. Somar pessoas conta o mesmo dinheiro mais de uma vez.
+- **Apoio retirado.** Alguns apoios foram retirados depois. O empenho continua na lista, com o aviso, e fica fora da contagem e das somas da pessoa.
+- **Valores.** Empenhado, cancelado e pago como na fonte. O cancelado não é descontado, porque em parte dos empenhos ele é maior que o empenhado. O pago inclui os restos a pagar.
+- **Ano.** É o do orçamento. O dia em que o apoio foi informado pode ser anos depois.
+- **Lugar.** A mesma regra das emendas individuais: a natureza jurídica do CNPJ de quem recebe.
+- **Vínculo com o perfil.** Pelo código do autor que a fonte usa nas emendas individuais. Sem ele, pelo nome, com mandato federal. Quem não tem perfil aparece com o nome da fonte.
+- **Nome da comissão.** Por extenso quando o site conhece o código. Nas outras, como na fonte, que abrevia.
+- **Arquivo recusado.** Sem o CSV, com coluna trocada, com emenda de outro orçamento ou com menos empenhos que a cópia anterior: o site segue com a cópia.
+- **O que falta.** Nem toda emenda tem apoio informado. Nas de relator, falta a maior parte do valor. Emenda de bancada estadual não está neste arquivo.
 
 ## Discursos
 

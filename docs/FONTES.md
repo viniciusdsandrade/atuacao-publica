@@ -241,6 +241,14 @@ A descrição diz o que a fonte traz. Biografia citada na descrição não é ex
 - `EmendasParlamentares_PorFavorecido.csv` (ADR-0159): uma linha por emenda, mês e favorecido. Colunas usadas: `Código da Emenda`, `Tipo de Emenda`, `Ano/Mês`, `Código do Favorecido`, `Favorecido`, `Natureza Jurídica`, `Tipo Favorecido`, `UF Favorecido`, `Município Favorecido` e `Valor Recebido`. O código da emenda tem 12 algarismos: ano do orçamento, código do autor e número.
 - `Tipo Favorecido` é "Pessoa Jurídica", "Pessoa Fisica", "Unidade Gestora" (órgão federal, com código no lugar do CNPJ) ou "Sem informação". A UF ausente vem como "-1".
 - O dicionário de dados, em `portaldatransparencia.gov.br/pagina-interna/603482-dicionario-de-dados-emendas-parlamentares`, responde 405 com verificação humana. O significado de `Valor Recebido` não foi validado nele: apoia-se na conta com `Valor Pago` e `Valor Restos A Pagar Pagos` (ADR-0159).
+- `apoiamento-emendas-parlamentares-documentos/{ano}` (ADR-0186): um ZIP por orçamento, de 2020 a 2026, com 0,1 a 1,3 MB. Redireciona para `dadosabertos-download.cgu.gov.br`. `/UNICO` responde 403. Validado em 2026-12-24.
+- O ZIP traz `{ano}_ApoiamentoEmendasParlamentares.csv`, ISO-8859-1, separador `;`: uma linha por empenho e apoiador. São 58.554 empenhos em 122.704 linhas. `RP8` é emenda de comissão, e `RP9`, de relator.
+- Segundo a página do Portal, os dados vêm do Congresso Nacional, pelo plano de trabalho homologado pelo STF na ADPF 854, com atualização semanal.
+- O código do apoiador é o do autor nas emendas individuais em 599 de 645 casos. Dois "apoiadores" são comissões (5041 e 6006).
+- O arquivo cobre parte do valor. Nas emendas de relator, cerca de 18% em 2020, 24% em 2021 e 12% em 2022. Nas de comissão, 83% em 2023 e 97% em 2024.
+- O apoio foi informado em 2025 ou 2026, também o dos orçamentos antigos. O Congresso explica em `congressonacional.leg.br/apoioemendas` que, nos orçamentos até 2023, o parlamentar indica as emendas que contam com o seu apoio para a continuidade da execução.
+- Um empenho chega a 204 apoiadores. Em 988 empenhos, o valor cancelado é maior que o empenhado. Em 169, todos os apoios foram retirados.
+- A página de cada empenho no Portal responde com verificação humana. O endereço dela não foi validado, e o site não aponta para ela.
 
 ### `cgu-eagendas`: e-Agendas
 
