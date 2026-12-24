@@ -2023,13 +2023,24 @@ Limitações: a relação do TSE começa em 1995, e a atualização é manual. A
 
 Fora do escopo: explicação escrita por IA. O motivo está no ADR-0181.
 
+## Até onde foi cada projeto (ADR-0183)
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Dado | Campos `destino`, `norma` e `autores_total` nos projetos da Câmara e do Senado | concluída, falta publicar |
+| Proposições de uma pessoa | Filtro "Até onde foi", com a escolha no endereço (`?destino=norma`), no CSV e no link do perfil. A linha diz a norma, quantos são os autores e quem só assinou em apoio | concluída, falta publicar |
+
+Limitações: na Câmara, só 93 dos 661 projetos que viraram norma trazem o nome dela. O site não conta projetos aprovados por pessoa (ADR-0155).
+
 ## O que foi votado (ADR-0182)
 
 | Frente | Entrega | Estado |
 |---|---|---|
-| Dado | Campo `objeto` nas votações da Câmara e do Senado: texto principal, destaque ou emenda, requerimento, parecer em comissão, indicação de autoridade ou outra decisão | concluída, falta publicar |
-| Votos de uma pessoa | Filtro "O que foi votado", com a escolha no endereço (`?objeto=texto`), no CSV e no link do perfil | concluída, falta publicar |
-| Votações e lado a lado | O mesmo filtro. A página da votação explica a classe | concluída, falta publicar |
+| Dado | Campo `objeto` nas votações da Câmara e do Senado: texto principal, destaque ou emenda, requerimento, parecer em comissão, indicação de autoridade ou outra decisão | concluída e publicada em 2026-12-24 |
+| Votos de uma pessoa | Filtro "O que foi votado", com a escolha no endereço (`?objeto=texto`), no CSV e no link do perfil | concluída e publicada em 2026-12-24 |
+| Votações e lado a lado | O mesmo filtro. A página da votação explica a classe | concluída e publicada em 2026-12-24 |
+
+Na publicação de 2026-12-24 das 21:39 UTC, têm o campo 3.885 das 3.931 votações da Câmara e 1.108 das 1.171 do Senado.
 
 Limitações: 46 votações da Câmara e 63 do Senado ficam sem classificação, porque a descrição não diz o que se votou. As outras casas não têm o campo.
 
