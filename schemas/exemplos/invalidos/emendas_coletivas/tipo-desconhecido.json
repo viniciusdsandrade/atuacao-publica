@@ -1,0 +1,18 @@
+{
+  "gerado_em": "2026-11-06T03:10:00Z",
+  "fonte_id": "cgu-portal-arquivos",
+  "url_origem": "https://portaldatransparencia.gov.br/download-de-dados/emendas-parlamentares/UNICO",
+  "capturado_em": "2026-11-06T03:00:00Z",
+  "linhas": [
+    {
+      "tipo": "individual",
+      "codigo": "4001",
+      "nome": "FULANA",
+      "ano": 2025,
+      "emendas": 1,
+      "empenhado": 1.0,
+      "pago": 1.0,
+      "restos_pagos": 0.0
+    }
+  ]
+}

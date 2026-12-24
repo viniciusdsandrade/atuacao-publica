@@ -47,6 +47,21 @@
       "ultimo_pagamento": "2024-07"
     }
   ],
+  "bancada": [
+    {
+      "codigo": "202571250001",
+      "ano": 2025,
+      "politico_id": null,
+      "autor": "Bancada de São Paulo",
+      "tipo": "Emenda de Bancada",
+      "funcao": "Saúde",
+      "recebedor_cnpj": "00360305000104",
+      "recebedor_nome": "FUNDO MUNICIPAL DE EXEMPLO",
+      "entidade": false,
+      "valor": 250000.0,
+      "ultimo_pagamento": "2026-02"
+    }
+  ],
   "fontes_dos_apoios": [
     {
       "ano": 2025,

@@ -94,6 +94,41 @@ class EmendasTest {
     }
 
     @Test
+    void emendaDeBancadaVaiAParteNoLugarSemContarComoIndividual() {
+        String tipo = "Emenda de Bancada";
+        normalizado(List.of(
+                autor("4001", List.of("FULANA EXEMPLO"), emenda("202640010001", FINALIDADE, "Saúde", "600.00", "0")),
+                autor("7125", List.of("BANCADA DE SAO PAULO"), emenda("202671250001", tipo, "Saúde", "300.00", "0"))),
+                List.of(recebedor("202640010001", FINALIDADE, CNPJ, "Município", "SP", "SANTA BÁRBARA D'OESTE", "600.00"),
+                        recebedor("202671250001", tipo, CNPJ, "Município", "SP", "SANTA BÁRBARA D'OESTE", "250.00"),
+                        recebedor("202671250001", tipo, CNPJ, "Município", "SP", "SÓ DE BANCADA", "50.00")));
+        Json.gravar(ctx.normalizado().resolve("cgu/coletivas.json"), List.of(Json.SAIDA.createObjectNode().put("tipo", "bancada").put("codigo", "7125")
+                .put("nome", "BANCADA DE SAO PAULO").put("ano", 2026).put("emendas", 1).put("empenhado", new java.math.BigDecimal("300.00"))
+                .put("pago", new java.math.BigDecimal("300.00")).put("restos_pagos", java.math.BigDecimal.ZERO)));
+        emendas.ler("cam-1", List.of(emenda("202640010001", FINALIDADE, "Saúde", "0", "0")));
+
+        assertEquals(List.of(), emendas.gravar(tmp.resolve("saida"), Set.of("cam-1")));
+
+        JsonNode municipio = Json.ler(tmp.resolve("saida/lugares/sp-santa-barbara-d-oeste.json.gz"));
+        assertEquals(1, municipio.get("pagamentos").size());
+        assertEquals("""
+                ["202671250001",null,"Bancada de São Paulo"]""", Json.SAIDA.createArrayNode().add(municipio.get("bancada").get(0).get("codigo"))
+                .add(municipio.get("bancada").get(0).get("politico_id")).add(municipio.get("bancada").get(0).get("autor")).toString());
+        assertEquals("Bancada de São Paulo", Json.texto(Json.ler(tmp.resolve("saida/autores/7125.json.gz")), "nome"));
+        assertEquals("Bancada de São Paulo", Json.texto(Json.ler(tmp.resolve("saida/coletivas.json.gz")).get("linhas").get(0), "nome"));
+        JsonNode indice = Json.ler(tmp.resolve("saida/index.json.gz"));
+        assertEquals("""
+                [{"id":"sp-santa-barbara-d-oeste","uf":"SP","municipio":"Santa Bárbara d'Oeste","emendas":1,"autores":1,"bancada":1},{"id":"sp-so-de-bancada","uf":"SP","municipio":"Só de Bancada","emendas":0,"autores":0,"bancada":1}]""",
+                indice.get("lugares").toString());
+        assertEquals(new java.math.BigDecimal("600.00"), indice.get("anos").get(0).get("pago").decimalValue().setScale(2),
+                "a cobertura da busca é só das individuais");
+        assertEquals(null, Emendas.nomeDaBancada("7101"));
+        assertEquals("Bancada do Acre", Emendas.nomeDaBancada("7102"));
+        assertEquals("Bancada do Tocantins", Emendas.nomeDaBancada("7128"));
+        assertEquals(null, Emendas.nomeDaBancada("7129"));
+    }
+
+    @Test
     void apoioVaiParaAPessoaEParaOLugarDeQuemRecebeu() {
         normalizado(List.of(autor("4001", List.of("FULANA EXEMPLO"), emenda("202640010001", FINALIDADE, "Saúde", "900.00", "0"))),
                 List.of(recebedor("202640010001", FINALIDADE, CNPJ, "Município", "SP", "SANTA BÁRBARA D'OESTE", "600.00")));

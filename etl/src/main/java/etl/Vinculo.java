@@ -205,6 +205,10 @@ final class Vinculo {
             return possiveis.size() > 1 ? desambiguarPorMandatoFederal(anos, possiveis) : possiveis;
         };
         for (JsonNode autor : Json.ler(arquivo)) {
+            // A bancada estadual está no mesmo arquivo, e não é uma pessoa (ADR-0187).
+            if (Emendas.deBancada(autor.path("emendas").path(0))) {
+                continue;
+            }
             Set<Perfil> possiveis = quemPodeSer.apply(autor);
             JsonNode lista = autor.path("emendas");
             if (possiveis.size() != 1) {

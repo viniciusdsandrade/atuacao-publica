@@ -1,0 +1,68 @@
+{
+  "gerado_em": "2026-11-06T03:10:00Z",
+  "fonte_id": "cgu-portal-arquivos",
+  "url_origem": "https://portaldatransparencia.gov.br/download-de-dados/emendas-parlamentares/UNICO",
+  "capturado_em": "2026-11-06T03:00:00Z",
+  "linhas": [
+    {
+      "tipo": "bancada",
+      "codigo": "7125",
+      "nome": "Bancada de São Paulo",
+      "ano": 2025,
+      "emendas": 1,
+      "empenhado": 300000.0,
+      "pago": 200000.0,
+      "restos_pagos": 50000.0
+    },
+    {
+      "tipo": "bancada",
+      "codigo": "7102",
+      "nome": "Bancada do Acre",
+      "ano": 2025,
+      "emendas": 2,
+      "empenhado": 800000.0,
+      "pago": 500000.0,
+      "restos_pagos": 0.0
+    },
+    {
+      "tipo": "bancada",
+      "codigo": "7102",
+      "nome": "Bancada do Acre",
+      "ano": 2024,
+      "emendas": 1,
+      "empenhado": 100000.0,
+      "pago": 100000.0,
+      "restos_pagos": 0.0
+    },
+    {
+      "tipo": "comissao",
+      "codigo": "5041",
+      "nome": "COM. DA SAUDE",
+      "ano": 2025,
+      "emendas": 3,
+      "empenhado": 900000.0,
+      "pago": 600000.0,
+      "restos_pagos": 100000.0
+    },
+    {
+      "tipo": "comissao",
+      "codigo": null,
+      "nome": null,
+      "ano": 2024,
+      "emendas": 0,
+      "empenhado": 5000.0,
+      "pago": 0.0,
+      "restos_pagos": 0.0
+    },
+    {
+      "tipo": "relator",
+      "codigo": "8100",
+      "nome": "RELATOR GERAL",
+      "ano": 2020,
+      "emendas": 4,
+      "empenhado": 7000000.0,
+      "pago": 3000000.0,
+      "restos_pagos": 2000000.0
+    }
+  ]
+}

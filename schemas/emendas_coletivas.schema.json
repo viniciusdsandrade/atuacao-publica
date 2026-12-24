@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Emendas de bancada, de comissão e de relator por autor e orçamento (emendas/coletivas.json.gz)",
+  "description": "Somas do arquivo de emendas da CGU para os tipos que não têm um parlamentar como autor (ADR-0187).",
+  "type": "object",
+  "allOf": [{ "$ref": "comum.schema.json#/$defs/proveniencia" }],
+  "required": ["gerado_em", "linhas"],
+  "properties": {
+    "gerado_em": { "$ref": "comum.schema.json#/$defs/instante" },
+    "linhas": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["tipo", "codigo", "nome", "ano", "emendas", "empenhado", "pago", "restos_pagos"],
+        "properties": {
+          "tipo": { "enum": ["bancada", "comissao", "relator"] },
+          "codigo": { "description": "Código do autor na fonte. null quando ela não informa.", "$ref": "comum.schema.json#/$defs/texto_ou_nulo" },
+          "nome": { "description": "Nome do autor como a fonte escreve. A bancada leva o nome do estado com acento.", "$ref": "comum.schema.json#/$defs/texto_ou_nulo" },
+          "ano": { "type": "integer", "minimum": 2019 },
+          "emendas": { "description": "Códigos de emenda diferentes. Linha sem código não conta.", "$ref": "comum.schema.json#/$defs/contagem" },
+          "empenhado": { "$ref": "comum.schema.json#/$defs/valor" },
+          "pago": { "$ref": "comum.schema.json#/$defs/valor" },
+          "restos_pagos": { "$ref": "comum.schema.json#/$defs/valor" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "unevaluatedProperties": false
+}

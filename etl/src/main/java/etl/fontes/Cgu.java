@@ -68,6 +68,10 @@ public final class Cgu implements Fonte {
     static final int PRIMEIRO_ANO_DE_EMENDA = 2019;
     /** Só a emenda individual tem um parlamentar como autor. Bancada, comissão e relator ficam fora (ADR-0030). */
     static final String TIPO_INDIVIDUAL = "Emenda Individual";
+    /** A de bancada estadual tem as mesmas páginas da individual, sem ligação com parlamentar (ADR-0187). */
+    public static final String TIPO_BANCADA = "Emenda de Bancada";
+    /** Tipos sem um parlamentar como autor, somados por autor e orçamento. */
+    private static final Map<String, String> TIPOS_COLETIVOS = Map.of(TIPO_BANCADA, "bancada", "Emenda de Comissão", "comissao", "Emenda de Relator", "relator");
     /** Ano do orçamento, código do autor e número, sempre com quatro algarismos cada. */
     private static final Pattern CODIGO_DE_EMENDA = Pattern.compile("[0-9]{12}");
     /** Têm CNPJ, mas a razão social é o nome da pessoa. */
@@ -291,11 +295,17 @@ public final class Cgu implements Fonte {
         }
         Json.gravar(ctx.normalizado().resolve("cgu").resolve("emendas.json"), lidas.autores());
         Json.gravar(ctx.normalizado().resolve("cgu").resolve("recebedores.json"), Map.of("autores", lidas.recebedores()));
-        System.out.println("cgu: " + lidas.emendas() + " emendas individuais de " + lidas.autores().size() + " autores normalizadas, desde "
+        Json.gravar(ctx.normalizado().resolve("cgu").resolve("coletivas.json"), lidas.coletivas());
+        System.out.println("cgu: " + lidas.emendas() + " emendas individuais e de bancada, de " + lidas.autores().size() + " autores normalizadas, desde "
                 + PRIMEIRO_ANO_DE_EMENDA + "; " + lidas.recebedoresComMunicipio() + " recebedores com município na fonte");
     }
 
-    private record EmendasDoZip(List<AutorDeEmendas> autores, List<RecebedoresDoAutor> recebedores) {
+    /** O que um autor coletivo teve num orçamento. Cada valor soma o mesmo campo das linhas da fonte, e um nunca soma a outro. */
+    public record Coletiva(String tipo, String codigo, String nome, int ano, int emendas, BigDecimal empenhado, BigDecimal pago,
+                           BigDecimal restosPagos) {
+    }
+
+    private record EmendasDoZip(List<AutorDeEmendas> autores, List<RecebedoresDoAutor> recebedores, List<Coletiva> coletivas) {
 
         int emendas() {
             return autores.stream().mapToInt(a -> a.emendas().size()).sum();
@@ -315,8 +325,9 @@ public final class Cgu implements Fonte {
     private static EmendasDoZip lerEmendas(Path zip, Prov prov) throws IOException {
         try (ZipFile arquivo = new ZipFile(zip.toFile());
              InputStream emendas = csv(arquivo, EMENDAS_CSV);
-             InputStream recebedores = csv(arquivo, RECEBEDORES_CSV)) {
-            return new EmendasDoZip(emendasPorAutor(emendas, prov), recebedoresPorAutor(recebedores));
+             InputStream recebedores = csv(arquivo, RECEBEDORES_CSV);
+             InputStream coletivas = csv(arquivo, EMENDAS_CSV)) {
+            return new EmendasDoZip(emendasPorAutor(emendas, prov), recebedoresPorAutor(recebedores), coletivas(coletivas));
         } catch (java.io.UncheckedIOException e) {
             throw e.getCause();
         }
@@ -336,8 +347,8 @@ public final class Cgu implements Fonte {
      */
     static void conferirEmendas(Path baixado, Path anterior) throws IOException {
         EmendasDoZip novas = lerEmendas(baixado, null);
-        EmendasDoZip antes = anterior == null || !Files.exists(anterior) ? new EmendasDoZip(List.of(), List.of()) : lerEmendas(anterior, null);
-        conferirTotal("emendas individuais", novas.emendas(), antes.emendas());
+        EmendasDoZip antes = anterior == null || !Files.exists(anterior) ? new EmendasDoZip(List.of(), List.of(), List.of()) : lerEmendas(anterior, null);
+        conferirTotal("emendas individuais e de bancada", novas.emendas(), antes.emendas());
         conferirTotal("recebedores com município", novas.recebedoresComMunicipio(), antes.recebedoresComMunicipio());
     }
 
@@ -384,7 +395,42 @@ public final class Cgu implements Fonte {
         }
     }
 
-    /** Quem recebeu de cada emenda individual, pelo código do autor (ADR-0159). A fonte dá uma linha por mês e recebedor. */
+    private static boolean temPagina(String tipo) {
+        return tipo != null && (tipo.startsWith(TIPO_INDIVIDUAL) || tipo.startsWith(TIPO_BANCADA));
+    }
+
+    /** Somas das emendas de bancada, de comissão e de relator por autor e orçamento, como a fonte as publica. */
+    static List<Coletiva> coletivas(InputStream entrada) {
+        Map<String, Coletiva> somas = new TreeMap<>();
+        Map<String, Set<String>> codigos = new HashMap<>();
+        Csv.paraCada(entrada, StandardCharsets.ISO_8859_1, 0, linha -> {
+            Integer ano = inteiro(linha.get("Ano da Emenda"));
+            String tipo = semInformacao(linha.get("Tipo de Emenda"));
+            String curto = tipo == null ? null : TIPOS_COLETIVOS.entrySet().stream().filter(t -> tipo.startsWith(t.getKey()))
+                    .map(Map.Entry::getValue).findFirst().orElse(null);
+            if (ano == null || ano < PRIMEIRO_ANO_DE_EMENDA || curto == null) {
+                return;
+            }
+            String autor = semInformacao(linha.get("Código do Autor da Emenda"));
+            String chave = curto + "|" + ano + "|" + (autor == null ? "" : autor);
+            String codigo = semInformacao(linha.get("Código da Emenda"));
+            Set<String> emendas = codigos.computeIfAbsent(chave, k -> new HashSet<>());
+            if (codigo != null) {
+                emendas.add(codigo);
+            }
+            Coletiva nova = new Coletiva(curto, autor, semInformacao(linha.get("Nome do Autor da Emenda")), ano, 0,
+                    zeroSeAusente(Texto.valor(linha.get("Valor Empenhado"))), zeroSeAusente(Texto.valor(linha.get("Valor Pago"))),
+                    zeroSeAusente(Texto.valor(linha.get("Valor Restos A Pagar Pagos"))));
+            somas.merge(chave, nova, (a, b) -> new Coletiva(a.tipo(), a.codigo(), a.nome(), a.ano(), 0, a.empenhado().add(b.empenhado()),
+                    a.pago().add(b.pago()), a.restosPagos().add(b.restosPagos())));
+        });
+        return somas.entrySet().stream().map(e -> {
+            Coletiva c = e.getValue();
+            return new Coletiva(c.tipo(), c.codigo(), c.nome(), c.ano(), codigos.get(e.getKey()).size(), c.empenhado(), c.pago(), c.restosPagos());
+        }).toList();
+    }
+
+    /** Quem recebeu de cada emenda individual ou de bancada, pelo código do autor (ADR-0159). A fonte dá uma linha por mês e recebedor. */
     static List<RecebedoresDoAutor> recebedoresPorAutor(InputStream entrada) {
         Map<String, Map<String, Pagamentos>> porAutor = new TreeMap<>();
         Csv.paraCada(entrada, StandardCharsets.ISO_8859_1, 0, linha -> {
@@ -392,7 +438,7 @@ public final class Cgu implements Fonte {
             String tipo = semInformacao(linha.get("Tipo de Emenda"));
             BigDecimal valor = Texto.valor(linha.get("Valor Recebido"));
             // A emenda antiga vem sem código: não há como dizer de qual orçamento é.
-            if (codigo != null && tipo != null && valor != null && tipo.startsWith(TIPO_INDIVIDUAL) && CODIGO_DE_EMENDA.matcher(codigo).matches()
+            if (codigo != null && tipo != null && valor != null && temPagina(tipo) && CODIGO_DE_EMENDA.matcher(codigo).matches()
                     && Integer.parseInt(codigo.substring(0, 4)) >= PRIMEIRO_ANO_DE_EMENDA) {
                 porAutor.computeIfAbsent(codigo.substring(4, 8), k -> new TreeMap<>()).computeIfAbsent(codigo, k -> new Pagamentos())
                         .somar(linha, valor);
@@ -405,7 +451,7 @@ public final class Cgu implements Fonte {
     }
 
     /**
-     * Agrupa as emendas individuais pelo código do autor. O código é estável; o nome muda de grafia entre linhas e,
+     * Agrupa as emendas individuais e de bancada pelo código do autor. O código é estável; o nome muda de grafia entre linhas e,
      * quando outro parlamentar indica a emenda de um ex-parlamentar, a fonte escreve "NOVO (EX-PARLAMENTAR ANTIGO, ...)".
      */
     static List<AutorDeEmendas> emendasPorAutor(InputStream entrada, Prov prov) {
@@ -414,7 +460,7 @@ public final class Cgu implements Fonte {
             Integer ano = inteiro(linha.get("Ano da Emenda"));
             String tipo = semInformacao(linha.get("Tipo de Emenda"));
             String autor = semInformacao(linha.get("Código do Autor da Emenda"));
-            if (ano != null && ano >= PRIMEIRO_ANO_DE_EMENDA && tipo != null && tipo.startsWith(TIPO_INDIVIDUAL) && autor != null) {
+            if (ano != null && ano >= PRIMEIRO_ANO_DE_EMENDA && temPagina(tipo) && autor != null) {
                 porAutor.computeIfAbsent(autor, k -> new ArrayList<>()).add(linha);
             }
         });

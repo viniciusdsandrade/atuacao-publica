@@ -1,0 +1,45 @@
+{
+  "autor": "7125",
+  "politico_id": null,
+  "nome": "Bancada de São Paulo",
+  "gerado_em": "2026-11-06T03:10:00Z",
+  "fonte_id": "cgu-portal-arquivos",
+  "url_origem": "https://portaldatransparencia.gov.br/download-de-dados/emendas-parlamentares/UNICO",
+  "capturado_em": "2026-11-06T03:00:00Z",
+  "emendas": [
+    {
+      "codigo": "202571250001",
+      "ano": 2025,
+      "numero": "0001",
+      "autor_na_fonte": null,
+      "partes": [
+        {
+          "tipo": "Emenda de Bancada",
+          "localidade": "SÃO PAULO (UF)",
+          "funcao": "Saúde",
+          "subfuncao": null,
+          "programa": null,
+          "acao": "CUSTEIO DA SAUDE",
+          "valor_empenhado": 300000.0,
+          "valor_liquidado": 250000.0,
+          "valor_pago": 200000.0,
+          "restos_inscritos": 50000.0,
+          "restos_cancelados": 0.0,
+          "restos_pagos": 50000.0
+        }
+      ],
+      "recebedores": [
+        {
+          "cnpj": "00360305000104",
+          "nome": "FUNDO MUNICIPAL DE EXEMPLO",
+          "natureza": "Fundo Público da Administração Direta Municipal",
+          "municipio": "Santa Bárbara d'Oeste",
+          "uf": "SP",
+          "lugar": "sp-santa-barbara-d-oeste",
+          "valor": 250000.0,
+          "ultimo_pagamento": "2026-02"
+        }
+      ]
+    }
+  ]
+}

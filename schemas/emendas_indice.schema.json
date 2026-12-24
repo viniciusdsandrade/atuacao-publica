@@ -86,13 +86,18 @@
             "$ref": "comum.schema.json#/$defs/texto"
           },
           "emendas": {
-            "description": "Emendas individuais. Zero no lugar que só tem empenho de emenda de comissão ou de relator.",
+            "description": "Emendas individuais. Zero no lugar que só recebeu emenda de outro tipo.",
             "type": "integer",
             "minimum": 0
           },
           "autores": {
             "type": "integer",
             "minimum": 0
+          },
+          "bancada": {
+            "description": "Emendas de bancada estadual pagas ao lugar (ADR-0187). Ausente quando não há.",
+            "type": "integer",
+            "minimum": 1
           },
           "apoiadas": {
             "description": "Empenhos de emendas de comissão e de relator com apoio informado (ADR-0186). Ausente quando não há.",

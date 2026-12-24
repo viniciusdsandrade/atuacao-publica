@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Emendas de um autor e quem recebeu cada uma (emendas/autores/{autor}.json.gz)",
-  "description": "Emendas individuais de um código de autor da fonte, com os recebedores (ADR-0159).",
+  "description": "Emendas individuais de um parlamentar, ou de uma bancada estadual, pelo código de autor da fonte, com os recebedores (ADR-0159 e ADR-0187).",
   "type": "object",
   "allOf": [
     {

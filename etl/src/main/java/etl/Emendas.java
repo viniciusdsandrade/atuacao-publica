@@ -76,6 +76,27 @@ final class Emendas {
             Map.entry("SP SÃO LUÍS DO PARAITINGA", "São Luiz do Paraitinga"),
             Map.entry("TO FORTALEZA DO TABOCÃO", "Tabocão"));
 
+    /** Nome de cada bancada estadual pelo código na fonte, que escreve sem acento. A ordem dos códigos é a das siglas. */
+    private static final List<String> BANCADAS = List.of("do Acre", "de Alagoas", "do Amazonas", "do Amapá", "da Bahia", "do Ceará",
+            "do Distrito Federal", "do Espírito Santo", "de Goiás", "do Maranhão", "de Mato Grosso", "de Mato Grosso do Sul", "de Minas Gerais",
+            "do Pará", "da Paraíba", "do Paraná", "de Pernambuco", "do Piauí", "do Rio de Janeiro", "do Rio Grande do Norte",
+            "do Rio Grande do Sul", "de Rondônia", "de Roraima", "de São Paulo", "de Santa Catarina", "de Sergipe", "do Tocantins");
+    private static final int PRIMEIRO_CODIGO_DE_BANCADA = 7102;
+
+    static boolean deBancada(JsonNode linha) {
+        String tipo = Json.texto(linha, "tipo");
+        return tipo != null && tipo.startsWith(etl.fontes.Cgu.TIPO_BANCADA);
+    }
+
+    /** "Bancada de São Paulo", ou null quando o código não é de bancada conhecida. */
+    static String nomeDaBancada(String codigo) {
+        if (codigo == null || !codigo.matches("\\d{4}")) {
+            return null;
+        }
+        int i = Integer.parseInt(codigo) - PRIMEIRO_CODIGO_DE_BANCADA;
+        return i >= 0 && i < BANCADAS.size() ? "Bancada " + BANCADAS.get(i) : null;
+    }
+
     /** Um município ou, sem nome, o governo do estado. */
     private static final class Lugar {
         final String uf;
@@ -85,6 +106,8 @@ final class Emendas {
         final List<ObjectNode> pagamentos = new ArrayList<>();
         final Set<String> emendas = new HashSet<>();
         final Set<String> autores = new HashSet<>();
+        /** Pagamentos de emendas de bancada estadual, à parte das individuais (ADR-0187). */
+        final List<ObjectNode> bancada = new ArrayList<>();
         /** Empenhos de emendas de comissão e de relator (ADR-0186). */
         final List<ObjectNode> apoiadas = new ArrayList<>();
 
@@ -203,6 +226,7 @@ final class Emendas {
         });
         semRecebedor.values().forEach(autor -> gravarAutor(pasta, autor, Json.SAIDA.createArrayNode(), publicados));
         gravarApoios(pasta, publicados);
+        gravarColetivas(pasta, origem);
         gravarLugares(pasta, origem);
         return rejeitados;
     }
@@ -211,7 +235,8 @@ final class Emendas {
         String codigo = Json.texto(autor, "codigo");
         String dono = politicos.get(codigo);
         String politicoId = dono != null && publicados.contains(dono) ? dono : null;
-        String nome = Texto.capitalizarNome(nomePrincipal(autor));
+        boolean bancada = deBancada(autor.get("emendas").get(0));
+        String nome = bancada && nomeDaBancada(codigo) != null ? nomeDaBancada(codigo) : Texto.capitalizarNome(nomePrincipal(autor));
         Map<String, JsonNode> recebedoresPorEmenda = new HashMap<>();
         recebedores.forEach(r -> recebedoresPorEmenda.put(Json.texto(r, "codigo"), r));
 
@@ -229,7 +254,8 @@ final class Emendas {
             JsonNode primeira = item.getValue().getFirst();
             ObjectNode emenda = emendas.addObject().put("codigo", item.getKey()).put("ano", primeira.get("ano").asInt())
                     .put("numero", Json.texto(primeira, "numero")).put("autor_na_fonte", Json.texto(primeira, "autor_na_fonte"));
-            Cobertura cobertura = anos.computeIfAbsent(primeira.get("ano").asInt(), k -> new Cobertura());
+            // A cobertura da busca é das emendas individuais.
+            Cobertura cobertura = bancada ? new Cobertura() : anos.computeIfAbsent(primeira.get("ano").asInt(), k -> new Cobertura());
             ArrayNode partes = emenda.putArray("partes");
             for (JsonNode linha : item.getValue()) {
                 ObjectNode parte = partes.addObject();
@@ -267,10 +293,13 @@ final class Emendas {
                 cobertura.comLugar = cobertura.comLugar.add(valor);
                 Lugar lugar = lugares.get(id);
                 String codigo = Json.texto(emenda, "codigo");
-                lugar.emendas.add(codigo);
-                // Quem foi deputado e senador tem dois códigos e conta uma vez.
-                lugar.autores.add(politicoId == null ? autor(codigo) : politicoId);
-                lugar.pagamentos.add(Json.SAIDA.createObjectNode().put("codigo", codigo).put("ano", emenda.get("ano").asInt())
+                boolean bancada = deBancada(linhas.getFirst());
+                if (!bancada) {
+                    lugar.emendas.add(codigo);
+                    // Quem foi deputado e senador tem dois códigos e conta uma vez.
+                    lugar.autores.add(politicoId == null ? autor(codigo) : politicoId);
+                }
+                (bancada ? lugar.bancada : lugar.pagamentos).add(Json.SAIDA.createObjectNode().put("codigo", codigo).put("ano", emenda.get("ano").asInt())
                         .put("politico_id", politicoId).put("autor", autor).put("tipo", Json.texto(r, "tipo"))
                         .put("funcao", funcao(linhas, Json.texto(r, "tipo"))).put("recebedor_cnpj", cnpj)
                         .put("recebedor_nome", Json.texto(r, "nome")).put("entidade", quem == Recebedor.ENTIDADE).put("valor", valor)
@@ -350,6 +379,28 @@ final class Emendas {
             }
         }
         return fontes;
+    }
+
+    /** Totais das emendas de bancada, de comissão e de relator por autor e orçamento (ADR-0187). */
+    private void gravarColetivas(Path pasta, JsonNode origem) {
+        Path arquivo = ctx.normalizado().resolve("cgu").resolve("coletivas.json");
+        if (!Files.exists(arquivo)) {
+            return;
+        }
+        ObjectNode doc = origem(Json.SAIDA.createObjectNode(), origem);
+        ArrayNode linhas = doc.putArray("linhas");
+        for (JsonNode c : Json.ler(arquivo)) {
+            String codigo = Json.texto(c, "codigo");
+            String nome = "bancada".equals(Json.texto(c, "tipo")) && nomeDaBancada(codigo) != null ? nomeDaBancada(codigo) : Json.texto(c, "nome");
+            ObjectNode linha = linhas.addObject().put("tipo", Json.texto(c, "tipo")).put("codigo", codigo).put("nome", nome)
+                    .put("ano", c.get("ano").asInt()).put("emendas", c.get("emendas").asInt());
+            for (String campo : List.of("empenhado", "pago", "restos_pagos")) {
+                linha.set(campo, c.get(campo));
+            }
+        }
+        if (!linhas.isEmpty()) {
+            gravar(pasta, "coletivas", "emendas_coletivas", doc);
+        }
     }
 
     static Recebedor recebedor(String natureza) {
@@ -440,6 +491,11 @@ final class Emendas {
             lugar.pagamentos.sort(Comparator.comparing((ObjectNode p) -> Json.texto(p, "codigo")).reversed());
             ArrayNode pagamentos = doc.putArray("pagamentos");
             lugar.pagamentos.forEach(pagamentos::add);
+            if (!lugar.bancada.isEmpty()) {
+                lugar.bancada.sort(Comparator.comparing((ObjectNode p) -> Json.texto(p, "codigo")).reversed());
+                ArrayNode bancada = doc.putArray("bancada");
+                lugar.bancada.forEach(bancada::add);
+            }
             if (!lugar.apoiadas.isEmpty()) {
                 doc.set("fontes_dos_apoios", fontesDosApoios(lugar.apoiadas));
                 ArrayNode apoiadas = doc.putArray("apoiadas");
@@ -447,6 +503,9 @@ final class Emendas {
             }
             if (gravar(pasta, "lugares/" + item.getKey(), "emendas_lugar", doc)) {
                 ObjectNode entrada = cabecalho(item.getKey(), lugar).put("emendas", lugar.emendas.size()).put("autores", lugar.autores.size());
+                if (!lugar.bancada.isEmpty()) {
+                    entrada.put("bancada", (int) lugar.bancada.stream().map(p -> Json.texto(p, "codigo")).distinct().count());
+                }
                 indice.add(lugar.apoiadas.isEmpty() ? entrada : entrada.put("apoiadas", lugar.apoiadas.size()));
             }
         }

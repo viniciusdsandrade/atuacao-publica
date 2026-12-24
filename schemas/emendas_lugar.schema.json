@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Emendas pagas a um lugar (emendas/lugares/{id}.json.gz)",
-  "description": "Emendas individuais pagas ao governo de um estado, ou à prefeitura, aos fundos e às entidades de um município (ADR-0159), e empenhos de emendas de comissão e de relator com apoio informado (ADR-0186).",
+  "description": "Emendas individuais pagas ao governo de um estado, ou à prefeitura, aos fundos e às entidades de um município (ADR-0159), e empenhos de emendas de comissão e de relator com apoio informado (ADR-0186). As de bancada estadual vão à parte (ADR-0187).",
   "type": "object",
   "allOf": [
     {
@@ -35,73 +35,13 @@
     "pagamentos": {
       "description": "Um por emenda individual e recebedor, da emenda mais nova para a mais antiga.",
       "type": "array",
-      "items": {
-        "type": "object",
-        "required": [
-          "codigo",
-          "ano",
-          "politico_id",
-          "autor",
-          "tipo",
-          "funcao",
-          "recebedor_cnpj",
-          "recebedor_nome",
-          "entidade",
-          "valor",
-          "ultimo_pagamento"
-        ],
-        "properties": {
-          "codigo": {
-            "$ref": "#/$defs/codigo"
-          },
-          "ano": {
-            "description": "Ano do orçamento da emenda.",
-            "type": "integer",
-            "minimum": 2019
-          },
-          "politico_id": {
-            "description": "Quem é o autor. null quando ele não tem perfil no site.",
-            "anyOf": [
-              {
-                "$ref": "comum.schema.json#/$defs/politico_id"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "autor": {
-            "description": "Nome do autor na fonte, só quando ele não tem perfil.",
-            "$ref": "comum.schema.json#/$defs/texto_ou_nulo"
-          },
-          "tipo": {
-            "$ref": "comum.schema.json#/$defs/texto"
-          },
-          "funcao": {
-            "description": "Área do orçamento. Emenda com mais de uma traz todas.",
-            "$ref": "comum.schema.json#/$defs/texto_ou_nulo"
-          },
-          "recebedor_cnpj": {
-            "type": "string",
-            "pattern": "^[0-9]{14}$"
-          },
-          "recebedor_nome": {
-            "$ref": "comum.schema.json#/$defs/texto_ou_nulo"
-          },
-          "entidade": {
-            "description": "true quando quem recebeu é entidade com sede no município, e não o governo.",
-            "type": "boolean"
-          },
-          "valor": {
-            "description": "Soma dos pagamentos, com as devoluções.",
-            "$ref": "comum.schema.json#/$defs/valor"
-          },
-          "ultimo_pagamento": {
-            "$ref": "#/$defs/mes"
-          }
-        },
-        "additionalProperties": false
-      }
+      "items": { "$ref": "#/$defs/pagamento" }
+    },
+    "bancada": {
+      "description": "Um por emenda de bancada estadual e recebedor. Não entram nas contagens das individuais (ADR-0187).",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/pagamento" }
     },
     "fontes_dos_apoios": {
       "$ref": "emendas_apoios.schema.json#/$defs/fontes"
@@ -117,6 +57,73 @@
   },
   "unevaluatedProperties": false,
   "$defs": {
+    "pagamento": {
+      "type": "object",
+      "required": [
+        "codigo",
+        "ano",
+        "politico_id",
+        "autor",
+        "tipo",
+        "funcao",
+        "recebedor_cnpj",
+        "recebedor_nome",
+        "entidade",
+        "valor",
+        "ultimo_pagamento"
+      ],
+      "properties": {
+        "codigo": {
+          "$ref": "#/$defs/codigo"
+        },
+        "ano": {
+          "description": "Ano do orçamento da emenda.",
+          "type": "integer",
+          "minimum": 2019
+        },
+        "politico_id": {
+          "description": "Quem é o autor. null quando ele não tem perfil no site.",
+          "anyOf": [
+            {
+              "$ref": "comum.schema.json#/$defs/politico_id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "autor": {
+          "description": "Nome do autor na fonte, só quando ele não tem perfil.",
+          "$ref": "comum.schema.json#/$defs/texto_ou_nulo"
+        },
+        "tipo": {
+          "$ref": "comum.schema.json#/$defs/texto"
+        },
+        "funcao": {
+          "description": "Área do orçamento. Emenda com mais de uma traz todas.",
+          "$ref": "comum.schema.json#/$defs/texto_ou_nulo"
+        },
+        "recebedor_cnpj": {
+          "type": "string",
+          "pattern": "^[0-9]{14}$"
+        },
+        "recebedor_nome": {
+          "$ref": "comum.schema.json#/$defs/texto_ou_nulo"
+        },
+        "entidade": {
+          "description": "true quando quem recebeu é entidade com sede no município, e não o governo.",
+          "type": "boolean"
+        },
+        "valor": {
+          "description": "Soma dos pagamentos, com as devoluções.",
+          "$ref": "comum.schema.json#/$defs/valor"
+        },
+        "ultimo_pagamento": {
+          "$ref": "#/$defs/mes"
+        }
+      },
+      "additionalProperties": false
+    },
     "id": {
       "description": "UF e nome do município, ou só a UF no governo do estado.",
       "type": "string",

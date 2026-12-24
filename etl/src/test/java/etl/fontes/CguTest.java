@@ -76,7 +76,8 @@ class CguTest {
         List<Cgu.AutorDeEmendas> autores = Cgu.emendasPorAutor(
                 new java.io.ByteArrayInputStream(csv.getBytes(java.nio.charset.StandardCharsets.ISO_8859_1)), prov);
 
-        assertEquals(List.of("4001", "4002"), autores.stream().map(Cgu.AutorDeEmendas::codigo).toList(), "bancada e 2018 ficam fora");
+        assertEquals(List.of("4001", "4002", "5000"), autores.stream().map(Cgu.AutorDeEmendas::codigo).toList(),
+                "a bancada tem as mesmas páginas, e 2018 fica fora");
         Cgu.AutorDeEmendas fulana = autores.getFirst();
         assertEquals(List.of("FULANA EXEMPLO", "PESSOA EXEMPLO (EX-PARLAMENTAR FULANA EXEMPLO, NOS TERMOS DO ART. 78 DA LDO)"), fulana.nomes());
         assertEquals(List.of("202640010001", "202640010003", "202540010002"), fulana.emendas().stream().map(Cgu.Emenda::codigo).toList());
@@ -88,6 +89,24 @@ class CguTest {
         assertEquals("PESSOA EXEMPLO (EX-PARLAMENTAR FULANA EXEMPLO, NOS TERMOS DO ART. 78 DA LDO)", fulana.emendas().get(1).autorNaFonte());
         assertNull(fulana.emendas().get(2).subfuncao(), "\"Sem informação\" da fonte vira nulo");
         assertEquals(2025, fulana.emendas().get(2).ano());
+    }
+
+    @Test
+    void emendaColetivaSomaPorAutorEOrcamentoSemJuntarCampos() {
+        String csv = CABECALHO_EMENDAS
+                + emenda("202650000001", "2026", "Emenda de Bancada", "7102", "BANCADA DO ACRE", "Custeio", "1.000,00")
+                + emenda("202650000001", "2026", "Emenda de Bancada", "7102", "BANCADA DO ACRE", "Obras", "500,00")
+                + emenda("202650000002", "2026", "Emenda de Bancada", "7102", "BANCADA DO ACRE", "Custeio", "1,00")
+                + emenda("Sem informação", "2026", "Emenda de Comissão", "5041", "COM. DA SAUDE", "Custeio", "10,00")
+                + emenda("202540010001", "2025", "Emenda Individual - Transferências Especiais", "4001", "FULANA EXEMPLO", "Custeio", "7,00")
+                + emenda("201850000001", "2018", "Emenda de Bancada", "7102", "BANCADA DO ACRE", "Custeio", "9,00");
+
+        List<Cgu.Coletiva> somas = Cgu.coletivas(new java.io.ByteArrayInputStream(csv.getBytes(java.nio.charset.StandardCharsets.ISO_8859_1)));
+
+        assertEquals(List.of(
+                new Cgu.Coletiva("bancada", "7102", "BANCADA DO ACRE", 2026, 2, new BigDecimal("1501.00"), new BigDecimal("150.00"), new BigDecimal("0.00")),
+                new Cgu.Coletiva("comissao", "5041", "COM. DA SAUDE", 2026, 0, new BigDecimal("10.00"), new BigDecimal("50.00"), new BigDecimal("0.00"))),
+                somas, "individual e 2018 ficam fora, e linha sem código soma o valor sem contar emenda");
     }
 
     private static String recebido(String codigo, String mes, String documento, String nome, String natureza, String quem, String uf,
