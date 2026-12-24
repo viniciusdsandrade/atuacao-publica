@@ -6,14 +6,26 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import com.sun.net.httpserver.HttpServer;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import etl.Coleta;
 import etl.Contexto;
 import etl.Http;
 import etl.Validador;
@@ -88,6 +100,63 @@ class ContribTest {
         assertEquals(Contrib.Resposta.SEM_RESPOSTA, Contrib.classificar(0));
         assertEquals(Contrib.Resposta.SEM_RESPOSTA, Contrib.classificar(403));
         assertEquals(Contrib.Resposta.SEM_RESPOSTA, Contrib.classificar(503));
+    }
+
+    /** Cada endereço é pedido uma vez, e o portal que demora não segura os outros (ADR-0179). */
+    @Test
+    void confereOsPortaisAoMesmoTempoESemRepetirEndereco() throws Exception {
+        CountDownLatch outroPortalRespondeu = new CountDownLatch(1);
+        Map<String, AtomicInteger> pedidos = new ConcurrentHashMap<>();
+        HttpServer servidor = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        servidor.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
+        servidor.createContext("/", troca -> {
+            String caminho = troca.getRequestURI().getPath();
+            pedidos.computeIfAbsent(troca.getRequestMethod() + " " + caminho, c -> new AtomicInteger()).incrementAndGet();
+            boolean liberado = true;
+            try {
+                if (caminho.equals("/lento")) {
+                    // Só responde depois do outro portal: numa fila única, esta espera nunca terminaria bem.
+                    liberado = outroPortalRespondeu.await(10, TimeUnit.SECONDS);
+                }
+            } catch (InterruptedException e) {
+                liberado = false;
+            }
+            int status = !liberado ? 404 : caminho.equals("/so-get") && troca.getRequestMethod().equals("HEAD") ? 405 : 200;
+            troca.sendResponseHeaders(status, -1);
+            troca.close();
+            if (caminho.equals("/rapido")) {
+                outroPortalRespondeu.countDown();
+            }
+        });
+        servidor.start();
+        try {
+            int porta = servidor.getAddress().getPort();
+            String lento = "http://127.0.0.1:" + porta + "/lento";
+            String rapido = "http://localhost:" + porta + "/rapido";
+            String soGet = "http://localhost:" + porta + "/so-get";
+            gravar("agenda_oficial", links(lento, rapido) + links(lento, soGet) + links(rapido, rapido));
+            Contexto comRede = new Contexto(tmp, tmp.resolve("data"), new Http("teste/0", 4), ctx.validador(), ctx.agora(), null);
+            assertDoesNotThrow(() -> new Contrib().fetch(comRede, new Coleta(comRede, "contrib", Duration.ofMinutes(1))));
+        } finally {
+            servidor.stop(0);
+        }
+        assertEquals(1, pedidos.get("HEAD /lento").get());
+        assertEquals(1, pedidos.get("HEAD /rapido").get());
+        // O 405 do HEAD não se repete: vai direto para o GET.
+        assertEquals(1, pedidos.get("HEAD /so-get").get());
+        assertEquals(1, pedidos.get("GET /so-get").get());
+    }
+
+    @Test
+    void semTempoOsLinksFicamPorConferir() throws IOException {
+        gravar("agenda_oficial", links("http://localhost:1/a", "http://localhost:1/b"));
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+                () -> new Contrib().fetch(ctx, new Coleta(ctx, "contrib", Duration.ZERO)));
+        assertEquals("orçamento de tempo esgotado com 2 URL(s) de contrib por conferir", e.getMessage());
+    }
+
+    private static String links(String origem, String copia) {
+        return "- url_origem: " + origem + "\n  snapshot_url: " + copia + "\n";
     }
 
     private void gravar(String tipo, String conteudo) throws IOException {

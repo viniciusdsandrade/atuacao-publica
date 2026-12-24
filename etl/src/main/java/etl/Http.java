@@ -357,7 +357,8 @@ public final class Http {
                 conexaoCompletou(host);
                 int status = resposta.statusCode();
                 // 405 intermitente do Portal da Transparência para o mesmo GET que responde 200 em seguida: vale nova tentativa.
-                if (status == 429 || status == 405 || status >= 500) {
+                // No HEAD, o 405 é a resposta certa de quem não aceita o método: quem chama pede com GET.
+                if (status == 429 || (status == 405 && !"HEAD".equals(requisicao.method())) || status >= 500) {
                     ultimaFalha = new IOException("HTTP " + status + " em " + requisicao.uri());
                     retryAfter = resposta.headers().firstValue("Retry-After").orElse(null);
                     anotar("HTTP " + status);

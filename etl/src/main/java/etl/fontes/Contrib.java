@@ -6,10 +6,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -78,44 +83,46 @@ public final class Contrib implements Fonte {
         return status == 404 || status == 410 ? Resposta.QUEBRADA : Resposta.SEM_RESPOSTA;
     }
 
+    /** Um endereço citado num registro manual. O mesmo endereço aparece em mais de um registro. */
+    private record Link(String local, String campo, String url) {
+    }
+
     /**
      * Confere se url_origem e snapshot_url de cada entrada respondem. Link quebrado derruba a conferência.
      * URL sem resposta vira aviso e conta em urls_sem_resposta.
      */
     @Override
     public void fetch(Contexto ctx, Coleta coleta) throws Exception {
-        List<String> quebradas = new ArrayList<>();
-        List<String> semResposta = new ArrayList<>();
-        Map<String, Integer> semRespostaPorHost = new HashMap<>();
-        int verificadas = 0;
-        int porConferir = 0;
+        List<Link> links = new ArrayList<>();
         for (Path arquivo : arquivos(ctx)) {
             for (JsonNode entrada : Json.lerYaml(arquivo)) {
                 for (String campo : List.of("url_origem", "snapshot_url")) {
                     String url = Json.texto(entrada, campo);
-                    if (url == null) {
-                        continue;
-                    }
-                    if (coleta.orcamentoExaurido()) {
-                        porConferir++;
-                        continue;
-                    }
-                    String host = host(url);
-                    boolean hostSemResposta = semRespostaPorHost.getOrDefault(host, 0) >= LIMITE_SEM_RESPOSTA;
-                    int status = hostSemResposta ? 0 : ctx.http().status(url);
-                    verificadas++;
-                    switch (classificar(status)) {
-                        case QUEBRADA -> quebradas.add(relativo(ctx, arquivo) + ": " + campo + " respondeu " + status);
-                        case SEM_RESPOSTA -> {
-                            semRespostaPorHost.merge(host, 1, Integer::sum);
-                            semResposta.add(relativo(ctx, arquivo) + ": " + campo + " sem resposta de " + host
-                                    + (status == 0 ? "" : " (HTTP " + status + ")"));
-                        }
-                        case OK -> semRespostaPorHost.remove(host);
+                    if (url != null) {
+                        links.add(new Link(relativo(ctx, arquivo), campo, url));
                     }
                 }
             }
         }
+        Map<String, Integer> statusPorUrl = conferir(ctx, coleta, links);
+
+        List<String> quebradas = new ArrayList<>();
+        List<String> semResposta = new ArrayList<>();
+        int verificadas = 0;
+        for (Link link : links) {
+            Integer status = statusPorUrl.get(link.url());
+            if (status == null) {
+                continue;
+            }
+            verificadas++;
+            switch (classificar(status)) {
+                case QUEBRADA -> quebradas.add(link.local() + ": " + link.campo() + " respondeu " + status);
+                case SEM_RESPOSTA -> semResposta.add(link.local() + ": " + link.campo() + " sem resposta de " + host(link.url())
+                        + (status == 0 ? "" : " (HTTP " + status + ")"));
+                case OK -> { }
+            }
+        }
+        int porConferir = links.size() - verificadas;
         coleta.contar("urls_verificadas", verificadas);
         coleta.contar("urls_com_falha", quebradas.size());
         coleta.contar("urls_sem_resposta", semResposta.size());
@@ -132,6 +139,49 @@ public final class Contrib implements Fonte {
         }
         if (verificadas > 0 && responderam == 0) {
             throw new IllegalStateException("nenhuma das " + verificadas + " URL(s) de contrib respondeu");
+        }
+    }
+
+    /**
+     * Status de cada endereço distinto; fica de fora o que não coube no orçamento de tempo. Os portais são conferidos ao
+     * mesmo tempo, com uma consulta por vez em cada um: o que não completa conexão gasta 30 s por URL e, numa fila só,
+     * segurava todos os outros (ADR-0179).
+     */
+    private static Map<String, Integer> conferir(Contexto ctx, Coleta coleta, List<Link> links) throws Exception {
+        Map<String, Set<String>> urlsPorHost = new LinkedHashMap<>();
+        for (Link link : links) {
+            urlsPorHost.computeIfAbsent(host(link.url()), h -> new LinkedHashSet<>()).add(link.url());
+        }
+        Map<String, Integer> statusPorUrl = new ConcurrentHashMap<>();
+        try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            List<Future<?>> portais = new ArrayList<>();
+            for (Set<String> urls : urlsPorHost.values()) {
+                portais.add(executor.submit(() -> {
+                    conferirPortal(ctx, coleta, urls, statusPorUrl);
+                    return null;
+                }));
+            }
+            for (Future<?> portal : portais) {
+                portal.get();
+            }
+        }
+        return statusPorUrl;
+    }
+
+    private static void conferirPortal(Contexto ctx, Coleta coleta, Set<String> urls, Map<String, Integer> statusPorUrl)
+            throws InterruptedException {
+        int seguidasSemResposta = 0;
+        for (String url : urls) {
+            if (coleta.orcamentoExaurido()) {
+                return;
+            }
+            int status = seguidasSemResposta >= LIMITE_SEM_RESPOSTA ? 0 : ctx.http().status(url);
+            statusPorUrl.put(url, status);
+            switch (classificar(status)) {
+                case SEM_RESPOSTA -> seguidasSemResposta++;
+                case OK -> seguidasSemResposta = 0;
+                case QUEBRADA -> { }
+            }
         }
     }
 

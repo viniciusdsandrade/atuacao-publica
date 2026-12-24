@@ -638,11 +638,13 @@ jobs:
         run: java -jar etl/target/etl.jar fetch paulinia
       - name: fetch contrib
         # Confere se as URLs de origem e os snapshots dos registros manuais ainda respondem.
+        # Oito consultas ao mesmo tempo, e nunca mais de uma por portal (ADR-0179).
         if: contains(env.FONTES, ' todas ') || contains(env.FONTES, ' contrib ')
         continue-on-error: true
         timeout-minutes: 10
         env:
           ETL_ORCAMENTO_MINUTOS: '7'
+          ETL_CONCORRENCIA: '8'
         run: java -jar etl/target/etl.jar fetch contrib
       - name: normalize
         if: env.FONTES != ''
