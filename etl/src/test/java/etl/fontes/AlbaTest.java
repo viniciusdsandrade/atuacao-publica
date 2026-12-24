@@ -1,6 +1,7 @@
 package etl.fontes;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -135,6 +136,30 @@ class AlbaTest {
         assertTrue(Alba.urlDaListaDePresenca(2025).endsWith("?arquivo_tipo=Presen%C3%A7a+em+Plen%C3%A1rio&dt_ini=01-01-2025&dt_fim=31-12-2025"));
         assertEquals(20, Alba.totalDePaginas(pagina));
         assertEquals(List.of("106539", "106538"), Alba.presencasDaLista(pagina));
+    }
+
+    @Test
+    void paginaSoComSessoesSemPresencaTemDado() {
+        // A lista filtrada por presença traz sessão especial sem o link; o ano sem sessão vem sem nenhuma.
+        String especiais = """
+                <h3>&nbsp;SESSÕES PLENÁRIAS - Presença em Plenário</h3>
+                <table id="tabela" class="table"><tr><td>
+                    <div class="col-xs-12"><strong>
+                        Especial
+                        N° 45
+                    </strong></div>
+                    <div class="col-xs-12"><strong>Data: </strong>
+                        03/09/2026<br /></div>
+                </td></tr></table>
+                """;
+        String vazia = """
+                <h3>&nbsp;SESSÕES PLENÁRIAS - Presença em Plenário</h3>
+                <a href="#">Anterior</a> <a href="#">Próxima</a>
+                """;
+
+        assertTrue(Alba.presencasDaLista(especiais).isEmpty());
+        assertTrue(Alba.listaSessoes(especiais));
+        assertFalse(Alba.listaSessoes(vazia));
     }
 
     @Test

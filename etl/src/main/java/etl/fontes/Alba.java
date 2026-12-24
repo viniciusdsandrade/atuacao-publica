@@ -75,6 +75,7 @@ public final class Alba implements Fonte {
     private static final Pattern TOTAL_DE_PAGINAS = Pattern.compile(
             "name=\"ctl00\\$ContentPlaceHolder1\\$lvSessoes_TotalPages\" id=\"[^\"]*\" value=\"([0-9]+)\"");
     private static final Pattern LINK_DE_PRESENCA = Pattern.compile("sessao-parlamentares\\.aspx\\?id=([0-9]+)");
+    private static final Pattern SESSAO_DA_LISTA = Pattern.compile("N°\\s*[0-9]+");
     private static final Pattern CABECALHO_DA_PRESENCA = Pattern.compile(
             "Lista de Presença da Sessão\\s+(.+?)\\s+N°\\s*([0-9]+)\\s+Data:\\s*([0-9]{2}/[0-9]{2}/[0-9]{4})");
     private static final Pattern LINHA_DE_PRESENCA = Pattern.compile(
@@ -225,9 +226,9 @@ public final class Alba implements Fonte {
         int paginas = 1;
         for (int pagina = 1; pagina <= paginas; pagina++) {
             Coleta.Arquivo arq = pagina == 1
-                    ? coleta.obterSemPerder(url, arquivoDaListaDePresenca(ano, pagina), "text/html", politica, Alba::semPresencas)
+                    ? coleta.obterSemPerder(url, arquivoDaListaDePresenca(ano, pagina), "text/html", politica, Alba::semSessoes)
                     : coleta.obterFormularioSemPerder(url, camposDaProximaPagina(anterior, ano), arquivoDaListaDePresenca(ano, pagina),
-                            "text/html", politica, Alba::semPresencas);
+                            "text/html", politica, Alba::semSessoes);
             if (arq == null || !Files.exists(Coleta.caminho(ctx, arq))) {
                 break;
             }
@@ -283,8 +284,16 @@ public final class Alba implements Fonte {
         return new ArrayList<>(ids);
     }
 
-    private static boolean semPresencas(Path arquivo) throws IOException {
-        return presencasDaLista(Texto.lerArquivo(arquivo)).isEmpty();
+    private static boolean semSessoes(Path arquivo) throws IOException {
+        return !listaSessoes(Texto.lerArquivo(arquivo));
+    }
+
+    /**
+     * Se a página lista alguma sessão. O filtro do portal traz também sessão especial sem o link de presença, e uma página
+     * só com elas é válida: quem diz que a página veio sem dado é a falta de sessão, e não a falta de link (ADR-0131).
+     */
+    static boolean listaSessoes(String html) {
+        return SESSAO_DA_LISTA.matcher(html).find();
     }
 
     private static String arquivoDaListaDePresenca(int ano, int pagina) {

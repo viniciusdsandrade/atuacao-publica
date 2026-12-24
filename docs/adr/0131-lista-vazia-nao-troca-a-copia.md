@@ -45,8 +45,19 @@ As duas consultas passam a seguir a regra:
 
 No ensaio contra a fonte, às 03:25 UTC, o servidor ainda falhava: 15 páginas de votação vieram sem dado, e as 15 cópias ficaram.
 
+## Atualização em 2026-12-24: página da ALBA só com sessões especiais
+
+A lista de sessões da ALBA é filtrada pelo documento de presença, mas traz também sessão especial sem o link dele.
+Em dezembro, a página 4 de 2026 ficou só com dez dessas sessões. A coleta a tomou por página sem dado, manteve a cópia de 2026-12-14 e deixou a fonte `parcial`.
+
+- Na ALBA, sem dado passa a ser a página que não lista nenhuma sessão. É como o portal responde ao ano que não tem sessão.
+- A regra do item 5 da decisão continua: conta o item da lista, e não o link que ele pode não ter.
+- Nenhuma presença faltou no site: as três sessões da cópia antiga também estavam na página seguinte.
+- Ensaio contra a fonte, com os mesmos dados: o código anterior repete a falha, e o novo aceita a página. São 493 sessões com presença antes e depois.
+
 ## Limitações
 
+- Na ALBA, a página que listar as sessões sem os links, por falha do portal, passa.
 - A lista cortada, com parte dos itens, passa. O aviso de "encolheu" só a vê a partir de 20% dos registros da fonte.
 - As consultas por GET que o adaptador não protege seguem como antes.
 - A lista que a fonte esvazia de propósito fica na cópia anterior, com a fonte parcial, até alguém conferir.

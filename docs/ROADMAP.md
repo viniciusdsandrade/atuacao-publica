@@ -2039,6 +2039,7 @@ Verificação em 2026-12-23:
 - Publicação do commit `82ee830` (51480090529), em 2026-12-24, com a coleta local do dia. TSE: 4 arquivos baixados, sem recusa. `contrib`: 88 de 88 links conferidos em 2 minutos, com 13 sem resposta e nenhum quebrado. As duas fontes voltaram a `ok`. O site passou nas mesmas conferências, com 16, 10, 15 em cada navegador e 61.
 - Decretos do Rio Grande do Norte: os 4.864 estão no ar desde essa publicação.
 - Fontes fora do normal depois dela: três de 56, todas `parcial`. ALMT (ADR-0124), ALRN (HTTP 500 da fonte) e ALBA (um arquivo de presença veio sem dado, e vale a cópia anterior).
+- ALBA: era alarme falso, e o critério está corrigido no código (atualização do ADR-0131). A página de 2026 que não renovava lista só sessões especiais, sem presença. A fonte volta a `ok` com a próxima coleta local, porque a ALBA só entra pela semente.
 
 Limitações:
 
