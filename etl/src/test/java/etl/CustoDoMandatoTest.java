@@ -4,7 +4,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.zip.GZIPOutputStream;
+
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class CustoDoMandatoTest {
 
@@ -31,6 +39,18 @@ class CustoDoMandatoTest {
         assertEquals("{\"ano\":2025,\"verba_de_gabinete\":[{\"mes\":1,\"valor\":78934.52},{\"mes\":2,\"valor\":1079096.72}],"
                 + "\"pessoas_no_gabinete\":25,\"auxilio_moradia\":\"Não recebe o auxílio\",\"imovel_funcional\":\"Não faz uso\"}",
                 CustoDoMandato.daCamara(PAGINA, 2025).toString());
+    }
+
+    @Test
+    void aPaginaBaixadaCompactadaEhLida(@TempDir Path pasta) throws IOException {
+        Path baixado = pasta.resolve("download.tmp.gz");
+        try (OutputStream saida = new GZIPOutputStream(Files.newOutputStream(baixado))) {
+            saida.write(PAGINA.getBytes(StandardCharsets.UTF_8));
+        }
+        Path destino = pasta.resolve("custo.json");
+        CustoDoMandato.derivarDaCamara(baixado, destino, 2025);
+        assertEquals(25, Json.ler(destino).path("pessoas_no_gabinete").asInt());
+        assertEquals("Não faz uso", Json.ler(destino).path("imovel_funcional").asString(""));
     }
 
     @Test

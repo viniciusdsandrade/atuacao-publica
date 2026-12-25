@@ -5,7 +5,9 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -42,8 +44,9 @@ public final class CustoDoMandato {
 
     /** Derivação da coleta: guarda do HTML só o que o site usa. */
     public static void derivarDaCamara(Path baixado, Path destino, int ano) throws IOException {
-        try {
-            Json.gravar(destino, daCamara(Files.readString(baixado), ano));
+        // O download chega compactado quando o servidor compacta.
+        try (InputStream entrada = Json.abrir(baixado)) {
+            Json.gravar(destino, daCamara(new String(entrada.readAllBytes(), StandardCharsets.UTF_8), ano));
         } catch (IllegalArgumentException e) {
             throw new IOException(e.getMessage(), e);
         }
