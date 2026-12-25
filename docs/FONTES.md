@@ -28,6 +28,8 @@ A descrição diz o que a fonte traz. Biografia citada na descrição não é ex
 | `camara-cotas` | Câmara dos Deputados, cota parlamentar (CEAP) | T0 | JSON em ZIP | nenhuma | validado | 2026-10-30 |
 | `senado-api` | Senado Federal, dados abertos | T0 | JSON (via `Accept`) | nenhuma | validado | 2026-10-30 |
 | `senado-ceaps` | Senado Federal, CEAPS | T0 | CSV latin-1 | nenhuma | validado | 2026-10-30 |
+| `camara-deputado-pagina` | Câmara dos Deputados, página de cada deputado (ADR-0192) | T0 | HTML | nenhuma | validado com limitação | 2026-12-24 |
+| `senado-recursos` | Senado Federal, recursos por senador (ADR-0192) | T0 | JSON | nenhuma | validado | 2026-12-24 |
 | `tse-dados-abertos` | TSE, portal de dados abertos (CKAN) | T0 | CSV latin-1 em ZIP | nenhuma | validado | 2026-10-30 |
 | `tse-cdn` | TSE, arquivos dos dados abertos (CDN) | T0 | CSV latin-1 e PDF em ZIP | nenhuma | validado | 2026-10-30 |
 | `tse-partidos` | TSE, partidos e federações registrados (ADR-0181) | T0 | HTML | nenhuma | validado com limitação | 2026-12-24 |
@@ -174,6 +176,20 @@ A descrição diz o que a fonte traz. Biografia citada na descrição não é ex
 - O senador vem só pelo nome, em maiúsculas. A junção usa nome normalizado sem acentos.
 - O arquivo de 2026 traz 90 nomes distintos (titulares e suplentes que exerceram mandato).
 - Não há URL de documento fiscal publicada pela fonte.
+
+### `camara-deputado-pagina`: página de cada deputado
+
+- URL: `https://www.camara.leg.br/deputados/{id}?ano={ano}`.
+- O `robots.txt` permite a página e veda as subpáginas (`/deputados/*/*`), que não são lidas.
+- Para ano sem mandato, a página mostra outro ano. O ano marcado na linha do tempo é conferido.
+- Entram a verba de gabinete por mês, a contagem de pessoas, o auxílio-moradia e o imóvel funcional.
+
+### `senado-recursos`: recursos utilizados por senador
+
+- URL: `https://adm.senado.gov.br/adm-dadosabertos/api/v1/senadores/{codigo}/recursos-utilizados?ano={ano}`.
+- Descrição da API: `/adm-dadosabertos/v3/api-docs`.
+- Ano sem mandato responde 200 com zeros. Só anos de exercício são pedidos.
+- Entram o pessoal por local, os benefícios de moradia e os gastos fora da cota. A cota vem de `senado-ceaps`.
 
 ### `tse-dados-abertos`: TSE, dados abertos
 

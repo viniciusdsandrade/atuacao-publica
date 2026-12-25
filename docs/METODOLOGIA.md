@@ -594,6 +594,17 @@ A página de uma votação da Câmara ou do Senado mostra discursos do mesmo dia
 - **Prefeito e vice-prefeito de Caraguatatuba (ADR-0057).** Mesmas regras do piloto: candidaturas eleitas em 2020 e em 2024, mandatos de `contrib/mandatos.yaml` e despesas do TCE-SP (`despesas/caraguatatuba/{ano}/{mes}`). O portal da Câmara registra que os eleitos em 2020 ficaram no cargo de 2021 a 2024. Atos normativos e agenda: sem fonte validada.
 - **Prefeito e vice-prefeito de Paulínia (ADR-0066).** Candidaturas eleitas em 2024, mandatos de `contrib/mandatos.yaml` e despesas do TCE-SP (`despesas/paulinia/{ano}/{mes}`). O mandato dos eleitos em 2020 fica fora: não há fonte oficial validada que registre o exercício dos quatro anos. Atos normativos e agenda: sem fonte validada.
 
+## Custo do mandato
+
+A página de cada deputado federal e senador reúne o que a casa publica além da cota (ADR-0192). Não há total, e o site não compara pessoas.
+
+- **Salário.** O subsídio é o mesmo para todos: Decreto Legislativo 276/2014 até 2022 e Decreto Legislativo 172/2022 desde 2023. O valor é bruto.
+- **Câmara, desde 2023.** Os números vêm da página oficial do deputado, um ano por vez. A verba de gabinete é a soma dos meses publicados. A contagem de pessoas é a de quem passou pelo gabinete no ano.
+- **Senado, desde 2019.** Os números vêm da API de dados abertos da administração. O Senado não diz se o número de pessoal é o do fim do ano ou o total do ano.
+- **Moradia.** O texto é o da fonte: uso de imóvel funcional e auxílio-moradia.
+- **Sem nome de servidor.** Só a contagem entra.
+- **Fora.** Plano de saúde, aposentadoria e o que as casas não informam por pessoa.
+
 ## Validação antes de publicar
 
 1. Schema JSON de cada arquivo publicado.

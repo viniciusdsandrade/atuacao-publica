@@ -2035,6 +2035,14 @@ Ensaio com dado real: 58.554 empenhos, 637 de 645 apoiadores com perfil, 48.215 
 
 Limitações: o apoio informado cobre parte das emendas. Emenda de bancada não está na fonte do apoio.
 
+## Custo do mandato (ADR-0192)
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Custo do mandato | Página por deputado federal e senador com subsídio, gabinete, moradia e gastos fora da cota | concluída, falta publicar |
+
+Limitações: não há total. A leitura da Câmara depende do HTML da página. Plano de saúde e aposentadoria ficam de fora.
+
 ## O que o site tem de cada casa (ADR-0191)
 
 | Frente | Entrega | Estado |
