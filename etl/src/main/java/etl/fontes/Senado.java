@@ -8,6 +8,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
+import java.util.TreeSet;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Comparator;
@@ -24,6 +25,7 @@ import java.util.regex.Pattern;
 import etl.Coleta;
 import etl.Coleta.Politica;
 import etl.Contexto;
+import etl.CustoDoMandato;
 import etl.Csv;
 import etl.DestinoDoProjeto;
 import etl.Fonte;
@@ -50,12 +52,14 @@ import etl.Registros.Temas;
 import etl.Registros.Voto;
 import etl.Texto;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /** Senado Federal: dados abertos legislativos e CEAPS (docs/FONTES.md). */
 public final class Senado implements Fonte {
 
     static final String API = "https://legis.senado.leg.br/dadosabertos";
     static final String CEAPS = "https://www.senado.leg.br/transparencia/LAI/verba";
+    static final String RECURSOS = "https://adm.senado.gov.br/adm-dadosabertos/api/v1/senadores/";
     /** Página da matéria no portal do Senado, pelo código. */
     static final String MATERIAS = "https://www25.senado.leg.br/web/atividade/materias/-/materia/";
     private static final String JSON = "application/json";
@@ -151,7 +155,49 @@ public final class Senado implements Fonte {
         }
         coletarClasses(ctx, coleta, inicio);
         coletarSemClasse(coleta, inicio);
+        // Por último: se o tempo acabar, só o custo do mandato fica para a próxima execução.
+        for (String falha : Camara.paraCadaDeputado(new ArrayList<>(membros.keySet()), codigo -> coletarCusto(ctx, coleta, codigo, inicio))) {
+            coleta.falhaParcial("custo", falha);
+        }
         coleta.periodo(new Meta.Periodo(inicio, ctx.hoje()));
+    }
+
+    /** Recursos utilizados em cada ano de exercício: pessoal, moradia e gastos fora da cota (ADR-0192). */
+    private static void coletarCusto(Contexto ctx, Coleta coleta, String codigo, LocalDate inicio) throws Exception {
+        Coleta.Arquivo mandatos = Coleta.metadados(ctx, "senado", "mandatos/" + codigo + ".json");
+        if (mandatos == null) {
+            return;
+        }
+        JsonNode parlamentar = Json.ler(Coleta.caminho(ctx, mandatos)).path("MandatoParlamentar").path("Parlamentar");
+        Set<Integer> anos = new TreeSet<>();
+        for (JsonNode e : exercicios(parlamentar, inicio, ctx.hoje())) {
+            String fim = Json.texto(e, "DataFim");
+            CustoDoMandato.anos(anos, LocalDate.parse(Json.texto(e, "DataInicio")), fim == null ? ctx.hoje() : LocalDate.parse(fim),
+                    Math.max(inicio.getYear(), CustoDoMandato.PRIMEIRO_ANO_DO_SENADO));
+        }
+        for (int ano : anos) {
+            // A API responde 200 com zeros para ano sem mandato, por isso só os de exercício são pedidos.
+            coleta.obterOuVazio(RECURSOS + codigo + "/recursos-utilizados?ano=" + ano, custo(codigo, ano), JSON,
+                    Politica.porAnoSemanal(ano, ctx.hoje()));
+        }
+    }
+
+    private static String custo(String codigo, int ano) {
+        return "custo/" + codigo + "-" + ano + ".json";
+    }
+
+    private static List<ObjectNode> custoDoMandato(Contexto ctx, String codigo) {
+        List<ObjectNode> anos = new ArrayList<>();
+        for (int ano = CustoDoMandato.PRIMEIRO_ANO_DO_SENADO; ano <= ctx.hoje().getYear(); ano++) {
+            Coleta.Arquivo arq = Coleta.metadados(ctx, "senado", custo(codigo, ano));
+            if (arq != null && arq.bytes() > 0) {
+                ObjectNode lido = CustoDoMandato.doSenado(Json.ler(Coleta.caminho(ctx, arq)));
+                if (lido != null) {
+                    anos.add(CustoDoMandato.comProveniencia(lido, "senado", "senado-recursos", arq));
+                }
+            }
+        }
+        return anos;
     }
 
     /** Classe temática de processo, com o caminho desde a de cima: "Política Social", "Saúde", "Saúde Pública". */
@@ -509,6 +555,7 @@ public final class Senado implements Fonte {
                         new Prov("senado-api", API + "/votacao?dataInicio=" + ano.getKey() + "-01-01&dataFim=" + ano.getKey() + "-12-31",
                                 fontes.get("votos").getLast().capturadoEm())));
             }
+            CustoDoMandato.gravar(saida, codigo, custoDoMandato(ctx, codigo));
             Json.gravar(saida.resolve("blocos").resolve(codigo + ".json"), new Camara.Blocos(
                     mandatos(ctx, codigo, inicio, pessoa.uf(), pessoa.emExercicio() ? "Exercício" : pessoa.situacao(), fontesDoSenador), participacao, a.votos, a.despesas,
                     proposicoes(ctx, codigo, inicio, temas, fontesDoSenador), discursos(ctx, codigo, inicio, fontesDoSenador), List.of(),

@@ -61,6 +61,36 @@
   status: validado
   validado_em: 2026-10-30
 
+- id: camara-deputado-pagina
+  nome: Câmara dos Deputados, página de cada deputado (verba de gabinete, pessoal e moradia)
+  orgao: Câmara dos Deputados
+  esfera: federal
+  ente: BR
+  categoria: dados
+  nivel_confianca: T0
+  url_base: https://www.camara.leg.br/deputados/
+  formato: HTML, uma página por deputado e ano
+  autenticacao: nenhuma
+  licenca: null
+  limitacoes: "Não há arquivo de dados: os valores saem do HTML. Para ano sem mandato, a página mostra outro ano sem avisar."
+  status: validado
+  validado_em: 2026-12-24
+
+- id: senado-recursos
+  nome: Senado Federal, recursos utilizados por senador (pessoal, moradia e gastos fora da cota)
+  orgao: Senado Federal
+  esfera: federal
+  ente: BR
+  categoria: dados
+  nivel_confianca: T0
+  url_base: https://adm.senado.gov.br/adm-dadosabertos
+  formato: JSON, uma consulta por senador e ano
+  autenticacao: nenhuma
+  licenca: null
+  limitacoes: "Ano sem mandato responde com zeros. Não diz se o número de pessoal é o do fim do ano ou o total do ano."
+  status: validado
+  validado_em: 2026-12-24
+
 - id: senado-api
   nome: Senado Federal, dados abertos legislativos
   orgao: Senado Federal

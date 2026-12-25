@@ -20,6 +20,11 @@
       "items": { "$ref": "registros.schema.json#/$defs/link_oficial" }
     },
     "atualizado_em": { "$ref": "comum.schema.json#/$defs/instante" },
+    "custo_do_mandato": {
+      "description": "Arquivo com o que a casa publica sobre o custo do mandato (ADR-0192).",
+      "type": "string",
+      "pattern": "^politicos/[a-z]{2,10}(-[0-9A-Za-z]{1,32}){1,6}/custo\\.json\\.gz$"
+    },
     "blocos": {
       "type": "object",
       "properties": {

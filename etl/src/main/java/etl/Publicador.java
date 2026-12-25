@@ -229,6 +229,11 @@ public final class Publicador {
         perfis.sort(Comparator.comparing(p -> Texto.normalizarNome(p.nome)));
         for (Perfil perfil : perfis) {
             ObjectNode documento = documento(perfil, nova);
+            ObjectNode custo = CustoDoMandato.doPerfil(ctx.normalizado(), perfil.id, perfil.ids, ctx.agora());
+            if (custo != null) {
+                gravarValidado("custo", nova.resolve(perfil.id).resolve("custo.json.gz"), custo, true);
+                documento.put("custo_do_mandato", "politicos/" + perfil.id + "/custo.json.gz");
+            }
             List<String> erros = ctx.validador().validar("politico", documento);
             String caminho = "politicos/" + perfil.id + ".json";
             if (!erros.isEmpty()) {
@@ -777,12 +782,20 @@ public final class Publicador {
         return e;
     }
 
-    private void gravarValidado(String schema, Path arquivo, JsonNode documento) {
+    private void gravarValidado(String schema, Path arquivo, JsonNode documento, boolean compactado) {
         List<String> erros = ctx.validador().validar(schema, documento);
         if (!erros.isEmpty()) {
             throw new IllegalStateException(arquivo.getFileName() + " inválido: " + String.join("; ", erros.subList(0, Math.min(3, erros.size()))));
         }
-        Json.gravar(arquivo, documento);
+        if (compactado) {
+            Json.gravarGz(arquivo, documento);
+        } else {
+            Json.gravar(arquivo, documento);
+        }
+    }
+
+    private void gravarValidado(String schema, Path arquivo, JsonNode documento) {
+        gravarValidado(schema, arquivo, documento, false);
     }
 
     /** Publicação anterior: id canônico por identificador externo, ids publicados e aliases. */

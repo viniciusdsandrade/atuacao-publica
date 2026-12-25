@@ -1,0 +1,25 @@
+{
+  "id": "cam-900001",
+  "gerado_em": "2026-12-01T12:00:00Z",
+  "anos": [
+    {
+      "casa": "camara",
+      "ano": 2026,
+      "verba_de_gabinete": [
+        {
+          "mes": 1,
+          "valor": 100000.5
+        },
+        {
+          "mes": 2,
+          "valor": 110000
+        }
+      ],
+      "pessoas_no_gabinete": 20,
+      "auxilio_moradia": "Não recebe o auxílio",
+      "imovel_funcional": "Não faz uso",
+      "fonte_id": "camara-deputado-pagina",
+      "capturado_em": "2026-12-01T10:00:00Z"
+    }
+  ]
+}

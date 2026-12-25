@@ -26,6 +26,7 @@ import java.util.function.Consumer;
 import etl.Coleta;
 import etl.Coleta.Politica;
 import etl.Contexto;
+import etl.CustoDoMandato;
 import etl.DestinoDoProjeto;
 import etl.Fonte;
 import etl.Guarda;
@@ -53,6 +54,7 @@ import etl.Texto;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /** Câmara dos Deputados: API v2, arquivos anuais e cota parlamentar (docs/FONTES.md). */
 public final class Camara implements Fonte {
@@ -71,6 +73,7 @@ public final class Camara implements Fonte {
     static final String API = "https://dadosabertos.camara.leg.br/api/v2";
     static final String ARQUIVOS = "https://dadosabertos.camara.leg.br/arquivos";
     static final String COTAS = "https://www.camara.leg.br/cotas";
+    static final String PAGINA = "https://www.camara.leg.br/deputados/";
     /** Serviço antigo da Câmara. É o único que dá a data de entrada e de saída de cada partido no bloco (ADR-0146). */
     static final String BLOCOS = "https://www.camara.leg.br/SitCamaraWS/Deputados.asmx/ObterPartidosBlocoCD?idBloco=&numLegislatura=";
     /** Página da matéria no portal da Câmara, pelo id da proposição. */
@@ -197,6 +200,10 @@ public final class Camara implements Fonte {
         // a falha de poucos não pode descartar a coleta dos outros 600.
         for (String falha : falhas) {
             coleta.falhaParcial("deputados", falha);
+        }
+        // Por último: se o tempo acabar, só o custo do mandato fica para a próxima execução.
+        for (String falha : paraCadaDeputado(new ArrayList<>(ids), id -> coletarCusto(ctx, coleta, id, cobertura))) {
+            coleta.falhaParcial("custo", falha);
         }
         coleta.periodo(new Meta.Periodo(cobertura.inicio(), ctx.hoje()));
     }
@@ -379,6 +386,41 @@ public final class Camara implements Fonte {
                 url = arquivo == null ? null : proxima(Json.ler(Coleta.caminho(ctx, arquivo)));
             }
         }
+    }
+
+    /** Página do deputado em cada ano de exercício: verba de gabinete, pessoal e moradia (ADR-0192). */
+    private static void coletarCusto(Contexto ctx, Coleta coleta, String id, Cobertura cobertura) throws Exception {
+        Coleta.Arquivo historico = Coleta.metadados(ctx, "camara", "historico/" + id + ".json");
+        if (historico == null) {
+            return;
+        }
+        JsonNode mudancas = Json.ler(Coleta.caminho(ctx, historico)).path("dados");
+        Set<Integer> anos = new TreeSet<>();
+        for (Legislatura leg : cobertura.legislaturas()) {
+            for (Intervalo i : intervalos(mudancas, leg)) {
+                LocalDate fim = i.fim() != null ? i.fim().toLocalDate() : ctx.hoje().isBefore(leg.fim()) ? ctx.hoje() : leg.fim();
+                CustoDoMandato.anos(anos, i.inicio().toLocalDate(), fim, CustoDoMandato.PRIMEIRO_ANO_DA_CAMARA);
+            }
+        }
+        for (int ano : anos) {
+            coleta.obterDerivado(PAGINA + id + "?ano=" + ano, custo(id, ano), "text/html", Politica.porAnoSemanal(ano, ctx.hoje()),
+                    (baixado, destino) -> CustoDoMandato.derivarDaCamara(baixado, destino, ano));
+        }
+    }
+
+    private static String custo(String id, int ano) {
+        return "custo/" + id + "-" + ano + ".json";
+    }
+
+    private static List<ObjectNode> custoDoMandato(Contexto ctx, String id) {
+        List<ObjectNode> anos = new ArrayList<>();
+        for (int ano = CustoDoMandato.PRIMEIRO_ANO_DA_CAMARA; ano <= ctx.hoje().getYear(); ano++) {
+            Coleta.Arquivo arq = Coleta.metadados(ctx, "camara", custo(id, ano));
+            if (arq != null && arq.bytes() > 0 && Json.ler(Coleta.caminho(ctx, arq)) instanceof ObjectNode lido && lido.has("ano")) {
+                anos.add(CustoDoMandato.comProveniencia(lido, "camara", "camara-deputado-pagina", arq));
+            }
+        }
+        return anos;
     }
 
     interface PorDeputado {
@@ -582,6 +624,7 @@ public final class Camara implements Fonte {
             }
             fontesDoDeputado.put("orgaos_e_frentes", fontesDeOrgaos);
             List<Discurso> discursos = discursos(ctx, id, cobertura, fontesDoDeputado);
+            CustoDoMandato.gravar(saida, id, custoDoMandato(ctx, id));
             Json.gravar(saida.resolve("blocos").resolve(id + ".json"), new Blocos(mandatos.get(id), participacao,
                     a.votos, a.despesas, a.proposicoes, discursos, a.eventos, a.orgaos, fontesDoDeputado));
         }
