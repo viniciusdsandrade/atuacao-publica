@@ -28,6 +28,7 @@ export const TITULOS = {
   fontes: comSite('Fontes'),
   'politica-editorial': comSite('Política editorial'),
   contribuir: comSite('Contribuir'),
+  'como-funciona': comSite('Como funciona uma votação'),
 } as const;
 
 export type PaginaFixa = keyof typeof TITULOS;
@@ -53,6 +54,7 @@ export const DESCRICOES: Record<PaginaFixa, string> = {
   metodologia: 'Como o site coleta, vincula e publica os dados: fontes, cálculos, limites e o que fica fora.',
   fontes: 'As fontes oficiais de cada dado do site, com o endereço, o formato e os limites de cada uma.',
   'politica-editorial': 'Princípios do projeto: apartidário, factual, só fonte oficial e proveniência em cada registro.',
+  'como-funciona': 'O que é votação nominal, PEC, medida provisória, urgência, destaque e veto, e quantos votos aprovam cada matéria, com o artigo de cada regra.',
   contribuir: 'Como corrigir um dado, acrescentar um registro manual ou indicar uma fonte. Toda contribuição passa por revisão.',
 };
 

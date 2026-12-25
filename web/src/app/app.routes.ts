@@ -137,6 +137,12 @@ export const routes: Routes = [
     title: TITULOS.estado,
   },
   {
+    path: 'como-funciona',
+    loadComponent: () => import('./doc/doc').then((m) => m.Doc),
+    data: { arquivo: 'COMO_FUNCIONA.md' },
+    title: TITULOS['como-funciona'],
+  },
+  {
     path: 'metodologia',
     loadComponent: () => import('./doc/doc').then((m) => m.Doc),
     data: { arquivo: 'METODOLOGIA.md' },

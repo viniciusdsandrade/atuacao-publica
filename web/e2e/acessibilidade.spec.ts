@@ -64,6 +64,7 @@ const ROTAS: Array<[nome: string, caminho: string]> = [
   ['acompanhados vindos de um link', '/acompanhados?ids=cam-900001,cam-900002'],
   ['dados abertos', '/dados-abertos'],
   ['estado das coletas', '/estado'],
+  ['como-funciona', '/como-funciona'],
   ['metodologia', '/metodologia'],
   ['fontes', '/fontes'],
 ];

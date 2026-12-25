@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "ng": "ng",
-    "docs": "mkdir -p public/docs && cp ../docs/METODOLOGIA.md ../docs/FONTES.md ../docs/POLITICA_EDITORIAL.md ../CONTRIBUTING.md public/docs/",
+    "docs": "mkdir -p public/docs && cp ../docs/COMO_FUNCIONA.md ../docs/METODOLOGIA.md ../docs/FONTES.md ../docs/POLITICA_EDITORIAL.md ../CONTRIBUTING.md public/docs/",
     "start": "npm run docs && ln -sfn ../../data/publicado public/dados && ng serve",
     "build": "npm run docs && ng build",
     "paginas": "node paginas/gerar.ts",

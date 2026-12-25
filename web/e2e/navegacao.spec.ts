@@ -1307,6 +1307,26 @@ test.describe('apoio a emendas de comissão e de relator (ADR-0186)', () => {
   });
 });
 
+test.describe('contexto para quem consulta (ADR-0190)', () => {
+  test('a votação leva à explicação, com os quóruns e o artigo de cada regra', async ({ page }) => {
+    await page.goto('/votacao/camara/9000001-10');
+    await page.getByRole('main').getByRole('link', { name: 'Como funciona uma votação' }).click();
+    await expect(page).toHaveURL(/\/como-funciona$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Como funciona uma votação' })).toBeVisible();
+    await expect(page.getByRole('row').filter({ hasText: 'Três quintos' })).toContainText('308');
+    await page.getByRole('main').getByRole('link', { name: 'metodologia' }).click();
+    await expect(page).toHaveURL(/\/metodologia$/);
+  });
+
+  test('a página de partidos mostra as regras antes de 1995, com o texto oficial', async ({ page }) => {
+    await page.goto('/partidos');
+    const secao = page.getByRole('region', { name: 'As regras antes de 1995' });
+    await expect(secao.getByRole('listitem')).toHaveCount(8);
+    await expect(secao.getByRole('listitem').first()).toContainText('02/12/1937');
+    await expect(secao.getByRole('link', { name: /Ato Institucional 2/ })).toHaveAttribute('href', 'https://legis.senado.leg.br/norma/584054');
+  });
+});
+
 test.describe('discursos na votação (ADR-0189)', () => {
   test('a votação separa os discursos do dia pelo voto de quem falou', async ({ page }) => {
     await page.goto('/votacao/camara/9000001-10');

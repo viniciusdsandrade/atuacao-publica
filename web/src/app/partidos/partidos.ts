@@ -5,9 +5,11 @@ import { catchError, map, of, startWith } from 'rxjs';
 
 import { Dados } from '../dados';
 import {
+  FONTE_DA_ARENA_E_DO_MDB,
   FONTE_DOS_PARTIDOS,
   LEI_DOS_PARTIDOS,
   PARTIDOS,
+  REGRAS_ANTERIORES,
   TERMOS,
   nomeComSigla,
   nomesAnteriores,
@@ -54,6 +56,8 @@ export class Partidos {
   protected readonly termos = TERMOS;
   protected readonly fonte = FONTE_DOS_PARTIDOS;
   protected readonly lei = LEI_DOS_PARTIDOS;
+  protected readonly regras = REGRAS_ANTERIORES;
+  protected readonly fonteDaArena = FONTE_DA_ARENA_E_DO_MDB;
   protected readonly nomeComSigla = nomeComSigla;
   protected readonly data = data;
   protected readonly inteiro = inteiro;

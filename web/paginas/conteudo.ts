@@ -44,6 +44,8 @@ import {
   nomeComSigla,
   partidoPorId,
   partidosExtintos,
+  FONTE_DA_ARENA_E_DO_MDB,
+  REGRAS_ANTERIORES,
 } from '../src/app/partidos.ts';
 import type { Partido } from '../src/app/partidos.ts';
 import { nomeDoRepresentado, quemRepresenta } from '../src/app/representantes.ts';
@@ -486,7 +488,9 @@ export function paginaDosPartidos(site: Site): Pagina {
     .sort((a, b) => a.sigla.localeCompare(b.sigla, 'pt-BR'))
     .map((p) => html`<tr><th scope="row"><a href="partidos/${p.id}">${nomeComSigla(p)}</a></th><td>${String(p.numero)}</td><td>${data(p.registro)}</td></tr>`)}</tbody></table><h2>Partidos que deixaram de existir</h2><ul>${partidosExtintos().map(
     (x) => html`<li>${x.nome}: ${x.tipo === 'fusao' ? 'fusão' : 'incorporação'} em ${data(x.data)}. ${x.para}. Hoje: <a href="partidos/${x.hoje.id}">${nomeComSigla(x.hoje)}</a>.</li>`,
-  )}</ul><p>Fonte: ${fonteTranscrita('partidos registrados no TSE', FONTE_DOS_PARTIDOS)}.</p>`;
+  )}</ul><h2>As regras antes de 1995</h2><ul>${REGRAS_ANTERIORES.map(
+    (r) => html`<li>${data(r.data)}: ${r.texto} <a href="${r.url}" rel="noopener noreferrer">${r.norma}</a>.</li>`,
+  )}</ul><p>Os nomes Arena e MDB vêm de <a href="${FONTE_DA_ARENA_E_DO_MDB}" rel="noopener noreferrer">reportagem da Agência Câmara</a>.</p><p>Fonte: ${fonteTranscrita('partidos registrados no TSE', FONTE_DOS_PARTIDOS)}.</p>`;
   return paginaFixa(site, 'partidos', 'História dos partidos', corpo, FONTE_DOS_PARTIDOS.copiadaEm);
 }
 

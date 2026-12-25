@@ -21,6 +21,7 @@ import { manterVisivel } from '../rolagem';
 
 /** Links entre documentos do repositório viram rotas do site, relativas ao <base> da página. */
 const ROTAS: Record<string, string> = {
+  'COMO_FUNCIONA.md': 'como-funciona',
   'METODOLOGIA.md': 'metodologia',
   'FONTES.md': 'fontes',
   'POLITICA_EDITORIAL.md': 'politica-editorial',

@@ -63,6 +63,24 @@
   </ul>
 </section>
 
+<section class="partidos-secao" aria-labelledby="titulo-antes">
+  <h2 id="titulo-antes">As regras antes de 1995</h2>
+  <p class="nota-bloco">Os partidos de hoje têm registro de 1981 em diante. Antes disso, outras regras os criaram e extinguiram.</p>
+  <ul class="partidos-extintos">
+    @for (r of regras; track r.data) {
+      <li>
+        <strong>{{ data(r.data) }}</strong>
+        <span>{{ r.texto }}</span>
+        <a [href]="r.url" target="_blank" rel="noopener noreferrer">{{ r.norma }}<span class="sr-only"> (abre em nova aba)</span></a>
+      </li>
+    }
+  </ul>
+  <p class="nota-bloco">
+    Os nomes Arena e MDB não estão no texto desses atos. Eles vêm de
+    <a [href]="fonteDaArena" target="_blank" rel="noopener noreferrer">reportagem da Agência Câmara<span class="sr-only"> (abre em nova aba)</span></a>.
+  </p>
+</section>
+
 <p class="meta-pagina partidos-fonte">
   Fonte: <a [href]="fonte.url" target="_blank" rel="noopener noreferrer">partidos registrados no TSE<span class="sr-only"> (abre em nova aba)</span></a>,
   pela <a [href]="fonte.copia" target="_blank" rel="noopener noreferrer">cópia arquivada em {{ data(fonte.copiadaEm) }}<span class="sr-only"> (abre em nova aba)</span></a>.

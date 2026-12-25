@@ -10,6 +10,7 @@ import { cru, enderecoExterno, escapar, html } from './html.ts';
 
 /** Documentos do site: caminho da rota, arquivo em docs/ e nome na trilha. Os mesmos de src/app/app.routes.ts. */
 export const DOCUMENTOS = [
+  { caminho: 'como-funciona', arquivo: 'COMO_FUNCIONA.md', nome: 'Como funciona uma votação' },
   { caminho: 'metodologia', arquivo: 'METODOLOGIA.md', nome: 'Metodologia' },
   { caminho: 'fontes', arquivo: 'FONTES.md', nome: 'Fontes' },
   { caminho: 'politica-editorial', arquivo: 'POLITICA_EDITORIAL.md', nome: 'Política editorial' },

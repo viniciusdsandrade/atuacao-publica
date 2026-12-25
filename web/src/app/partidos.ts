@@ -18,6 +18,43 @@ export const FONTE_DAS_FEDERACOES = {
 
 export const LEI_DOS_PARTIDOS = 'https://www.planalto.gov.br/ccivil_03/leis/l9096.htm';
 
+const NORMA = 'https://normas.leg.br/?urn=urn:lex:br:federal:';
+
+/** As regras sobre partidos antes da lei de hoje, cada uma com o texto oficial (ADR-0190). */
+export const REGRAS_ANTERIORES: readonly { data: string; norma: string; url: string; texto: string }[] = [
+  { data: '1937-12-02', norma: 'Decreto-Lei 37', url: `${NORMA}decreto.lei:1937-12-02;37`, texto: 'Dissolve todos os partidos políticos.' },
+  {
+    data: '1945-05-28',
+    norma: 'Decreto-Lei 7.586',
+    url: 'https://www.planalto.gov.br/ccivil_03/decreto-lei/1937-1946/del7586.htm',
+    texto: 'Volta a haver partidos nacionais: associações de pelo menos dez mil eleitores, de cinco ou mais circunscrições.',
+  },
+  { data: '1965-10-27', norma: 'Ato Institucional 2', url: 'https://legis.senado.leg.br/norma/584054', texto: 'Extingue os partidos existentes e cancela os registros.' },
+  {
+    data: '1965-11-20',
+    norma: 'Ato Complementar 4',
+    url: 'https://legis.senado.leg.br/norma/372474',
+    texto: 'Deputados e senadores criam organizações com atribuições de partido. No início de 1966 ficam organizadas duas: a Arena, do governo, e o MDB, de oposição.',
+  },
+  { data: '1979-12-20', norma: 'Lei 6.767', url: `${NORMA}lei:1979-12-20;6767`, texto: 'Extingue a Arena e o MDB e abre a criação de novos partidos.' },
+  {
+    data: '1985-05-15',
+    norma: 'Emenda Constitucional 25',
+    url: `${NORMA}emenda.constitucional:1985-05-15;25`,
+    texto: 'Torna livre a criação de partidos. Os que tiveram o registro negado, cancelado ou cassado podem se reorganizar.',
+  },
+  {
+    data: '1988-10-05',
+    norma: 'Constituição, art. 17',
+    url: 'https://www.planalto.gov.br/ccivil_03/constituicao/constituicaocompilado.htm',
+    texto: 'Garante a livre criação, fusão, incorporação e extinção de partidos.',
+  },
+  { data: '1995-09-19', norma: 'Lei 9.096', url: LEI_DOS_PARTIDOS, texto: 'A lei dos partidos em vigor.' },
+];
+
+/** Reportagem da Agência Câmara que dá os nomes da Arena e do MDB, que os atos de 1965 e 1979 não citam. */
+export const FONTE_DA_ARENA_E_DO_MDB = 'https://www.camara.leg.br/noticias/90152-anos-60-e-70-ditadura-e-bipartidarismo/';
+
 /** Partido com registro no TSE. */
 export interface Partido {
   /** Trecho do endereço da página: a sigla sem acento, em minúsculas. */
