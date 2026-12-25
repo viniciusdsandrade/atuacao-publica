@@ -1,0 +1,28 @@
+/* Discursos sobre a matéria (ADR-0189). */
+.falas {
+  margin-top: 0.75rem;
+}
+
+.falas summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.falas ul {
+  max-width: 46rem;
+  padding: 0;
+  list-style: none;
+}
+
+.falas li {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--borda);
+}
+
+.falas p {
+  margin: 0.25rem 0 0;
+}
+
+.falas-links a + a {
+  margin-left: 1rem;
+}

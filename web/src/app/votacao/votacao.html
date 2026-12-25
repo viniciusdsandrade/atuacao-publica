@@ -134,6 +134,41 @@
     </dl>
   </section>
 
+  @if (falas().length) {
+    <section aria-labelledby="titulo-falas">
+      <h2 id="titulo-falas" class="votacao-subtitulo">Discursos sobre a matéria no dia</h2>
+      <p class="nota-bloco">
+        Entram os discursos do dia cujo resumo, escrito pela casa, cita esta matéria pelo número. Uma fala pode ser sobre outra votação da mesma matéria no
+        mesmo dia. <a routerLink="/metodologia" fragment="doc-discursos-sobre-a-materia">Como o site liga o discurso à votação</a>.
+      </p>
+      @for (g of falas(); track g.id) {
+        <details class="falas">
+          <summary>{{ g.titulo }}: {{ inteiro(g.falas.length) }} {{ g.falas.length === 1 ? 'discurso' : 'discursos' }}</summary>
+          <ul>
+            @for (f of g.falas; track $index) {
+              <li>
+                <a [routerLink]="['/politico', f.politico_id]">{{ f.nome }}</a>
+                <span class="descricao-do-registro">
+                  @if (f.partido) {{{ f.partido }} · }
+                  @if (g.id === 'outros' && f.voto) {voto: {{ f.voto }} · }
+                  @if (horaDaFala(f.data); as hora) {{{ hora }} · }
+                  {{ f.tipo ?? 'Discurso' }}
+                </span>
+                <p>{{ f.resumo }}</p>
+                <p class="falas-links">
+                  @if (f.transcricao_url) {
+                    <a [href]="f.transcricao_url" rel="noopener noreferrer" target="_blank">Transcrição<span class="sr-only"> da fala de {{ f.nome }}, abre em nova aba</span></a>
+                  }
+                  <a [href]="f.url_origem" rel="noopener noreferrer" target="_blank">Registro na fonte<span class="sr-only"> da fala de {{ f.nome }}, abre em nova aba</span></a>
+                </p>
+              </li>
+            }
+          </ul>
+        </details>
+      }
+    </section>
+  }
+
   @if (bancadas().length) {
     <section aria-labelledby="titulo-bancadas">
       <h2 id="titulo-bancadas" class="votacao-subtitulo">Orientação das bancadas</h2>

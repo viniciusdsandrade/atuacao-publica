@@ -6,6 +6,7 @@ import { BehaviorSubject, catchError, combineLatest, map, of, startWith, switchM
 
 import { BaixarCsv, MontarPlanilha } from '../baixar-csv/baixar-csv';
 import { nomeDoArquivo } from '../csv';
+import { gruposDeFalas, horaDaFala } from '../falas';
 import { Dados } from '../dados';
 import { FiltroDeVoto } from '../filtro-de-voto/filtro-de-voto';
 import { Icone } from '../icone/icone';
@@ -48,6 +49,7 @@ type Carga = { estado: 'carregando' } | { estado: 'erro' } | { estado: 'pronto';
   imports: [RouterLink, Icone, BaixarCsv, FiltroDeVoto],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './votacao.html',
+  styleUrl: './votacao.css',
 })
 export class Votacao {
   private readonly dados = inject(Dados);
@@ -123,6 +125,8 @@ export class Votacao {
     };
   });
   protected readonly bancadas = computed(() => bancadasPorOrientacao(this.votacao()?.bancadas ?? []));
+  protected readonly falas = computed(() => gruposDeFalas(this.votacao()?.falas ?? []));
+  protected readonly horaDaFala = horaDaFala;
 
   /** Colunas que só existem em algumas casas. */
   protected readonly colunas = computed(() => {

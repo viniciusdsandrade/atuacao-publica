@@ -490,10 +490,25 @@ export interface Votacao extends CabecalhoDeVotacao {
   orientacoes: { partido: string; orientacao: string; bancada: string | null }[];
   bancadas: Bancada[];
   votos: VotoNaVotacao[];
+  /** Discursos do dia cujo resumo cita a matéria (ADR-0189). */
+  falas?: FalaNaVotacao[];
   fonte_id: string;
   url_origem: string | null;
   capturado_em: string;
   gerado_em: string;
+}
+
+export interface FalaNaVotacao {
+  politico_id: string;
+  nome: string;
+  partido: string | null;
+  /** null quando a pessoa não está na votação. */
+  voto: string | null;
+  data: string;
+  tipo: string | null;
+  resumo: string;
+  transcricao_url: string | null;
+  url_origem: string;
 }
 
 export interface Eleito {

@@ -218,6 +218,7 @@ async function montarVotacoes(raizSchemas, dados, perfis) {
   const semProposicao = { ...plenario, ...lista.votacoes[1], ...semMateria, orientacao_governo: null, orientacoes: [], votos: plenario.votos.slice(0, 2).map((v) => ({ ...v, voto: 'Sim' })) };
   delete semProposicao.caminho;
   delete semProposicao.ementa;
+  delete semProposicao.falas;
   // Um ano anterior, para a troca de ano ter para onde ir. A proposta tem mais autores do que a página mostra de uma vez.
   const anterior = {
     ...plenario,
@@ -234,6 +235,7 @@ async function montarVotacoes(raizSchemas, dados, perfis) {
       apoiadores: 0,
     },
     votacoes_da_materia: 1,
+    falas: undefined,
   };
 
   const casas = structuredClone(indice.casas);

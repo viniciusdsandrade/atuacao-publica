@@ -1307,6 +1307,20 @@ test.describe('apoio a emendas de comissão e de relator (ADR-0186)', () => {
   });
 });
 
+test.describe('discursos na votação (ADR-0189)', () => {
+  test('a votação separa os discursos do dia pelo voto de quem falou', async ({ page }) => {
+    await page.goto('/votacao/camara/9000001-10');
+    const secao = page.getByRole('region', { name: 'Discursos sobre a matéria no dia' });
+    await expect(secao.locator('summary')).toHaveText([/De quem votou Sim: 1 discurso/, /De quem votou Não: 1 discurso/, /não votou Sim nem Não: 1 discurso/]);
+    await secao.getByText('De quem votou Sim').click();
+    const fala = secao.getByRole('listitem').filter({ hasText: 'Bruno Exemplo' });
+    await expect(fala).toContainText('MDB · 14:20 · DISCUSSÃO');
+    await expect(fala.getByRole('link', { name: /Transcrição/ })).toHaveAttribute('href', 'https://exemplo.invalid/transcricao');
+    await fala.getByRole('link', { name: 'Bruno Exemplo', exact: true }).click();
+    await expect(page).toHaveURL(/\/politico\/cam-900002$/);
+  });
+});
+
 test.describe('emendas de bancada estadual (ADR-0187)', () => {
   test('o município leva às emendas de bancada, à parte das individuais e sem parlamentar', async ({ page }) => {
     await page.goto('/emendas/sp-santa-barbara-d-oeste');
