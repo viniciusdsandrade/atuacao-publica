@@ -51,3 +51,8 @@
     content: none;
   }
 }
+
+/* O que o site tem de cada casa (ADR-0191). */
+.casas-cobertura td.casas-sem {
+  color: var(--texto-3);
+}

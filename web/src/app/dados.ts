@@ -3,6 +3,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Observable, catchError, defer, forkJoin, from, map, of, shareReplay, switchMap, tap } from 'rxjs';
 
 import {
+  CoberturaDasCasas,
   ArquivoAnual,
   ArquivoDeFornecedores,
   CasaComVotacoes,
@@ -106,6 +107,7 @@ export class Dados {
   );
   readonly execucao$: Observable<Execucao> = this.http.get<Execucao>(this.base + '_meta/execucao.json').pipe(shareReplay(1));
   readonly fontes$: Observable<Fonte[]> = this.http.get<Fonte[]>(this.base + 'fontes.json').pipe(shareReplay(1));
+  readonly coberturaDasCasas$: Observable<CoberturaDasCasas> = this.http.get<CoberturaDasCasas>(this.base + 'casas.json').pipe(shareReplay(1));
   readonly manifestDumps$: Observable<ManifestDumps> = this.http.get<ManifestDumps>(this.base + 'dumps/manifest.json').pipe(shareReplay(1));
 
   readonly votacoes$: Observable<IndiceDeVotacoes> = this.http.get<IndiceDeVotacoes>(this.base + 'votacoes/index.json').pipe(shareReplay(1));

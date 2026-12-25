@@ -1307,6 +1307,21 @@ test.describe('apoio a emendas de comissão e de relator (ADR-0186)', () => {
   });
 });
 
+test.describe('o que o site tem de cada casa (ADR-0191)', () => {
+  test('a tabela diz os anos de cada dado e o que não tem registro', async ({ page }) => {
+    await page.goto('/casas/camara-dos-deputados');
+    const secao = page.getByRole('region', { name: 'O que o site tem de cada casa' });
+    const camara = secao.getByRole('row').filter({ hasText: 'Câmara dos Deputados' });
+    await expect(camara).toContainText('2025 a 2026');
+    await expect(camara).toContainText('com registro');
+    const exemplo = secao.getByRole('row').filter({ hasText: 'Assembleia Legislativa do Estado de Exemplo' });
+    await expect(exemplo).toContainText('2023 a 2026');
+    await expect(exemplo).toContainText('sem registro');
+    await secao.getByRole('link', { name: 'Fontes e limites de cada casa' }).click();
+    await expect(page).toHaveURL(/\/fontes$/);
+  });
+});
+
 test.describe('contexto para quem consulta (ADR-0190)', () => {
   test('a votação leva à explicação, com os quóruns e o artigo de cada regra', async ({ page }) => {
     await page.goto('/votacao/camara/9000001-10');

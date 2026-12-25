@@ -33,3 +33,24 @@ export function composicaoPorPartido(hoje: string[], eleitos: { partido: string;
     (a, b) => Number(a.partido === SEM_PARTIDO) - Number(b.partido === SEM_PARTIDO) || a.partido.localeCompare(b.partido, 'pt-BR'),
   );
 }
+
+/** As colunas da tabela do que o site tem de cada casa (ADR-0191), na ordem do arquivo. */
+export const BLOCOS_DA_CASA: readonly (readonly [id: string, rotulo: string])[] = [
+  ['votos', 'Votos nominais'],
+  ['despesas', 'Despesas'],
+  ['proposicoes', 'Proposições'],
+  ['discursos', 'Discursos'],
+  ['eventos', 'Presença e eventos'],
+  ['orgaos_e_frentes', 'Comissões e frentes'],
+];
+
+/** "2023 a 2026", "2026", "com registro" quando não há data, ou "sem registro". */
+export function periodoDoBloco(periodo: { de?: number; ate?: number } | undefined): string {
+  if (!periodo) {
+    return 'sem registro';
+  }
+  if (!periodo.de) {
+    return 'com registro';
+  }
+  return periodo.de === periodo.ate ? String(periodo.de) : `${periodo.de} a ${periodo.ate}`;
+}

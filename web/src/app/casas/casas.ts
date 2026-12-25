@@ -4,7 +4,7 @@ import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BehaviorSubject, catchError, combineLatest, map, of, startWith, switchMap } from 'rxjs';
 
-import { composicaoPorPartido } from '../casas';
+import { BLOCOS_DA_CASA, composicaoPorPartido, periodoDoBloco } from '../casas';
 import { Dados } from '../dados';
 import { Icone } from '../icone/icone';
 import { tituloDaCasa } from '../metadados';
@@ -138,6 +138,11 @@ export class Casas {
     const federal = c?.cargo === 'senador' ? 'senado' : 'camara';
     return this.pronto()?.comVotacoes.find((v) => v.esfera === c?.esfera && (v.esfera === 'federal' ? v.casa === federal : v.ente === c.ente))?.casa ?? null;
   });
+
+  /** Sem o arquivo, a tabela não aparece e o resto da página segue. */
+  protected readonly cobertura = toSignal(this.dados.coberturaDasCasas$.pipe(catchError(() => of(null))), { initialValue: null });
+  protected readonly blocos = BLOCOS_DA_CASA;
+  protected readonly periodo = periodoDoBloco;
 
   protected readonly eleicao = ELEICAO;
   protected readonly esqueletos = [1, 2, 3, 4, 5, 6];

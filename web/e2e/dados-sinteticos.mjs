@@ -328,6 +328,7 @@ export async function montarDados(raizWeb) {
   }
   dados.set('index.json', { gerado_em: GERADO_EM, total: perfis.length, politicos: perfis.map(entradaDoIndice), aliases: {} });
   dados.set('fontes.json', FONTES);
+  dados.set('casas.json', await lerJson(raizSchemas, 'casas/casas.json'));
   await montarVotacoes(raizSchemas, dados, perfis);
   dados.set('eleitos/2026.json', await lerJson(raizSchemas, 'eleitos/2026.json'));
   dados.set('fornecedores/index.json.gz', gzipSync(JSON.stringify(await lerJson(raizSchemas, 'fornecedores/index.json'))));

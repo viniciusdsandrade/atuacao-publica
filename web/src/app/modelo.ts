@@ -511,6 +511,12 @@ export interface FalaNaVotacao {
   url_origem: string;
 }
 
+/** O que o site tem de cada casa e de que anos (casas.json, ADR-0191). Sem "de" e "ate": há registro, sem data. */
+export interface CoberturaDasCasas {
+  gerado_em: string;
+  casas: { nome: string; esfera: string; ente: string | null; blocos: Record<string, { de?: number; ate?: number } | undefined> }[];
+}
+
 export interface Eleito {
   politico_id: string;
   nome: string;

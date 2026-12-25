@@ -129,6 +129,39 @@
       }
     </p>
   </section>
+
+  @if (cobertura(); as cob) {
+    <section aria-labelledby="titulo-cobertura">
+      <h2 id="titulo-cobertura" class="votacao-subtitulo">O que o site tem de cada casa</h2>
+      <p class="nota-bloco">
+        Os anos com registro no site. “Sem registro” quer dizer que o site não tem o dado: a casa pode não publicar, publicar num formato que o
+        site não lê ou recusar a coleta. <a routerLink="/fontes">Fontes e limites de cada casa</a>.
+      </p>
+      <div class="tabela-rolagem casas-cobertura" role="region" tabindex="0" aria-label="O que o site tem de cada casa, tabela rolável">
+        <table role="table">
+          <caption>Casas federais, assembleias e câmaras municipais, cada grupo em ordem alfabética</caption>
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">Casa</th>
+              @for (b of blocos; track b[0]) {
+                <th scope="col" role="columnheader">{{ b[1] }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            @for (linha of cob.casas; track linha.nome) {
+              <tr role="row">
+                <td role="cell" class="linha-inteira" data-label="Casa"><span class="v">{{ linha.nome }}</span></td>
+                @for (b of blocos; track b[0]) {
+                  <td role="cell" [attr.data-label]="b[1]" [class.casas-sem]="!linha.blocos[b[0]]"><span class="v">{{ periodo(linha.blocos[b[0]]) }}</span></td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
 } @else {
   <p class="sr-only" role="status">Carregando a composição.</p>
   <div class="painel detalhe-esqueleto" aria-hidden="true">
