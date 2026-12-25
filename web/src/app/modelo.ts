@@ -132,6 +132,30 @@ export interface Perfil {
   links_oficiais: LinkOficial[];
   atualizado_em: string;
   blocos: Record<string, Bloco>;
+  /** Caminho de politicos/{id}/custo.json.gz, quando há dado (ADR-0192). */
+  custo_do_mandato?: string;
+}
+
+/** Um ano do que uma casa publica sobre o custo do mandato. */
+export interface AnoDoCusto {
+  casa: 'camara' | 'senado';
+  ano: number;
+  verba_de_gabinete?: { mes: number; valor: number }[];
+  pessoas_no_gabinete?: number;
+  pessoas_nos_escritorios?: number;
+  auxilio_moradia?: string | null;
+  imovel_funcional?: string | null;
+  outros_gastos?: { item: string; valor: number }[];
+  fonte_id: string;
+  url_origem: string;
+  capturado_em: string;
+}
+
+/** politicos/{id}/custo.json.gz */
+export interface CustoDoMandato {
+  id: string;
+  gerado_em: string;
+  anos: AnoDoCusto[];
 }
 
 export interface Detalhe {

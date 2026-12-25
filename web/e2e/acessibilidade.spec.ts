@@ -36,6 +36,7 @@ const ROTAS: Array<[nome: string, caminho: string]> = [
   ['quem representa um município', '/representantes/sp-santa-barbara-d-oeste'],
   ['lugar que não existe', '/representantes/xx-exemplo'],
   ['emendas de comissão e de relator que a pessoa apoiou', '/politico/cam-900001/emendas-apoiadas'],
+  ['custo do mandato', '/politico/cam-900001/custo'],
   ['emendas de comissão e de relator para um lugar', '/emendas/sp-santa-barbara-d-oeste/comissao-e-relator'],
   ['lugar sem emenda de comissão com apoio', '/emendas/sp/comissao-e-relator'],
   ['emendas de bancada, de comissão e de relator', '/emendas/coletivas'],

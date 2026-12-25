@@ -39,6 +39,7 @@ import {
   paginaDasColetivas,
   paginaDeVotacao,
   paginaDoMunicipioRepresentado,
+  paginaDoCusto,
   paginaDosApoios,
   paginaDosVotos,
 } from './previas.ts';
@@ -250,7 +251,7 @@ export async function* arquivosDoSite(modelo: string, configuracao: Site, ler: L
       continue;
     }
     yield* publicar(paginaDoPerfil(site, perfil, nomes));
-    for (const curta of [paginaDosVotos(perfil), paginaDosApoios(perfil)]) {
+    for (const curta of [paginaDosVotos(perfil), paginaDosApoios(perfil), paginaDoCusto(perfil)]) {
       if (curta) {
         yield* publicar(curta);
       }

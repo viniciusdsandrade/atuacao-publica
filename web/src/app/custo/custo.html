@@ -1,0 +1,195 @@
+@if (conteudo(); as c) {
+  <nav class="migalhas" aria-label="Você está em">
+    <ol>
+      <li><a routerLink="/">Políticos</a></li>
+      <li><a [routerLink]="['/politico', c.id]">{{ c.nome }}</a></li>
+      <li aria-current="page">Custo do mandato</li>
+    </ol>
+  </nav>
+
+  <p class="sobretitulo">{{ c.nome }}</p>
+  <h1 class="titulo-pagina">Custo do mandato</h1>
+  <p class="lead">O que a Câmara e o Senado publicam sobre este mandato além da cota parlamentar.</p>
+  <div class="callout" role="note">
+    <app-icone nome="info" />
+    <div>
+      <p>
+        Não há um total. Cada casa publica coisas diferentes, e o site não soma nem compara. A cota parlamentar está nas
+        <a [routerLink]="['/politico', c.id]" fragment="bloco-despesas">despesas do perfil</a>.
+      </p>
+      <p><a routerLink="/metodologia" fragment="doc-custo-do-mandato">De onde vêm os números e o que falta</a></p>
+    </div>
+  </div>
+
+  @if (!c.anos.length) {
+    <div class="caixa-vazia">
+      <app-icone nome="documento" />
+      <h2>Nenhum dado publicado</h2>
+      <p>O site não tem verba de gabinete, pessoal nem moradia para este mandato. Há esses dados para deputados federais desde 2023 e senadores desde 2019.</p>
+      <a class="botao" [routerLink]="['/politico', c.id]">Voltar ao perfil</a>
+    </div>
+  }
+
+  @if (camara().length) {
+    <section aria-labelledby="titulo-camara">
+      <h2 id="titulo-camara" class="votacao-subtitulo">Na Câmara dos Deputados</h2>
+      <p>
+        A verba de gabinete paga os salários dos secretários parlamentares. Em dezembro de 2026, a Câmara informava o limite de
+        R$&nbsp;165.806,07 por mês, para até 25 secretários. A contagem de pessoas é a de quem passou pelo gabinete no ano.
+      </p>
+      <div class="tabela-rolagem" role="region" tabindex="0" aria-label="Gabinete e moradia na Câmara, tabela rolável">
+        <table role="table">
+          <caption>Gabinete e moradia por ano</caption>
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader" class="numero">Ano</th>
+              <th scope="col" role="columnheader" class="numero">Verba de gabinete</th>
+              <th scope="col" role="columnheader" class="numero">Pessoas</th>
+              <th scope="col" role="columnheader">Auxílio-moradia</th>
+              <th scope="col" role="columnheader">Imóvel funcional</th>
+              <th scope="col" role="columnheader">Fonte</th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            @for (a of camara(); track a.ano) {
+              <tr role="row">
+                <td role="cell" class="numero" data-label="Ano"><span class="v">{{ a.ano }}</span></td>
+                <td role="cell" class="numero" data-label="Verba de gabinete">
+                  <span class="v">
+                    @if (verbaDoAno(a); as v) {
+                      {{ moeda(v.total) }}<span class="descricao-do-registro">{{ v.meses }}</span>
+                    } @else {
+                      sem registro
+                    }
+                  </span>
+                </td>
+                <td role="cell" class="numero" data-label="Pessoas"><span class="v">{{ a.pessoas_no_gabinete === undefined ? 'sem registro' : inteiro(a.pessoas_no_gabinete) }}</span></td>
+                <td role="cell" data-label="Auxílio-moradia"><span class="v">{{ a.auxilio_moradia ?? 'sem registro' }}</span></td>
+                <td role="cell" data-label="Imóvel funcional"><span class="v">{{ a.imovel_funcional ?? 'sem registro' }}</span></td>
+                <td role="cell" data-label="Fonte">
+                  <span class="v">
+                    <a [href]="a.url_origem" rel="noopener noreferrer" [attr.aria-label]="'Página do deputado na Câmara, ' + a.ano">Câmara</a>
+                    <span class="descricao-do-registro">consultada em {{ data(a.capturado_em) }}</span>
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+
+  @if (senado().length) {
+    <section aria-labelledby="titulo-senado">
+      <h2 id="titulo-senado" class="votacao-subtitulo">No Senado Federal</h2>
+      <p>O Senado informa quantas pessoas trabalham no gabinete e nos escritórios de apoio, sem dizer se é o número do fim do ano ou o total do ano.</p>
+      <div class="tabela-rolagem" role="region" tabindex="0" aria-label="Gabinete e moradia no Senado, tabela rolável">
+        <table role="table">
+          <caption>Gabinete, moradia e gastos fora da cota por ano</caption>
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader" class="numero">Ano</th>
+              <th scope="col" role="columnheader" class="numero">No gabinete</th>
+              <th scope="col" role="columnheader" class="numero">Nos escritórios</th>
+              <th scope="col" role="columnheader">Auxílio-moradia</th>
+              <th scope="col" role="columnheader">Imóvel funcional</th>
+              <th scope="col" role="columnheader" class="numero">Fora da cota</th>
+              <th scope="col" role="columnheader">Fonte</th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            @for (a of senado(); track a.ano) {
+              <tr role="row">
+                <td role="cell" class="numero" data-label="Ano"><span class="v">{{ a.ano }}</span></td>
+                <td role="cell" class="numero" data-label="No gabinete"><span class="v">{{ a.pessoas_no_gabinete === undefined ? 'sem registro' : inteiro(a.pessoas_no_gabinete) }}</span></td>
+                <td role="cell" class="numero" data-label="Nos escritórios"><span class="v">{{ a.pessoas_nos_escritorios === undefined ? 'sem registro' : inteiro(a.pessoas_nos_escritorios) }}</span></td>
+                <td role="cell" data-label="Auxílio-moradia"><span class="v">{{ a.auxilio_moradia ?? 'sem registro' }}</span></td>
+                <td role="cell" data-label="Imóvel funcional"><span class="v">{{ a.imovel_funcional ?? 'sem registro' }}</span></td>
+                <td role="cell" class="numero" data-label="Fora da cota"><span class="v">{{ a.outros_gastos?.length ? moeda(totalDosOutrosGastos(a)) : 'sem registro' }}</span></td>
+                <td role="cell" data-label="Fonte">
+                  <span class="v">
+                    <a [href]="a.url_origem" rel="noopener noreferrer" [attr.aria-label]="'Dados do Senado em formato JSON, ' + a.ano">Senado (JSON)</a>
+                    <span class="descricao-do-registro">consultado em {{ data(a.capturado_em) }}</span>
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @for (a of senado(); track a.ano) {
+        @if (a.outros_gastos?.length) {
+          <details class="ano-despesa sanfona">
+            <summary><span class="ano-despesa-ano">{{ a.ano }}</span><span class="ano-despesa-valor">O que entra em "fora da cota"</span></summary>
+            <div class="tabela-rolagem" role="region" tabindex="0" [attr.aria-label]="'Gastos fora da cota em ' + a.ano + ', tabela rolável'">
+              <table role="table">
+                <caption>Gastos fora da cota em {{ a.ano }}</caption>
+                <thead role="rowgroup">
+                  <tr role="row">
+                    <th scope="col" role="columnheader">Item</th>
+                    <th scope="col" role="columnheader" class="numero">Valor</th>
+                  </tr>
+                </thead>
+                <tbody role="rowgroup">
+                  @for (g of a.outros_gastos; track g.item) {
+                    <tr role="row">
+                      <td role="cell" data-label="Item"><span class="v">{{ g.item }}</span></td>
+                      <td role="cell" class="numero" data-label="Valor"><span class="v">{{ moeda(g.valor) }}</span></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </details>
+        }
+      }
+    </section>
+  }
+
+  <section aria-labelledby="titulo-salario">
+    <h2 id="titulo-salario" class="votacao-subtitulo">Salário</h2>
+    <p>
+      O subsídio é o mesmo para todo deputado federal e senador. O valor é bruto, antes de impostos e descontos. No começo e no fim
+      do mandato há ainda uma ajuda de custo no valor de um subsídio.
+    </p>
+    <div class="tabela-rolagem" role="region" tabindex="0" aria-label="Subsídio por período, tabela rolável">
+      <table role="table">
+        <caption>Subsídio por mês</caption>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">Período</th>
+            <th scope="col" role="columnheader" class="numero">Valor</th>
+            <th scope="col" role="columnheader">Norma</th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          @for (s of subsidios; track s.periodo) {
+            <tr role="row">
+              <td role="cell" data-label="Período"><span class="v">{{ s.periodo }}</span></td>
+              <td role="cell" class="numero" data-label="Valor"><span class="v">{{ moeda(s.valor) }}</span></td>
+              <td role="cell" data-label="Norma"><span class="v"><a [href]="s.fonte" rel="noopener noreferrer">{{ s.norma }}</a></span></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+} @else if (carregando()) {
+  <p class="sr-only" role="status">Carregando o custo do mandato.</p>
+  <div class="painel detalhe-esqueleto" aria-hidden="true">
+    <span class="esqueleto esqueleto--texto"></span>
+    <span class="esqueleto esqueleto--texto"></span>
+    <span class="esqueleto esqueleto--texto"></span>
+  </div>
+} @else {
+  <div class="caixa-vazia" role="alert">
+    <app-icone nome="alerta" />
+    <h1>Perfil não encontrado</h1>
+    <p>Não há perfil neste endereço, ou o arquivo não respondeu.</p>
+    <div class="mais-acoes">
+      <button type="button" class="botao botao--primario" (click)="tentarDeNovo()">Tentar de novo</button>
+      <a class="botao" routerLink="/">Ver os políticos</a>
+    </div>
+  </div>
+}

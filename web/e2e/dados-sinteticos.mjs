@@ -311,6 +311,9 @@ export async function montarDados(raizWeb) {
   despesas.arquivos.push({ ano: 2025, caminho: `politicos/${perfis[0].id}/despesas-2025.json.gz`, total: 1 });
   despesas.total++;
   montarProposicoes(perfis[0], dados);
+  perfis[0].custo_do_mandato = `politicos/${perfis[0].id}/custo.json.gz`;
+  const custo = { ...(await lerJson(raizSchemas, 'custo/duas-casas.json')), id: perfis[0].id };
+  dados.set(perfis[0].custo_do_mandato, gzipSync(JSON.stringify(custo)));
   for (const perfil of perfis) {
     dados.set(`politicos/${perfil.id}.json`, perfil);
     for (const bloco of ['votos', 'despesas']) {

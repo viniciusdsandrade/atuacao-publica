@@ -89,6 +89,15 @@ export function paginaDosApoios(perfil: Perfil): Pagina | null {
   return curta(`politico/${perfil.id}/emendas-apoiadas`, `Emendas de comissão e de relator · ${perfil.nome}`, descricao, emendas.atualizado_em?.slice(0, 10) ?? null);
 }
 
+/** O custo do mandato de uma pessoa, ou null quando nenhuma casa publica o dado dela. */
+export function paginaDoCusto(perfil: Perfil): Pagina | null {
+  if (!perfil.custo_do_mandato) {
+    return null;
+  }
+  const descricao = `O que a Câmara e o Senado publicam sobre o mandato de ${perfil.nome} além da cota parlamentar: verba de gabinete, pessoal e moradia.`;
+  return curta(`politico/${perfil.id}/custo`, `Custo do mandato · ${perfil.nome}`, descricao, perfil.atualizado_em.slice(0, 10));
+}
+
 /** A lista de todos os votos de uma pessoa, ou null quando ela não tem voto publicado. */
 export function paginaDosVotos(perfil: Perfil): Pagina | null {
   const votos = perfil.blocos['votos'];

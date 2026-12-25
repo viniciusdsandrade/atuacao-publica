@@ -17,6 +17,11 @@ export const routes: Routes = [
     title: 'Emendas de comissão e de relator · Atuação Pública',
   },
   {
+    path: 'politico/:id/custo',
+    loadComponent: () => import('./custo/custo').then((m) => m.CustoDoMandatoPagina),
+    title: 'Custo do mandato · Atuação Pública',
+  },
+  {
     path: 'politico/:id/emendas-por-lugar',
     loadComponent: () => import('./destino/destino').then((m) => m.Destino),
     title: 'Emendas por lugar · Atuação Pública',

@@ -1629,3 +1629,19 @@ test.describe('acompanhados', () => {
     await expect(page.getByText(/O perfil não carregou/)).toBeVisible();
   });
 });
+
+test.describe('custo do mandato (ADR-0192)', () => {
+  test('o perfil leva ao custo do mandato, por casa e sem total', async ({ page }) => {
+    await page.goto('/politico/cam-900001');
+    await page.getByRole('link', { name: 'Custo do mandato além da cota' }).click();
+    await expect(page).toHaveURL(/\/politico\/cam-900001\/custo$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Custo do mandato' })).toBeVisible();
+    const camara = page.getByRole('region', { name: 'Gabinete e moradia na Câmara, tabela rolável' });
+    await expect(camara).toContainText('210.000,50');
+    await expect(camara).toContainText('janeiro a fevereiro');
+    await expect(page.getByRole('region', { name: 'Gabinete e moradia no Senado, tabela rolável' })).toContainText('1.500,25');
+    await expect(page.getByRole('region', { name: 'Subsídio por período, tabela rolável' })).toContainText('46.366,19');
+    await page.goto('/politico/cam-900002/custo');
+    await expect(page.getByRole('heading', { name: 'Nenhum dado publicado' })).toBeVisible();
+  });
+});

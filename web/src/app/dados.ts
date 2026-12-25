@@ -4,6 +4,7 @@ import { Observable, catchError, defer, forkJoin, from, map, of, shareReplay, sw
 
 import {
   CoberturaDasCasas,
+  CustoDoMandato,
   ArquivoAnual,
   ArquivoDeFornecedores,
   CasaComVotacoes,
@@ -224,6 +225,10 @@ export class Dados {
   /** Endereço do JSON publicado de um perfil, para quem quer os dados abertos. */
   enderecoDoPerfil(id: string): string {
     return this.base + 'politicos/' + encodeURIComponent(id) + '.json';
+  }
+
+  custoDoMandato(politicoId: string): Observable<CustoDoMandato> {
+    return this.compactado(`politicos/${encodeURIComponent(politicoId)}/custo.json.gz`);
   }
 
   /** Detalhe anual vem compactado com gzip (politicos/{id}/{bloco}-{ano}.json.gz). */

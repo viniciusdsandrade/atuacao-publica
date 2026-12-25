@@ -260,6 +260,9 @@
                 {{ contagemDosApoios(a) }}
               </p>
             }
+            @if (b === 'despesas' && p.custo_do_mandato) {
+              <p class="nota-bloco"><a [routerLink]="['/politico', p.id, 'custo']">Custo do mandato além da cota</a>: verba de gabinete, pessoal e moradia.</p>
+            }
 
             @if (bloco.total > 0) {
               <!-- O caminho para todos os registros vem antes da amostra. -->
