@@ -2035,6 +2035,14 @@ Ensaio com dado real: 58.554 empenhos, 637 de 645 apoiadores com perfil, 48.215 
 
 Limitações: o apoio informado cobre parte das emendas. Emenda de bancada não está na fonte do apoio.
 
+## O que o site tem de cada casa (ADR-0191)
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Casas | Tabela por casa com os dados que o site tem e os anos de cada um | concluída, falta publicar |
+
+Limitações: os anos são os extremos, e não dizem se cada ano está completo. A tabela não diz o motivo da falta, que está em Fontes.
+
 ## Contexto para quem consulta (ADR-0190)
 
 | Frente | Entrega | Estado |

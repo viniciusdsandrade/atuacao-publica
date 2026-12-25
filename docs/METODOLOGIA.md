@@ -244,6 +244,15 @@ A página `Casas legislativas, por partido` conta pessoas, e não cadeiras (ADR-
 - **Ordem.** Alfabética, com "Sem partido" no fim. Não há percentual. A barra usa a mesma escala e a mesma cor para todos os partidos.
 - **Total menor que o número de cadeiras.** Acontece com cadeira vaga e com pessoa que a fonte ainda não lista.
 
+## O que o site tem de cada casa
+
+A página das casas mostra, para cada casa legislativa, quais dados o site tem e de que anos (ADR-0191).
+
+- **Casa.** É o órgão da fonte de cada registro, como no catálogo de fontes. Registro do TSE ou da CGU não conta para casa nenhuma.
+- **Anos.** O primeiro e o último ano com registro em algum perfil. Não quer dizer que todos os anos do meio estejam completos.
+- **Sem registro.** O site não tem o dado. A casa pode não publicar, publicar num formato que o site não lê ou recusar a coleta.
+- **Comissões e frentes.** A fonte não data esses registros, e a tabela só diz que há registro.
+
 ## Quem me representa
 
 A página `Quem me representa` mostra quem exerce cargo eletivo hoje por um município ou por um estado (ADR-0185).
