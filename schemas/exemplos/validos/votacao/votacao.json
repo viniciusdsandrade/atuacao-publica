@@ -50,6 +50,41 @@
     { "politico_id": "cam-900002", "nome": "Bruno Exemplo", "uf": "SP", "partido": "MDB", "voto": "Sim" },
     { "politico_id": "cam-900003", "nome": "Carla Exemplo", "uf": "RJ", "partido": null, "voto": null }
   ],
+  "falas": [
+    {
+      "politico_id": "cam-900001",
+      "nome": "Ana Exemplo",
+      "partido": "PL",
+      "voto": "Não",
+      "data": "2026-06-10T14:10",
+      "tipo": "ENCAMINHAMENTO DE VOTAÇÃO",
+      "resumo": "A Deputada fictícia pediu a rejeição do Projeto de Lei nº 1, de 2026.",
+      "transcricao_url": null,
+      "url_origem": "https://exemplo.invalid/discursos"
+    },
+    {
+      "politico_id": "cam-900002",
+      "nome": "Bruno Exemplo",
+      "partido": "MDB",
+      "voto": "Sim",
+      "data": "2026-06-10T14:20",
+      "tipo": "DISCUSSÃO",
+      "resumo": "O Deputado fictício defendeu a aprovação do PL 1/2026.",
+      "transcricao_url": "https://exemplo.invalid/transcricao",
+      "url_origem": "https://exemplo.invalid/discursos"
+    },
+    {
+      "politico_id": "cam-900003",
+      "nome": "Carla Exemplo",
+      "partido": null,
+      "voto": null,
+      "data": "2026-06-10",
+      "tipo": "PELA ORDEM",
+      "resumo": "A Deputada fictícia comentou o PL 1/2026.",
+      "transcricao_url": null,
+      "url_origem": "https://exemplo.invalid/discursos"
+    }
+  ],
   "fonte_id": "camara-arquivos",
   "url_origem": "https://dadosabertos.camara.leg.br/api/v2/votacoes/9000001-10",
   "capturado_em": "2026-10-30T03:00:00Z",

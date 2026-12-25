@@ -68,6 +68,9 @@ final class Votacoes {
     private final Map<String, Map<String, JsonNode>> dados = new HashMap<>();
     /** Votações nominais de cada matéria que a fonte identifica, por casa e id da matéria. */
     private final Map<String, Map<String, Integer>> porMateria = new HashMap<>();
+    private final Falas falas = new Falas();
+    /** Pessoa de cada perfil, para nomear quem falou. */
+    private final Map<String, Pessoa> porPerfil = new HashMap<>();
     /** Pessoa de cada identificador de casa ("camara:204554"), para ligar o autor ao perfil. */
     private final Map<String, Pessoa> pessoas = new HashMap<>();
     /** Voto, partido, UF e endereço se repetem em mais de um milhão de registros: fica uma cópia de cada texto. */
@@ -150,6 +153,12 @@ final class Votacoes {
             votacao.votos.add(new Voto(pessoa, cargo == null ? null : unico(uf(mandatos, cargo, data, perfil.uf)), partido,
                     unico(Json.texto(v, "voto")), textoDoVoto ? unico(descricao) : null, unico(Json.texto(v, "url_origem"))));
         }
+    }
+
+    /** Guarda os discursos de um perfil que citam uma matéria (ADR-0189). */
+    void lerFalas(Publicador.Perfil perfil, List<JsonNode> discursos) {
+        porPerfil.put(perfil.id, pessoa(perfil));
+        falas.ler(perfil.id, discursos);
     }
 
     /** UF do mandato que cobre a data. Quem trocou de estado entre mandatos vota pelo da época. */
@@ -437,7 +446,29 @@ final class Votacoes {
                 no.put("url_origem", voto.url());
             }
         }
+        falasDaVotacao(doc, casa, v, publicados);
         return doc.put("fonte_id", v.fonteId).put("url_origem", umaUrl ? url : null).put("capturado_em", v.capturadoEm)
                 .put("gerado_em", ctx.agora().toString());
+    }
+
+    /** Quem falou sobre a matéria no dia, com o voto de cada um nesta votação, em ordem alfabética (ADR-0189). */
+    private void falasDaVotacao(ObjectNode doc, String casa, Votacao v, Set<String> publicados) {
+        List<Falas.Fala> doDia = falas.daVotacao(casa, v.inicio.substring(0, 10), v.proposicao).stream()
+                .filter(f -> publicados.contains(f.politicoId()))
+                .sorted(Comparator.comparing((Falas.Fala f) -> porPerfil.get(f.politicoId()).ordem()).thenComparing(Falas.Fala::politicoId)
+                        .thenComparing(Falas.Fala::data))
+                .toList();
+        if (doDia.isEmpty()) {
+            return;
+        }
+        Map<String, Voto> votoDe = new HashMap<>();
+        v.votos.forEach(voto -> votoDe.put(voto.pessoa().id(), voto));
+        ArrayNode lista = doc.putArray("falas");
+        for (Falas.Fala f : doDia) {
+            Voto voto = votoDe.get(f.politicoId());
+            lista.addObject().put("politico_id", f.politicoId()).put("nome", porPerfil.get(f.politicoId()).nome())
+                    .put("partido", voto == null ? null : voto.partido()).put("voto", voto == null ? null : voto.voto()).put("data", f.data())
+                    .put("tipo", f.tipo()).put("resumo", f.resumo()).put("transcricao_url", f.transcricaoUrl()).put("url_origem", f.urlOrigem());
+        }
     }
 }

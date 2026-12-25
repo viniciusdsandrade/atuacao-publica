@@ -356,6 +356,9 @@ public final class Publicador {
             if (bloco.equals("votos")) {
                 votacoes.ler(perfil, todos.getOrDefault("mandatos", List.of()), registros);
             }
+            if (bloco.equals("discursos")) {
+                votacoes.lerFalas(perfil, registros);
+            }
             if (bloco.equals("despesas")) {
                 fornecedores.ler(perfil.id, registros);
             }

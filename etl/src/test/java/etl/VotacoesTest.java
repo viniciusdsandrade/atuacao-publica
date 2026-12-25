@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /** Pessoas, partidos e votações sintéticos. */
 class VotacoesTest {
@@ -94,6 +95,25 @@ class VotacoesTest {
         assertTrue(de2025.get("ementa").isNull());
         assertFalse(de2025.has("temas"), "votação sem tema na fonte não leva o campo na lista");
         assertEquals("votacoes/camara/11-1.json.gz", de2025.get("caminho").stringValue());
+    }
+
+    @Test
+    void falaDoDiaSobreAMateriaLevaOVotoDeQuemFalouEmOrdemAlfabetica() {
+        ObjectNode sim = (ObjectNode) voto("10-1", "2026-06-10T14:00:00", "Sim", "PL", null, "camara-arquivos", "https://exemplo.invalid/10-1");
+        sim.put("proposicao", "REQ 9/2026 => PL 1/2026");
+        votacoes.ler(perfil("cam-2", "Bruno", "SP"), List.of(), List.of(sim));
+        JsonNode discurso = Json.SAIDA.createObjectNode().put("fonte_id", "camara-api").put("data", "2026-06-10T13:00").put("tipo", "DISCUSSÃO")
+                .put("resumo", "Sobre o PL 1/2026.").put("url_origem", "https://exemplo.invalid/discursos");
+        votacoes.lerFalas(perfil("cam-2", "Bruno", "SP"), List.of(discurso));
+        votacoes.lerFalas(perfil("cam-1", "Ana", "SP"), List.of(discurso));
+        votacoes.lerFalas(perfil("cam-3", "Carla", "RJ"), List.of(discurso));
+
+        assertEquals(List.of(), votacoes.gravar(tmp, Set.of("cam-1", "cam-2"), catalogo));
+
+        JsonNode falas = Json.ler(tmp.resolve("camara/10-1.json.gz")).get("falas");
+        assertEquals(List.of("Ana", "Bruno"), falas.valueStream().map(f -> f.get("nome").stringValue()).toList(), "o perfil recusado fica fora");
+        assertTrue(falas.get(0).get("voto").isNull(), "quem falou e não votou");
+        assertEquals("Sim", falas.get(1).get("voto").stringValue());
     }
 
     @Test
