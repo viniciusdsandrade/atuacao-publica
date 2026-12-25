@@ -2035,6 +2035,14 @@ Ensaio com dado real: 58.554 empenhos, 637 de 645 apoiadores com perfil, 48.215 
 
 Limitações: o apoio informado cobre parte das emendas. Emenda de bancada não está na fonte do apoio.
 
+## Discursos na votação (ADR-0189)
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Votação | Discursos do dia que citam a matéria, separados pelo voto de quem falou, na Câmara e no Senado | concluída, falta publicar |
+
+Limitações: a ligação depende do resumo oficial. Uma fala pode ser de outra votação da mesma matéria no dia. Assembleias e câmaras municipais ficam fora.
+
 ## Prévia dos links compartilhados (ADR-0188)
 
 | Frente | Entrega | Estado |

@@ -498,6 +498,17 @@ A página dos três tipos soma, por orçamento, o que a fonte publica para as em
 - **Câmara municipal (piloto).** `sessao/oradorexpediente` e `sessao/orador` do SAPL. A fonte registra só a ordem de fala e a hora: tipo ("Orador do Expediente" ou "Orador das Explicações Pessoais"), data e hora da sessão e observação. Não há texto nem resumo.
 - Entidades HTML do texto oficial (`&nbsp;`) viram caractere comum. O conteúdo não muda.
 
+### Discursos sobre a matéria
+
+A página de uma votação da Câmara ou do Senado mostra discursos do mesmo dia sobre a matéria, separados pelo voto de quem falou (ADR-0189).
+
+- **Ligação.** A fonte não diz a qual votação um discurso pertence. O site liga quando o resumo oficial cita a matéria com tipo, número e ano, como "PEC 45/2019" ou "Projeto de Lei nº 1, de 2026", e o discurso é do dia da votação.
+- **Matéria da votação.** Em "REQ 1/2026 => PL 2/2026", vale o que vem depois da seta.
+- **O que o resumo não diz.** Uma fala pode ser sobre outra votação da mesma matéria no mesmo dia, como a de um destaque ou de um requerimento.
+- **O que fica fora.** Discurso sem resumo, resumo que não cita o número, sessão que passa da meia-noite e a fala de quem preside.
+- **Grupos.** Sim, Não e os demais, em ordem alfabética dentro de cada um. O voto é o da votação da página.
+- **Texto.** O resumo é o da casa, sem corte e sem comentário do site.
+
 ## Eventos e presença em eventos
 
 - **Câmara.** Eventos com presença registrada em `eventosPresencaDeputados`, com tipo, situação e descrição de `eventos` e órgão de `eventosOrgaos`.
