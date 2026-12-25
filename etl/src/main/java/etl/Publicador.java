@@ -189,6 +189,7 @@ public final class Publicador {
     private final Map<String, Meta.Cursor> cursores = new HashMap<>();
     private final Frescor frescor;
     private final Votacoes votacoes;
+    private final Cobertura cobertura;
     private final Fornecedores fornecedores;
     private final Emendas emendas;
     private final Somas somas;
@@ -197,6 +198,7 @@ public final class Publicador {
         this.ctx = ctx;
         this.frescor = new Frescor(ctx.hoje());
         this.votacoes = new Votacoes(ctx);
+        this.cobertura = new Cobertura(ctx.hoje().getYear());
         this.fornecedores = new Fornecedores(ctx);
         this.emendas = new Emendas(ctx);
         this.somas = new Somas(ctx.hoje().getYear(), Meta.pasta(ctx).resolve("somas.json"));
@@ -293,6 +295,8 @@ public final class Publicador {
                 .<ObjectNode>set("politicos", indice)
                 .set("aliases", mapa));
         gravarValidado("fontes", ctx.publicado().resolve("fontes.json"), Json.arvore(catalogo.itens()));
+        gravarValidado("casas", ctx.publicado().resolve("casas.json"), Json.SAIDA.createObjectNode().put("gerado_em", ctx.agora().toString())
+                .set("casas", cobertura.casas(catalogo.itens())));
         gerarDumps(indice, ctx.publicado().resolve("dumps"), ctx.agora());
         gravarFrescor();
         gravarValidado("somas", Meta.pasta(ctx).resolve("somas.json"), Json.SAIDA.createObjectNode().put("gerado_em", ctx.agora().toString())
@@ -353,6 +357,7 @@ public final class Publicador {
         for (String bloco : blocosDoPerfil(perfil)) {
             List<JsonNode> registros = seguros(perfil, bloco, todos.getOrDefault(bloco, List.of()));
             frescor.contar(bloco, registros);
+            cobertura.ler(bloco, registros);
             if (bloco.equals("votos")) {
                 votacoes.ler(perfil, todos.getOrDefault("mandatos", List.of()), registros);
             }

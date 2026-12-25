@@ -1,0 +1,24 @@
+{
+  "gerado_em": "2026-10-30T12:00:00Z",
+  "casas": [
+    {
+      "nome": "Câmara dos Deputados",
+      "esfera": "federal",
+      "ente": "BR",
+      "blocos": {
+        "votos": { "de": 2025, "ate": 2026 },
+        "despesas": { "de": 2025, "ate": 2026 },
+        "proposicoes": { "de": 2026, "ate": 2026 },
+        "discursos": { "de": 2026, "ate": 2026 },
+        "eventos": { "de": 2026, "ate": 2026 },
+        "orgaos_e_frentes": {}
+      }
+    },
+    {
+      "nome": "Assembleia Legislativa do Estado de Exemplo",
+      "esfera": "estadual",
+      "ente": "SP",
+      "blocos": { "despesas": { "de": 2023, "ate": 2026 } }
+    }
+  ]
+}

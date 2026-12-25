@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "O que o site tem de cada casa legislativa (casas.json)",
+  "type": "object",
+  "required": ["gerado_em", "casas"],
+  "additionalProperties": false,
+  "properties": {
+    "gerado_em": { "$ref": "comum.schema.json#/$defs/instante" },
+    "casas": { "type": "array", "items": { "$ref": "#/$defs/casa" } }
+  },
+  "$defs": {
+    "casa": {
+      "type": "object",
+      "required": ["nome", "esfera", "ente", "blocos"],
+      "additionalProperties": false,
+      "properties": {
+        "nome": { "$ref": "comum.schema.json#/$defs/texto" },
+        "esfera": { "$ref": "comum.schema.json#/$defs/esfera" },
+        "ente": { "anyOf": [{ "$ref": "comum.schema.json#/$defs/ente" }, { "type": "null" }] },
+        "blocos": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "votos": { "$ref": "#/$defs/periodo" },
+            "despesas": { "$ref": "#/$defs/periodo" },
+            "proposicoes": { "$ref": "#/$defs/periodo" },
+            "discursos": { "$ref": "#/$defs/periodo" },
+            "eventos": { "$ref": "#/$defs/periodo" },
+            "orgaos_e_frentes": { "$ref": "#/$defs/periodo" }
+          }
+        }
+      }
+    },
+    "periodo": {
+      "description": "Primeiro e último ano com registro. Vazio quando há registro sem data.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "de": { "type": "integer" },
+        "ate": { "type": "integer" }
+      },
+      "dependentRequired": { "de": ["ate"], "ate": ["de"] }
+    }
+  }
+}
