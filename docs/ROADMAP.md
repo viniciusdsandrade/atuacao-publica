@@ -2027,9 +2027,9 @@ Fora do escopo: explicação escrita por IA. O motivo está no ADR-0181.
 
 | Frente | Entrega | Estado |
 |---|---|---|
-| Coleta | Os arquivos de apoiamento da CGU, um por orçamento, de 2020 em diante | concluída, falta publicar |
-| Pessoa | `/politico/{id}/emendas-apoiadas`, com o que foi apoiado até 2023 à parte | concluída, falta publicar |
-| Lugar | `/emendas/{lugar}/comissao-e-relator`, com quem apoiou cada empenho | concluída, falta publicar |
+| Coleta | Os arquivos de apoiamento da CGU, um por orçamento, de 2020 em diante | publicada em 2026-12-24 |
+| Pessoa | `/politico/{id}/emendas-apoiadas`, com o que foi apoiado até 2023 à parte | publicada em 2026-12-24 |
+| Lugar | `/emendas/{lugar}/comissao-e-relator`, com quem apoiou cada empenho | publicada em 2026-12-24 |
 
 Ensaio com dado real: 58.554 empenhos, 637 de 645 apoiadores com perfil, 48.215 empenhos com lugar.
 
@@ -2055,8 +2055,8 @@ Limitações: os anos são os extremos, e não dizem se cada ano está completo.
 
 | Frente | Entrega | Estado |
 |---|---|---|
-| Como funciona | Página com votação nominal, quóruns, tipos de matéria, urgência, destaque e veto, com o artigo de cada regra | concluída, falta publicar |
-| Partidos | As regras sobre partidos de 1937 a 1995, com o texto oficial de cada uma | concluída, falta publicar |
+| Como funciona | Página com votação nominal, quóruns, tipos de matéria, urgência, destaque e veto, com o artigo de cada regra | publicada em 2026-12-25 |
+| Partidos | As regras sobre partidos de 1937 a 1995, com o texto oficial de cada uma | publicada em 2026-12-25 |
 
 Limitações: as regras de votação são as da Constituição e da Câmara. O Senado e as demais casas ficam sem resumo. A lista de partidos anteriores a 1965 fica fora.
 
@@ -2064,7 +2064,7 @@ Limitações: as regras de votação são as da Constituição e da Câmara. O S
 
 | Frente | Entrega | Estado |
 |---|---|---|
-| Votação | Discursos do dia que citam a matéria, separados pelo voto de quem falou, na Câmara e no Senado | concluída, falta publicar |
+| Votação | Discursos do dia que citam a matéria, separados pelo voto de quem falou, na Câmara e no Senado | publicada em 2026-12-25 |
 
 Limitações: a ligação depende do resumo oficial. Uma fala pode ser de outra votação da mesma matéria no dia. Assembleias e câmaras municipais ficam fora.
 
@@ -2072,7 +2072,7 @@ Limitações: a ligação depende do resumo oficial. Uma fala pode ser de outra 
 
 | Frente | Entrega | Estado |
 |---|---|---|
-| Páginas curtas | Votação, lugar das emendas, município de "Quem me representa", votos e apoio de cada pessoa | concluída, falta publicar |
+| Páginas curtas | Votação, lugar das emendas, município de "Quem me representa", votos e apoio de cada pessoa | publicada em 2026-12-25 |
 
 Com o dado real: 34.217 arquivos, 128 MB de HTML, 34.209 endereços no mapa do site.
 
@@ -2082,8 +2082,8 @@ Limitações: imagem única para todas as páginas. Domínio próprio depende do
 
 | Frente | Entrega | Estado |
 |---|---|---|
-| Lugar | `/emendas/{lugar}/bancada`, com de qual bancada veio e quem recebeu | concluída, falta publicar |
-| Totais | `/emendas/coletivas`: os três tipos, por bancada e por comissão, em cada orçamento | concluída, falta publicar |
+| Lugar | `/emendas/{lugar}/bancada`, com de qual bancada veio e quem recebeu | publicada em 2026-12-25 |
+| Totais | `/emendas/coletivas`: os três tipos, por bancada e por comissão, em cada orçamento | publicada em 2026-12-25 |
 
 Limitações: o arquivo não diz quem, na bancada, indicou o gasto. Falta a lista de quem recebeu de cada emenda de comissão.
 
