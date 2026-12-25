@@ -2035,6 +2035,15 @@ Ensaio com dado real: 58.554 empenhos, 637 de 645 apoiadores com perfil, 48.215 
 
 Limitações: o apoio informado cobre parte das emendas. Emenda de bancada não está na fonte do apoio.
 
+## Contexto para quem consulta (ADR-0190)
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Como funciona | Página com votação nominal, quóruns, tipos de matéria, urgência, destaque e veto, com o artigo de cada regra | concluída, falta publicar |
+| Partidos | As regras sobre partidos de 1937 a 1995, com o texto oficial de cada uma | concluída, falta publicar |
+
+Limitações: as regras de votação são as da Constituição e da Câmara. O Senado e as demais casas ficam sem resumo. A lista de partidos anteriores a 1965 fica fora.
+
 ## Discursos na votação (ADR-0189)
 
 | Frente | Entrega | Estado |
