@@ -2039,7 +2039,7 @@ Limitações: o apoio informado cobre parte das emendas. Emenda de bancada não 
 
 | Frente | Entrega | Estado |
 |---|---|---|
-| Custo do mandato | Página por deputado federal e senador com subsídio, gabinete, moradia e gastos fora da cota | concluída, falta publicar |
+| Custo do mandato | Página por deputado federal e senador com subsídio, gabinete, moradia e gastos fora da cota | concluída, falta conferir os números no ar |
 
 Limitações: não há total. A leitura da Câmara depende do HTML da página. Plano de saúde e aposentadoria ficam de fora.
 
@@ -2047,7 +2047,7 @@ Limitações: não há total. A leitura da Câmara depende do HTML da página. P
 
 | Frente | Entrega | Estado |
 |---|---|---|
-| Casas | Tabela por casa com os dados que o site tem e os anos de cada um | concluída, falta publicar |
+| Casas | Tabela por casa com os dados que o site tem e os anos de cada um | publicada em 2026-12-25 |
 
 Limitações: os anos são os extremos, e não dizem se cada ano está completo. A tabela não diz o motivo da falta, que está em Fontes.
 
