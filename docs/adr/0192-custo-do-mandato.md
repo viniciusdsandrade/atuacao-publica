@@ -16,7 +16,7 @@ O perfil mostra a cota parlamentar. O mandato tem outros custos, que as casas pu
 5. **O ano marcado na página é conferido.** Para ano sem mandato, a Câmara mostra outro ano sem avisar. A coleta pede só anos de exercício, e o leitor recusa o resto.
 6. **Página diferente não vira zero.** Sem a linha do tempo, ou com pessoal e sem a tabela da verba, a leitura falha e vale a cópia anterior.
 7. **Senado:** API de dados abertos da administração, por senador e ano, desde 2019. Pessoal, moradia e gastos fora da cota.
-8. **Só anos de exercício no Senado.** A API responde zeros para ano sem mandato.
+8. **Só quem está em exercício e só anos de exercício no Senado.** A API responde 404 para quem saiu e zeros para ano sem mandato.
 9. **Subsídio no site, e não por pessoa.** É o mesmo para todos, pelos Decretos Legislativos 276/2014 e 172/2022.
 10. **O texto da moradia é o da fonte**, sem interpretação.
 
@@ -36,6 +36,7 @@ O perfil mostra a cota parlamentar. O mandato tem outros custos, que as casas pu
 
 - A leitura da Câmara depende do HTML da página, que pode mudar.
 - O Senado não diz se o pessoal é o do fim do ano ou o total do ano.
+- Quem deixou o Senado antes da primeira coleta fica sem dado.
 - Passagens, diárias e correios aparecem só no Senado.
 - Plano de saúde e aposentadoria ficam de fora: não há fonte por pessoa.
 - Vale só para deputados federais e senadores.

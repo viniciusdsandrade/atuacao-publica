@@ -155,8 +155,9 @@ public final class Senado implements Fonte {
         }
         coletarClasses(ctx, coleta, inicio);
         coletarSemClasse(coleta, inicio);
-        // Por último: se o tempo acabar, só o custo do mandato fica para a próxima execução.
-        for (String falha : Camara.paraCadaDeputado(new ArrayList<>(membros.keySet()), codigo -> coletarCusto(ctx, coleta, codigo, inicio))) {
+        // Por último: se o tempo acabar, só o custo do mandato fica para a próxima execução. A API só responde por quem está
+        // em exercício; o que foi coletado de quem saiu continua no cache.
+        for (String falha : Camara.paraCadaDeputado(new ArrayList<>(emExercicio), codigo -> coletarCusto(ctx, coleta, codigo, inicio))) {
             coleta.falhaParcial("custo", falha);
         }
         coleta.periodo(new Meta.Periodo(inicio, ctx.hoje()));

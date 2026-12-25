@@ -189,6 +189,7 @@ A descrição diz o que a fonte traz. Biografia citada na descrição não é ex
 - URL: `https://adm.senado.gov.br/adm-dadosabertos/api/v1/senadores/{codigo}/recursos-utilizados?ano={ano}`.
 - Descrição da API: `/adm-dadosabertos/v3/api-docs`.
 - Ano sem mandato responde 200 com zeros. Só anos de exercício são pedidos.
+- Quem não está em exercício recebe 404. Em 2026-12-25, a API respondeu pelos 81 em exercício e por nenhum dos 78 que saíram.
 - Entram o pessoal por local, os benefícios de moradia e os gastos fora da cota. A cota vem de `senado-ceaps`.
 
 ### `tse-dados-abertos`: TSE, dados abertos

@@ -600,7 +600,7 @@ A página de cada deputado federal e senador reúne o que a casa publica além d
 
 - **Salário.** O subsídio é o mesmo para todos: Decreto Legislativo 276/2014 até 2022 e Decreto Legislativo 172/2022 desde 2023. O valor é bruto.
 - **Câmara, desde 2023.** Os números vêm da página oficial do deputado, um ano por vez. A verba de gabinete é a soma dos meses publicados. A contagem de pessoas é a de quem passou pelo gabinete no ano.
-- **Senado, desde 2019.** Os números vêm da API de dados abertos da administração. O Senado não diz se o número de pessoal é o do fim do ano ou o total do ano.
+- **Senado, desde 2019.** Os números vêm da API de dados abertos da administração. O Senado não diz se o número de pessoal é o do fim do ano ou o total do ano. A API só responde por quem está em exercício.
 - **Moradia.** O texto é o da fonte: uso de imóvel funcional e auxílio-moradia.
 - **Sem nome de servidor.** Só a contagem entra.
 - **Fora.** Plano de saúde, aposentadoria e o que as casas não informam por pessoa.
