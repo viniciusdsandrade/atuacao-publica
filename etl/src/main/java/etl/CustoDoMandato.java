@@ -91,7 +91,7 @@ public final class CustoDoMandato {
 
     /**
      * Lê a página do deputado de um ano. Vazio quando a Câmara não tem o ano: para ano sem mandato ela entrega a página de
-     * outro, sem avisar. Página sem a linha do tempo é recusada, e também a que tem pessoal no gabinete e não tem a tabela da verba:
+     * outro, sem avisar. Página sem a linha do tempo é recusada, e também a que tem a seção da verba e não tem a tabela:
      * é outra página ou o formato mudou, e a falta não pode virar gasto zero.
      */
     public static ObjectNode daCamara(String html, int ano) {
@@ -107,16 +107,20 @@ public final class CustoDoMandato {
         Matcher numero = PESSOAS.matcher(pessoas == null ? "" : pessoas);
         Integer quantas = numero.find() ? Integer.valueOf(numero.group(1)) : null;
         int tabela = html.indexOf("id=\"gastomensalverbagabinete\"");
-        if (tabela < 0) {
-            // Quem passou o ano fora do cargo não tem a seção de recursos, ou ela vem com "0 pessoas" e sem a verba.
-            if (quantas != null && quantas > 0 || pessoas == null && html.contains("beneficio__titulo\">Pessoal de gabinete")) {
-                throw new IllegalArgumentException("página sem a tabela da verba de gabinete");
+        // Quem passou o ano fora do cargo não tem a seção de recursos, ou ela vem com "0 pessoas" e sem a verba.
+        if (tabela < 0 && (quantas == null || quantas == 0)) {
+            if (pessoas == null && html.contains("beneficio__titulo\">Pessoal de gabinete")) {
+                throw new IllegalArgumentException("página sem a contagem do pessoal de gabinete");
             }
             return custo;
         }
-        String corpo = html.substring(tabela, Math.max(tabela, html.indexOf("</table>", tabela)));
+        if (tabela < 0 && html.contains("gastos__titulo\">Verba de gabinete")) {
+            throw new IllegalArgumentException("página sem a tabela da verba de gabinete");
+        }
         custo.put("ano", ano);
         ArrayNode meses = custo.putArray("verba_de_gabinete");
+        // Há ano com pessoal e sem a seção da verba, como o de quem só ficou em janeiro.
+        String corpo = tabela < 0 ? "" : html.substring(tabela, Math.max(tabela, html.indexOf("</table>", tabela)));
         Matcher celulas = CELULA.matcher(corpo);
         while (celulas.find()) {
             int mes = MESES.indexOf(texto(celulas.group(1))) + 1;

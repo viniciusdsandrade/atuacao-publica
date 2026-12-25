@@ -10,6 +10,7 @@ class CustoDoMandatoTest {
 
     private static final String PAGINA = """
             <li class="linha-tempo__item linha-tempo__item--selecionado js-timeline__item" data-index="4" data-ano="2025">
+            <h3 class="gastos__titulo">Verba de gabinete</h3>
             <table id="percentualgastoverbagabinete"><tbody><tr><td>Gasto</td><td>158.031,24</td><td>47%</td></tr></tbody></table>
             <table id="gastomensalverbagabinete"><thead><tr><th>Mês</th></tr></thead><tbody>
               <tr><td>JAN</td><td>78.934,52</td><td>62.91%</td></tr>
@@ -43,6 +44,9 @@ class CustoDoMandatoTest {
         assertEquals("{}", CustoDoMandato.daCamara(semSecao, 2025).toString());
         String semNinguem = PAGINA.replace("gastomensalverbagabinete", "outro").replace("25 pessoas", "0 pessoas");
         assertEquals("{}", CustoDoMandato.daCamara(semNinguem, 2025).toString());
+        String soOPessoal = PAGINA.substring(0, PAGINA.indexOf("<h3 class=\"gastos")) + PAGINA.substring(PAGINA.indexOf("</tbody></table>\n<h3") + 16);
+        assertEquals("{\"ano\":2025,\"verba_de_gabinete\":[],\"pessoas_no_gabinete\":25,\"auxilio_moradia\":\"Não recebe o auxílio\","
+                + "\"imovel_funcional\":\"Não faz uso\"}", CustoDoMandato.daCamara(soOPessoal, 2025).toString());
     }
 
     @Test
