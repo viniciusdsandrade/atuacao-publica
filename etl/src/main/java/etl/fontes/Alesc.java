@@ -19,6 +19,7 @@ import java.util.regex.Pattern;
 import etl.Coleta;
 import etl.Coleta.Politica;
 import etl.Contexto;
+import etl.EnderecoQueResponde;
 import etl.Fonte;
 import etl.Guarda;
 import etl.Json;
@@ -63,6 +64,8 @@ public final class Alesc implements Fonte {
     public static final String URL_PROPOSICOES = "https://portalelegis.alesc.sc.gov.br/proposicoes/processo-legislativo";
     public static final String URL_SESSOES = "https://portalelegis.alesc.sc.gov.br/sessoes-plenarias";
     public static final String URL_EXTRATO = "https://portalelegis.alesc.sc.gov.br/extrato-votacao/";
+    /** O portal, o e-Legis e a transparência resolvem para os mesmos três servidores, e um deles recusa conexão (ADR-0092). */
+    static final List<String> HOSTS = List.of("www.alesc.sc.gov.br", "portalelegis.alesc.sc.gov.br", "transparencia.alesc.sc.gov.br");
     public static final String UF = "SC";
 
     /** Primeiras páginas da lista de sessões: a lista vem da sessão mais nova e desloca a cada sessão, e essas renovam todo dia. */
@@ -202,6 +205,9 @@ public final class Alesc implements Fonte {
     @Override
     public void fetch(Contexto ctx, Coleta coleta) throws Exception {
         System.out.println("alesc: coleta iniciada");
+        for (String host : HOSTS) {
+            EnderecoQueResponde.preferir(host);
+        }
         registrarAtivosEmCache(ctx);
         coleta.obter(URL_DEPUTADOS, "deputados.html", "text/html", HistoricoDeputados.politicaDaLista(ctx, nome()));
 

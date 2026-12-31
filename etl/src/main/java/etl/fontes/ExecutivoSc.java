@@ -25,6 +25,7 @@ import etl.Coleta;
 import etl.Coleta.Politica;
 import etl.Contexto;
 import etl.Csv;
+import etl.EnderecoQueResponde;
 import etl.Fonte;
 import etl.Guarda;
 import etl.Json;
@@ -48,6 +49,7 @@ public final class ExecutivoSc implements Fonte {
 
     public static final String FONTE_DECRETOS = "alesc-legislacao";
     public static final String SITE = "https://leis.alesc.sc.gov.br/";
+    static final String HOST = "leis.alesc.sc.gov.br";
     public static final String UF = "SC";
     static final int ANO_INICIAL = 2022;
     static final int POR_PAGINA = 50;
@@ -73,6 +75,8 @@ public final class ExecutivoSc implements Fonte {
 
     @Override
     public void fetch(Contexto ctx, Coleta coleta) throws Exception {
+        // O sistema de leis da ALESC resolve para três servidores, e um deles recusa conexão (ADR-0092).
+        EnderecoQueResponde.preferir(HOST);
         for (int ano = ANO_INICIAL; ano <= ctx.hoje().getYear(); ano++) {
             // O ano aberto renova todo dia: são menos de dez páginas, e o decreto novo entra no fim da lista.
             Politica politica = Politica.porAno(ano, ctx.hoje());
