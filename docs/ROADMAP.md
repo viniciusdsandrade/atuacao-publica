@@ -2039,7 +2039,11 @@ Limitações: o apoio informado cobre parte das emendas. Emenda de bancada não 
 
 | Frente | Entrega | Estado |
 |---|---|---|
-| Custo do mandato | Página por deputado federal e senador com subsídio, gabinete, moradia e gastos fora da cota | concluída, falta conferir os números no ar |
+| Custo do mandato | Página por deputado federal e senador com subsídio, gabinete, moradia e gastos fora da cota | publicada em 2026-12-25 |
+
+Conferido no ar em 2026-12-31: têm a página os 513 deputados federais e os 81 senadores em exercício, e 925 perfis ao todo. A coleta de 2026-12-25 deixou 219 páginas da Câmara para depois, por tempo. As coletas seguintes completaram.
+
+Conferido com a fonte, por amostra: a verba de gabinete de 2023 de um deputado, mês a mês, e os gastos, os benefícios e o pessoal de 2019 de um senador.
 
 Limitações: não há total. A leitura da Câmara depende do HTML da página. Plano de saúde e aposentadoria ficam de fora.
 
