@@ -55,6 +55,7 @@ O perfil era o único arquivo grande sem compactar. Detalhes, votações, emenda
 - Ponta a ponta: o perfil abre pelo pedido adiantado, com um pedido só; a falha de rede oferece tentar de novo; o perfil que não existe responde "Perfil não encontrado".
 - Ensaio do `publish` numa cópia dos dados reais, com o código de antes e com o de depois, e do gerador de páginas sobre o resultado. Os números estão em `docs/ROADMAP.md`.
 - A conferência por amostra, no mesmo ensaio, acha os registros no perfil compactado. Com o código anterior, não achava nenhum.
+- Publicação de 2026-12-31: o site passou de 902,6 MB para 688,0 MB, nos mesmos 126.948 arquivos. No ar, o perfil compactado responde 200, e o endereço antigo, 404.
 
 ## Alternativas consideradas
 

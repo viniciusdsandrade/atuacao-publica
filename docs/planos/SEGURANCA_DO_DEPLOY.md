@@ -439,6 +439,10 @@ Entra quando um destes três acontecer:
 2. O status 404 das rotas sem arquivo atrapalhar a busca. Hoje votação, fornecedor e município abrem pela página de erro.
 3. A reversão em segundos passar a ser necessária.
 
+Em 2026-12-25, o primeiro aconteceu: o site chegou a 902 MB, em 126.948 arquivos.
+Em 2026-12-31, o perfil de cada pessoa passou a sair compactado (ADR-0193), e o site voltou a 688 MB, nos mesmos arquivos.
+A fase 2 segue sem data. O ganho é de uma vez: o site continua a crescer com os dados.
+
 O site tem cerca de 84 mil arquivos e 0,75 GB.
 Só os dados dos políticos são 46 mil arquivos e 600 MB. As votações são 27 mil arquivos.
 O maior arquivo tem 4 MB.

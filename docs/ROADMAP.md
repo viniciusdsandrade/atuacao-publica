@@ -2049,6 +2049,16 @@ Ensaio com dado real: 58.554 empenhos, 637 de 645 apoiadores com perfil, 48.215 
 
 Limitações: o apoio informado cobre parte das emendas. Emenda de bancada não está na fonte do apoio.
 
+## Fontes parciais em 2026-12-31
+
+Na publicação das 18:19 UTC, 53 fontes saíram `ok` e três, parciais. No mesmo dia, quatro issues de alerta fecharam sozinhas: o tamanho do site (#59), o dado parado das votações da ALEP (#60) e as coletas parciais da ALEP (#63) e da ALESC (#64).
+
+| Fonte | Causa | Encaminhamento |
+|---|---|---|
+| Câmara, cota | O arquivo de 2026 veio com 141.563 registros, e a cópia anterior tem 185.225. A trava manteve a cópia (ADR-0157) | à espera da fonte: às 18:00 UTC, o arquivo oferecido ainda era o das 06:23 UTC |
+| ALMT, perfis, proposições e tramitação | O portal não completa a conexão com o runner | issue #33 aberta; a segunda tentativa é pedida todo dia só por ela, sem resolver |
+| ALRN, reuniões e votações | HTTP 500 em sessões antigas: defeito da fonte | segue em `scripts/coleta-parcial-conhecida.txt` |
+
 ## Dependências de 2026-12-31 (atualização do ADR-0168)
 
 | Frente | Entrega | Estado |
@@ -2072,19 +2082,21 @@ Limitação: a primeira rodada depois de baixar o navegador novo teve 5 falhas d
 
 | Frente | Entrega | Estado |
 |---|---|---|
-| Coleta da ALESC | Os portais da ALESC passam pelo teste de conexão antes de cada resolução de endereço, como os da ALERJ | concluída, falta publicar |
+| Coleta da ALESC | Os portais da ALESC passam pelo teste de conexão antes de cada resolução de endereço, como os da ALERJ | publicada em 2026-12-31 |
 
 A fonte estava parcial desde 2026-12-27, em dez execuções seguidas. Um dos três servidores do portal recusa conexão, e o cliente HTTP só tenta o primeiro endereço. O mesmo valia para os decretos do Executivo de Santa Catarina, que saem de `leis.alesc.sc.gov.br`.
 
 Ensaio com o endereço parado na frente: sem o registro, nenhum arquivo baixado; com o registro, 217 arquivos em 3 minutos, sem falha.
 
-Limitação: não validado no runner do GitHub. A issue da coleta parcial fecha sozinha quando os grupos atrasados completarem.
+Na execução 53014173801, às 18:10 UTC, a ALESC baixou 186 arquivos em 2 minutos, sem tentativa com falha. Os decretos do Executivo baixaram 10, também sem falha. As duas fontes saíram `ok`, e a issue #64 fechou sozinha. Às 18:36 UTC, o endereço parado ainda recusava conexão.
+
+Limitação: é uma execução só. O registro não diz em que ordem o DNS entregou os endereços nela.
 
 ## Perfil publicado com gzip (ADR-0193)
 
 | Frente | Entrega | Estado |
 |---|---|---|
-| Tamanho do site | O perfil de cada pessoa sai em `politicos/{id}.json.gz`, e o site lê o arquivo compactado | concluída, falta publicar |
+| Tamanho do site | O perfil de cada pessoa sai em `politicos/{id}.json.gz`, e o site lê o arquivo compactado | publicada em 2026-12-31 |
 
 O alerta de tamanho abriu em 2026-12-25, com 902 MB. Em 2026-12-31 o site tinha 902,6 MB em 126.948 arquivos. Os 3.095 perfis, sem compactar, eram 247,9 MB.
 
@@ -2093,15 +2105,23 @@ Ensaio do `publish` numa cópia dos dados locais, com o código de antes e com o
 - 3.659 perfis nas duas publicações. Descompactado, cada perfil é igual ao de antes, byte a byte.
 - Os perfis caem de 189,7 MB para 24,3 MB. O maior tem 114 KB.
 - Os outros 59.163 arquivos são os mesmos, e só dois mudam. O relatório da execução troca o caminho nas 1.021 rejeições. O `frescor.json` traz as mesmas chaves e valores em outra ordem, o que já acontecia a cada execução.
+- Corrigido no mesmo dia: os campos do `frescor.json` saem na ordem dos nomes. Duas publicações dos mesmos dados dão o mesmo arquivo, byte a byte, e só o relatório da execução muda entre elas.
 - O gerador fez as 3.659 páginas de perfil, sem aviso. Sobre a publicação antiga, o gerador novo não acha perfil: 3.659 avisos e nenhuma página.
 - A conferência por amostra achou e conferiu um registro de cada um dos cinco tipos. O código anterior, sobre a publicação nova, não achava nenhum.
 
 No site: 151 testes e a suíte de ponta a ponta, com 517 testes. O perfil abre com um pedido só, de `application/gzip`. O perfil que não existe segue em "Perfil não encontrado".
 
+Publicação de 2026-12-31, execução 53014173801:
+
+- O site passou de 902,6 MB para 688,0 MB, nos mesmos 126.948 arquivos. A issue do tamanho (#59) fechou sozinha.
+- No ar, o perfil compactado responde 200, como `application/gzip`, e o endereço antigo responde 404. O primeiro perfil do índice passou de 60,8 KB para 9,4 KB.
+- Num navegador, no desktop e no celular, o perfil abre com um pedido só, sem erro. A página estática aponta o arquivo novo.
+- A conferência do site no ar passou nas 16 verificações. O gerador fez 44.653 arquivos, sem aviso.
+- A conferência por amostra leu o perfil compactado no CI: 37 de 40 registros iguais à fonte, 3 sem resposta da fonte e nenhuma divergência.
+
 Limitações:
 
-- A publicação local é de 2026-12-14 e não bate mais com o normalizado local. A trava do ADR-0006 barrou o ensaio também com o código anterior. O ensaio partiu sem publicação anterior, e a trava não foi exercitada.
-- O tamanho do site inteiro é estimativa até a publicação: cerca de 688 MB.
+- A publicação local é de 2026-12-14 e não bate mais com o normalizado local. A trava do ADR-0006 barrou o ensaio também com o código anterior. O ensaio partiu sem publicação anterior, e a trava não foi exercitada. No CI, ela rodou sobre a publicação anterior e passou.
 - O gerador de páginas só avisa quando um perfil do índice não tem arquivo. Quem barra o site sem perfis é a conferência depois do deploy.
 
 ## Custo do mandato (ADR-0192)

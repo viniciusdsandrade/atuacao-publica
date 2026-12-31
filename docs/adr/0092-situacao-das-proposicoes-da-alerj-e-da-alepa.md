@@ -66,4 +66,5 @@ Medido em 2026-11-23, da rede do mantenedor:
 - A recusa é imediata. As três tentativas saem em poucos segundos, dentro do tempo em que a JDK guarda a mesma ordem de endereços, e o host sai do processo (ADR-0096).
 - A coleta da ALESC registra os três hosts dela no resolvedor. A do Executivo de Santa Catarina registra `leis.alesc.sc.gov.br`, de onde vêm os decretos.
 - Ensaio numa cópia dos dados, com o endereço parado na frente da resolução. Sem o registro, a ALESC não baixou nenhum arquivo, com nove conexões recusadas. Com o registro, baixou 217 arquivos em 3 minutos, sem tentativa com falha. Nos decretos, a coleta passou de 10 arquivos sem renovar para 13 baixados, e a fonte voltou a `ok`.
-- Não validado: a coleta no runner do GitHub, com a mudança.
+- No runner do GitHub, na primeira coleta com a mudança (2026-12-31, 18:10 UTC): 186 arquivos em 2 minutos, sem tentativa com falha. A fonte voltou a `ok`. Às 18:36 UTC, o endereço parado ainda recusava conexão.
+- Limitação: é uma execução só, e o registro não diz em que ordem o DNS entregou os endereços nela.
