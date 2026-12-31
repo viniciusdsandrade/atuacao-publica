@@ -57,3 +57,16 @@ O diagnóstico de 2026-12-22 mediu esse caminho.
 - **Análise de código por workflow próprio**: descartada. A configuração padrão do GitHub cobre as três linguagens sem arquivo para manter.
 - **Liberar o script de instalação do `esbuild`**: descartada. O build passa sem rodar nenhum script de pacote.
 - **Rodar o shellcheck pelo actionlint**: não entrou. A versão do runner muda com a imagem, e os scripts dos workflows não foram conferidos com ele nesta frente.
+
+## Atualização em 2026-12-31: TypeScript fora do grupo do site e Maven Wrapper 3.4.0
+
+O PR do grupo `site` de 2026-12-29 trouxe o TypeScript 7.1.2 com mais doze atualizações. O Angular 22.3 aceita o TypeScript do 6.0 em diante, abaixo do 6.1. O `npm ci` parou com conflito de dependência, e as outras doze ficaram presas no mesmo PR.
+
+- O `dependabot.yml` passa a ignorar a versão maior e a versão menor do TypeScript. A correção dentro da mesma versão segue vindo.
+- A versão nova do TypeScript entra à mão, com a versão do Angular que a aceita.
+- As doze atualizações entraram por commit próprio: o `package-lock.json` é o do PR, com o TypeScript de volta à versão 6.0.3.
+- O Maven Wrapper passou para a versão 3.4.0. Os dois scripts são iguais, byte a byte, aos do pacote publicado no Maven Central. Ele instala o Maven com um programa em Java, compilado na hora, e não usa mais `curl` nem `unzip`.
+- Wrapper novo, numa pasta à parte e sem cópia do Maven: com o hash certo da distribuição, instala; com o hash trocado, para com erro.
+- O arquivo do Dependabot foi validado contra o esquema publicado. Com um tipo de atualização que não existe, ou com a chave errada, a validação recusa.
+
+Limitação: a regra não avisa quando o Angular passar a aceitar o TypeScript novo. Quem atualiza o Angular confere a faixa.

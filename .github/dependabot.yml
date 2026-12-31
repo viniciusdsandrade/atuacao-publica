@@ -18,6 +18,12 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    ignore:
+      # O Angular diz que versões do TypeScript aceita (o 22.3 aceita do 6.0 em diante, abaixo do 6.1). Fora dela, a
+      # instalação falha, e o PR do grupo inteiro fica parado. A versão nova do TypeScript entra à mão, com o Angular
+      # que a aceita. A correção dentro da mesma versão segue vindo.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
     groups:
       site:
         patterns: ['*']
