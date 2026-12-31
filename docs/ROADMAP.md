@@ -2042,6 +2042,25 @@ Ensaio com dado real: 58.554 empenhos, 637 de 645 apoiadores com perfil, 48.215 
 
 Limitações: o apoio informado cobre parte das emendas. Emenda de bancada não está na fonte do apoio.
 
+## Dependências de 2026-12-31 (atualização do ADR-0168)
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| ETL | Maven Wrapper 3.4.0, com os scripts iguais aos do pacote publicado no Maven Central | concluída |
+| Site | Angular 22.3.4, ferramentas do Angular 22.3.2, marked 18.4.4, Playwright 1.66.1 e axe para Playwright 4.14.1 | concluída |
+| Dependabot | A versão maior e a menor do TypeScript ficam fora do PR do grupo do site | concluída |
+
+Os dois PRs do Dependabot de 2026-12-29 foram substituídos por commits próprios. O do site trazia também o TypeScript 7.1.2, que o Angular 22.3 não aceita.
+
+Verificação:
+
+- ETL com 932 testes verdes pelo wrapper novo.
+- O `package-lock.json` é o do PR, com o TypeScript de volta à versão 6.0.3. São 18 pacotes trocados.
+- Site com 151 testes unitários verdes. Os cinco documentos do site saem com o mesmo HTML no marked 18.1.1 e no 18.4.4.
+- Playwright, no desktop e no celular: duas rodadas seguidas com 517 testes verdes.
+
+Limitação: a primeira rodada depois de baixar o navegador novo teve 5 falhas de contraste, nas cinco primeiras rotas do tema claro. Elas não se repetiram, e a medição isolada das mesmas páginas não acha violação. A causa não foi provada. A suspeita é a medição com o conteúdo ainda surgindo, no arranque lento do navegador. O CI repete uma vez o teste que falha.
+
 ## Conexão recusada na ALESC (atualização do ADR-0092)
 
 | Frente | Entrega | Estado |
