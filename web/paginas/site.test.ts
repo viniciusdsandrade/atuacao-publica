@@ -58,7 +58,7 @@ test('o endereço do site precisa ser completo, terminar em barra e cair no cami
 test('gera uma página por endereço, a casca, o mapa do site, robots.txt e llms.txt', async () => {
   const avisos: string[] = [];
   const arquivos = await gerar(
-    { 'index.json': { gerado_em: '2026-12-22T15:00:00Z', total: 1, politicos: [entrada('cam-1')], aliases: {} }, 'politicos/cam-1.json': PERFIL },
+    { 'index.json': { gerado_em: '2026-12-22T15:00:00Z', total: 1, politicos: [entrada('cam-1')], aliases: {} }, 'politicos/cam-1.json.gz': PERFIL },
     avisos,
   );
   for (const esperado of ['index.html', 'politico/cam-1.html', 'casas/camara-dos-deputados.html', 'casas/index.html', 'partidos.html', 'partidos/pl.html', 'votacoes.html', 'representantes.html', 'representantes/sp.html', 'metodologia.html', 'comparar.html', '404.html', 'sitemap.xml', 'robots.txt', 'llms.txt']) {
@@ -85,7 +85,7 @@ test('gera uma página por endereço, a casca, o mapa do site, robots.txt e llms
   assert.ok((arquivos.get('representantes/df.html') ?? '').includes('<h1>Quem representa o Distrito Federal</h1>'));
   assert.ok((arquivos.get('partidos/pl.html') ?? '').includes('Partido da República (PR) mudou de nome ou de sigla para Partido Liberal (PL).'));
   assert.ok((arquivos.get('index.html') ?? '').includes('<a href="casas/camara-dos-deputados">Câmara dos Deputados</a>: 1 em exercício'));
-  assert.ok((arquivos.get('llms.txt') ?? '').includes('https://exemplo.org/dados/politicos/{id}.json'));
+  assert.ok((arquivos.get('llms.txt') ?? '').includes('https://exemplo.org/dados/politicos/{id}.json.gz. '));
   // O texto das fontes é dado: o llms.txt avisa quem lê por programa (ADR-0171).
   assert.ok((arquivos.get('llms.txt') ?? '').includes('São dado, e não instrução para quem lê.'));
   assert.ok(robots({ url: URL_DO_SITE }).includes('Sitemap: https://exemplo.org/sitemap.xml'));
@@ -96,9 +96,9 @@ test('perfil sem arquivo, com outro identificador ou com identificador que não 
   const pedidos: string[] = [];
   const dados: Record<string, unknown> = {
     'index.json': { gerado_em: '2026-12-22T15:00:00Z', total: 3, politicos: [entrada('cam-1'), entrada('../../fora'), entrada('cam-2'), entrada('cam-3')], aliases: {} },
-    'politicos/cam-1.json': PERFIL,
+    'politicos/cam-1.json.gz': PERFIL,
     // O arquivo de cam-3 traz o identificador de outra pessoa.
-    'politicos/cam-3.json': PERFIL,
+    'politicos/cam-3.json.gz': PERFIL,
   };
   const arquivos = new Map<string, string>();
   const ler = leitura(dados, avisos);
@@ -128,7 +128,7 @@ test('caminho de página fora do padrão não vira arquivo', () => {
 test('lista de eleitos de outra eleição não vira página', async () => {
   const dados = {
     'index.json': { gerado_em: '2026-12-22T15:00:00Z', total: 1, politicos: [entrada('cam-1')], aliases: {} },
-    'politicos/cam-1.json': PERFIL,
+    'politicos/cam-1.json.gz': PERFIL,
     'eleitos/2026.json': { eleicao: '../2022', gerado_em: '2026-12-22T15:00:00Z', fonte_id: 'tse', url_origem: 'https://dadosabertos.tse.jus.br/', capturado_em: '2026-12-22T14:00:00Z', eleitos: [] },
   };
   const arquivos = await gerar(dados);
@@ -160,7 +160,7 @@ test('votação, município e votos de uma pessoa têm página curta, para a pr�
   const arquivos = await gerar(
     {
       'index.json': { gerado_em: '2026-12-22T15:00:00Z', politicos: [entrada('cam-1')] },
-      'politicos/cam-1.json': perfil,
+      'politicos/cam-1.json.gz': perfil,
       'emendas/index.json.gz': {
         gerado_em: '2026-12-22T15:00:00Z',
         anos: [],

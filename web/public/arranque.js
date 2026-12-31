@@ -5,7 +5,8 @@
 //    O servidor não recebe o que vem depois do "#": quem chega por link antigo recebe a página inicial.
 // 3. Pede o arquivo da página em paralelo com o código do site: o índice na página inicial e o perfil na página de um
 //    político. O site usa esta resposta em vez de pedir de novo (src/app/dados.ts). Não é <link rel="preload">: o Safari
-//    não reaproveita a pré-carga e baixaria duas vezes.
+//    não reaproveita a pré-carga e baixaria duas vezes. O perfil vem compactado (ADR-0193): o pedido entrega os bytes,
+//    e quem descompacta é o site.
 (function () {
   try {
     var tema = localStorage.getItem('atuacao-publica:tema');
@@ -51,12 +52,12 @@
     return;
   }
 
-  function pedir(caminho) {
+  function pedir(caminho, emBytes) {
     var pedido = fetch(caminho).then(function (resposta) {
       if (!resposta.ok) {
         throw new Error(caminho + ': ' + resposta.status);
       }
-      return resposta.json();
+      return emBytes ? resposta.arrayBuffer() : resposta.json();
     });
     // Se o pedido falhar, o site pede de novo pelo caminho normal. Aqui a falha só não vira erro solto no console.
     pedido.catch(function () {});
@@ -70,6 +71,6 @@
 
   var perfil = /^politico\/([a-z0-9-]+)$/.exec(rota);
   if (perfil) {
-    window.perfilAdiantado = { id: perfil[1], pedido: pedir('dados/politicos/' + perfil[1] + '.json') };
+    window.perfilAdiantado = { id: perfil[1], pedido: pedir('dados/politicos/' + perfil[1] + '.json.gz', true) };
   }
 })();

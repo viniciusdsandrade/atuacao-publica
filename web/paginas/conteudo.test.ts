@@ -51,7 +51,7 @@ test('o perfil sai com o título e a descrição do site, a contagem de cada blo
     pagina.descricao,
     'Ana Exemplo, Deputado(a) federal, SP, PL. Em exercício. No site: 1.200 votos e 30 lançamentos de despesa, com fonte oficial e data de captura.',
   );
-  assert.equal(pagina.json, 'dados/politicos/cam-1.json');
+  assert.equal(pagina.json, 'dados/politicos/cam-1.json.gz');
   assert.equal(pagina.modificado, '2026-12-20');
   const texto = pagina.conteudo.texto;
   assert.ok(texto.includes('<h1>Ana Exemplo</h1>'));

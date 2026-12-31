@@ -167,7 +167,7 @@ public final class Conferencia {
     }
 
     private JsonNode perfil(String id) {
-        Path arquivo = ctx.publicado().resolve("politicos").resolve(id + ".json");
+        Path arquivo = ctx.publicado().resolve(Publicador.caminhoDoPerfil(id));
         return Files.exists(arquivo) ? Json.ler(arquivo) : Json.FONTE.createObjectNode();
     }
 

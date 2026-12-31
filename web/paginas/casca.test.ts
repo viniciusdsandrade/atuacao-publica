@@ -15,14 +15,16 @@ function pagina(extra: Partial<Pagina> = {}): Pagina {
 }
 
 test('montar escreve título, descrição, endereço canônico e conteúdo da página', () => {
-  const saida = montar(modelo, site, pagina({ estruturados: [{ '@type': 'WebPage' }], json: 'dados/politicos/abc.json' }));
+  const saida = montar(modelo, site, pagina({ estruturados: [{ '@type': 'WebPage' }], json: 'dados/politicos/abc.json.gz' }));
   assert.ok(saida.includes('<title>Título</title>'));
   assert.ok(saida.includes('<meta name="description" content="Descrição">'));
   assert.ok(saida.includes('<meta property="og:title" content="Título">'));
   assert.ok(saida.includes('<link rel="canonical" href="https://exemplo.org/base/politico/abc">'));
   assert.ok(saida.includes('<meta property="og:url" content="https://exemplo.org/base/politico/abc">'));
   assert.ok(saida.includes('<meta property="og:image" content="https://exemplo.org/base/cartao.png">'));
-  assert.ok(saida.includes('<link rel="alternate" type="application/json" href="dados/politicos/abc.json">'));
+  // O arquivo compactado é anunciado como gzip, e o JSON simples, como JSON.
+  assert.ok(saida.includes('<link rel="alternate" type="application/gzip" href="dados/politicos/abc.json.gz">'));
+  assert.ok(montar(modelo, site, pagina({ json: 'dados/eleitos/2026.json' })).includes('<link rel="alternate" type="application/json" href="dados/eleitos/2026.json">'));
   assert.ok(saida.includes('<script type="application/ld+json">{"@type":"WebPage"}</script>'));
   assert.ok(saida.includes('<main id="conteudo"><h1>Conteúdo</h1></main>'));
   assert.ok(saida.includes('Dados atualizados em 22/12/2026.'));

@@ -270,7 +270,7 @@ export function paginaDoPerfil(site: Site, perfil: Perfil, nomesDasFontes: Reado
     oficiais.length ? html`<h2>Páginas oficiais</h2><ul>${oficiais.map((l) => html`<li><a href="${l.url}" rel="noopener noreferrer">${l.rotulo}</a></li>`)}</ul>` : null
   }${fontes.length ? html`<h2>Fontes deste perfil</h2><ul>${fontes.map((f) => html`<li>${f}</li>`)}</ul>` : null}<p>Dados abertos: <a href="dados/politicos/${
     perfil.id
-  }.json">arquivo JSON deste perfil</a>, com a fonte e a data de captura de cada registro.${modificado ? ` Última captura em ${data(modificado)}.` : ''}</p></div></article>`;
+  }.json.gz">arquivo JSON deste perfil</a>, compactado com gzip, com a fonte e a data de captura de cada registro.${modificado ? ` Última captura em ${data(modificado)}.` : ''}</p></div></article>`;
 
   const sigla = perfil.partido_atual;
   const pessoa = {
@@ -291,7 +291,7 @@ export function paginaDoPerfil(site: Site, perfil: Perfil, nomesDasFontes: Reado
     indexar: true,
     tipo: 'profile',
     conteudo,
-    json: `dados/politicos/${perfil.id}.json`,
+    json: `dados/politicos/${perfil.id}.json.gz`,
     modificado,
     estruturados: [paginaEstruturada(site, { caminho, descricao, modificado }, perfil.nome, trilha, { mainEntity: pessoa })],
   };
@@ -643,7 +643,7 @@ export function paginaDeDadosAbertos(site: Site, manifesto: ManifestoDeArquivos 
             html`<li><a href="dados/dumps/${a.arquivo}">${a.titulo}</a> (${a.formato}, ${plural(a.total_registros, 'registro', 'registros')}, ${tamanho(a.tamanho_bytes)}). ${a.descricao}</li>`,
         )}</ul>`
       : null
-  }<h2>Arquivos que o site lê</h2><ul><li><a href="dados/index.json">dados/index.json</a>: identificador, nome, cargo, partido, estado e situação de cada perfil.</li><li>dados/politicos/{id}.json: o perfil de cada pessoa, com os blocos de registros. O {id} é o do índice.</li><li><a href="dados/fontes.json">dados/fontes.json</a>: as fontes oficiais, com endereço, formato e limites.</li><li><a href="dados/_meta/execucao.json">dados/_meta/execucao.json</a>: a situação da última coleta de cada fonte.</li><li><a href="sitemap.xml">sitemap.xml</a>: o endereço de cada página do site.</li><li><a href="llms.txt">llms.txt</a>: o que o site tem e onde estão os dados, em texto, para quem lê por programa.</li></ul>`;
+  }<h2>Arquivos que o site lê</h2><ul><li><a href="dados/index.json">dados/index.json</a>: identificador, nome, cargo, partido, estado e situação de cada perfil.</li><li>dados/politicos/{id}.json.gz: o perfil de cada pessoa, com os blocos de registros, em JSON compactado com gzip. O {id} é o do índice.</li><li><a href="dados/fontes.json">dados/fontes.json</a>: as fontes oficiais, com endereço, formato e limites.</li><li><a href="dados/_meta/execucao.json">dados/_meta/execucao.json</a>: a situação da última coleta de cada fonte.</li><li><a href="sitemap.xml">sitemap.xml</a>: o endereço de cada página do site.</li><li><a href="llms.txt">llms.txt</a>: o que o site tem e onde estão os dados, em texto, para quem lê por programa.</li></ul>`;
 
   const conjunto = {
     '@context': CONTEXTO,

@@ -27,7 +27,7 @@ export interface Pagina {
   conteudo: Html;
   /** Dados estruturados da página (schema.org). */
   estruturados?: object[];
-  /** Arquivo de dados abertos da própria página, relativo à raiz do site. */
+  /** Arquivo de dados abertos da própria página, relativo à raiz do site. Com final .gz, é JSON compactado com gzip. */
   json?: string;
   /** Dia da última mudança do conteúdo (AAAA-MM-DD), para o mapa do site. */
   modificado?: string | null;
@@ -121,7 +121,7 @@ export function montar(modelo: string, site: Site, pagina: Pagina): string {
   const cabeca = html`${
     pagina.indexar ? html`<link rel="canonical" href="${endereco}">` : html`<meta name="robots" content="noindex">`
   }<meta property="og:url" content="${endereco}">${metaDoCartao(site)}${
-    pagina.json ? html`<link rel="alternate" type="application/json" href="${pagina.json}">` : null
+    pagina.json ? html`<link rel="alternate" type="${pagina.json.endsWith('.gz') ? 'application/gzip' : 'application/json'}" href="${pagina.json}">` : null
   }${naInicial && site.verificacaoGoogle ? html`<meta name="google-site-verification" content="${site.verificacaoGoogle}">` : null}${
     naInicial && site.verificacaoBing ? html`<meta name="msvalidate.01" content="${site.verificacaoBing}">` : null
   }${(pagina.estruturados ?? []).map(jsonLd)}`;

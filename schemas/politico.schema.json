@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Perfil publicado (politicos/{id}.json)",
+  "title": "Perfil publicado (politicos/{id}.json.gz, conteúdo descompactado)",
   "type": "object",
   "required": ["id", "nome", "cargo_atual", "esfera", "ente", "uf", "partido_atual", "situacao", "em_exercicio", "foto_url", "ids_externos", "links_oficiais", "atualizado_em", "blocos"],
   "properties": {

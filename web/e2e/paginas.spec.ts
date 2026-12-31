@@ -33,7 +33,7 @@ test.describe('o que o servidor entrega', () => {
     expect(marcacao).toContain('<meta name="description" content="Ana Exemplo, Deputado(a) federal, SP, PL. Em exercício. No site: 3 votos,');
     expect(marcacao).toContain(`<link rel="canonical" href="${baseURL}/politico/cam-900001">`);
     expect(marcacao).toContain(`<meta property="og:image" content="${baseURL}/cartao.png">`);
-    expect(marcacao).toContain('<link rel="alternate" type="application/json" href="dados/politicos/cam-900001.json">');
+    expect(marcacao).toContain('<link rel="alternate" type="application/gzip" href="dados/politicos/cam-900001.json.gz">');
     expect(marcacao).toContain('<h1>Ana Exemplo</h1>');
     expect(marcacao).toContain('<a href="casas/camara-dos-deputados">Câmara dos Deputados</a>');
     expect(marcacao).not.toContain('Carregando o site');
@@ -120,7 +120,7 @@ test.describe('o que o servidor entrega', () => {
     expect(await (await request.get('/robots.txt')).text()).toContain(`Sitemap: ${baseURL}/sitemap.xml`);
     const llms = await (await request.get('/llms.txt')).text();
     expect(llms.startsWith('# Atuação Pública\n')).toBe(true);
-    expect(llms).toContain(`${baseURL}/dados/politicos/{id}.json`);
+    expect(llms).toContain(`${baseURL}/dados/politicos/{id}.json.gz. `);
   });
 
   test('o manifesto e os ícones existem', async ({ request }) => {
@@ -192,7 +192,7 @@ test.describe('a página estática sem o site', () => {
   test('os links da página estática levam a outras páginas estáticas e aos dados', async ({ page }) => {
     await semSite(page);
     await page.goto('/politico/cam-900001');
-    await expect(page.getByRole('link', { name: 'arquivo JSON deste perfil' })).toHaveAttribute('href', 'dados/politicos/cam-900001.json');
+    await expect(page.getByRole('link', { name: 'arquivo JSON deste perfil' })).toHaveAttribute('href', 'dados/politicos/cam-900001.json.gz');
     await page.getByRole('navigation', { name: 'Você está em' }).getByRole('link', { name: 'Câmara dos Deputados' }).click();
     await expect(page).toHaveURL(/\/casas\/camara-dos-deputados$/);
     await page.getByRole('link', { name: 'Bruno Exemplo' }).click();
@@ -215,7 +215,7 @@ test.describe('o site sobre a página estática', () => {
     page.on('pageerror', (erro) => erros.push(String(erro)));
     const pedidosDoPerfil: string[] = [];
     page.on('request', (pedido) => {
-      if (pedido.url().endsWith('/dados/politicos/cam-900001.json')) {
+      if (pedido.url().endsWith('/dados/politicos/cam-900001.json.gz')) {
         pedidosDoPerfil.push(pedido.url());
       }
     });

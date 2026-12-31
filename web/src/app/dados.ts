@@ -45,9 +45,9 @@ export interface ManifestDumps {
 
 /**
  * public/arranque.js pede o arquivo da página antes de o site iniciar e deixa o pedido aqui:
- * o índice na página inicial e o perfil na página de um político.
+ * o índice na página inicial e o perfil na página de um político. O perfil vem em bytes, ainda compactado (ADR-0193).
  */
-type JanelaComPedidos = Window & { indiceAdiantado?: Promise<Indice>; perfilAdiantado?: { id: string; pedido: Promise<Perfil> } };
+type JanelaComPedidos = Window & { indiceAdiantado?: Promise<Indice>; perfilAdiantado?: { id: string; pedido: Promise<ArrayBuffer> } };
 
 function janelaComPedidos(): JanelaComPedidos | null {
   return typeof window === 'undefined' ? null : window;
@@ -132,14 +132,14 @@ export class Dados {
 
   /** O pedido adiantado do perfil vale uma vez, e só para o perfil do endereço de chegada. Se falhar, vale o caminho normal. */
   private pedirPerfil(id: string): Observable<Perfil> {
-    const pedido$ = this.http.get<Perfil>(this.enderecoDoPerfil(id));
+    const pedido$ = this.compactado<Perfil>(caminhoDoPerfil(id));
     const janela = janelaComPedidos();
     const adiantado = janela?.perfilAdiantado;
     if (!janela || adiantado?.id !== id) {
       return pedido$;
     }
     janela.perfilAdiantado = undefined;
-    return from(adiantado.pedido).pipe(catchError(() => pedido$));
+    return from(adiantado.pedido.then((bytes) => lerJson<Perfil>(bytes))).pipe(catchError(() => pedido$));
   }
 
   /** Votações das casas nos anos dados, sem os votos, da mais nova para a mais antiga. */
@@ -224,7 +224,7 @@ export class Dados {
 
   /** Endereço do JSON publicado de um perfil, para quem quer os dados abertos. */
   enderecoDoPerfil(id: string): string {
-    return this.base + 'politicos/' + encodeURIComponent(id) + '.json';
+    return this.base + caminhoDoPerfil(id);
   }
 
   custoDoMandato(politicoId: string): Observable<CustoDoMandato> {
@@ -252,6 +252,11 @@ export class Dados {
   documento(arquivo: string): Observable<string> {
     return this.http.get('docs/' + arquivo, { responseType: 'text' });
   }
+}
+
+/** O perfil vem compactado com gzip, como os arquivos de detalhe (ADR-0193). */
+function caminhoDoPerfil(id: string): string {
+  return `politicos/${encodeURIComponent(id)}.json.gz`;
 }
 
 function caminhoDaVotacao(casa: string, id: string): string {

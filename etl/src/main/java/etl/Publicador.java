@@ -235,13 +235,13 @@ public final class Publicador {
                 documento.put("custo_do_mandato", "politicos/" + perfil.id + "/custo.json.gz");
             }
             List<String> erros = ctx.validador().validar("politico", documento);
-            String caminho = "politicos/" + perfil.id + ".json";
+            String caminho = caminhoDoPerfil(perfil.id);
             if (!erros.isEmpty()) {
                 System.err.println("publish: rejeitado: " + caminho + ": " + String.join("; ", erros));
                 rejeitados.add(new Meta.Rejeitado(caminho, "schema: " + String.join("; ", erros.subList(0, Math.min(3, erros.size())))));
                 continue;
             }
-            Json.gravar(nova.resolve(perfil.id + ".json"), documento);
+            Json.gravarGz(nova.resolve(arquivoDoPerfil(perfil.id)), documento);
             indice.add(entradaDoIndice(documento));
             publicados.add(perfil.id);
         }
@@ -412,7 +412,7 @@ public final class Publicador {
             if (violacoes.isEmpty()) {
                 seguros.add(registro);
             } else {
-                rejeitados.add(new Meta.Rejeitado("politicos/" + perfil.id + ".json",
+                rejeitados.add(new Meta.Rejeitado(caminhoDoPerfil(perfil.id),
                         "registro removido de " + bloco + ": " + violacoes.getFirst()));
             }
         }
@@ -764,6 +764,16 @@ public final class Publicador {
             return "Em exercício";
         }
         return Character.toUpperCase(texto.charAt(0)) + texto.substring(1);
+    }
+
+    /** O perfil sai compactado, como os arquivos de detalhe: sem compactar, os perfis eram um quarto do site (ADR-0193). */
+    static String arquivoDoPerfil(String id) {
+        return id + ".json.gz";
+    }
+
+    /** Caminho do perfil na publicação, como aparece no relatório da execução. */
+    static String caminhoDoPerfil(String id) {
+        return "politicos/" + arquivoDoPerfil(id);
     }
 
     private static ObjectNode entradaDoIndice(ObjectNode doc) {

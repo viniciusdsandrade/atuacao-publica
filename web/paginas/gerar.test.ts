@@ -23,7 +23,7 @@ async function montarBuild(): Promise<{ raiz: string; site: string }> {
   const entrada = { id: 'cam-1', nome: 'Ana Exemplo', cargo: 'deputado_federal', esfera: 'federal', ente: 'BR', uf: 'SP', partido: 'PL', situacao: 'Exercício', em_exercicio: true, foto_url: null };
   await writeFile(join(site, 'dados', 'index.json'), JSON.stringify({ gerado_em: '2026-12-22T15:00:00Z', total: 1, politicos: [entrada], aliases: {} }));
   const perfil = { ...entrada, cargo_atual: entrada.cargo, partido_atual: entrada.partido, ids_externos: {}, links_oficiais: [], atualizado_em: '2026-12-22T15:00:00Z', blocos: {} };
-  await writeFile(join(site, 'dados', 'politicos', 'cam-1.json'), JSON.stringify(perfil));
+  await writeFile(join(site, 'dados', 'politicos', 'cam-1.json.gz'), gzipSync(JSON.stringify(perfil)));
   const emendas = { total: 1, gerado_em: '2026-12-22T15:00:00Z', fonte_id: 'cgu', url_origem: 'https://portaldatransparencia.gov.br/', capturado_em: '2026-12-22T14:00:00Z', anos: [{ ano: 2026, pago: 10, recebido: 10, com_lugar: 10, pelo_banco: 0 }], lugares: [{ id: 'sp-lins', uf: 'SP', municipio: 'Lins', emendas: 1, autores: 1 }] };
   await writeFile(join(site, 'dados', 'emendas', 'index.json.gz'), gzipSync(JSON.stringify(emendas)));
   return { raiz, site };

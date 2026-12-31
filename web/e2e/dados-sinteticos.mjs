@@ -315,7 +315,6 @@ export async function montarDados(raizWeb) {
   const custo = { ...(await lerJson(raizSchemas, 'custo/duas-casas.json')), id: perfis[0].id };
   dados.set(perfis[0].custo_do_mandato, gzipSync(JSON.stringify(custo)));
   for (const perfil of perfis) {
-    dados.set(`politicos/${perfil.id}.json`, perfil);
     for (const bloco of ['votos', 'despesas']) {
       for (const arquivo of perfil.blocos[bloco]?.arquivos ?? []) {
         const registros = arquivo.ano === 2025 ? [estorno] : detalheDespesas.registros;
@@ -358,6 +357,10 @@ export async function montarDados(raizWeb) {
   dados.set('dumps/manifest.json', { gerado_em: GERADO_EM, total_arquivos: arquivos.length, arquivos });
   for (const { arquivo } of arquivos) {
     dados.set(`dumps/${arquivo}`, csv);
+  }
+  // O perfil sai compactado, como no ETL (ADR-0193). Fica para o fim: os passos acima ainda mexem nos perfis.
+  for (const perfil of perfis) {
+    dados.set(`politicos/${perfil.id}.json.gz`, gzipSync(JSON.stringify(perfil)));
   }
   return dados;
 }
