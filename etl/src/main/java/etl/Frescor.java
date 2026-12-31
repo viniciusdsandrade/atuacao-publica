@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -178,7 +179,8 @@ final class Frescor {
                 avisos.add(ESVAZIOU);
             }
             linhas.add(new Linha(fonteId, bloco, c.registros, registrosAntes, ultima, dias, limite, c.impossiveis, recente, antes,
-                    Map.copyOf(c.preenchidos), esvaziados, List.copyOf(avisos)));
+                    // Na ordem dos nomes: a cópia de Map.copyOf muda a ordem a cada execução, e o arquivo publicado mudava junto.
+                    Collections.unmodifiableMap(new TreeMap<>(c.preenchidos)), esvaziados, List.copyOf(avisos)));
         }
         return linhas;
     }

@@ -286,6 +286,8 @@ class FrescorTest {
         assertEquals(List.of(new Frescor.Esvaziado("situacao", 1000, 990, 1000, 20), new Frescor.Esvaziado("temas", 1000, 990, 1000, 20)),
                 l.camposEsvaziados());
         assertEquals(Map.of("situacao", 20, "temas", 20, "fonte_id", 1000, "capturado_em", 1000, "data_apresentacao", 1000), l.preenchidos());
+        assertEquals(List.of("capturado_em", "data_apresentacao", "fonte_id", "situacao", "temas"), List.copyOf(l.preenchidos().keySet()),
+                "na ordem dos nomes: o arquivo publicado não muda entre duas execuções iguais");
     }
 
     @Test
