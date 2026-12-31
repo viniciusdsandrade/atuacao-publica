@@ -11,6 +11,8 @@ Leia também `docs/POLITICA_EDITORIAL.md` e `docs/METODOLOGIA.md`.
 - Configure tudo por variável de ambiente. Placeholders ficam em `.env.example`.
 - Datas do ETL em UTC e ISO 8601. Não fixe fuso no código.
 - Faça commit com `TZ=UTC`, para que a data do commit não revele o fuso local.
+- O rebase, o amend e o cherry-pick gravam de novo a data do commit. Rode os três com `TZ=UTC`.
+- Antes do push, confira: `git log --format='%h %ad %cd' --date=format:%z origin/main..HEAD` só pode mostrar `+0000`.
 - `.gitignore` cobre `.env*`, `*.local`, `data/raw`, `data/normalizado`, `data/publicado`, `node_modules`, `target`, `build`, `dist`, pastas de IDE, logs e `.DS_Store`.
 - Proteções:
   - `scripts/privacy-check.sh` lê `.privacy-patterns` (local, ignorado pelo git, uma regex por linha) e bloqueia o commit em caso de match;

@@ -40,6 +40,8 @@ A auditoria não confere autoria por padrão. Use `scripts/audit-history.sh --au
 ### Commits sem fuso local
 
 Faça commit com `TZ=UTC git commit ...`. A auditoria acusa commit com fuso diferente de `+0000`.
+O rebase, o amend e o cherry-pick gravam de novo a data do commit, no fuso da máquina. Rode os três com `TZ=UTC`.
+Antes do push, `git log --format='%h %ad %cd' --date=format:%z origin/main..HEAD` só pode mostrar `+0000`.
 
 ## Ativar a publicação (Pages e pipeline agendado)
 
