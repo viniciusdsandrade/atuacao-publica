@@ -212,8 +212,9 @@ public final class Coleta {
 
     private static final class PerdeuODado extends IOException {
 
-        PerdeuODado() {
-            super("a resposta veio sem dado, e a cópia anterior tem");
+        /** O tamanho vai para o cursor: a resposta recusada é apagada, e só ele diz depois o que a fonte mandou. */
+        PerdeuODado(long bytes) {
+            super("a resposta veio sem dado, e a cópia anterior tem; a resposta tinha " + bytes + " bytes");
         }
     }
 
@@ -467,7 +468,7 @@ public final class Coleta {
     private Path trocarSemPerder(Path baixado, Path destino, Arquivo emCache, SemDado semDado) throws IOException {
         Path copia = emCache == null ? null : caminho(ctx, emCache);
         if (semDado != null && copia != null && Files.exists(copia) && semDado.testar(baixado) && !semDado.testar(copia)) {
-            throw new PerdeuODado();
+            throw new PerdeuODado(Files.size(baixado));
         }
         Path alvo = baixado.toString().endsWith(".gz") ? destino.resolveSibling(destino.getFileName() + ".gz") : destino;
         Files.move(baixado, alvo, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);

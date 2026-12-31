@@ -255,6 +255,7 @@ class ColetaTest {
             assertEquals(2 * meses, pedidos.get(), "não é falha do servidor: todos os meses são pedidos");
             assertTrue(depois.reservasUsadas().getFirst().startsWith("gastos: 4 arquivo(s) sem atualização"), depois.reservasUsadas().toString());
             assertTrue(depois.reservasUsadas().getFirst().contains("a resposta veio sem dado, e a cópia anterior tem"));
+            assertTrue(depois.reservasUsadas().getFirst().matches(".*; a resposta tinha [1-9]\\d* bytes\\)"), depois.reservasUsadas().getFirst());
             // Sem cópia com dado, a resposta vazia vale. A resposta com dado troca a cópia.
             assertEquals("nenhuma ocorrência", Texto.lerArquivo(Coleta.caminho(ctx, obterGastos(depois, url, 9))));
             Coleta vazia = new Coleta(ctx, "alrs", null);
