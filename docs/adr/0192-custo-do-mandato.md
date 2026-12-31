@@ -40,3 +40,35 @@ O perfil mostra a cota parlamentar. O mandato tem outros custos, que as casas pu
 - Passagens, diárias e correios aparecem só no Senado.
 - Plano de saúde e aposentadoria ficam de fora: não há fonte por pessoa.
 - Vale só para deputados federais e senadores.
+
+## Atualização em 2026-12-31: o ano que começa
+
+A primeira virada de ano deste bloco é a de 2027. Conferido nas duas fontes em 2026-12-31, para o ano de 2027.
+
+Senado:
+
+- A API responde 200, com o ano, sem pessoal, com os dois benefícios em "Não utilizou" e com todos os valores em zero. É a mesma resposta do ano sem mandato (item 8).
+- A partir de 2027-01-01, a coleta pede 2027 para quem está em exercício. Essa resposta viraria uma linha de 2027 no custo dos 81 senadores, com "Não utilizou" na moradia.
+- Em 2026, 74 dos 81 usam o auxílio-moradia ou o imóvel funcional. A linha diria o contrário, sem a fonte ter dado do ano.
+
+Decisão:
+
+11. **O ano sem dado no Senado não é publicado.** A resposta sem pessoal, sem benefício em uso e com todos os valores em zero fica de fora. A coleta segue pedindo o ano, e ele entra quando o Senado tiver dado.
+12. O ano sem pessoal e com benefício em uso segue publicado: é o de quem se licenciou e continua no imóvel funcional. São 6 dos 522 anos publicados.
+
+Verificação:
+
+- Teste do ETL com a resposta de 2027. Com o código anterior, ele falha: o leitor devolvia o ano com "Não utilizou".
+- Leitor novo sobre 603 respostas reais, pedidas em 2026-12-31: as 81 de 2027 e os 522 anos publicados. Nenhuma dá erro.
+- As 81 de 2027 ficam de fora. Os 522 anos publicados seguem lidos, com os 6 sem pessoal.
+- Desses 522, 473 saem iguais ao publicado. Os outros 49 são de 2026: a fonte mudou o pessoal ou os gastos depois da captura publicada.
+- O valor que não é número conta como ausente, para a regra não derrubar a leitura do ano.
+
+Câmara:
+
+- A página responde HTTP 500, "Página indisponível", para `?ano=2027` e para `?ano=2028`. Para ano passado sem mandato, ela segue mostrando outro ano (item 5).
+- Não validado: o que a página responde ao ano corrente nos primeiros dias de janeiro.
+- Se a página mostrar outro ano, o leitor guarda o ano vazio, e a coleta pede de novo em até uma semana.
+- Se o erro seguir, cada deputado em exercício é pedido uma vez por coleta, com até cinco tentativas. Pela leitura do código, o limite de três falhas do grupo não segura esses pedidos, porque eles saem juntos.
+- Nesse caso, o grupo `custo` fica parcial, e a `camara` também. Ele é o último da coleta da Câmara, e o orçamento de tempo dela interrompe os pedidos que sobrarem. Não entra dado errado.
+- Não feito: pedir o ano corrente por último, com os primeiros pedidos um por vez. Fica para depois de ver a resposta de janeiro.

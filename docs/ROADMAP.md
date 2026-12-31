@@ -1471,6 +1471,7 @@ Virada automática fora do SAPL (ADR-0166), em 2026-12-22:
 
 O que falta:
 
+- Em 2027-01-01: conferir no cursor da `camara` se o grupo `custo` ficou parcial com HTTP 500 no ano de 2027, e no site se o custo dos senadores segue sem a linha de 2027 (atualização do ADR-0192).
 - Em 2027-01-05, 2027-01-06 e 2027-02-01: conferir no site Presidente, governadores, vices, CLDF, ALERR, Câmara e Senado. O `scripts/virada-conferir.sh` dá as contagens da publicação do dia.
 - Primeira semana de fevereiro de 2027: conferir no site, casa por casa, se a legislatura nova entrou. A casa que seguir sem deputado em exercício está com a lista antiga no portal ou mudou de formato.
 - Nos mesmos dias: conferir no site se os gastos e os votos do RS e as cotas do ES seguem nos perfis de quem saiu, e se a ALRS ficou parcial (ADR-0114).
@@ -2135,6 +2136,14 @@ Conferido no ar em 2026-12-31: têm a página os 513 deputados federais e os 81 
 Conferido com a fonte, por amostra: a verba de gabinete de 2023 de um deputado, mês a mês, e os gastos, os benefícios e o pessoal de 2019 de um senador.
 
 Limitações: não há total. A leitura da Câmara depende do HTML da página. Plano de saúde e aposentadoria ficam de fora.
+
+Virada do ano, conferida em 2026-12-31 (atualização do ADR-0192):
+
+- O Senado responde 2027 com 200, sem pessoal, com "Não utilizou" nos dois benefícios e com os valores em zero. Na publicação de 2027-01-01, essa resposta viraria uma linha de 2027 no custo dos 81 senadores. Em 2026, 74 deles usam o auxílio-moradia ou o imóvel funcional.
+- Corrigido: o ano sem pessoal, sem benefício em uso e sem valor não é publicado. Ele entra quando o Senado tiver dado.
+- Ensaio com 603 respostas reais: as 81 de 2027 ficam de fora, e os 522 anos publicados seguem lidos, 473 deles iguais ao publicado. Os outros 49 são de 2026, que a fonte mudou depois da captura. ETL com 933 testes, um novo.
+- A Câmara responde HTTP 500 para `?ano=2027`. Não validado: o que ela responde ao ano corrente em janeiro. Se o erro seguir, o grupo `custo` fica parcial, com um pedido por deputado em exercício a cada coleta.
+- Não validado no CI: a mudança do Senado entra na coleta agendada de 2027-01-01.
 
 ## O que o site tem de cada casa (ADR-0191)
 

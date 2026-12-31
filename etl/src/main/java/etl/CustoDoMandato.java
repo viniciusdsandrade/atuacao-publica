@@ -38,6 +38,8 @@ public final class CustoDoMandato {
     /** O Senado publica os recursos por senador desde o início da cobertura federal. */
     public static final int PRIMEIRO_ANO_DO_SENADO = 2019;
     private static final Pattern ANO_DA_PAGINA = Pattern.compile("linha-tempo__item--selecionado[^>]*data-ano=\"(\\d{4})\"");
+    /** O texto do Senado para o benefício sem uso. É também o que a API devolve quando não tem dado do ano. */
+    private static final String SEM_USO = "Não utilizou";
 
     private CustoDoMandato() {
     }
@@ -139,10 +141,14 @@ public final class CustoDoMandato {
         return custo;
     }
 
-    /** Lê a resposta de recursos utilizados de um senador em um ano. null quando o Senado não tem o ano. */
+    /**
+     * Lê a resposta de recursos utilizados de um senador em um ano. null quando o Senado não tem o ano: a resposta vem sem
+     * ele, ou vem sem pessoal, sem benefício em uso e com todos os valores em zero. É o que a API devolve para o ano sem
+     * mandato e para o ano que acabou de começar, e a falta de dado não pode virar "Não utilizou".
+     */
     public static ObjectNode doSenado(JsonNode resposta) {
         JsonNode dados = resposta.path("data").path(0);
-        if (!dados.path("ano").canConvertToInt()) {
+        if (!dados.path("ano").canConvertToInt() || semDado(dados)) {
             return null;
         }
         ObjectNode custo = Json.SAIDA.createObjectNode().put("ano", dados.path("ano").asInt());
@@ -169,6 +175,27 @@ public final class CustoDoMandato {
             }
         }
         return custo;
+    }
+
+    /** Sem pessoal, sem benefício em uso e sem valor: o Senado ainda não tem dado do ano. */
+    private static boolean semDado(JsonNode dados) {
+        if (!dados.path("pessoal").isEmpty()) {
+            return false;
+        }
+        for (JsonNode b : dados.path("beneficios")) {
+            if (!SEM_USO.equals(Json.texto(b, "utilizacao"))) {
+                return false;
+            }
+        }
+        for (String grupo : List.of("cotas", "gastosNaoInclusos")) {
+            for (JsonNode g : dados.path(grupo).path("despesas")) {
+                // O valor que não é número conta como ausente: a regra não pode derrubar a leitura do ano.
+                if (g.path("valor").isNumber() && g.path("valor").decimalValue().signum() != 0) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     /** Texto da informação que segue o título de um benefício na página da Câmara. */

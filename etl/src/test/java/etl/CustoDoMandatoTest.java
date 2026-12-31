@@ -89,4 +89,24 @@ class CustoDoMandatoTest {
                 CustoDoMandato.doSenado(resposta).toString());
         assertNull(CustoDoMandato.doSenado(Json.SAIDA.readTree("{\"data\":[]}")));
     }
+
+    /** A resposta do Senado para 2027, pedida em 2026-12-31: 200, com o ano, sem pessoal e com tudo em zero. */
+    @Test
+    void oAnoSemDadoNoSenadoNaoViraNaoUtilizou() {
+        String semDado = """
+                {"data":[{"ano":2027,
+                  "cotas":{"despesas":[{"recurso":"Passagens aéreas, aquáticas e terrestres nacionais","valor":0}],"totalValor":0},
+                  "gastosNaoInclusos":{"despesas":[{"recurso":"Correios","valor":0}],"totalValor":0},
+                  "beneficios":[{"beneficio":"Auxílio-Moradia","utilizacao":"Não utilizou"},{"beneficio":"Imóvel Funcional","utilizacao":"Não utilizou"}],
+                  "pessoal":[]}]}
+                """;
+        assertNull(CustoDoMandato.doSenado(Json.SAIDA.readTree(semDado)));
+        // Quem está licenciado fica sem pessoal e segue no imóvel funcional: o ano tem dado e é publicado.
+        assertEquals("{\"ano\":2027,\"auxilio_moradia\":\"Não utilizou\",\"imovel_funcional\":\"Utilizou\",\"outros_gastos\":[]}",
+                CustoDoMandato.doSenado(Json.SAIDA.readTree(semDado.replace("\"Imóvel Funcional\",\"utilizacao\":\"Não utilizou\"",
+                        "\"Imóvel Funcional\",\"utilizacao\":\"Utilizou\""))).toString());
+        // O gasto da cota não entra neste bloco, mas prova que o Senado já tem o ano.
+        assertEquals("{\"ano\":2027,\"auxilio_moradia\":\"Não utilizou\",\"imovel_funcional\":\"Não utilizou\",\"outros_gastos\":[]}",
+                CustoDoMandato.doSenado(Json.SAIDA.readTree(semDado.replace("nacionais\",\"valor\":0", "nacionais\",\"valor\":812.5"))).toString());
+    }
 }
