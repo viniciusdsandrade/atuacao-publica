@@ -344,7 +344,7 @@ class ExecutivoPiTest {
             Coleta primeiraColeta = new Coleta(ctx, "executivopi", null);
             ExecutivoPi.coletar(ctx, primeiraColeta, base + "/legislacao/", base + "/wp-admin/admin-ajax.php");
             // Uma abertura da página, uma pesquisa por ano e, em 2026, as duas páginas.
-            assertEquals(List.of("página", "2023 p1", "2024 p1", "2025 p1", "2026 p1", "2026 p2"), pedidos);
+            assertEquals(List.of("página", "2022 p1", "2023 p1", "2024 p1", "2025 p1", "2026 p1", "2026 p2"), pedidos);
             assertEquals(List.of(), primeiraColeta.reservasUsadas());
             // O token não fica no cache: o endereço da cópia é o da consulta sem ele.
             String meta = Files.readString(tmp.resolve("data/raw/executivopi/decretos/2026-2.html.gz.meta.json"));
@@ -355,7 +355,7 @@ class ExecutivoPiTest {
             // Na coleta seguinte, só o ano aberto é pesquisado de novo, com o token novo.
             Coleta segundaColeta = new Coleta(ctx, "executivopi", null);
             ExecutivoPi.coletar(ctx, segundaColeta, base + "/legislacao/", base + "/wp-admin/admin-ajax.php");
-            assertEquals(List.of("página", "2026 p1", "2026 p2"), pedidos.subList(6, pedidos.size()));
+            assertEquals(List.of("página", "2026 p1", "2026 p2"), pedidos.subList(7, pedidos.size()));
             assertEquals(List.of(), segundaColeta.reservasUsadas());
 
             new ExecutivoPi().normalize(ctx);
@@ -393,9 +393,9 @@ class ExecutivoPiTest {
             // A consulta recusou o token: a coleta não abre a página de novo nem pesquisa os outros anos.
             assertEquals(List.of("página", "pesquisa"), pedidos);
             assertEquals(1, coleta.reservasUsadas().size());
-            assertTrue(coleta.reservasUsadas().getFirst().contains("lista de decretos de 2023 ausente; a resposta veio como \"A checagem de segurança falhou."),
+            assertTrue(coleta.reservasUsadas().getFirst().contains("lista de decretos de 2022 ausente; a resposta veio como \"A checagem de segurança falhou."),
                     coleta.reservasUsadas().getFirst());
-            assertFalse(Files.exists(tmp.resolve("data/raw/executivopi/decretos/2023-1.html.gz")));
+            assertFalse(Files.exists(tmp.resolve("data/raw/executivopi/decretos/2022-1.html.gz")));
         } finally {
             servidor.stop(0);
         }
@@ -420,13 +420,13 @@ class ExecutivoPiTest {
             String base = "http://localhost:" + servidor.getAddress().getPort();
             Contexto ctx = contexto(tmp);
             ExecutivoPi.coletar(ctx, new Coleta(ctx, "executivopi", null), base + "/legislacao/", base + "/wp-admin/admin-ajax.php");
-            assertEquals(5, pedidos.size());
+            assertEquals(6, pedidos.size());
 
             // A página vem sem o formulário: uma abertura, nenhuma pesquisa. Só o ano aberto fica sem atualização, com o motivo.
             manutencao[0] = true;
             Coleta coleta = new Coleta(ctx, "executivopi", null);
             ExecutivoPi.coletar(ctx, coleta, base + "/legislacao/", base + "/wp-admin/admin-ajax.php");
-            assertEquals(List.of("página"), pedidos.subList(5, pedidos.size()));
+            assertEquals(List.of("página"), pedidos.subList(6, pedidos.size()));
             assertEquals(1, coleta.reservasUsadas().size());
             assertTrue(coleta.reservasUsadas().getFirst().startsWith("decretos: 1 arquivo(s) sem atualização"), coleta.reservasUsadas().getFirst());
             assertTrue(coleta.reservasUsadas().getFirst().contains("sem o token da pesquisa: a página veio como \"Manutenção\""),

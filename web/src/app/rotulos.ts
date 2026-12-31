@@ -397,7 +397,7 @@ const NOTAS_DO_GOVERNO_ESTADUAL: Record<string, Record<string, string>> = {
   },
   PI: {
     atos_normativos:
-      'Decretos numerados do Poder Executivo do Piauí, de 2023 em diante, como registrados no LEGIBUS, a base de legislação da Procuradoria-Geral do Estado, pela data do nome do arquivo. Ficam de fora os decretos de pessoal, como nomeação, designação, afastamento e convocação de militar da reserva: são cerca de um quarto da série. Eles são reconhecidos pelo texto da ementa, e a regra pode deixar de fora um decreto geral. A base não tem todos os números da série, e a data é digitada na fonte: pode ter erro. A lista não informa quem assinou cada ato.',
+      'Decretos numerados do Poder Executivo do Piauí, de 2022 em diante, como registrados no LEGIBUS, a base de legislação da Procuradoria-Geral do Estado, pela data do nome do arquivo. Ficam de fora os decretos de pessoal, como nomeação, designação, progressão, afastamento e convocação de militar da reserva: são cerca de um terço da série. Eles são reconhecidos pelo texto da ementa, e a regra pode deixar de fora um decreto geral. A base não tem todos os números da série, e a data é digitada na fonte: pode ter erro. A lista não informa quem assinou cada ato.',
   },
   DF: {
     atos_normativos:

@@ -1139,7 +1139,7 @@
   formato: HTML
   autenticacao: nenhuma
   licenca: null
-  limitacoes: "Pesquisa com o token que a página pública entrega. A base não tem todos os números da série. Número e data vêm do nome do arquivo, digitado à mão. A ementa dos decretos de pessoal traz o nome da pessoa: o ETL não guarda esses decretos. A lista não informa quem assinou. O ETL publica os decretos de 2023 em diante."
+  limitacoes: "Pesquisa com o token que a página pública entrega. A base não tem todos os números da série. Número e data vêm do nome do arquivo, digitado à mão. A ementa dos decretos de pessoal traz o nome da pessoa: o ETL não guarda esses decretos. A lista não informa quem assinou. O ETL publica os decretos de 2022 em diante."
   status: validado com limitação
   validado_em: 2026-12-10
 

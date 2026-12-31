@@ -40,7 +40,7 @@ import etl.fontes.ExecutivoSp.Ato;
  * Procuradoria-Geral do Estado. A pesquisa da página pública devolve a pasta dos decretos, 300 por página, e só
  * responde com o token que a página entrega a cada visita. A ementa dos decretos de pessoal traz o nome do servidor:
  * eles ficam de fora já na coleta, e o cache guarda só as linhas que entram.
- * A série começa em 2023: o site não tem quem governou o Piauí de abril a dezembro de 2022.
+ * A série começa em 2022, como nos outros estados: o site tem a sucessão de 2022 no governo do Piauí (ADR-0194).
  */
 public final class ExecutivoPi implements Fonte {
 
@@ -49,7 +49,7 @@ public final class ExecutivoPi implements Fonte {
     public static final String CONSULTA = "https://www.pge.pi.gov.br/wp-admin/admin-ajax.php";
     public static final String DOCUMENTO = "https://www.pge.pi.gov.br/?alfresco_view=";
     public static final String UF = "PI";
-    static final int ANO_INICIAL = 2023;
+    static final int ANO_INICIAL = 2022;
     /** O maior tamanho de página que o formulário oferece. */
     static final int POR_PAGINA = 300;
     /** Decretos de número logo abaixo e logo acima que dizem a data esperada de um decreto. */
