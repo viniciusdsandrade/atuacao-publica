@@ -410,6 +410,22 @@ Validação em 2026-11-28: as páginas citadas responderam 200, e cada trecho ci
 - Assinatura dos decretos de São Paulo nos dias da troca: `https://www.al.sp.gov.br/repositorio/legislacao/decreto/2022/decreto-66622-31.03.2022.html` (João Doria) e `.../decreto-66625-01.04.2022.html` (Rodrigo Garcia).
 - Não validado com snapshot: a notícia do governo paulista (`www.saopaulo.sp.gov.br/spnoticias/`), que recusa cliente automatizado, e o endereço atual da notícia gaúcha.
 
+### Sucessão de 2022 no Piauí (ADR-0194)
+
+Validação em 2026-12-31: as páginas citadas responderam 200, e cada trecho citado foi conferido no snapshot e na página atual.
+
+| id | Fonte | Nível | Formato | Status | Validado em |
+|---|---|---|---|---|---|
+| `alepi-noticias` | Notícias da Assembleia Legislativa do Piauí (`https://www.al.pi.leg.br/comunicacao/noticias/`) | T0 | HTML | validado | 2026-12-31 |
+
+- Renúncia: notícia de 2022-03-31 (`https://www.al.pi.leg.br/comunicacao/noticias/wellington-dias-entrega-renuncia-do-cargo-de-governador-a-assembleia`), com snapshot de 2025-09-13.
+- Posse: notícia de 2022-03-31 (`https://www.al.pi.leg.br/comunicacao/noticias/assembleia-legislativa-da-posse-a-regina-sousa-como-governadora-do-piaui`), com snapshot de 2025-09-13. O texto diz "na manhã desta quinta-feira", sem o dia do mês.
+- As duas páginas trazem a data de publicação e a da última modificação: 31/03/2022.
+- O rodapé do portal declara a licença Creative Commons 4.0, com atribuição e compartilhamento pela mesma licença.
+- Assinatura dos decretos nos dias da troca, lida no arquivo de cada um no LEGIBUS: os nº 20.814 e nº 20.816, de 2022-03-29, trazem a de Wellington Dias; o nº 20.854, de 2022-03-31, e o nº 20.856, de 2022-04-01, a de Regina Sousa.
+- O Decreto nº 20.895, de 2022-04-06, diz que "a Vice-Governadora sucedeu o Governador do Estado".
+- Não levantado: se o Diário Oficial de 2022-03-31 publica a posse, e a notícia do governo do estado.
+
 ### Sucessão de 2026 no Distrito Federal (ADR-0098)
 
 Validação em 2026-11-28: a página citada respondeu 200, e o trecho citado foi conferido no snapshot e na página atual.
@@ -1019,12 +1035,14 @@ De fora do país, a página e a consulta respondem: em 2026-12-10, as oito sonda
 - A resposta diz o total ("Resultados da Busca (Total de 481)"). A pesquisa sem resultado responde "Total de 0" e "Nenhum resultado encontrado...".
 - A lista vem em ordem crescente do nome do arquivo. A página cheia, de 300 linhas, tem cerca de 960 kB e chega em 3 s a 5 s.
 - Cada linha: o nome do arquivo ("024869 - Decreto 24.869, DE 02 DE DEZEMBRI DE 2026.pdf"), o identificador (`data-node-id`), a ementa (`data-description`) e os links para baixar e para ver o arquivo.
-- Arquivo do decreto: `https://www.pge.pi.gov.br/?alfresco_view={identificador}`. O do Decreto nº 24.869, o único conferido, é a página do Diário Oficial com o decreto, em PDF com texto, com a assinatura.
+- Arquivo do decreto: `https://www.pge.pi.gov.br/?alfresco_view={identificador}`. O do Decreto nº 24.869 é a página do Diário Oficial com o decreto, em PDF com texto, com a assinatura.
+- Em 2026-12-31, doze arquivos de 2022 foram lidos (ADR-0194). Três são página digitalizada, com erros no texto reconhecido. Um não tem texto legível, e foi lido na imagem.
 - Em 2026-12-10: 2.563 registros de 2023 a 2026 (719, 733, 630 e 481 por ano), até 2026-12-02, e 1.267 de 2022.
+- Em 2026-12-31: os mesmos totais por ano. A lista de 2022 vai do nº 20.492 ao nº 21.760. O ETL passa a publicar 2022 (ADR-0194).
 - A numeração é uma só. De 2023 a 2026, vai do nº 21.761 ao nº 24.869, e faltam 559 números.
 - O nome do arquivo é digitado à mão: o número vem com ou sem ponto, com ou sem "Nº", e o mês, com erro ("DEZEMBRI", "MIO"). Cinco nomes não trazem a data de forma legível.
 - Quatro decretos estão cadastrados duas vezes. Três registros destoam da ordem da série: o nº 20.396, com o ano de 2023, o registro do nº 23.010 de 2024-07-04 e o nº 23.281.
-- Cerca de um quarto da série são decretos de pessoal, e a ementa deles traz o nome da pessoa. O ETL não guarda essas linhas.
+- Cerca de um terço dos registros são decretos de pessoal, e a ementa deles traz o nome da pessoa: 24% de 2023 a 2026 e 62% em 2022. O ETL não guarda essas linhas.
 - A lista não diz quem assinou. O arquivo do decreto diz.
 - O servidor não tem `robots.txt`: o pedido responde 404. A resposta da consulta traz o cabeçalho `X-Robots-Tag: noindex`.
 

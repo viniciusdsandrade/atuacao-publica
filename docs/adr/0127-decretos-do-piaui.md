@@ -95,3 +95,8 @@ A lista não diz quem assinou. No site:
 - Se a segunda página de um ano falhar depois de a primeira ser renovada, o decreto que mudou de página fica de fora até a coleta seguinte. Isso só acontece quando a base ganha ou perde um registro antigo: o decreto novo entra no fim da lista.
 - Os decretos de 2022 ficam de fora. Para entrarem, o site precisa da sucessão de 2022 no Piauí, com fonte de primeira parte, como em São Paulo e no Rio Grande do Sul (ADR-0097).
 - Conferido em 2026-12-10, na execução do CI disparada à mão: o ETL abriu a página e fez as 11 pesquisas, e o site publicou os 1.940 decretos, no perfil do governador eleito em 2022.
+
+## Atualização em 2026-12-31
+
+A sucessão de 2022 no governo do Piauí foi registrada, e a série dos decretos passou a começar em 2022 (ADR-0194).
+Os itens 1 e 2 da decisão e a limitação dos decretos de 2022 valem até essa data.

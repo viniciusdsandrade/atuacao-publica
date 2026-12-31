@@ -786,6 +786,7 @@ Feito em 2026-11-21.
 | RJ, sucessão de 2021 | Wilson Witzel até 2021-05-01 e Cláudio Castro de 2021-05-01 em diante, pela notícia da Alerj (ADR-0103) | concluída |
 | RR, sucessão de 2026 | Antonio Denarium até 2026-03-27, Edilson Damião de 2026-03-27 a 2026-04-30 e Soldado Sampaio, interino, desde 2026-04-30, pelas notícias da Assembleia (ADR-0103) | concluída |
 | AL, vice | Ronaldo Lessa até 2026-10-09, pelo ofício à Assembleia (ADR-0103) | concluída |
+| PI, sucessão de 2022 | Wellington Dias até 2022-03-31 e Regina Sousa de 2022-03-31 a 2023-01-01, pelas notícias da Assembleia (ADR-0194) | concluída; ainda não publicada no site |
 
 Verificação em 2026-11-21:
 
@@ -828,6 +829,21 @@ Verificação em 2026-12-03 (ADR-0103, sucessão no Rio de Janeiro, em Roraima e
 - Não conferido em fonte oficial recente: os vice-governadores de MA, RO e TO, e os de AP, BA, CE, MS, PE, PI, SC, SE e SP.
 - No site, na publicação de 2026-12-03 às 02:53 UTC (execução 47022150428, 3.041 perfis): 26 governos com governador em exercício, só o Rio de Janeiro sem; 15 vices; Soldado Sampaio como governador interino de Roraima; e os governadores de AL, MA, PR, RN, RO, RS e TO no cargo.
 
+Verificação em 2026-12-31 (ADR-0194, sucessão de 2022 no Piauí):
+
+- O site mostrava Wellington Dias como governador até 2022-04-02, o prazo da Constituição. Daí ao fim de 2022, não tinha governador do Piauí.
+- A Assembleia Legislativa do Piauí publicou a renúncia e a posse em duas notícias de 2022-03-31, com snapshot de 2025-09-13. Cada trecho citado foi conferido no snapshot e na página atual.
+- Decretos conferidos no LEGIBUS: os nº 20.814 e nº 20.816, de 2022-03-29, trazem a assinatura de Wellington Dias; o nº 20.854, de 2022-03-31, e o nº 20.856, de 2022-04-01, a de Regina Sousa.
+- `normalize contrib`: 47 registros manuais e 51 regras de mandato válidos. O registro com CPF no trecho citado e o registro com o endereço fora do domínio da fonte são recusados.
+- As quatro URLs novas responderam 200 ao pedido que o `fetch contrib` faz.
+- Ensaio de `publish` sobre os dados locais de 2026-12-14, antes e depois da mudança: 3.062 perfis nos dois, com os mesmos 1.021 registros tirados pela guarda de CPF, telefone e e-mail. Nenhum é dos perfis do governo do Piauí.
+  - Wellington Dias sai com o mandato de governador até 2022-03-31 e com a renúncia na situação.
+  - Regina Sousa sai com governador como cargo principal, com o mandato encerrado em 2023-01-01, e com o mandato de vice encerrado em 2022-03-31.
+  - Entre os dois ensaios, só mudam os dois perfis, as linhas deles no índice e nos CSVs, a lista de fontes e os arquivos de `_meta`.
+- A tela dos dois perfis foi conferida com os dados do ensaio, em desktop e celular.
+- Não levantado: se o Diário Oficial de 2022-03-31 publica a posse. A sucessão de 2022 no Tocantins.
+- Não validado: o `fetch contrib` inteiro, pelo ETL, e a publicação no site.
+
 ## Executivo de Minas Gerais (ADR-0075)
 
 Feito em 2026-11-21. Primeiro governo estadual depois de São Paulo.
@@ -857,8 +873,8 @@ Feito em 2026-11-21. Primeiro governo estadual depois de São Paulo.
 | Pará | Decretos do Executivo | não feito: o SISLEIS do Pará termina no Decreto nº 2.323, de 2022-05-02 (ADR-0110); o Banco de Leis da Alepa lista os decretos de 2026 sem a data de cada um (levantamento de 2026-12-10) |
 | Rondônia | `executivoro`: decretos numerados pelo Consulegis, da Casa Civil, sem os de pessoal (ADR-0125): 3.302 decretos | concluída; o CI coletou o portal em 2026-12-10, com 5 arquivos, e o site publicou os 3.302 decretos; desde 2026-12-11, chega pela semente da coleta local |
 | Tocantins | `executivoto`: decretos numerados pelo Acervo Digital de Decretos, da Casa Civil, de 2023 em diante (ADR-0126): 670 decretos | `ok`: chega pela semente da coleta local; em 2026-12-11, a semente baixou 4 arquivos, o CI pulou a coleta própria, e o site publicou os 670 decretos, sem o bloco desatualizado |
-| Piauí | `executivopi`: decretos numerados pelo LEGIBUS, da Procuradoria-Geral do Estado, de 2023 em diante, sem os de pessoal (ADR-0127): 1.940 decretos | concluída; o CI coletou o portal em 2026-12-10, com a página e 11 pesquisas, e o site publicou os 1.940 decretos |
-| Tocantins e Piauí, decretos de 2022 | Dependem de o site ter a sucessão de 2022 nos dois governos, com fonte de primeira parte, como em São Paulo e no Rio Grande do Sul (ADR-0097) | pendente |
+| Piauí | `executivopi`: decretos numerados pelo LEGIBUS, da Procuradoria-Geral do Estado, de 2022 em diante, sem os de pessoal (ADR-0127 e ADR-0194): 2.422 decretos | concluída de 2023 em diante: o CI coletou o portal em 2026-12-10, com a página e 11 pesquisas, e o site publicou os 1.940 decretos; os 482 de 2022 foram coletados fora do CI em 2026-12-31 e ainda não passaram pela coleta do CI |
+| Tocantins, decretos de 2022 | Dependem de o site ter a sucessão de 2022 no governo, com fonte de primeira parte, como em São Paulo e no Rio Grande do Sul (ADR-0097) e no Piauí (ADR-0194). A sucessão do Tocantins não foi levantada | pendente |
 | Alagoas | Decretos do Executivo | não feito: o sistema de legislação que o portal do Gabinete Civil abre responde 403, de um firewall de aplicação, e o projeto não contorna recusa (ADR-0113); o `robots.txt` do portal tem `Disallow: /` (levantamento de 2026-12-10) |
 | Roraima | Decretos do Executivo | não feito: a legislação do portal da transparência é uma lista de trechos do Diário Oficial, montada à mão, com poucos decretos numerados e com nome de servidor na descrição (levantamento de 2026-12-10) |
 | Amapá, Ceará, Maranhão, Paraíba e Rio de Janeiro | Decretos do Executivo | não feito: não foi achada lista de decretos com número, data e ementa; os decretos saem no Diário Oficial, em PDF (levantamento de 2026-12-10, não exaustivo) |
@@ -982,6 +998,23 @@ Verificação em 2026-12-10 (ADR-0127, Piauí):
 - Ensaio de `publish` sobre os dados locais de 2026-11-28: 3.021 perfis, com 205 rejeições, como antes, nenhuma do governo do Piauí. Rafael Fonteles sai com os 1.940 decretos, e o bloco não sai como desatualizado.
 - ETL com 625 testes, dez novos do adaptador. As 41 mutações feitas nas regras do adaptador e na consulta com token do coletor falham nos testes. Site com 29 testes unitários e a checagem de tipos.
 - Não validado, na data: a coleta pelo ETL contra o portal e a publicação no site. `fetch fontes` não foi rodado. Conferido depois, na execução do CI disparada à mão em 2026-12-10: 11 arquivos baixados, 1.940 decretos normalizados e publicados, e a fonte `ok`.
+
+Verificação em 2026-12-31 (ADR-0194, Piauí, decretos de 2022):
+
+- Lista de 2022 baixada fora do ETL, com a pesquisa do adaptador: 5 páginas, 1.267 registros, do nº 20.492 ao nº 21.760. O total que a pesquisa anuncia confere com a lista.
+- Pela ementa, entram 482: 93 até 2022-03-29, nenhum de 2022-03-31 e 389 de 2022-04-01 em diante.
+- Doze arquivos de decreto lidos. Os cinco de 2022-01-07 a 2022-03-29 trazem a assinatura de Wellington Dias. Os sete de 2022-03-31 a 2022-12-30, a de Regina Sousa.
+- Coleta do adaptador contra a base real, com um cliente genérico e numa pasta fora dos dados: a página e 16 pesquisas em 47 s, sem falha. O cache ficou com 0,4 MB. Na coleta seguinte, a página e as duas pesquisas de 2026.
+- São 2.422 decretos: 482 de 2022 e os mesmos 1.940 de 2023 a 2026. Os 1.940 saíram iguais aos publicados no site, campo a campo.
+- Em 2022, ficam de fora 785 registros pela ementa: 688 são de progressão, promoção, enquadramento e reenquadramento de servidor.
+- Triagem das sequências de palavras com maiúscula nas 482 ementas de 2022 que entram: nome de lugar, de órgão, de empresa com benefício fiscal e de homenageado em luto oficial. Nenhum é de servidor.
+- Ensaio de `publish` sobre os dados locais de 2026-12-14, antes e depois da mudança: 3.062 perfis nos dois, sem rejeição nova.
+  - Wellington Dias sai com 93 decretos, de 2022-01-07 a 2022-03-29. Regina Sousa, com 389, de 2022-04-01 a 2022-12-30. Rafael Fonteles segue com os 1.940.
+  - Sem os registros da sucessão, o mesmo ensaio dá 94 decretos a Wellington Dias, e os outros 388 não saem em perfil nenhum.
+- Um primeiro ensaio parou na trava do ADR-0006, com 139 perfis a menos. Os clones não tinham as pastas do cache bruto que o vínculo lê: as candidaturas do TSE, a legislatura da Câmara e os detalhes das casas. Com elas, o ensaio publicou os 3.062.
+- ETL com 933 testes: os do adaptador falham com o ano inicial anterior. Site com 151 testes unitários, o build e três testes de ponta a ponta.
+- Não validado: a coleta de 2022 pelo CI e a publicação no site.
+- Não conferido: se algum dos 482 decretos traz a assinatura de quem estava no exercício do cargo. Onze arquivos foram lidos.
 
 Levantamento de 2026-12-10, para os dez governos sem bloco do Executivo (cliente genérico, numa rede no Brasil):
 
