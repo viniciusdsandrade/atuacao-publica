@@ -2035,6 +2035,18 @@ Ensaio com dado real: 58.554 empenhos, 637 de 645 apoiadores com perfil, 48.215 
 
 Limitações: o apoio informado cobre parte das emendas. Emenda de bancada não está na fonte do apoio.
 
+## Conexão recusada na ALESC (atualização do ADR-0092)
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Coleta da ALESC | Os portais da ALESC passam pelo teste de conexão antes de cada resolução de endereço, como os da ALERJ | concluída, falta publicar |
+
+A fonte estava parcial desde 2026-12-27, em dez execuções seguidas. Um dos três servidores do portal recusa conexão, e o cliente HTTP só tenta o primeiro endereço. O mesmo valia para os decretos do Executivo de Santa Catarina, que saem de `leis.alesc.sc.gov.br`.
+
+Ensaio com o endereço parado na frente: sem o registro, nenhum arquivo baixado; com o registro, 217 arquivos em 3 minutos, sem falha.
+
+Limitação: não validado no runner do GitHub. A issue da coleta parcial fecha sozinha quando os grupos atrasados completarem.
+
 ## Perfil publicado com gzip (ADR-0193)
 
 | Frente | Entrega | Estado |

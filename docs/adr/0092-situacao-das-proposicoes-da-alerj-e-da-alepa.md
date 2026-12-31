@@ -58,3 +58,12 @@ Medido em 2026-11-23, da rede do mantenedor:
 - A execução de 2026-11-24 (45340580541) fez a primeira carga da tramitação: 160 arquivos em 7 min.
 - No site, na publicação de 2026-11-28: os 70 perfis da ALERJ têm o bloco de proposições, e 1.382 das 1.392 proposições recentes trazem situação.
 - Na mesma publicação, os 41 perfis da ALEPA têm o bloco, e 306 das 788 proposições recentes trazem a decisão do Governo, como no ensaio.
+
+## Atualização em 2026-12-31: ALESC
+
+- A coleta da ALESC saiu parcial nas dez execuções de 2026-12-27 a 2026-12-31, sempre com conexão recusada. Até 2026-12-26 não havia falha de conexão. A segunda tentativa do dia (ADR-0175) pediu a fonte nos cinco dias e não resolveu.
+- Medido em 2026-12-31: `www`, `portalelegis`, `transparencia` e `leis.alesc.sc.gov.br` resolvem para os mesmos três endereços. Um deles recusa conexão na porta 443, e os outros dois respondem.
+- A recusa é imediata. As três tentativas saem em poucos segundos, dentro do tempo em que a JDK guarda a mesma ordem de endereços, e o host sai do processo (ADR-0096).
+- A coleta da ALESC registra os três hosts dela no resolvedor. A do Executivo de Santa Catarina registra `leis.alesc.sc.gov.br`, de onde vêm os decretos.
+- Ensaio numa cópia dos dados, com o endereço parado na frente da resolução. Sem o registro, a ALESC não baixou nenhum arquivo, com nove conexões recusadas. Com o registro, baixou 217 arquivos em 3 minutos, sem tentativa com falha. Nos decretos, a coleta passou de 10 arquivos sem renovar para 13 baixados, e a fonte voltou a `ok`.
+- Não validado: a coleta no runner do GitHub, com a mudança.
