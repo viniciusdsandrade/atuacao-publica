@@ -4017,6 +4017,21 @@
   status: validado
   validado_em: 2026-11-14
 
+- id: alepi-noticias
+  nome: Assembleia Legislativa do Estado do Piauí, notícias oficiais
+  orgao: Assembleia Legislativa do Estado do Piauí
+  esfera: estadual
+  ente: PI
+  categoria: primeira_parte
+  nivel_confianca: T0
+  url_base: https://www.al.pi.leg.br/comunicacao/noticias/
+  formato: HTML
+  autenticacao: nenhuma
+  licenca: Creative Commons 4.0, Atribuir Fonte e Compartilhar Igual (rodapé do portal)
+  limitacoes: "Notícias da Assembleia. Usada para a renúncia do governador e a posse da vice-governadora no governo em 2022 (ADR-0194)."
+  status: validado
+  validado_em: 2026-12-31
+
 - id: alrn-deputados
   nome: Assembleia Legislativa do Estado do Rio Grande do Norte, mandatos e deputados estaduais
   orgao: Assembleia Legislativa do Estado do Rio Grande do Norte

@@ -1,0 +1,26 @@
+# Posse da vice-governadora no governo do Piauí, com a renúncia do titular (ADR-0194).
+# A notícia não diz o dia do mês. A página traz a data da publicação: 2022-03-31, uma quinta-feira.
+- tipo: mandato
+  data: 2022-03-31
+  cargo: governador
+  inicio: 2022-03-31
+  fim: 2023-01-01
+  situacao: "Governadora de 2022-03-31 a 2023-01-01, empossada pela Assembleia Legislativa com a renúncia do titular"
+  texto_oficial: "A vice-governadora Regina Sousa (PT) tomou posse na Assembleia Legislativa, na manhã desta quinta-feira, como a primeira governadora do Piauí. A posse aconteceu logo após a leitura da renúncia do governador Wellington Dias pela Mesa Diretora da Alepi."
+  fonte_id: alepi-noticias
+  url_origem: https://www.al.pi.leg.br/comunicacao/noticias/assembleia-legislativa-da-posse-a-regina-sousa-como-governadora-do-piaui
+  snapshot_url: https://web.archive.org/web/20250913024259/https://www.al.pi.leg.br/comunicacao/noticias/assembleia-legislativa-da-posse-a-regina-sousa-como-governadora-do-piaui
+  capturado_em: 2026-12-31T20:13:34Z
+  contribuidor: viniciusdsandrade
+- tipo: mandato
+  data: 2022-03-31
+  cargo: vice_governador
+  inicio: 2019-01-01
+  fim: 2022-03-31
+  situacao: "Mandato de vice encerrado em 2022-03-31, com a posse no governo"
+  texto_oficial: "A vice-governadora Regina Sousa (PT) tomou posse na Assembleia Legislativa, na manhã desta quinta-feira, como a primeira governadora do Piauí. A posse aconteceu logo após a leitura da renúncia do governador Wellington Dias pela Mesa Diretora da Alepi."
+  fonte_id: alepi-noticias
+  url_origem: https://www.al.pi.leg.br/comunicacao/noticias/assembleia-legislativa-da-posse-a-regina-sousa-como-governadora-do-piaui
+  snapshot_url: https://web.archive.org/web/20250913024259/https://www.al.pi.leg.br/comunicacao/noticias/assembleia-legislativa-da-posse-a-regina-sousa-como-governadora-do-piaui
+  capturado_em: 2026-12-31T20:13:34Z
+  contribuidor: viniciusdsandrade
