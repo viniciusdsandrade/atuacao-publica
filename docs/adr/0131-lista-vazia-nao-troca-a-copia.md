@@ -55,6 +55,13 @@ Em dezembro, a página 4 de 2026 ficou só com dez dessas sessões. A coleta a t
 - Nenhuma presença faltou no site: as três sessões da cópia antiga também estavam na página seguinte.
 - Ensaio contra a fonte, com os mesmos dados: o código anterior repete a falha, e o novo aceita a página. São 493 sessões com presença antes e depois.
 
+## Atualização em 2026-12-31: a lista vazia segue intermitente na ALEP
+
+- De 2026-12-20 a 2026-12-31, a coleta diária pediu seis vezes a lista de 2026, e ela veio sem dado em cinco. A regra manteve a cópia de 2026-12-21 nas cinco.
+- A fonte ficou parcial, e o alerta de coleta parcial abriu a issue #63 no décimo dia. Ela fechou na coleta da tarde de 2026-12-31, que recebeu a lista.
+- A segunda tentativa do dia passa a pedir a ALEP nesse caso (atualização do ADR-0175).
+- O motivo gravado no cursor passa a trazer o tamanho da resposta recusada. O arquivo recusado é apagado, e sem o tamanho não dá para saber depois se veio a lista vazia, de 132 bytes, ou outro corpo.
+
 ## Limitações
 
 - Na ALBA, a página que listar as sessões sem os links, por falha do portal, passa.

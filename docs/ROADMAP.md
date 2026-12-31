@@ -1379,6 +1379,13 @@ Publicação de 2026-12-12, execução 49027162390, disparada à mão com a font
 - A coleta pediu de novo a lista de 2026, fora do dia de rodízio. A normalização deu 25.316 autorias em 54 deputados. A diferença para o ensaio vem dos anos fechados, que no CI são a cópia de 2026-11-07.
 - No site, o bloco passou de 20.164 para 25.316 registros, com o mais novo de 2026-12-11. O aviso de dado parado saiu, e a issue #34 fechou sozinha.
 
+Reconferido em 2026-12-31:
+
+- A lista vazia segue intermitente. De 2026-12-20 a 2026-12-31, a coleta diária a pediu seis vezes e a recebeu uma. A cópia de 2026-12-21 ficou no ar, a fonte ficou parcial, e a issue #63 abriu no décimo dia.
+- Na coleta pedida à mão às 18:10 UTC (execução 53014173801), a lista veio: 25.548 autorias em 54 deputados. A fonte voltou a `ok`, e a issue fechou sozinha.
+- A segunda tentativa do dia passa a pedir a ALEP quando a lista vem vazia (atualização do ADR-0175). Não validado: se ela traz a lista no mesmo dia.
+- O cursor passa a dizer o tamanho da resposta recusada.
+
 Não validado: a regra contra uma resposta vazia real da CLDF, da ALEPA, da ALESE, da ALAP e da ALBA.
 
 Limitações: as do ADR-0131.

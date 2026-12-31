@@ -78,3 +78,22 @@ O TSE passa a ser exceção ao item 2 da decisão: o HTTP 403 dele também depen
 - Coletar tudo de novo à tarde: descartado. Repetiria mais de uma hora de chamadas às fontes que já responderam.
 - Um segundo horário dentro do próprio `dados`: descartado. Nos dias bons, a execução vazia passaria pelos cinco jobs e precisaria de exceção no alerta do site.
 - Túnel por uma máquina no Brasil (ADR-0029): segue possível. Tem custo e depende do mantenedor.
+
+## Atualização em 2026-12-31: a lista vazia da ALEP
+
+A ALEP passa a ser exceção ao item 2 da decisão, como o TSE.
+
+- De 2026-12-20 a 2026-12-31, a coleta diária pediu seis vezes a lista de proposições de 2026, por volta das 07:00 UTC. Em cinco, a API respondeu 200 com a lista sem dado, e a cópia anterior ficou (ADR-0131). Nenhuma tentativa falhou.
+- Em 2026-12-31, a mesma consulta trouxe 4.136 proposições às 17:58 UTC, de outra rede. A coleta pedida à mão recebeu a lista às 18:10 UTC, num runner do GitHub.
+- A segunda tentativa passa a pedir a ALEP quando o cursor traz "a resposta veio sem dado, e a cópia anterior tem".
+- Só a ALEP. Em outra casa, a mesma mensagem pode ser de quem saiu do cargo, e repetir não muda nada (ADR-0114).
+
+Verificação: `scripts/segunda-coleta.sh` com um `gh` de teste e um site servido na própria máquina.
+
+- Com os arquivos do site de 2026-12-31, antes da coleta da tarde: pedia `alesc almt` e passa a pedir `alep alesc almt`.
+- Com a mesma mensagem em outra casa: não pede nada.
+- Com erro 500 na ALEP: não pede nada.
+
+Não validado: se a segunda tentativa traz a lista no dia em que a primeira veio vazia. Não foi provado se o que decide é a hora ou a máquina.
+
+Observado na mesma data: de 2026-12-26 a 2026-12-31, a segunda tentativa pediu coleta nos seis dias. Depois da correção da ALESC (atualização do ADR-0092), a ALMT segue com a marca, e a coleta é pedida só por ela. Os grupos dela estão sem atualização desde 2026-11-27 e 2026-12-02 (issue #33): para a ALMT, repetir não tem resolvido.

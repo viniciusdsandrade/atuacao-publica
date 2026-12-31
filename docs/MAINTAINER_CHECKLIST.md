@@ -113,6 +113,7 @@ Todo dia, às 14:23 UTC, o workflow `segunda-coleta` vê se alguma fonte ficou s
 - Para rodar na hora: `gh workflow run segunda-coleta`.
 - Para coletar à mão uma lista de fontes: `gh workflow run dados -f fontes="camara senado"`.
 - `ETL_AGENDADO = false` desliga também este agendamento.
+- A ALEP entra também quando a lista de proposições do ano vem vazia (ADR-0131).
 
 ### Máquina que não alcança os portais
 
