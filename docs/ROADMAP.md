@@ -2035,6 +2035,30 @@ Ensaio com dado real: 58.554 empenhos, 637 de 645 apoiadores com perfil, 48.215 
 
 Limitações: o apoio informado cobre parte das emendas. Emenda de bancada não está na fonte do apoio.
 
+## Perfil publicado com gzip (ADR-0193)
+
+| Frente | Entrega | Estado |
+|---|---|---|
+| Tamanho do site | O perfil de cada pessoa sai em `politicos/{id}.json.gz`, e o site lê o arquivo compactado | concluída, falta publicar |
+
+O alerta de tamanho abriu em 2026-12-25, com 902 MB. Em 2026-12-31 o site tinha 902,6 MB em 126.948 arquivos. Os 3.095 perfis, sem compactar, eram 247,9 MB.
+
+Ensaio do `publish` numa cópia dos dados locais, com o código de antes e com o de depois, no mesmo relógio:
+
+- 3.659 perfis nas duas publicações. Descompactado, cada perfil é igual ao de antes, byte a byte.
+- Os perfis caem de 189,7 MB para 24,3 MB. O maior tem 114 KB.
+- Os outros 59.163 arquivos são os mesmos, e só dois mudam. O relatório da execução troca o caminho nas 1.021 rejeições. O `frescor.json` traz as mesmas chaves e valores em outra ordem, o que já acontecia a cada execução.
+- O gerador fez as 3.659 páginas de perfil, sem aviso. Sobre a publicação antiga, o gerador novo não acha perfil: 3.659 avisos e nenhuma página.
+- A conferência por amostra achou e conferiu um registro de cada um dos cinco tipos. O código anterior, sobre a publicação nova, não achava nenhum.
+
+No site: 151 testes e a suíte de ponta a ponta, com 517 testes. O perfil abre com um pedido só, de `application/gzip`. O perfil que não existe segue em "Perfil não encontrado".
+
+Limitações:
+
+- A publicação local é de 2026-12-14 e não bate mais com o normalizado local. A trava do ADR-0006 barrou o ensaio também com o código anterior. O ensaio partiu sem publicação anterior, e a trava não foi exercitada.
+- O tamanho do site inteiro é estimativa até a publicação: cerca de 688 MB.
+- O gerador de páginas só avisa quando um perfil do índice não tem arquivo. Quem barra o site sem perfis é a conferência depois do deploy.
+
 ## Custo do mandato (ADR-0192)
 
 | Frente | Entrega | Estado |
