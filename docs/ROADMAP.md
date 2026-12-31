@@ -1598,6 +1598,13 @@ Conferido no CI em 2026-12-04:
 - Os únicos avisos são os dois de dado parado da ALEAC, que estão na lista de conhecidos. Nas duas execuções, o alerta conferiu as 53 fontes e não abriu issue.
 - O aviso "nomes sem perfil" segue sem caso real.
 
+Caso conhecido registrado em 2026-12-31: as votações da ALEP.
+
+- A ALEP lista 34 sessões de 2026-10-19 a 2026-12-15 e não publica o arquivo de dados abertos de nenhuma. A API respondeu 404 nas 34, pedidas uma a uma em 2026-12-31. A última sessão com arquivo é a de 2026-10-06.
+- O caso entra em `scripts/dado-parado-conhecido.txt`. Ensaio do alerta com um `gh` de teste e o `frescor.json` do site: sem a linha, a issue segue aberta; com a linha, fecha; com outra data na linha, segue aberta.
+- Não validado: se houve votação nominal nessas sessões. A pesquisa da página exige reCAPTCHA. A linha diz que falta o arquivo, e não que faltou votação.
+- Depois de 2027-03-31, o ano de 2026 fecha na coleta, e essas sessões deixam de ser pedidas. Se a ALEP publicar os arquivos depois disso, a coleta não vê.
+
 Limitações: as do ADR-0117.
 
 ## Conferência por amostra com a fonte (ADR-0136)

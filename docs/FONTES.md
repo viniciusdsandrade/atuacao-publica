@@ -1289,7 +1289,7 @@ Validação em 2026-11-03 com o User-Agent do projeto.
 - O voto vem pelo nome civil, e o perfil da ALEP usa o nome parlamentar. A ponte é o TSE: o `Vinculo` liga o perfil à candidatura, e o nome civil dessa candidatura liga o arquivo de votos ao perfil. Nada é casado por palavra solta.
 - Na validação: 527 sessões de 2023 a 2026, 456 com ZIP, 4.135 itens com votação nominal e 197.559 votos em 51 dos 54 deputados em exercício. Os 3 sem vínculo com o TSE ficam sem votos.
 - O bloco de votos cita o ZIP de cada sessão, como cada voto: o perfil de um deputado da ALEP chega a 130 KB.
-- Em 2026-12-22, as sessões de id 2111 a 2144, de outubro a dezembro de 2026, não têm arquivo: a API responde 404, com "Dados abertos não encontrados para esta sessão". A última votação com dado é de 2026-10-06. A coleta pede cada uma de novo uma vez por semana, até 31 de março de 2027, quando o ano de 2026 fecha.
+- Em 2026-12-31, as 34 sessões de id 2111 a 2144, de 2026-10-19 a 2026-12-15, seguem sem arquivo: a API responde 404, com "Dados abertos não encontrados para esta sessão". A última votação com dado é de 2026-10-06. A coleta pede cada uma de novo uma vez por semana, até 31 de março de 2027, quando o ano de 2026 fecha. O alerta de dado parado tem o caso na lista de conhecidos (ADR-0117).
 
 ## Fontes da Bahia (ALBA & Governo do Estado)
 
